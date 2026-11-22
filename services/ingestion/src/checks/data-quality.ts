@@ -1085,7 +1085,173 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
                           AND g.date_debut <= coalesce(pr.date_fin, 'infinity'::date))`,
   },
 
+  // ---- Questions au Gouvernement (#125, SPEC-QUESTIONS-GOUVERNEMENT.md §7) ----
+  questions_valeurs_inconnues: {
+    type: 'invariant',
+    label: 'Questions de chambre, nature ou statut hors des valeurs prévues',
+    min: 0,
+    max: 0,
+    query: `SELECT COUNT(*)::int AS value FROM questions
+      WHERE chambre NOT IN ('assemblee', 'senat')
+         OR nature NOT IN ('ecrite', 'orale', 'gouvernement')
+         OR statut NOT IN ('en_attente', 'repondue', 'retiree', 'caduque', 'fin_mandat', 'transformee', 'annulee')`,
+  },
+  questions_dates_hors_bornes: {
+    type: 'invariant',
+    label: 'Questions datées avant juin 2017 ou plus de 14 jours dans le futur (date mal lue)',
+    min: 0,
+    max: 0,
+    // Les deux chambres publient d'avance ce qui paraîtra au prochain JO : le
+    // 22/11/2026, des réponses datées du jeudi 26 (Sénat) et des clôtures du
+    // mardi 24 (AN). Au-delà de deux semaines, c'est une date mal lue.
+    query: `SELECT COUNT(*)::int AS value FROM questions
+      WHERE date_depot < DATE '2017-06-01' OR date_depot > CURRENT_DATE + 14
+         OR date_reponse > CURRENT_DATE + 14 OR date_cloture > CURRENT_DATE + 14`,
+  },
+  questions_statut_reponse_incoherents: {
+    type: 'invariant',
+    label: 'Questions répondues sans date de réponse, ou porteuses d’une réponse sans être répondues',
+    min: 0,
+    max: 0,
+    query: `SELECT COUNT(*)::int AS value FROM questions
+      WHERE (statut = 'repondue' AND date_reponse IS NULL)
+         OR (statut <> 'repondue' AND (date_reponse IS NOT NULL OR reponse_texte IS NOT NULL))`,
+  },
+  questions_reponse_avant_depot: {
+    type: 'invariant',
+    label: 'Questions dont la réponse est publiée avant la question',
+    min: 0,
+    max: 0,
+    query: `SELECT COUNT(*)::int AS value FROM questions WHERE date_reponse < date_depot`,
+  },
+  questions_sans_attribution: {
+    type: 'invariant',
+    label: 'Questions sans ministère attributaire',
+    min: 0,
+    max: 0,
+    query: `SELECT COUNT(*)::int AS value FROM questions q
+      WHERE NOT EXISTS (SELECT 1 FROM questions_attributions a WHERE a.question_id = q.id)`,
+  },
+  questions_repondues_sans_poste: {
+    type: 'invariant',
+    label: 'Chambres dont plus de 0,5 % des questions répondues n’ont pas de poste ministériel',
+    min: 0,
+    max: 0,
+    // Mesuré le 22/11/2026 (base locale) : AN 0,23 %, Sénat 0,11 %.
+    query: `SELECT COUNT(*)::int AS value FROM (
+      SELECT chambre FROM questions WHERE statut = 'repondue'
+      GROUP BY chambre
+      HAVING COUNT(*) FILTER (WHERE poste_id IS NULL) > 0.005 * COUNT(*)) x`,
+  },
+  questions_poste_hors_periode: {
+    type: 'invariant',
+    label: 'Questions répondues rattachées à un poste qui ne couvre pas la date de réponse (hors réponse après le départ et séance)',
+    min: 0,
+    max: 0,
+    query: `SELECT COUNT(*)::int AS value FROM questions q
+      JOIN postes_ministeriels p ON p.id = q.poste_id
+      WHERE q.statut = 'repondue' AND q.liaison NOT IN ('apres_depart', 'seance')
+        AND NOT (p.date_debut <= q.date_reponse AND (p.date_fin IS NULL OR q.date_reponse <= p.date_fin))`,
+  },
+  questions_apres_depart_trop_tard: {
+    type: 'invariant',
+    label: 'Questions répondues plus de 31 jours après la fin du poste auquel elles sont rattachées',
+    min: 0,
+    max: 0,
+    query: `SELECT COUNT(*)::int AS value FROM questions q
+      JOIN postes_ministeriels p ON p.id = q.poste_id
+      WHERE q.statut = 'repondue' AND q.liaison = 'apres_depart' AND q.date_reponse - p.date_fin > 31`,
+  },
+  questions_sans_titre: {
+    type: 'invariant',
+    label: 'Lots (chambre, législature, nature) dont plus de 1 % des questions n’ont pas de titre',
+    // La 15e de l'AN range son titre ailleurs (`ANALYSE.ANA`) : lue au mauvais
+    // endroit, elle est restée entière sans titre sans qu'aucun contrôle ne le
+    // voie (29/11/2026). Le pire lot sain : 17e, QG, 11 sur 1 942 (0,6 %).
+    min: 0,
+    max: 0,
+    query: `SELECT COUNT(*)::int AS value FROM (
+      SELECT chambre, legislature, nature FROM questions GROUP BY chambre, legislature, nature
+      HAVING COUNT(*) FILTER (WHERE titre IS NULL OR btrim(titre) = '') > 0.01 * COUNT(*)) x`,
+  },
+  questions_sans_fiche: {
+    type: 'invariant',
+    label: 'Chambres dont plus de 1 % des questions n’ont pas la fiche de leur auteur',
+    min: 0,
+    max: 0,
+    query: `SELECT COUNT(*)::int AS value FROM (
+      SELECT chambre FROM questions GROUP BY chambre
+      HAVING COUNT(*) FILTER (WHERE parlementaire_id IS NULL) > 0.01 * COUNT(*)) x`,
+  },
+  questions_qg_non_reliees: {
+    type: 'invariant',
+    label: 'Plus de 5 % des QG de l’Assemblée sans leur échange en séance, la séance de la veille étant en base',
+    min: 0,
+    max: 0,
+    // Mesuré le 22/11/2026 (base locale, 17e) : 2,95 %, dont 35 QG de séances
+    // de session extraordinaire où toutes les prises de parole sont typées
+    // `intervention` (défaut du typage des débats, pas du rattachement).
+    query: `SELECT COUNT(*)::int AS value FROM (
+      SELECT 1 FROM questions q
+      WHERE q.chambre = 'assemblee' AND q.nature = 'gouvernement'
+        AND EXISTS (SELECT 1 FROM interventions i
+                    WHERE i.chambre = 'assemblee' AND i.type = 'question'
+                      AND i.date >= q.date_depot - 1 AND i.date < q.date_depot)
+      HAVING COUNT(*) FILTER (WHERE NOT EXISTS (
+        SELECT 1 FROM questions_interventions qi WHERE qi.question_id = q.id)) > 0.05 * COUNT(*)) x`,
+  },
+  questions_fraicheur: {
+    type: 'invariant',
+    label: 'Chambres sans question écrite publiée depuis plus de 21 jours',
+    min: 0,
+    max: 0,
+    // Le JO publie des questions chaque semaine, été compris (creux de 14
+    // jours au plus, 21 à la formation d'un gouvernement). Une dissolution
+    // déclenche l'alerte : elle s'explique.
+    query: `SELECT COUNT(*)::int AS value FROM (
+      SELECT chambre FROM questions WHERE nature = 'ecrite'
+      GROUP BY chambre HAVING max(date_depot) < CURRENT_DATE - 21) x`,
+  },
+  questions_fin_mandat_en_masse: {
+    type: 'invariant',
+    label: 'Jours où plus de 1 000 questions de l’AN sont closes « fin de mandat » (fin de législature non déclarée : FIN_LEGISLATURE_AN)',
+    min: 0,
+    max: 0,
+    // Une fin de législature clôt toutes les questions sans réponse le même
+    // jour (10 042 le 21/06/2022) : ce sont des caduques. Les vrais départs
+    // sont étalés (274 au plus en un jour, le 01/09/2020).
+    query: `SELECT COUNT(*)::int AS value FROM (
+      SELECT date_cloture FROM questions
+      WHERE chambre = 'assemblee' AND statut = 'fin_mandat'
+      GROUP BY date_cloture HAVING COUNT(*) > 1000) x`,
+  },
+  questions_source_incomplete: {
+    type: 'invariant',
+    label: 'Questions illisibles ou absentes de la source à la dernière synchronisation (AN, Sénat)',
+    min: 0,
+    max: 0,
+    query: `SELECT COALESCE(SUM((l.metadata->>'illisibles')::int + (l.metadata->>'disparues')::int), 0)::int AS value
+      FROM (
+        SELECT DISTINCT ON (source) source, metadata FROM sync_logs
+        WHERE data_type = 'questions' AND statut = 'completed' AND metadata ? 'disparues'
+        ORDER BY source, started_at DESC) l`,
+  },
+
   // ---- Seuils quantitatifs (minimums) ----
+  questions_assemblee_count: {
+    type: 'threshold',
+    label: 'Questions de l’Assemblée (15e législature et suivantes)',
+    // 96 315 le 22/11/2026 (15e : 52 232, 16e : 21 483, 17e : 22 600).
+    min: 96_000,
+    query: `SELECT COUNT(*)::int AS value FROM questions WHERE chambre = 'assemblee'`,
+  },
+  questions_senat_count: {
+    type: 'threshold',
+    label: 'Questions du Sénat depuis le 21/06/2017',
+    // 61 282 le 22/11/2026.
+    min: 61_000,
+    query: `SELECT COUNT(*)::int AS value FROM questions WHERE chambre = 'senat'`,
+  },
   parlementaires_count: {
     type: 'threshold',
     label: 'Nombre de parlementaires',
