@@ -1,0 +1,518 @@
+// =============================================================================
+// Worker — Questions au Gouvernement (ticket #125, SPEC-QUESTIONS-GOUVERNEMENT.md)
+// =============================================================================
+//
+// Deux temps, chacun écrit par différence :
+//
+// 1. CONTENU (`syncQuestionsAN`, `syncQuestionsSenat`) : ce que publie la
+//    source, question et attributions. Une question dont l'empreinte n'a pas
+//    bougé n'est pas réécrite. Une question absente de la source n'est jamais
+//    effacée : elle est comptée (`disparues`) et le contrôle qualité le dit.
+//    Une source qui perd des questions ou des réponses par rapport à la base
+//    (archive tronquée, dump partiel) n'est pas écrite du tout : elle
+//    remplacerait des réponses par des questions « en attente ».
+//
+// 2. RATTACHEMENTS (`lierQuestions`), recalculés en entier à chaque passage
+//    (jamais une passe « IS NULL » qui comblerait sans corriger) :
+//    - la fiche de l'auteur (identifiant source, puis identifiant conservé
+//      d'un changement de chambre) ;
+//    - l'échange en séance d'une QG de l'Assemblée ;
+//    - le poste ministériel de la question et de chacune de ses attributions.
+// =============================================================================
+
+import { randomUUID } from 'crypto';
+import { Prisma, PrismaClient } from '@prisma/client';
+import {
+  archivesQuestionsAN,
+  lireArchiveQuestionsAN,
+  PREMIERE_LEGISLATURE_QUESTIONS_AN,
+  type ArchiveQuestionsAN,
+} from '../sources/assemblee-nationale/questions-client';
+import { LEGISLATURE_AN_COURANTE } from './mandats';
+import { lireQuestionsSenat } from '../sources/senat/questions-client';
+import type { QuestionSource } from '../sources/questions-source';
+import { empreinte } from '../utils/empreinte';
+import { logger } from '../utils/logger';
+import { differencier, tranches } from '../utils/synchro-differentielle';
+import {
+  candidatsQG,
+  echangesDesSeances,
+  echangesParAuteurJour,
+  IndexPostes,
+  rattacherAttribution,
+  rattacherQuestion,
+  relierQG,
+  texteCorrespond,
+  type AttributionPourLiaison,
+  type InterventionSeance,
+  type Liaison,
+  type PostePourQuestion,
+} from './questions-liaison';
+
+const prisma = new PrismaClient();
+
+/** Législature de l'AN synchronisée chaque nuit ; les précédentes sont figées. */
+export const LEGISLATURE_QUESTIONS_COURANTE = LEGISLATURE_AN_COURANTE;
+
+/**
+ * Part des questions (et des réponses) déjà en base qu'une source doit encore
+ * publier pour être écrite. Mesuré : aucune question ne disparaît d'une nuit à
+ * l'autre ; une baisse est une archive ou un dump incomplet.
+ */
+const PART_MINIMALE_QUESTIONS = 0.95;
+const PART_MINIMALE_REPONSES = 0.98;
+
+/** Une écriture de 500 questions (textes compris) ou de 2 000 attributions par requête. */
+const TRANCHE_QUESTIONS = 500;
+const TRANCHE_ATTRIBUTIONS = 2_000;
+const DELAI_TRANSACTION = 300_000;
+
+const jour = (s: string): Date => new Date(`${s}T00:00:00Z`);
+const jourOuNull = (s: string | null): Date | null => (s ? jour(s) : null);
+
+/** La date du jour à Paris, AAAA-MM-JJ : celle des dates de JO. */
+export function aujourdhuiParis(maintenant: Date = new Date()): string {
+  return new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(maintenant);
+}
+
+/**
+ * Empreinte de tout ce que la source publie pour une question. La version
+ * change quand on change la façon de lire la source : toutes les questions
+ * sont alors réécrites une fois, `updated_at` ne bouge que si le contenu
+ * change (trigger).
+ */
+export function empreinteQuestion(q: QuestionSource): string {
+  return empreinte({ version: 1, question: q });
+}
+
+function donneesQuestion(q: QuestionSource, h: string) {
+  return {
+    uid: q.uid,
+    chambre: q.chambre,
+    nature: q.nature,
+    legislature: q.legislature,
+    numero: q.numero,
+    auteurRef: q.auteurRef,
+    groupeSource: q.groupeSource,
+    titre: q.titre,
+    rubrique: q.rubrique,
+    texte: q.texte,
+    dateDepot: jour(q.dateDepot),
+    statut: q.statut,
+    codeCloture: q.codeCloture,
+    dateCloture: jourOuNull(q.dateCloture),
+    reponseTexte: q.reponseTexte,
+    dateReponse: jourOuNull(q.dateReponse),
+    ministereReponse: q.ministereReponse,
+    dateSignalement: jourOuNull(q.dateSignalement),
+    renouvellements: q.renouvellements.map(jour),
+    questionRappeleeUid: q.questionRappeleeUid,
+    transformeeEnUid: q.transformeeEnUid,
+    urlSource: q.urlSource,
+    empreinte: h,
+  };
+}
+
+const CHAMPS_ATTRIBUTION = ['ministereRef', 'libelle', 'libelleCourt', 'nomMinistre', 'dateJo'] as const;
+
+const donneesAttribution = (a: QuestionSource['attributions'][number]) => ({
+  rang: a.rang,
+  ministereRef: a.ministereRef,
+  libelle: a.libelle,
+  libelleCourt: a.libelleCourt,
+  nomMinistre: a.nomMinistre,
+  dateJo: jourOuNull(a.dateJo),
+});
+
+// =============================================================================
+// 1. Contenu
+// =============================================================================
+
+export interface RapportContenu {
+  /** Questions lues et lisibles */
+  lues: number;
+  creees: number;
+  modifiees: number;
+  inchangees: number;
+  illisibles: Array<{ uid: string; raison: string }>;
+  /** En base, absentes de la source (jamais effacées) */
+  disparues: string[];
+}
+
+export interface PerimetreContenu {
+  where: Prisma.QuestionWhereInput;
+  nom: string;
+}
+
+/**
+ * Écrit les questions d'un périmètre (une archive AN, le dump du Sénat) par
+ * différence avec la base. Refuse d'écrire une source qui a perdu des questions
+ * ou des réponses.
+ */
+export async function ecrireQuestions(
+  perimetre: PerimetreContenu,
+  questions: readonly QuestionSource[],
+  options: { dryRun?: boolean } = {},
+): Promise<Omit<RapportContenu, 'illisibles'>> {
+  const existants = await prisma.question.findMany({
+    where: perimetre.where,
+    select: { id: true, uid: true, empreinte: true, statut: true },
+  });
+  const repondues = existants.filter((e) => e.statut === 'repondue').length;
+  const repondueslues = questions.filter((q) => q.statut === 'repondue').length;
+  if (existants.length > 0 && questions.length < existants.length * PART_MINIMALE_QUESTIONS) {
+    throw new Error(`${perimetre.nom} : ${questions.length} questions lues pour ${existants.length} en base, source incomplète, rien n'est écrit`);
+  }
+  if (repondues > 0 && repondueslues < repondues * PART_MINIMALE_REPONSES) {
+    throw new Error(`${perimetre.nom} : ${repondueslues} réponses lues pour ${repondues} en base, source incomplète, rien n'est écrit`);
+  }
+
+  const parUid = new Map(existants.map((e) => [e.uid, e]));
+  const vus = new Set<string>();
+  const aCreer: Array<{ id: string; q: QuestionSource; h: string }> = [];
+  const aModifier: Array<{ id: string; q: QuestionSource; h: string }> = [];
+  let inchangees = 0;
+  for (const q of questions) {
+    if (vus.has(q.uid)) throw new Error(`${perimetre.nom} : question ${q.uid} publiée deux fois`);
+    vus.add(q.uid);
+    const h = empreinteQuestion(q);
+    const e = parUid.get(q.uid);
+    if (!e) aCreer.push({ id: randomUUID(), q, h });
+    else if (e.empreinte !== h) aModifier.push({ id: e.id, q, h });
+    else inchangees++;
+  }
+  const disparues = existants.filter((e) => !vus.has(e.uid)).map((e) => e.uid).sort();
+  const rapport = { lues: questions.length, creees: aCreer.length, modifiees: aModifier.length, inchangees, disparues };
+  if (options.dryRun) return rapport;
+  await ecrireContenu(aCreer, aModifier);
+  // Après un remplissage, des statistiques à jour avant les rattachements.
+  if (aCreer.length >= 1_000) await prisma.$executeRawUnsafe('ANALYZE questions, questions_attributions');
+  return rapport;
+}
+
+async function ecrireContenu(
+  aCreer: ReadonlyArray<{ id: string; q: QuestionSource; h: string }>,
+  aModifier: ReadonlyArray<{ id: string; q: QuestionSource; h: string }>,
+): Promise<void> {
+
+  // Par lots : une transaction par lot de 500 questions créées ou modifiées.
+  for (const lot of tranches(aCreer, TRANCHE_QUESTIONS)) {
+    await prisma.$transaction(
+      async (tx) => {
+        await tx.question.createMany({ data: lot.map(({ id, q, h }) => ({ id, ...donneesQuestion(q, h) })) });
+        const attributions = lot.flatMap(({ id, q }) => q.attributions.map((a) => ({ questionId: id, ...donneesAttribution(a) })));
+        for (const t of tranches(attributions, TRANCHE_ATTRIBUTIONS)) await tx.questionAttribution.createMany({ data: t });
+      },
+      { timeout: DELAI_TRANSACTION, maxWait: 30_000 },
+    );
+  }
+  for (const lot of tranches(aModifier, TRANCHE_QUESTIONS)) {
+    await prisma.$transaction(
+      async (tx) => {
+        const existantes = await tx.questionAttribution.findMany({
+          where: { questionId: { in: lot.map((m) => m.id) } },
+          select: { id: true, questionId: true, rang: true, ministereRef: true, libelle: true, libelleCourt: true, nomMinistre: true, dateJo: true },
+        });
+        for (const { id, q, h } of lot) {
+          await tx.question.update({ where: { id }, data: donneesQuestion(q, h) });
+          const voulues = q.attributions.map((a) => ({ questionId: id, ...donneesAttribution(a) }));
+          const d = differencier(
+            existantes.filter((e) => e.questionId === id),
+            voulues,
+            { existant: (e) => String(e.rang), voulu: (v) => String(v.rang) },
+            CHAMPS_ATTRIBUTION,
+          );
+          if (d.aSupprimer.length > 0) await tx.questionAttribution.deleteMany({ where: { id: { in: d.aSupprimer.map((e) => e.id) } } });
+          for (const { existant, voulu } of d.aModifier) {
+            const { questionId: _q, rang: _r, ...data } = voulu;
+            await tx.questionAttribution.update({ where: { id: existant.id }, data });
+          }
+          if (d.aCreer.length > 0) await tx.questionAttribution.createMany({ data: d.aCreer });
+        }
+      },
+      { timeout: DELAI_TRANSACTION, maxWait: 30_000 },
+    );
+  }
+}
+
+export interface RapportArchiveAN extends RapportContenu {
+  legislature: number;
+  nature: string;
+  /** Fichiers de l'archive, pour le contrôle de volume */
+  fichiers: number;
+}
+
+/**
+ * Les questions de l'Assemblée, archive par archive. Par défaut la législature
+ * en cours ; la 15e et la 16e, figées, se chargent une fois à la main.
+ * `zips` : archives déjà téléchargées, par URL.
+ */
+export async function syncQuestionsAN(
+  options: { legislatures?: readonly number[]; zips?: ReadonlyMap<string, string>; dryRun?: boolean } = {},
+): Promise<RapportArchiveAN[]> {
+  const legislatures = options.legislatures ?? [LEGISLATURE_QUESTIONS_COURANTE];
+  for (const l of legislatures) {
+    if (!Number.isInteger(l) || l < PREMIERE_LEGISLATURE_QUESTIONS_AN || l > LEGISLATURE_QUESTIONS_COURANTE) {
+      throw new Error(`Législature ${l} hors périmètre (${PREMIERE_LEGISLATURE_QUESTIONS_AN} à ${LEGISLATURE_QUESTIONS_COURANTE})`);
+    }
+  }
+  const rapports: RapportArchiveAN[] = [];
+  for (const legislature of legislatures) {
+    for (const archive of archivesQuestionsAN(legislature)) {
+      rapports.push(await syncArchiveAN(archive, options));
+    }
+  }
+  return rapports;
+}
+
+async function syncArchiveAN(
+  archive: ArchiveQuestionsAN,
+  options: { zips?: ReadonlyMap<string, string>; dryRun?: boolean },
+): Promise<RapportArchiveAN> {
+  // Toute l'archive est gardée avant d'écrire : les garde-fous de l'écriture
+  // (source tronquée, questions disparues) comparent l'archive entière à la
+  // base. La nuit ne lit que la législature en cours (~22 000 questions) ; la
+  // 15e (45 665 écrites), à la main.
+  const questions: QuestionSource[] = [];
+  const lecture = await lireArchiveQuestionsAN(archive, async (lot) => {
+    questions.push(...lot);
+  }, { zip: options.zips?.get(archive.url) });
+  const nom = `AN ${archive.legislature}e ${archive.nature}`;
+  const ecriture = await ecrireQuestions(
+    { nom, where: { chambre: 'assemblee', legislature: archive.legislature, nature: archive.nature } },
+    questions,
+    { dryRun: options.dryRun },
+  );
+  const rapport: RapportArchiveAN = {
+    legislature: archive.legislature,
+    nature: archive.nature,
+    fichiers: lecture.fichiers,
+    ...ecriture,
+    illisibles: lecture.illisibles.map((i) => ({ uid: i.fichier, raison: i.raison })),
+  };
+  journaliser(nom, rapport);
+  return rapport;
+}
+
+/** Les questions du Sénat depuis le 21/06/2017. `archive` : questions.zip déjà téléchargé. */
+export async function syncQuestionsSenat(options: { archive?: string; dryRun?: boolean } = {}): Promise<RapportContenu> {
+  const lecture = await lireQuestionsSenat({ archive: options.archive });
+  const ecriture = await ecrireQuestions({ nom: 'Sénat', where: { chambre: 'senat' } }, lecture.questions, { dryRun: options.dryRun });
+  const rapport: RapportContenu = { ...ecriture, illisibles: lecture.illisibles };
+  journaliser('Sénat', rapport);
+  return rapport;
+}
+
+function journaliser(nom: string, r: RapportContenu) {
+  const { disparues, illisibles, ...compte } = r;
+  logger.info({ perimetre: nom, ...compte, disparues: disparues.length, illisibles: illisibles.length }, 'Questions synchronisées');
+  if (illisibles.length > 0) logger.warn({ perimetre: nom, illisibles: illisibles.slice(0, 20) }, 'Questions illisibles, non écrites');
+  if (disparues.length > 0) logger.warn({ perimetre: nom, disparues: disparues.slice(0, 20) }, 'Questions en base absentes de la source (conservées)');
+}
+
+// =============================================================================
+// 2. Rattachements
+// =============================================================================
+
+export interface RapportLiaison {
+  aujourdhui: string;
+  fiches: { modifiees: number; sansFiche: number };
+  qg: { reliees: number; sansEchange: number; ambigues: number; liensCrees: number; liensSupprimes: number; liensModifies: number };
+  postes: { modifiees: number; sansPoste: Record<string, number>; parLiaison: Record<string, number> };
+  attributions: { modifiees: number; sansPoste: number };
+}
+
+/**
+ * Fiche de l'auteur : `parlementaires.source_id`, puis l'identifiant conservé
+ * dans `parlementaires_identifiants` (député devenu sénateur). Deux fiches
+ * candidates : aucune.
+ *
+ * Les CTE sont matérialisées, et appelées en `WITH v AS MATERIALIZED` : juste
+ * après l'insertion de 61 000 questions, des statistiques périmées ont fait
+ * choisir une boucle imbriquée qui recalculait l'agrégat par ligne (> 10 min
+ * au lieu de 0,6 s, mesuré le 22/11/2026).
+ */
+const FICHES_VOULUES = Prisma.sql`
+    WITH candidats AS MATERIALIZED (
+      SELECT q.id AS qid, p.id AS fiche FROM questions q JOIN parlementaires p ON p.source_id = q.auteur_ref
+      UNION
+      SELECT q.id, i.personne_id FROM questions q
+      JOIN parlementaires_identifiants i ON i.chambre = q.chambre AND i.source_id = q.auteur_ref
+    ), uniques AS MATERIALIZED (
+      SELECT qid, min(fiche) AS fiche FROM candidats GROUP BY qid HAVING count(DISTINCT fiche) = 1
+    )
+    SELECT q.id, u.fiche FROM questions q LEFT JOIN uniques u ON u.qid = q.id`;
+
+async function lierFiches(dryRun: boolean): Promise<RapportLiaison['fiches']> {
+  const [compte] = await prisma.$queryRaw<Array<{ modifiees: number; sans: number }>>`
+    WITH v AS MATERIALIZED (${FICHES_VOULUES})
+    SELECT count(*) FILTER (WHERE q.parlementaire_id IS DISTINCT FROM v.fiche)::int AS modifiees,
+           count(*) FILTER (WHERE v.fiche IS NULL)::int AS sans
+    FROM questions q JOIN v ON v.id = q.id`;
+  const { modifiees, sans } = compte!;
+  if (!dryRun && modifiees > 0) {
+    await prisma.$executeRaw`
+      WITH v AS MATERIALIZED (${FICHES_VOULUES})
+      UPDATE questions q SET parlementaire_id = v.fiche
+      FROM v WHERE v.id = q.id AND q.parlementaire_id IS DISTINCT FROM v.fiche`;
+  }
+  return { modifiees, sansFiche: sans };
+}
+
+async function chargerPostes(): Promise<PostePourQuestion[]> {
+  return prisma.$queryRaw<PostePourQuestion[]>`
+    SELECT p.id, p.organe_uid AS "organeUid", p.intitule, p.intitule_court AS "intituleCourt",
+           m.prenom, m.nom, p.rang_protocolaire AS "rangProtocolaire",
+           to_char(p.date_debut, 'YYYY-MM-DD') AS "dateDebut", to_char(p.date_fin, 'YYYY-MM-DD') AS "dateFin"
+    FROM postes_ministeriels p JOIN membres_gouvernement m ON m.id = p.membre_id`;
+}
+
+/** Les échanges des séances de questions de l'Assemblée déjà ingérées. */
+async function chargerInterventionsQG(): Promise<InterventionSeance[]> {
+  return prisma.$queryRaw<InterventionSeance[]>`
+    SELECT i.id, i.seance_uid AS "seanceUid", to_char(i.date, 'YYYY-MM-DD') AS jour, i.ordre_absolu AS ordre,
+           i.type, i.parlementaire_id AS "parlementaireId", coalesce(i.est_presidence, false) AS "estPresidence",
+           r.poste_id AS "posteId"
+    FROM interventions i LEFT JOIN reponses_gouvernement r ON r.intervention_id = i.id
+    WHERE i.chambre = 'assemblee' AND i.type IN ('question', 'reponse_gouvernement')
+      AND i.seance_uid IS NOT NULL AND i.ordre_absolu IS NOT NULL AND i.date IS NOT NULL`;
+}
+
+/** Recalcule fiches, échanges de séance et postes de toutes les questions. */
+export async function lierQuestions(options: { aujourdhui?: string; dryRun?: boolean } = {}): Promise<RapportLiaison> {
+  const aujourdhui = options.aujourdhui ?? aujourdhuiParis();
+  const dryRun = options.dryRun ?? false;
+
+  // --- Fiches -----------------------------------------------------------------
+  const fiches = await lierFiches(dryRun);
+
+  // --- QG de l'Assemblée ↔ séance ----------------------------------------------
+  // Les fiches voulues, pas celles en base : en essai à blanc, elles ne sont pas écrites.
+  const qgs = await prisma.$queryRaw<Array<{ id: string; parlementaireId: string | null; dateDepot: string }>>`
+    WITH v AS MATERIALIZED (${FICHES_VOULUES})
+    SELECT q.id, v.fiche AS "parlementaireId", to_char(q.date_depot, 'YYYY-MM-DD') AS "dateDepot"
+    FROM questions q JOIN v ON v.id = q.id
+    WHERE q.chambre = 'assemblee' AND q.nature = 'gouvernement'`;
+  const echanges = echangesDesSeances(await chargerInterventionsQG());
+  let liaisonsQG = relierQG(qgs, echanges);
+  if (liaisonsQG.ambigues.length > 0) {
+    // Plusieurs échanges possibles : le texte de la QG (tout l'échange) départage.
+    const parAuteurJour = echangesParAuteurJour(echanges);
+    const ambigues = new Set(liaisonsQG.ambigues);
+    const premieres = [...new Set(qgs.filter((q) => ambigues.has(q.id)).flatMap((q) => candidatsQG(q, parAuteurJour).map((e) => e.interventions[0]!.id)))];
+    const textesQG = new Map(
+      (await prisma.question.findMany({ where: { id: { in: [...ambigues] } }, select: { id: true, reponseTexte: true } }))
+        .map((q) => [q.id, q.reponseTexte ?? '']),
+    );
+    const contenus = new Map<string, string>();
+    for (const lot of tranches(premieres, 1_000)) {
+      for (const i of await prisma.intervention.findMany({ where: { id: { in: lot } }, select: { id: true, contenu: true } })) {
+        contenus.set(i.id, i.contenu ?? '');
+      }
+    }
+    liaisonsQG = relierQG(qgs, echanges, (qgId, e) => texteCorrespond(textesQG.get(qgId) ?? '', contenus.get(e.interventions[0]!.id) ?? ''));
+  }
+  const liensVoulus = [...liaisonsQG.echanges].flatMap(([questionId, e]) =>
+    e.interventions.map((i) => ({ questionId, interventionId: i.id, role: i.role })),
+  );
+  const liensExistants = await prisma.questionIntervention.findMany({ select: { questionId: true, interventionId: true, role: true } });
+  const cleLien = (l: { questionId: string; interventionId: string }) => `${l.questionId}|${l.interventionId}`;
+  const dl = differencier(liensExistants, liensVoulus, { existant: cleLien, voulu: cleLien }, ['role'] as const);
+  if (!dryRun) {
+    await prisma.$transaction(
+      async (tx) => {
+        for (const lot of tranches(dl.aSupprimer, 1_000)) {
+          await tx.$executeRaw`
+            DELETE FROM questions_interventions qi
+            USING unnest(${lot.map((l) => l.questionId)}::text[], ${lot.map((l) => l.interventionId)}::text[]) AS s(q, i)
+            WHERE qi.question_id = s.q AND qi.intervention_id = s.i`;
+        }
+        for (const { voulu } of dl.aModifier) {
+          await tx.questionIntervention.update({
+            where: { questionId_interventionId: { questionId: voulu.questionId, interventionId: voulu.interventionId } },
+            data: { role: voulu.role },
+          });
+        }
+        for (const lot of tranches(dl.aCreer, TRANCHE_ATTRIBUTIONS)) await tx.questionIntervention.createMany({ data: lot });
+      },
+      { timeout: DELAI_TRANSACTION, maxWait: 30_000 },
+    );
+  }
+
+  // --- Postes -------------------------------------------------------------------
+  const index = new IndexPostes(await chargerPostes());
+  const questions = await prisma.$queryRaw<Array<{
+    id: string; chambre: 'assemblee' | 'senat'; statut: string; dateDepot: string; dateReponse: string | null;
+    dateCloture: string | null; posteId: string | null; liaison: string | null;
+  }>>`
+    SELECT id, chambre, statut, to_char(date_depot, 'YYYY-MM-DD') AS "dateDepot",
+           to_char(date_reponse, 'YYYY-MM-DD') AS "dateReponse", to_char(date_cloture, 'YYYY-MM-DD') AS "dateCloture",
+           poste_id AS "posteId", liaison
+    FROM questions`;
+  const attributions = await prisma.$queryRaw<Array<AttributionPourLiaison & { id: string; questionId: string; posteId: string | null }>>`
+    SELECT id, question_id AS "questionId", rang, ministere_ref AS "ministereRef", libelle, libelle_court AS "libelleCourt",
+           nom_ministre AS "nomMinistre", to_char(date_jo, 'YYYY-MM-DD') AS "dateJo", poste_id AS "posteId"
+    FROM questions_attributions ORDER BY question_id, rang`;
+  const attributionsParQuestion = new Map<string, typeof attributions>();
+  for (const a of attributions) {
+    const l = attributionsParQuestion.get(a.questionId);
+    if (l) l.push(a);
+    else attributionsParQuestion.set(a.questionId, [a]);
+  }
+
+  const questionsAModifier: Array<{ id: string; posteId: string | null; liaison: Liaison | null }> = [];
+  const attributionsAModifier: Array<{ id: string; posteId: string | null }> = [];
+  const sansPoste: Record<string, number> = {};
+  const parLiaison: Record<string, number> = {};
+  let attributionsSansPoste = 0;
+  for (const q of questions) {
+    const atts = attributionsParQuestion.get(q.id) ?? [];
+    const r = rattacherQuestion({ ...q, attributions: atts }, index, aujourdhui, liaisonsQG.echanges.get(q.id)?.posteId ?? null);
+    if (r) parLiaison[r.liaison] = (parLiaison[r.liaison] ?? 0) + 1;
+    else sansPoste[`${q.chambre} ${q.statut}`] = (sansPoste[`${q.chambre} ${q.statut}`] ?? 0) + 1;
+    if ((r?.posteId ?? null) !== q.posteId || (r?.liaison ?? null) !== q.liaison) {
+      questionsAModifier.push({ id: q.id, posteId: r?.posteId ?? null, liaison: r?.liaison ?? null });
+    }
+    atts.forEach((a, i) => {
+      let posteId = rattacherAttribution(q.chambre, a, index);
+      // AN 15e : attributions sans date ; la dernière est celle de la question
+      // (le poste qui a répondu, en séance pour une QG reliée).
+      if (posteId === null && !a.dateJo && i === atts.length - 1 && r) posteId = r.posteId;
+      if (posteId === null) attributionsSansPoste++;
+      if (posteId !== a.posteId) attributionsAModifier.push({ id: a.id, posteId });
+    });
+  }
+
+  if (!dryRun) {
+    for (const lot of tranches(questionsAModifier, 5_000)) {
+      await prisma.$executeRaw`
+        UPDATE questions q SET poste_id = v.poste_id, liaison = v.liaison
+        FROM unnest(${lot.map((m) => m.id)}::text[], ${lot.map((m) => m.posteId)}::text[], ${lot.map((m) => m.liaison)}::text[])
+          AS v(id, poste_id, liaison)
+        WHERE q.id = v.id`;
+    }
+    for (const lot of tranches(attributionsAModifier, 5_000)) {
+      await prisma.$executeRaw`
+        UPDATE questions_attributions a SET poste_id = v.poste_id
+        FROM unnest(${lot.map((m) => m.id)}::text[], ${lot.map((m) => m.posteId)}::text[]) AS v(id, poste_id)
+        WHERE a.id = v.id`;
+    }
+  }
+
+  const rapport: RapportLiaison = {
+    aujourdhui,
+    fiches,
+    qg: {
+      reliees: liaisonsQG.echanges.size,
+      sansEchange: liaisonsQG.sansEchange.length,
+      ambigues: liaisonsQG.ambigues.length,
+      liensCrees: dl.aCreer.length,
+      liensSupprimes: dl.aSupprimer.length,
+      liensModifies: dl.aModifier.length,
+    },
+    postes: { modifiees: questionsAModifier.length, sansPoste, parLiaison },
+    attributions: { modifiees: attributionsAModifier.length, sansPoste: attributionsSansPoste },
+  };
+  logger.info({ ...rapport, dryRun }, 'Questions rattachées');
+  return rapport;
+}

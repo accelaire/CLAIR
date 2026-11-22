@@ -1,0 +1,911 @@
+{
+ "qe17_signalement": {
+  "question": {
+   "@xmlns": "http://schemas.assemblee-nationale.fr/referentiel",
+   "@xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+   "@xsi:type": "QuestionEcrite_Type",
+   "uid": "QANR5L17QE1009",
+   "identifiant": {
+    "numero": "1009",
+    "regime": "5eme Republique",
+    "legislature": "17"
+   },
+   "type": "QE",
+   "indexationAN": {
+    "rubrique": "retraites : généralités",
+    "teteAnalyse": null,
+    "analyses": {
+     "analyse": "Versement des pensions de réversion pour les défunts du secteur privé"
+    }
+   },
+   "auteur": {
+    "identite": {
+     "acteurRef": "PA794798",
+     "mandatRef": "PM843188"
+    },
+    "groupe": {
+     "organeRef": "PO845407",
+     "abrege": "EPR",
+     "developpe": "Ensemble pour la République"
+    }
+   },
+   "minInt": {
+    "organeRef": "PO847666",
+    "abrege": "Travail et emploi",
+    "developpe": "Ministère du travail et de l’emploi"
+   },
+   "minAttribs": {
+    "minAttrib": [
+     {
+      "infoJO": {
+       "typeJO": "JO_QUESTION",
+       "dateJO": "2024-10-15",
+       "pageJO": null,
+       "numJO": null,
+       "urlLegifrance": null,
+       "referenceNOR": null
+      },
+      "denomination": {
+       "organeRef": "PO847666",
+       "abrege": "Travail et emploi",
+       "developpe": "Ministère du travail et de l’emploi"
+      }
+     },
+     {
+      "infoJO": {
+       "typeJO": "JO_LOI_DECRET",
+       "dateJO": "2024-12-24",
+       "pageJO": null,
+       "numJO": null,
+       "urlLegifrance": null,
+       "referenceNOR": null
+      },
+      "denomination": {
+       "organeRef": "PO855059",
+       "abrege": "Travail et emploi",
+       "developpe": "Ministère auprès de la ministre du travail, de la santé, de la solidarité et des familles, chargé du travail et de l’emploi"
+      }
+     }
+    ]
+   },
+   "textesQuestion": {
+    "texteQuestion": {
+     "infoJO": {
+      "typeJO": "JO_QUESTION",
+      "dateJO": "2024-10-15",
+      "pageJO": "5487",
+      "numJO": "20240027",
+      "urlLegifrance": null,
+      "referenceNOR": null
+     },
+     "texte": "Mme Françoise Buffet attire l'attention de Mme la ministre du travail et de l'emploi sur le sentiment d'injustice éprouvé par certains retraités au sujet des modalités de versement de la pension de réversion d'un défunt qui a travaillé dans le privé. À la différence des pensions de réversion des défunts du secteur public, la pension est en effet soumise à des conditions de ressources lorsque le défunt travaillait dans le privé. Si les veuves et veufs sont essentiellement des femmes et que les inégalités salariales ont longtemps escamoté ce sujet, le nombre de personnes qui ne pourront pas touc […]"
+    }
+   },
+   "textesReponse": {
+    "texteReponse": {
+     "infoJO": {
+      "typeJO": "JO_QUESTION",
+      "dateJO": "2025-06-03",
+      "pageJO": "4604",
+      "numJO": "20250022",
+      "urlLegifrance": null,
+      "referenceNOR": null
+     },
+     "texte": "La pension de réversion est un avantage conjugal représentant une partie de la retraite dont bénéficiait ou aurait pu bénéficier l'assuré décédé, reversée, sous certaines conditions, à son conjoint survivant ou ses ex-conjoints survivants. Elle repose sur une logique de solidarité nationale. Comme d'autres prestations de solidarité, elle contribue au maintien du niveau de vie des retraités confrontés au décès de leur conjoint, sous conditions de ressources. Le Gouvernement s'est engagé, dans le cadre des débats sur le projet de loi rectificatif de financement de la sécurité sociale pour 2023,  […]"
+    }
+   },
+   "cloture": {
+    "codeCloture": "REP_PUB",
+    "libelleCloture": "Réponse publiée",
+    "dateCloture": "2025-06-03",
+    "infoJO": {
+     "typeJO": "JO_QUESTION",
+     "dateJO": "2025-06-03",
+     "pageJO": "4604",
+     "numJO": "20250022",
+     "urlLegifrance": null,
+     "referenceNOR": null
+    }
+   },
+   "signalement": {
+    "dateDepotSignal": "2025-05-19",
+    "infoJO": {
+     "typeJO": "JO_QUESTION",
+     "dateJO": "2025-05-20",
+     "pageJO": null,
+     "numJO": "20250020",
+     "urlLegifrance": null,
+     "referenceNOR": null
+    }
+   },
+   "renouvellements": {
+    "renouvellement": {
+     "infoJO": {
+      "typeJO": "JO_QUESTION",
+      "dateJO": "2025-03-11",
+      "pageJO": null,
+      "numJO": "20250010",
+      "urlLegifrance": null,
+      "referenceNOR": null
+     }
+    }
+   }
+  }
+ },
+ "qe17_erratum_question": {
+  "question": {
+   "@xmlns": "http://schemas.assemblee-nationale.fr/referentiel",
+   "@xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+   "@xsi:type": "QuestionEcrite_Type",
+   "uid": "QANR5L17QE14334",
+   "identifiant": {
+    "numero": "14334",
+    "regime": "5eme Republique",
+    "legislature": "17"
+   },
+   "type": "QE",
+   "indexationAN": {
+    "rubrique": "pollution",
+    "teteAnalyse": null,
+    "analyses": {
+     "analyse": "Pollution aux PFAS et biosurveillance des populations exposées dans le Gard"
+    }
+   },
+   "auteur": {
+    "identite": {
+     "acteurRef": "PA793912",
+     "mandatRef": "PM842795"
+    },
+    "groupe": {
+     "organeRef": "PO845413",
+     "abrege": "LFI-NFP",
+     "developpe": "La France insoumise - Nouveau Front Populaire"
+    }
+   },
+   "minInt": {
+    "organeRef": "PO873673",
+    "abrege": "Santé, familles, autonomie et personnes handicapées",
+    "developpe": "Ministère de la santé, des familles, de l’autonomie et des personnes handicapées"
+   },
+   "minAttribs": {
+    "minAttrib": {
+     "infoJO": {
+      "typeJO": "JO_QUESTION",
+      "dateJO": "2026-04-14",
+      "pageJO": null,
+      "numJO": null,
+      "urlLegifrance": null,
+      "referenceNOR": null
+     },
+     "denomination": {
+      "organeRef": "PO873673",
+      "abrege": "Santé, familles, autonomie et personnes handicapées",
+      "developpe": "Ministère de la santé, des familles, de l’autonomie et des personnes handicapées"
+     }
+    }
+   },
+   "textesQuestion": {
+    "texteQuestion": [
+     {
+      "infoJO": {
+       "typeJO": "JO_QUESTION",
+       "dateJO": "2026-04-14",
+       "pageJO": "3061",
+       "numJO": "20260015",
+       "urlLegifrance": null,
+       "referenceNOR": null
+      },
+      "texte": "M. Sylvain Carrière alerte Mme la ministre de la santé, des familles, de l'autonomie et des personnes handicapées sur l'absence persistante de biosurveillance des populations exposées aux substances per- et polyfluoroalkylées (PFAS) autour du site industriel de Solvay à Salindres, dans le département du Gard et plus généralement dans l'ensemble de la France. Depuis plus de quarante ans, les communes situées autour de Salindres et en aval le long du Gardon sont exposées à une pollution massive et chronique aux PFAS, principalement à l'acide trifluoroacétique (TFA), attribuée aux rejets industri […]"
+     },
+     {
+      "infoJO": {
+       "typeJO": "JO_QUESTION",
+       "dateJO": "2026-04-21",
+       "pageJO": "3536",
+       "numJO": "20260016",
+       "urlLegifrance": null,
+       "referenceNOR": null
+      },
+      "erratum": "Au lieu de « 1,1g/L, pouvant atteindre 25 g/L localement. Dans dix villages proches de Salindres les taux dépassent la valeur recommandée par le Ministère de la Santé, soit 10 g/L », lire « 1,1 mg/L, pouvant atteindre 25 mg/L localement. Dans dix villages proches de Salindres les taux dépassent la valeur recommandée par le Ministère de la Santé, soit 10 mg/L ».",
+      "texte": "M. Sylvain Carrière alerte Mme la ministre de la santé, des familles, de l'autonomie et des personnes handicapées sur l'absence persistante de biosurveillance des populations exposées aux substances per- et polyfluoroalkylées (PFAS) autour du site industriel de Solvay à Salindres, dans le département du Gard et plus généralement dans l'ensemble de la France. Depuis plus de quarante ans, les communes situées autour de Salindres et en aval le long du Gardon sont exposées à une pollution massive et chronique aux PFAS, principalement à l'acide trifluoroacétique (TFA), attribuée aux rejets industri […]"
+     }
+    ]
+   },
+   "textesReponse": {
+    "texteReponse": {
+     "infoJO": {
+      "typeJO": "JO_QUESTION",
+      "dateJO": "2026-08-25",
+      "pageJO": "7717",
+      "numJO": "20260034",
+      "urlLegifrance": null,
+      "referenceNOR": null
+     },
+     "texte": "Le Gouvernement est pleinement mobilisé sur les enjeux liés aux Substances per- et polyfluoroalkylées (PFAS), comme en témoigne le plan d'actions national PFAS, qui repose sur une approche coordonnée et interministérielle associant les politiques de santé, d'environnement et de travail. La situation du site industriel de Salindres est connue des services de l'État et fait l'objet d'un suivi associant les autorités sanitaires, environnementales et de santé au travail. Cette coordination permet de croiser les données disponibles relatives à l'environnement, aux expositions et à la santé afin d'a […]"
+    }
+   },
+   "cloture": {
+    "codeCloture": "REP_PUB",
+    "libelleCloture": "Réponse publiée",
+    "dateCloture": "2026-08-25",
+    "infoJO": {
+     "typeJO": "JO_QUESTION",
+     "dateJO": "2026-08-25",
+     "pageJO": "7717",
+     "numJO": "20260034",
+     "urlLegifrance": null,
+     "referenceNOR": null
+    }
+   },
+   "signalement": null,
+   "renouvellements": null
+  }
+ },
+ "qe17_erratum_reponse": {
+  "question": {
+   "@xmlns": "http://schemas.assemblee-nationale.fr/referentiel",
+   "@xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+   "@xsi:type": "QuestionEcrite_Type",
+   "uid": "QANR5L17QE10698",
+   "identifiant": {
+    "numero": "10698",
+    "regime": "5eme Republique",
+    "legislature": "17"
+   },
+   "type": "QE",
+   "indexationAN": {
+    "rubrique": "défense",
+    "teteAnalyse": null,
+    "analyses": {
+     "analyse": "Statut de l'ouvrier d'Etat et difficultés de recrutement à l'AIA de Bordeaux"
+    }
+   },
+   "auteur": {
+    "identite": {
+     "acteurRef": "PA841251",
+     "mandatRef": "PM842837"
+    },
+    "groupe": {
+     "organeRef": "PO845413",
+     "abrege": "LFI-NFP",
+     "developpe": "La France insoumise - Nouveau Front Populaire"
+    }
+   },
+   "minInt": {
+    "organeRef": "PO873656",
+    "abrege": "Armées et anciens combattants",
+    "developpe": "Ministère des armées et des anciens combattants"
+   },
+   "minAttribs": {
+    "minAttrib": {
+     "infoJO": {
+      "typeJO": "JO_QUESTION",
+      "dateJO": "2025-11-04",
+      "pageJO": null,
+      "numJO": null,
+      "urlLegifrance": null,
+      "referenceNOR": null
+     },
+     "denomination": {
+      "organeRef": "PO873656",
+      "abrege": "Armées et anciens combattants",
+      "developpe": "Ministère des armées et des anciens combattants"
+     }
+    }
+   },
+   "textesQuestion": {
+    "texteQuestion": {
+     "infoJO": {
+      "typeJO": "JO_QUESTION",
+      "dateJO": "2025-11-04",
+      "pageJO": "8864",
+      "numJO": "20250044",
+      "urlLegifrance": null,
+      "referenceNOR": null
+     },
+     "texte": "Mme Mathilde Feld interroge Mme la ministre des armées et des anciens combattants sur les difficultés persistantes rencontrées par l'atelier industriel aéronautique (AIA) de Bordeaux concernant l'attractivité de l'établissement et la fidélisation de son personnel. L'AIA est un établissement étatique du ministère des armées, stratégique pour l'autonomie de la défense nationale. En étant expert en réparation et maintien en condition opérationnel des moteurs d'aéronefs de l'armée française, il permet à l'État de garder le contrôle du niveau de dépense pour ce maintien en condition opérationnel et […]"
+    }
+   },
+   "textesReponse": {
+    "texteReponse": [
+     {
+      "infoJO": {
+       "typeJO": "JO_QUESTION",
+       "dateJO": "2026-01-13",
+       "pageJO": "148",
+       "numJO": "20260002",
+       "urlLegifrance": null,
+       "referenceNOR": null
+      },
+      "texte": "Le service industriel de l'aéronautique (SIAé) adapte sa stratégie de gestion des ressources humaines pour relever le défi de l'adéquation optimale des compétences employées aux besoins dictés par ses engagements au profit des forces armées. Parmi les cinq ateliers industriels de l'aéronautique (AIA), celui de Bordeaux est spécialisé dans la maintenance, la révision et la réparation des moteurs d'aéronefs militaires, ainsi que dans la fourniture de prestations d'expertise de très haut niveau sur ces moteurs. Il exerce ses missions dans un bassin d'emploi dynamique, marqué par la présence d'ind […]"
+     },
+     {
+      "infoJO": {
+       "typeJO": "JO_QUESTION",
+       "dateJO": "2026-01-27",
+       "pageJO": "718",
+       "numJO": "20260004",
+       "urlLegifrance": null,
+       "referenceNOR": null
+      },
+      "erratum": "Le service industriel de l’aéronautique (SIAé) adapte sa stratégie de gestion des ressources humaines pour relever le défi de l’adéquation optimale des compétences employées aux besoins dictés par ses engagements au profit des forces armées.Parmi les cinq ateliers industriels de l’aéronautique (AIA), celui de Bordeaux est spécialisé dans la maintenance, la révision et la réparation des moteurs d’aéronefs militaires, ainsi que dans la fourniture de prestations d’expertise de très haut niveau sur ces moteurs. Il exerce ses missions dans un bassin d’emploi dynamique, marqué par la présence d’indu […]",
+      "texte": "<p>Le service industriel de l’aéronautique (SIAé) adapte sa stratégie de gestion des ressources humaines pour relever le défi de l’adéquation optimale des compétences employées aux besoins dictés par ses engagements au profit des forces armées.</p><p>Parmi les cinq ateliers industriels de l’aéronautique (AIA), celui de Bordeaux est spécialisé dans la maintenance, la révision et la réparation des moteurs d’aéronefs militaires, ainsi que dans la fourniture de prestations d’expertise de très haut niveau sur ces moteurs. Il exerce ses missions dans un bassin d’emploi dynamique, marqué par la prése […]"
+     }
+    ]
+   },
+   "cloture": {
+    "codeCloture": "REP_PUB",
+    "libelleCloture": "Réponse publiée",
+    "dateCloture": "2026-01-13",
+    "infoJO": {
+     "typeJO": "JO_QUESTION",
+     "dateJO": "2026-01-13",
+     "pageJO": "148",
+     "numJO": "20260002",
+     "urlLegifrance": null,
+     "referenceNOR": null
+    }
+   },
+   "signalement": null,
+   "renouvellements": null
+  }
+ },
+ "qg17": {
+  "question": {
+   "@xmlns": "http://schemas.assemblee-nationale.fr/referentiel",
+   "@xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+   "@xsi:type": "QuestionGouvernement_Type",
+   "uid": "QANR5L17QG1350",
+   "identifiant": {
+    "numero": "1350",
+    "regime": "5eme Republique",
+    "legislature": "17"
+   },
+   "type": "QG",
+   "indexationAN": {
+    "rubrique": "politique extérieure",
+    "teteAnalyse": null,
+    "analyses": {
+     "analyse": "Soutien à l’Ukraine et LPM"
+    }
+   },
+   "auteur": {
+    "identite": {
+     "acteurRef": "PA720720",
+     "mandatRef": "PM843254"
+    },
+    "groupe": {
+     "organeRef": "PO845454",
+     "abrege": "DEM",
+     "developpe": "Les Démocrates"
+    }
+   },
+   "minInt": {
+    "organeRef": "PO873656",
+    "abrege": "Armées et anciens combattants",
+    "developpe": "Ministère des armées et des anciens combattants"
+   },
+   "minAttribs": {
+    "minAttrib": {
+     "infoJO": {
+      "typeJO": "JO_DEBAT",
+      "dateJO": "2026-02-25",
+      "pageJO": null,
+      "numJO": null,
+      "urlLegifrance": null,
+      "referenceNOR": null
+     },
+     "denomination": {
+      "organeRef": "PO873656",
+      "abrege": "Armées et anciens combattants",
+      "developpe": "Ministère des armées et des anciens combattants"
+     }
+    }
+   },
+   "textesQuestion": null,
+   "textesReponse": {
+    "texteReponse": {
+     "infoJO": {
+      "typeJO": "JO_DEBAT",
+      "dateJO": "2026-02-25",
+      "pageJO": null,
+      "numJO": null,
+      "urlLegifrance": null,
+      "referenceNOR": null
+     },
+     "texte": "</p><p align=\"CENTER\"> SOUTIEN À L'UKRAINE ET LPM <a name=PG14></a> </p><br><strong>Mme la présidente . </strong>La parole est à Mme Josy Poueyto.<br><br><strong>Mme Josy Poueyto . </strong>Le 24 février marque le quatrième anniversaire de l’invasion de l’Ukraine par la Russie. Alors qu'une partie des Français estiment désormais que ce conflit ne doit plus nous concerner, que l'esprit de défense peine à s’enraciner dans notre société et que la Hongrie vient de mettre son veto à de nouvelles sanctions européennes, je veux, au nom du groupe Démocrates, redire notre soutien indéfectible au peuple […]"
+    }
+   },
+   "cloture": {
+    "codeCloture": "REP_PUB",
+    "libelleCloture": "Réponse publiée",
+    "dateCloture": "2026-02-25",
+    "infoJO": {
+     "typeJO": "JO_DEBAT",
+     "dateJO": "2026-02-25",
+     "pageJO": null,
+     "numJO": null,
+     "urlLegifrance": null,
+     "referenceNOR": null
+    }
+   }
+  }
+ },
+ "qe15_repondue": {
+  "question": {
+   "@xmlns": "http://schemas.assemblee-nationale.fr/referentiel",
+   "@xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+   "@xsi:type": "QuestionEcrite_Type",
+   "uid": "QANR5L15QE1",
+   "identifiant": {
+    "numero": "1",
+    "regime": "5eme R�publique",
+    "legislature": "15"
+   },
+   "type": "QE",
+   "indexationAN": {
+    "rubrique": "administration",
+    "teteAnalyse": null,
+    "ANALYSE": {
+     "ANA": "Difficultés administratives liées à internet"
+    }
+   },
+   "auteur": {
+    "identite": {
+     "acteurRef": "PA267355",
+     "mandatRef": "PM723524"
+    },
+    "groupe": {
+     "organeRef": "PO730952",
+     "abrege": "LC",
+     "developpe": "Les Constructifs : républicains, UDI, indépendants"
+    }
+   },
+   "minInt": {
+    "abrege": "Intérieur",
+    "developpe": "Ministère de l’intérieur"
+   },
+   "minAttribs": {
+    "minAttrib": {
+     "denomination": {
+      "abrege": "Intérieur",
+      "developpe": "Ministère de l’intérieur"
+     }
+    }
+   },
+   "textesQuestion": {
+    "texteQuestion": {
+     "infoJO": {
+      "typeJO": "JO_QUESTION",
+      "dateJO": "04/07/2017"
+     },
+     "texte": "M. Antoine Herth attire l'attention de M. le ministre d'État, ministre de l'intérieur, sur les difficultés que rencontrent les personnes âgées du fait de la généralisation d'internet dans les démarches administratives. Il lui expose plus particulièrement le cas de l'une de ses administrées qui, âgée de plus de 80 ans, a perdu son permis de conduire. Souhaitant le renouveler, elle s'est adressée à la sous-préfecture qui lui a précisé qu'un rendez-vous devait impérativement être pris <em>via</em> internet. L'intéressée n'ayant ni internet, ni famille à proximité, a donc été dans l'obligation de  […]"
+    }
+   },
+   "textesReponse": {
+    "texteReponse": {
+     "infoJO": {
+      "typeJO": "JO_QUESTION",
+      "dateJO": "05/12/2017"
+     },
+     "texte": "Le déploiement des télé-procédures dans le cadre du plan préfecture nouvelle génération (PPNG) a introduit un véritable changement dans le mode de délivrance des titres (carte d'identité, passeport, permis de conduire, certificat d'immatriculation), qui a conduit le ministère de l'intérieur à repenser la relation à l'usager. La modernisation des processus doit bénéficier à chaque usager et offrir un service efficace, simple et accessible quelle que soit la catégorie d'usagers concernée. Afin que les usagers les plus fragiles et les plus éloignés du numérique puissent bénéficier de la même qual […]"
+    }
+   },
+   "cloture": {
+    "codeCloture": "REP_PUB",
+    "libelleCloture": "Réponse publiée",
+    "dateCloture": "05/12/2017",
+    "infoJO": {
+     "typeJO": "JO_QUESTION",
+     "dateJO": "05/12/2017",
+     "pageJO": "6159"
+    }
+   },
+   "signalement": null,
+   "renouvellements": null
+  }
+ },
+ "qe15_caduque": {
+  "question": {
+   "@xmlns": "http://schemas.assemblee-nationale.fr/referentiel",
+   "@xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+   "@xsi:type": "QuestionEcrite_Type",
+   "uid": "QANR5L15QE10068",
+   "identifiant": {
+    "numero": "10068",
+    "regime": "5eme R�publique",
+    "legislature": "15"
+   },
+   "type": "QE",
+   "indexationAN": {
+    "rubrique": "commerce et artisanat",
+    "teteAnalyse": null,
+    "ANALYSE": {
+     "ANA": "Vente du cannabis légal"
+    }
+   },
+   "auteur": {
+    "identite": {
+     "acteurRef": "PA719420",
+     "mandatRef": "PM722656"
+    },
+    "groupe": {
+     "organeRef": "PO730964",
+     "abrege": "LAREM",
+     "developpe": "La République en Marche"
+    }
+   },
+   "minInt": {
+    "abrege": "Solidarités et santé",
+    "developpe": "Ministère des solidarités et de la santé"
+   },
+   "minAttribs": {
+    "minAttrib": [
+     {
+      "denomination": {
+       "abrege": "Solidarités et santé",
+       "developpe": "Ministère des solidarités et de la santé"
+      }
+     },
+     {
+      "denomination": {
+       "abrege": "Solidarités et santé",
+       "developpe": "Ministère des solidarités et de la santé"
+      }
+     },
+     {
+      "denomination": {
+       "abrege": "Solidarités et santé",
+       "developpe": "Ministère des solidarités et de la santé"
+      }
+     },
+     {
+      "denomination": {
+       "abrege": "Santé et prévention",
+       "developpe": "Ministère de la santé et de la prévention"
+      }
+     }
+    ]
+   },
+   "textesQuestion": {
+    "texteQuestion": {
+     "infoJO": {
+      "typeJO": "JO_QUESTION",
+      "dateJO": "03/07/2018"
+     },
+     "texte": "M. Denis Sommer interroge Mme la ministre des solidarités et de la santé sur l'ouverture croissante d'échoppes qui vendent du cannabis légal appelé « CBD », substance dépourvue des principes actifs inscrits sur la liste des stupéfiants. En effet, ce produit contient moins de 0,2 % en THC et il doit être obtenu à partir de variétés et de partie de plantes autorisées. Or celui-ci est vendu par n'importe quel commerçant alors même que l'appellation « cannabis » peut avoir un effet pervers sur le comportement des usagers, notamment des adolescents. La prévention qui est un axe fort de la politique […]"
+    }
+   },
+   "textesReponse": null,
+   "cloture": {
+    "codeCloture": "FM",
+    "libelleCloture": "Fin de mandat",
+    "dateCloture": "21/06/2022",
+    "infoJO": {
+     "typeJO": null,
+     "dateJO": "21/06/2022",
+     "pageJO": null
+    }
+   },
+   "signalement": null,
+   "renouvellements": null
+  }
+ },
+ "qe15_fin_mandat": {
+  "question": {
+   "@xmlns": "http://schemas.assemblee-nationale.fr/referentiel",
+   "@xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+   "@xsi:type": "QuestionEcrite_Type",
+   "uid": "QANR5L15QE31942",
+   "identifiant": {
+    "numero": "31942",
+    "regime": "5eme R�publique",
+    "legislature": "15"
+   },
+   "type": "QE",
+   "indexationAN": {
+    "rubrique": "santé",
+    "teteAnalyse": null,
+    "ANALYSE": {
+     "ANA": "Regain de la covid-19 ?"
+    }
+   },
+   "auteur": {
+    "identite": {
+     "acteurRef": "PA720664",
+     "mandatRef": "PM723032"
+    },
+    "groupe": {
+     "organeRef": "PO723569",
+     "abrege": "NI",
+     "developpe": "Non inscrit"
+    }
+   },
+   "minInt": {
+    "abrege": "Premier ministre",
+    "developpe": "Premier ministre"
+   },
+   "minAttribs": {
+    "minAttrib": [
+     {
+      "denomination": {
+       "abrege": "Premier ministre",
+       "developpe": "Premier ministre"
+      }
+     },
+     {
+      "denomination": {
+       "abrege": "Solidarités et santé",
+       "developpe": "Ministère des solidarités et de la santé"
+      }
+     }
+    ]
+   },
+   "textesQuestion": {
+    "texteQuestion": {
+     "infoJO": {
+      "typeJO": "JO_QUESTION",
+      "dateJO": "25/08/2020"
+     },
+     "texte": "M. José Evrard attire l'attention de M. le Premier ministre sur les mesures envisagées pour combattre l'éventuel retour du covid-19. Il est surprenant de constater qu'il est imposé des mesures de plus en plus contraignantes aux déplacements et groupements de personnes au motif d'un regain du covid-19 alors qu'un grand nombre de médecins et de spécialistes des maladies infectieuses affirme que l'épidémie est terminée. Certes, il existe aussi d'autres médecins et spécialistes qui prédisent une nouvelle vague du coronavirus, à commencer par le directeur de la santé lui-même. Mais force est de con […]"
+    }
+   },
+   "textesReponse": null,
+   "cloture": {
+    "codeCloture": "FM",
+    "libelleCloture": "Fin de mandat",
+    "dateCloture": "18/01/2022",
+    "infoJO": {
+     "typeJO": null,
+     "dateJO": "18/01/2022",
+     "pageJO": null
+    }
+   },
+   "signalement": null,
+   "renouvellements": null
+  }
+ },
+ "qe15_repondue_sans_texte": {
+  "question": {
+   "@xmlns": "http://schemas.assemblee-nationale.fr/referentiel",
+   "@xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+   "@xsi:type": "QuestionEcrite_Type",
+   "uid": "QANR5L15QE4",
+   "identifiant": {
+    "numero": "4",
+    "regime": "5eme R�publique",
+    "legislature": "15"
+   },
+   "type": "QE",
+   "indexationAN": {
+    "rubrique": "banques et établissements financiers",
+    "teteAnalyse": null,
+    "ANALYSE": {
+     "ANA": "Procédure de droit au compte"
+    }
+   },
+   "auteur": {
+    "identite": {
+     "acteurRef": "PA607595",
+     "mandatRef": "PM722924"
+    },
+    "groupe": {
+     "organeRef": "PO730964",
+     "abrege": "LAREM",
+     "developpe": "La République en Marche"
+    }
+   },
+   "minInt": {
+    "abrege": "Économie et finances",
+    "developpe": "Ministère de l'économie et des finances"
+   },
+   "minAttribs": {
+    "minAttrib": {
+     "denomination": {
+      "abrege": "Économie et finances",
+      "developpe": "Ministère de l'économie et des finances"
+     }
+    }
+   },
+   "textesQuestion": {
+    "texteQuestion": {
+     "infoJO": {
+      "typeJO": "JO_QUESTION",
+      "dateJO": "04/07/2017"
+     },
+     "texte": "M. Hervé Pellois appelle l'attention de M. le ministre de l'économie et des finances sur la procédure de droit au compte. Conformément à l'article L. 312-1 du code monétaire et financier, toute personne se rendant au guichet de la Banque de France afin d'obtenir la désignation d'un établissement bancaire doit signer une déclaration sur l'honneur indiquant être dépourvue d'un compte de dépôt. La banque qui notifie la clôture de compte laisse à son client un délai de 60 jours afin qu'il puisse entreprendre les démarches indispensables d'ouverture d'un autre compte. Dans la pratique, l'établissem […]"
+    }
+   },
+   "textesReponse": null,
+   "cloture": {
+    "codeCloture": "REP_PUB",
+    "libelleCloture": "Réponse publiée",
+    "dateCloture": "10/10/2017",
+    "infoJO": {
+     "typeJO": "JO_QUESTION",
+     "dateJO": "10/10/2017",
+     "pageJO": null
+    }
+   },
+   "signalement": null,
+   "renouvellements": null
+  }
+ },
+ "qe17_en_attente": {
+  "question": {
+   "@xmlns": "http://schemas.assemblee-nationale.fr/referentiel",
+   "@xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+   "@xsi:type": "QuestionEcrite_Type",
+   "uid": "QANR5L17QE10001",
+   "identifiant": {
+    "numero": "10001",
+    "regime": "5eme Republique",
+    "legislature": "17"
+   },
+   "type": "QE",
+   "indexationAN": {
+    "rubrique": "sécurité des biens et des personnes",
+    "teteAnalyse": null,
+    "analyses": {
+     "analyse": "Trimestres de retraites et NPFR des sapeurs-pompiers"
+    }
+   },
+   "auteur": {
+    "identite": {
+     "acteurRef": "PA841381",
+     "mandatRef": "PM842966"
+    },
+    "groupe": {
+     "organeRef": "PO845419",
+     "abrege": "SOC",
+     "developpe": "Socialistes et apparentés"
+    }
+   },
+   "minInt": {
+    "organeRef": "PO855077",
+    "abrege": "Intérieur",
+    "developpe": "Ministère de l'intérieur"
+   },
+   "minAttribs": {
+    "minAttrib": [
+     {
+      "infoJO": {
+       "typeJO": "JO_QUESTION",
+       "dateJO": "2025-09-30",
+       "pageJO": null,
+       "numJO": null,
+       "urlLegifrance": null,
+       "referenceNOR": null
+      },
+      "denomination": {
+       "organeRef": "PO855077",
+       "abrege": "Intérieur",
+       "developpe": "Ministère de l'intérieur"
+      }
+     },
+     {
+      "infoJO": {
+       "typeJO": "JO_LOI_DECRET",
+       "dateJO": "2025-10-05",
+       "pageJO": null,
+       "numJO": null,
+       "urlLegifrance": null,
+       "referenceNOR": null
+      },
+      "denomination": {
+       "organeRef": "PO873431",
+       "abrege": "Intérieur",
+       "developpe": "Ministère de l'intérieur"
+      }
+     },
+     {
+      "infoJO": {
+       "typeJO": "JO_LOI_DECRET",
+       "dateJO": "2025-10-13",
+       "pageJO": null,
+       "numJO": null,
+       "urlLegifrance": null,
+       "referenceNOR": null
+      },
+      "denomination": {
+       "organeRef": "PO873643",
+       "abrege": "Intérieur",
+       "developpe": "Ministère de l'intérieur"
+      }
+     }
+    ]
+   },
+   "textesQuestion": {
+    "texteQuestion": {
+     "infoJO": {
+      "typeJO": "JO_QUESTION",
+      "dateJO": "2025-09-30",
+      "pageJO": "8319",
+      "numJO": "20250039",
+      "urlLegifrance": null,
+      "referenceNOR": null
+     },
+     "texte": "Mme Sophie Pantel attire l'attention de M. le ministre d'État, ministre de l'intérieur, sur la situation des sapeurs-pompiers volontaires et l'absence de réponses concrètes du Gouvernement sur plusieurs points essentiels relatifs à leur statut. Le modèle français de sécurité civile, unique en Europe, repose sur un maillage territorial de proximité rendu possible grâce à l'engagement de sapeurs-pompiers volontaires, indispensables à la continuité du service public de secours. Or plusieurs sujets de préoccupation restent aujourd'hui sans réponse. Tout d'abord, la non-parution du décret d'applica […]"
+    }
+   },
+   "textesReponse": null,
+   "cloture": null,
+   "signalement": null,
+   "renouvellements": null
+  }
+ },
+ "qosd17_annulee": {
+  "question": {
+   "@xmlns": "http://schemas.assemblee-nationale.fr/referentiel",
+   "@xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+   "@xsi:type": "QuestionOrale_Type",
+   "uid": "QANR5L17QOSD69",
+   "identifiant": {
+    "numero": "69",
+    "regime": "5eme Republique",
+    "legislature": "17"
+   },
+   "type": "QOSD",
+   "indexationAN": {
+    "rubrique": "aménagement du territoire",
+    "teteAnalyse": null,
+    "analyses": {
+     "analyse": "Assouplissement modalités d'application loi sur le zéro artificialisation nette"
+    }
+   },
+   "auteur": {
+    "identite": {
+     "acteurRef": "PA719272",
+     "mandatRef": "PM842513"
+    },
+    "groupe": {
+     "organeRef": "PO845425",
+     "abrege": "DR",
+     "developpe": "Droite Républicaine"
+    }
+   },
+   "minInt": {
+    "organeRef": "PO855089",
+    "abrege": "Aménagement du territoire et décentralisation",
+    "developpe": "Ministère de l’aménagement du territoire et de la décentralisation"
+   },
+   "minAttribs": {
+    "minAttrib": {
+     "infoJO": {
+      "typeJO": "JO_QUESTION",
+      "dateJO": "2025-01-07",
+      "pageJO": null,
+      "numJO": null,
+      "urlLegifrance": null,
+      "referenceNOR": null
+     },
+     "denomination": {
+      "organeRef": "PO855089",
+      "abrege": "Aménagement du territoire et décentralisation",
+      "developpe": "Ministère de l’aménagement du territoire et de la décentralisation"
+     }
+    }
+   },
+   "textesQuestion": {
+    "texteQuestion": {
+     "infoJO": {
+      "typeJO": "JO_QUESTION",
+      "dateJO": "2025-01-07",
+      "pageJO": null,
+      "numJO": "20250001",
+      "urlLegifrance": null,
+      "referenceNOR": null
+     },
+     "texte": "Mme Frédérique Meunier attire l'attention de M. le ministre de l'aménagement du territoire et de la décentralisation sur l'assouplissement des modalités d'application de la loi sur le « zéro artificialisation nette ». Le Sénat a déposé une proposition de loi qui vise à instaurer une trajectoire de réduction de l'artificialisation concertée avec les élus locaux, dite loi « TRACE ». En effet, elle simplifie les modalités de comptabilisation de l'artificialisation, assouplit la trajectoire de réduction pour l'horizon 2021-2031 et inverse la logique de territorialisation des objectifs. Le texte av […]"
+    }
+   },
+   "textesReponse": null,
+   "cloture": {
+    "codeCloture": "ANSE",
+    "libelleCloture": "Séance de QOSD annulée",
+    "dateCloture": "2025-01-14",
+    "infoJO": null
+   }
+  }
+ }
+}
