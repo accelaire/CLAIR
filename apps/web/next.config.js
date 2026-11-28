@@ -32,6 +32,15 @@ const nextConfig = {
         destination: '/senateurs/christine-bost',
         permanent: true,
       },
+      // Anciens sénateurs devenus députés, qui avaient reçu une seconde fiche
+      // (import ODSEN du 22/07/2026) : fondue dans leur fiche de député.
+      ...[
+        ['dominique-voynet-04082l', 'dominique-voynet'],
+        ['philippe-bonnecarrere-14089y', 'philippe-bonnecarrere'],
+        ['sophie-taille-polian-19689q', 'sophie-taille-polian'],
+        ['stephane-mazars-12039e', 'stephane-mazars'],
+        ['valerie-letard-01043q', 'valerie-letard'],
+      ].map(([from, to]) => ({ source: `/senateurs/${from}`, destination: `/deputes/${to}`, permanent: true })),
     ];
   },
   images: {
