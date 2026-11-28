@@ -315,6 +315,40 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
         AND se.chambre = 'senat' AND se.date_fin IS NULL
       WHERE an.chambre = 'assemblee' AND an.date_fin IS NULL`,
   },
+  deputes_votants_sans_mandat: {
+    type: 'invariant',
+    label: "Députés ayant voté dans une législature sans y avoir de mandat",
+    min: 0,
+    max: 0,
+    // L'AMO10 ne liste que les députés en exercice : un député parti avant le
+    // chargement de la législature n'y avait aucun mandat (21 en prod pour la
+    // 17e le 28/11/2026 : Mathieu Lefèvre, 874 votes). La passe des périodes
+    // closes (AMO30, workers/sync.ts) les donne ; ce contrôle voit son échec.
+    query: `SELECT COUNT(*)::int AS value FROM (
+      SELECT DISTINCT v.parlementaire_id, s.legislature
+      FROM votes v JOIN scrutins s ON s.id = v.scrutin_id
+      WHERE s.chambre = 'assemblee' AND s.legislature IS NOT NULL AND v.position <> 'absent'
+    ) x
+    WHERE NOT EXISTS (
+      SELECT 1 FROM mandats_parlementaires m
+      WHERE m.personne_id = x.parlementaire_id AND m.chambre = 'assemblee' AND m.legislature = x.legislature
+    )`,
+  },
+  mandats_an_chevauchants: {
+    type: 'invariant',
+    label: 'Mandats de député qui se chevauchent chez une même personne',
+    min: 0,
+    max: 0,
+    // Une ligne par période de député, clé par l'uid du mandat source : deux
+    // lignes qui se recouvrent sont un doublon, et chaque vote de la période
+    // serait compté deux fois. Bornes qui se touchent tolérées.
+    query: `SELECT COUNT(*)::int AS value
+      FROM mandats_parlementaires a
+      JOIN mandats_parlementaires b ON b.personne_id = a.personne_id AND b.chambre = 'assemblee' AND b.id > a.id
+      WHERE a.chambre = 'assemblee'
+        AND a.date_debut < COALESCE(b.date_fin, 'infinity'::timestamp)
+        AND b.date_debut < COALESCE(a.date_fin, 'infinity'::timestamp)`,
+  },
   organes_an_au_dela_du_mandat: {
     type: 'invariant',
     label: "Mandats d'organe AN ouverts sans mandat de député ouvert",
@@ -1424,6 +1458,22 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
     label: 'Commissions Sénat',
     min: 35,
     query: `SELECT COUNT(*)::int AS value FROM commissions WHERE chambre = 'senat'`,
+  },
+  fiches_en_double_deux_chambres: {
+    type: 'invariant',
+    label: 'Personnes avec une fiche dans chaque chambre (même nom, même date de naissance)',
+    min: 0,
+    max: 0,
+    // Une personne a UNE fiche, qui porte ses mandats des deux chambres. L'import
+    // des anciens sénateurs (ODSEN) a donné le 22/07/2026 une seconde fiche à
+    // cinq anciens sénateurs devenus députés, leurs votes du Sénat avec elle ;
+    // l'ingestion range désormais l'identifiant sur la fiche existante
+    // (ficheDeLAutreChambre). Un doublon se répare par fusionner-fiches.
+    query: `SELECT COUNT(*)::int AS value
+      FROM parlementaires a
+      JOIN parlementaires b ON b.chambre <> a.chambre AND a.chambre = 'assemblee'
+        AND lower(b.nom) = lower(a.nom) AND lower(b.prenom) = lower(a.prenom)
+        AND b.date_naissance::date = a.date_naissance::date`,
   },
   fiches_deux_chambres_sans_identifiant: {
     type: 'invariant',
