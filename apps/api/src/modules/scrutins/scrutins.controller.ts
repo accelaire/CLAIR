@@ -15,7 +15,7 @@ import { RENVOIS_SELECT, avecRenvois } from '../../utils/renvois-legi';
 import {
   joinMandatEpoque,
   chargerGroupesEpoque,
-  parlementaireDansGroupeAuScrutin,
+  votantsDuGroupeAuScrutin,
 } from '../../utils/groupe-epoque';
 
 // Cache TTL
@@ -1081,7 +1081,8 @@ export const scrutinsRoutes: FastifyPluginAsync = async (fastify) => {
         // Filtrer sur le groupe d'époque : `parlementaire.groupe` désignerait le
         // groupe actuel, ce qui ferait disparaître d'un groupe les députés qui
         // l'ont quitté depuis — et y ferait apparaître ceux qui l'ont rejoint.
-        ...(groupe && { parlementaire: parlementaireDansGroupeAuScrutin(scrutin, groupe) }),
+        // Même résolution que l'affichage plus bas (votantsDuGroupeAuScrutin).
+        ...(groupe && { parlementaireId: { in: await votantsDuGroupeAuScrutin(fastify.prisma, scrutin, groupe) } }),
       };
 
       const [votes, total] = await Promise.all([

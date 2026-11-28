@@ -3,7 +3,7 @@
 // =============================================================================
 
 import { describe, it, expect } from 'vitest';
-import { CTE_GROUP_MAJORITY_EPOQUE, joinMandatEpoque } from './groupe-epoque';
+import { CTE_GROUP_MAJORITY_EPOQUE, joinMandatEpoque, periodeALaDate } from './groupe-epoque';
 
 const PARLEMENTAIRE = 'ac08f258-d040-4a0b-93c0-ebbe55dc9aec';
 const GROUPE = '4a306451-bd1f-4879-b9d1-56cc19bdd862';
@@ -98,6 +98,12 @@ describe('joinMandatEpoque', () => {
     expect(sql).toContain('m.date_fin IS NULL OR m.date_fin >= s.date');
   });
 
+  it('à l’Assemblée, une seule période par vote : la fenêtre de la période dans sa législature', () => {
+    const sql = norm(joinMandatEpoque('v', 's', 'm'));
+    expect(sql).toContain('s.date >= m.fenetre_debut AND s.date < m.fenetre_fin');
+    expect(sql).toContain('PARTITION BY mf.personne_id, mf.chambre, mf.legislature ORDER BY mf.date_debut, mf.id');
+  });
+
   it('reste un LEFT JOIN, pour que le repli sur le groupe courant fonctionne', () => {
     expect(norm(joinMandatEpoque('v', 's', 'm'))).toMatch(/^LEFT JOIN/);
   });
@@ -108,5 +114,25 @@ describe('joinMandatEpoque', () => {
     expect(votant).not.toBe(etudie);
     expect(norm(votant)).toContain('gm.personne_id = gv.parlementaire_id');
     expect(norm(etudie)).toContain('mm.personne_id = mv.parlementaire_id');
+  });
+});
+
+describe('periodeALaDate', () => {
+  const d = (j: string) => new Date(`${j}T00:00:00Z`);
+  // Jean-Louis Thiériot : député jusqu'au 27/10/2024, ministre, de nouveau député le 24/01/2025.
+  const periodes = [
+    { id: 'b', dateDebut: d('2025-01-24'), groupe: 'g2' },
+    { id: 'a', dateDebut: d('2024-07-08'), groupe: 'g1' },
+  ];
+
+  it('la dernière période commencée à la date du vote, dès son premier jour', () => {
+    expect(periodeALaDate(periodes, new Date('2024-10-15T15:00:00Z'))!.groupe).toBe('g1');
+    expect(periodeALaDate(periodes, new Date('2025-01-24T15:00:00Z'))!.groupe).toBe('g2');
+    expect(periodeALaDate(periodes, new Date('2026-03-01T15:00:00Z'))!.groupe).toBe('g2');
+  });
+
+  it('avant toute période : la première ; sans période : null', () => {
+    expect(periodeALaDate(periodes, d('2024-07-01'))!.groupe).toBe('g1');
+    expect(periodeALaDate([], d('2024-07-01'))).toBeNull();
   });
 });

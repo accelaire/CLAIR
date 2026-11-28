@@ -16,6 +16,12 @@
 //   - Sénat : le mandat dont l'intervalle contient la DATE du scrutin (le Sénat
 //     n'a pas de législature ; il se renouvelle par moitié).
 //
+// Un député parti au Gouvernement puis revenu a PLUSIEURS périodes dans la même
+// législature (une ligne par mandat source, cf. ingestion workers/mandats.ts) :
+// celle d'un vote est la dernière commencée à sa date, à défaut la première
+// (`periodeALaDate`, `MANDATS_AN_FENETRES_SQL`). Joindre par la seule
+// législature comptait chacun de ses votes deux fois.
+//
 // Repli : si aucun mandat ne correspond (scrutin AN sans `legislature` — donnée
 // legacy —, ou personne sans mandat), on retombe sur le groupe courant. La
 // dégradation est donc gracieuse : jamais pire que le comportement précédent.
@@ -59,29 +65,6 @@ export function mandatPeriodeWhere(
 }
 
 /**
- * Filtre Prisma sur un `Parlementaire` : « a siégé dans ce groupe au moment de
- * ce scrutin ». À utiliser pour filtrer les votes par groupe, plutôt que
- * `parlementaire: { groupe: { slug } }` qui interroge le groupe courant.
- */
-export function parlementaireDansGroupeAuScrutin(
-  scrutin: ScrutinPeriode,
-  groupeSlug: string
-): Prisma.ParlementaireWhereInput {
-  const periode = mandatPeriodeWhere(scrutin);
-
-  if (!periode) {
-    // Période indéterminable : on ne peut pas faire mieux que le groupe courant.
-    return { groupe: { slug: groupeSlug } };
-  }
-
-  return {
-    mandatsParlementaires: {
-      some: { ...periode, groupe: { slug: groupeSlug } },
-    },
-  };
-}
-
-/**
  * Charge, pour un ensemble de parlementaires, le groupe qu'ils avaient au moment
  * du scrutin. Une seule requête, quel que soit le nombre de votants (pas de N+1).
  *
@@ -99,16 +82,57 @@ export async function chargerGroupesEpoque(
   const mandats = await prisma.mandatParlementaire.findMany({
     where: { ...periode, personneId: { in: parlementaireIds }, groupeId: { not: null } },
     select: {
+      id: true,
       personneId: true,
+      dateDebut: true,
       groupe: { select: { id: true, slug: true, nom: true, couleur: true } },
     },
   });
 
-  const parPersonne = new Map<string, GroupeEpoque>();
-  for (const mandat of mandats) {
-    if (mandat.groupe) parPersonne.set(mandat.personneId, mandat.groupe);
+  const parPersonne = new Map<string, typeof mandats>();
+  for (const mandat of mandats) parPersonne.set(mandat.personneId, [...(parPersonne.get(mandat.personneId) ?? []), mandat]);
+  const groupes = new Map<string, GroupeEpoque>();
+  for (const [personneId, siens] of parPersonne) {
+    const groupe = periodeALaDate(siens, scrutin.date)?.groupe;
+    if (groupe) groupes.set(personneId, groupe);
   }
-  return parPersonne;
+  return groupes;
+}
+
+/** Le jour civil (UTC, comme les dates de mandat) d'un instant. */
+const jourUTC = (d: Date): string => d.toISOString().slice(0, 10);
+
+/**
+ * La période d'une date parmi les mandats d'une personne dans une législature
+ * (ou ceux du Sénat qui la couvrent) : la dernière commencée ce jour-là ou
+ * avant, à défaut la première. Même règle que `MANDATS_AN_FENETRES_SQL`.
+ */
+export function periodeALaDate<M extends { id: string; dateDebut: Date }>(mandats: readonly M[], date: Date): M | null {
+  const jour = jourUTC(date);
+  const tries = [...mandats].sort((a, b) => a.dateDebut.getTime() - b.dateDebut.getTime() || a.id.localeCompare(b.id));
+  return tries.filter((m) => jourUTC(m.dateDebut) <= jour).at(-1) ?? tries[0] ?? null;
+}
+
+/**
+ * Les votants d'un scrutin rangés dans ce groupe : leur groupe d'époque
+ * (`chargerGroupesEpoque`), à défaut leur groupe courant, comme les affiche la
+ * liste des votes. Un filtre Prisma « a un mandat de ce groupe dans la
+ * législature » rangeait un député revenu, qui avait changé de groupe, dans ses
+ * deux groupes.
+ */
+export async function votantsDuGroupeAuScrutin(
+  prisma: PrismaClient,
+  scrutin: ScrutinPeriode & { id: string },
+  groupeSlug: string,
+): Promise<string[]> {
+  const votants = await prisma.vote.findMany({
+    where: { scrutinId: scrutin.id },
+    select: { parlementaireId: true, parlementaire: { select: { groupe: { select: { slug: true } } } } },
+  });
+  const epoque = await chargerGroupesEpoque(prisma, scrutin, votants.map((v) => v.parlementaireId));
+  return votants
+    .filter((v) => (epoque.get(v.parlementaireId)?.slug ?? v.parlementaire.groupe?.slug) === groupeSlug)
+    .map((v) => v.parlementaireId);
 }
 
 /**
@@ -246,12 +270,13 @@ export function joinMandatEpoque(
   mandat: string
 ): string {
   return `
-  LEFT JOIN "mandats_parlementaires" ${mandat}
+  LEFT JOIN (${MANDATS_AN_FENETRES_SQL}) ${mandat}
     ON ${mandat}.personne_id = ${vote}.parlementaire_id
    AND ${mandat}.chambre = ${scrutin}.chambre
    AND (
          (${scrutin}.chambre = 'assemblee' AND ${scrutin}.legislature IS NOT NULL
-          AND ${mandat}.legislature = ${scrutin}.legislature)
+          AND ${mandat}.legislature = ${scrutin}.legislature
+          AND ${scrutin}.date >= ${mandat}.fenetre_debut AND ${scrutin}.date < ${mandat}.fenetre_fin)
       OR (${scrutin}.chambre = 'senat' AND ${mandat}.date_debut <= ${scrutin}.date
           AND (${mandat}.date_fin IS NULL OR ${mandat}.date_fin >= ${scrutin}.date))
        )
@@ -280,8 +305,32 @@ export const GROUPE_DE_L_AMENDEMENT = Prisma.sql`
         OR (a.chambre = 'senat' AND a.date_depot IS NOT NULL
             AND m.date_debut <= a.date_depot AND (m.date_fin IS NULL OR m.date_fin >= a.date_depot))
       )
-    ORDER BY m.date_debut DESC, m.id
+    -- AN : la période du dépôt, la dernière commencée à sa date (cf. periodeALaDate).
+    ORDER BY (m.date_debut::date <= a.date_depot::date) DESC NULLS LAST,
+             CASE WHEN m.date_debut::date <= a.date_depot::date THEN m.date_debut END DESC NULLS LAST,
+             m.date_debut ASC, m.id
     LIMIT 1
   ) groupe_epoque ON TRUE
   JOIN groupes_politiques gp ON gp.id = COALESCE(groupe_epoque.groupe_id, p.groupe_id)
 `;
+
+/**
+ * `mandats_parlementaires` avec, pour l'Assemblée, la fenêtre de chaque période
+ * de député dans sa législature : de son début au début de la suivante, la
+ * première depuis toujours, la dernière pour toujours. Les fenêtres se suivent
+ * sans trou ni recouvrement : `date >= fenetre_debut AND date < fenetre_fin` rend
+ * une seule période par vote. Même SQL que l'ingestion
+ * (services/ingestion/src/utils/groupe-epoque.ts). Sénat : fenêtres NULL.
+ */
+export const MANDATS_AN_FENETRES_SQL = `
+  SELECT mf.*,
+    CASE WHEN mf.chambre <> 'assemblee' THEN NULL
+         WHEN LAG(mf.id) OVER periodes IS NULL THEN '-infinity'::timestamp
+         ELSE mf.date_debut::date::timestamp END AS fenetre_debut,
+    CASE WHEN mf.chambre <> 'assemblee' THEN NULL
+         ELSE COALESCE(LEAD(mf.date_debut::date::timestamp) OVER periodes, 'infinity'::timestamp) END AS fenetre_fin
+  FROM mandats_parlementaires mf
+  WINDOW periodes AS (PARTITION BY mf.personne_id, mf.chambre, mf.legislature ORDER BY mf.date_debut, mf.id)`;
+
+/** `MANDATS_AN_FENETRES_SQL` pour les requêtes `$queryRaw` en gabarit. */
+export const MANDATS_AN_FENETRES = Prisma.raw(MANDATS_AN_FENETRES_SQL);
