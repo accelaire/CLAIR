@@ -146,8 +146,28 @@ export interface TransformedParlementaire {
   // bornes de législature. `null` si absentes/nil ; `mandatDateFin` null = mandat en cours.
   mandatDateDebut: Date | null;
   mandatDateFin: Date | null;
+  /**
+   * Assemblée : toutes les périodes de député de la législature lue, de la plus
+   * ancienne à la plus récente (cf. `periodesDepute`). Un député parti au
+   * Gouvernement puis revenu en a deux, chacune avec son uid de mandat.
+   */
+  periodes: PeriodeDepute[];
   // Source
   sourceData: ANActeur;
+}
+
+/** Une période de député : un mandat `ASSEMBLEE` de la source. */
+export interface PeriodeDepute {
+  /** Uid du mandat dans la source (PM…) : la clé de la ligne `mandats_parlementaires`. */
+  uid: string;
+  /** Prise de fonction réelle (cf. `debutReelMandat`). */
+  dateDebut: Date | null;
+  /** Null : en cours (ou fin non publiée, pour une législature close). */
+  dateFin: Date | null;
+  /** Groupe de la période : le dernier mandat GP de la législature commencé avant sa fin. */
+  groupeRef: string | null;
+  departement: string | null;
+  numCirco: number | null;
 }
 
 // Alias pour compatibilité
@@ -175,6 +195,59 @@ export interface TransformedGroupe {
  */
 function xmlStringOrNull(v: unknown): string | null {
   return typeof v === 'string' && v.trim() !== '' ? v : null;
+}
+
+/** Une date de la source, ou null (absente, nil XML, illisible). */
+function dateSource(v: unknown): Date | null {
+  const s = xmlStringOrNull(v);
+  if (!s) return null;
+  const d = new Date(s);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+/**
+ * Les périodes de député d'un acteur dans une législature, de la plus ancienne
+ * à la plus récente : un mandat `ASSEMBLEE` par période. L'Assemblée ouvre un
+ * nouveau mandat quand un député revient siéger dans la même législature
+ * (sortie du Gouvernement, élection partielle) : Jean-Louis Thiériot, député
+ * jusqu'au 27 octobre 2024, ministre, de nouveau député le 24 janvier 2025. Ne
+ * garder qu'un mandat par législature perdait l'une des deux périodes (58 en
+ * prod le 28/11/2026, sur la 15e, la 16e et la 17e).
+ *
+ * Le groupe d'une période est celui du dernier mandat GP de la législature
+ * commencé avant la fin de la période : le groupe qu'elle a quitté si le
+ * député en change pendant la période, comme le fait l'affichage courant.
+ */
+export function periodesDepute(mandats: readonly ANMandat[], legislature: number): PeriodeDepute[] {
+  const leg = String(legislature);
+  const groupes = mandats
+    .filter((m) => m.typeOrgane === 'GP' && m.legislature === leg && m.organes?.organeRef)
+    .map((m) => ({ ref: m.organes!.organeRef, debut: dateSource(m.dateDebut) }))
+    .filter((g): g is { ref: string; debut: Date } => g.debut !== null)
+    .sort((a, b) => a.debut.getTime() - b.debut.getTime() || a.ref.localeCompare(b.ref));
+
+  return mandats
+    .filter((m) => m.typeOrgane === 'ASSEMBLEE' && m.legislature === leg && typeof m.uid === 'string' && m.uid !== '')
+    .map((m) => {
+      const dateDebut = debutReelMandat(dateSource(m.dateDebut), dateSource(m.mandature?.datePriseFonction));
+      const dateFin = dateSource(m.dateFin);
+      // Le groupe se forme quelques jours après l'élection : on prend le dernier
+      // commencé avant la fin de la période, pas avant son début.
+      const groupe = groupes.filter((g) => dateFin === null || g.debut.getTime() <= dateFin.getTime()).at(-1);
+      const numCirco = m.election?.lieu?.numCirco ? Number.parseInt(m.election.lieu.numCirco, 10) : NaN;
+      return {
+        uid: m.uid,
+        dateDebut,
+        dateFin,
+        groupeRef: groupe?.ref ?? null,
+        departement: xmlStringOrNull(m.election?.lieu?.numDepartement),
+        numCirco: Number.isFinite(numCirco) ? numCirco : null,
+      };
+    })
+    .sort(
+      (a, b) =>
+        (a.dateDebut?.getTime() ?? 0) - (b.dateDebut?.getTime() ?? 0) || a.uid.localeCompare(b.uid),
+    );
 }
 
 export class AssembleeNationaleDeputesClient {
@@ -447,8 +520,11 @@ export class AssembleeNationaleDeputesClient {
     const isAssembleeLeg = (m: ANMandat) => m.typeOrgane === 'ASSEMBLEE' && m.legislature === legStr;
     const isGpLeg = (m: ANMandat) => m.typeOrgane === 'GP' && m.legislature === legStr;
 
+    // En historique, la DERNIÈRE période de la législature donne la fiche
+    // (circonscription, groupe affiché) ; toutes sont rendues dans `periodes`.
+    const periodesLeg = mandats.filter(isAssembleeLeg).sort((a, b) => String(a.dateDebut || '').localeCompare(String(b.dateDebut || '')));
     const mandatDepute = this.historical
-      ? mandats.find(isAssembleeLeg)
+      ? periodesLeg.at(-1)
       : mandats.find((m) => isAssembleeLeg(m) && !m.dateFin);
 
     if (!mandatDepute) return null; // Pas de mandat (actif en courant / dans la législature en historique)
@@ -484,12 +560,7 @@ export class AssembleeNationaleDeputesClient {
     const slug = this.buildSlug(ident.prenom, ident.nom);
 
     // Dates réelles du mandat (le nil XML arrive en objet, d'où `xmlStringOrNull`).
-    const parseMandatDate = (v: unknown): Date | null => {
-      const s = xmlStringOrNull(v);
-      if (!s) return null;
-      const d = new Date(s);
-      return isNaN(d.getTime()) ? null : d;
-    };
+    const parseMandatDate = dateSource;
     const mandatDateDebut = debutReelMandat(
       parseMandatDate(mandatDepute.dateDebut),
       parseMandatDate(mandatDepute.mandature?.datePriseFonction),
@@ -537,6 +608,11 @@ export class AssembleeNationaleDeputesClient {
       commissionPermanente: null, // Sénateurs uniquement
       mandatDateDebut,
       mandatDateFin,
+      // En courant (AMO10), la source ne liste que le mandat actif : une seule
+      // période. En historique (AMO30), toutes celles de la législature.
+      periodes: this.historical
+        ? periodesDepute(mandats, this.legislature)
+        : periodesDepute([mandatDepute, ...mandats.filter(isGpLeg)], this.legislature),
       sourceData: acteur,
     };
   }

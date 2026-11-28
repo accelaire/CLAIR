@@ -44,7 +44,7 @@ export function normaliserNom(valeur: string): string {
 
 const jour = (d: Date | null): string | null => (d ? d.toISOString().slice(0, 10) : null);
 
-export function choisirFiche(candidats: readonly CandidatFiche[], p: PersonneSource): CandidatFiche | null {
+export function choisirFiche<C extends CandidatFiche>(candidats: readonly C[], p: PersonneSource): C | null {
   const parIdentifiant = candidats.find((c) => c.sourceId === p.uid);
   if (parIdentifiant) return parIdentifiant;
   const parIdentifiantRange = candidats.find((c) => c.identifiantRange);

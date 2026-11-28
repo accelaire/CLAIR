@@ -162,3 +162,36 @@ export async function ajouterIdentifiantsConserves(
     if (!table.has(c.sourceId)) table.set(c.sourceId, c.personneId);
   }
 }
+
+/**
+ * La fiche de l'AUTRE chambre d'une personne de la source : même prénom, même
+ * nom et même date de naissance, une seule. La date de naissance est exigée,
+ * comme dans la chambre (`choisirFiche`) : des homonymes nés à des dates
+ * différentes restent deux personnes (Jean-Louis Masson, cf. identite-fiches.ts).
+ * Deux fiches possibles, c'est une ambiguïté : `null`, et une fiche de plus
+ * plutôt qu'une personne écrasée.
+ *
+ * Sans elle, Marie-Ange Rousselot, députée suppléante puis sénatrice, recevait
+ * une seconde fiche de l'AMO30, et l'import des anciens sénateurs (ODSEN) avait
+ * donné le 22/07/2026 une seconde fiche à cinq anciens sénateurs devenus
+ * députés (Dominique Voynet, Valérie Létard, Stéphane Mazars, Philippe
+ * Bonnecarrère, Sophie Taillé-Polian), leurs votes du Sénat avec elle.
+ */
+export async function ficheDeLAutreChambre(
+  prisma: PrismaLike,
+  p: { chambre: string; prenom: string; nom: string; dateNaissance: Date | null },
+) {
+  if (!p.dateNaissance) return null;
+  const jourUTC = new Date(`${p.dateNaissance.toISOString().slice(0, 10)}T00:00:00Z`);
+  const memes = await prisma.parlementaire.findMany({
+    where: {
+      chambre: { not: p.chambre },
+      prenom: { equals: p.prenom, mode: 'insensitive' },
+      nom: { equals: p.nom, mode: 'insensitive' },
+      // Le même jour, quelle que soit l'heure stockée par l'autre source.
+      dateNaissance: { gte: jourUTC, lt: new Date(jourUTC.getTime() + 24 * 60 * 60 * 1000) },
+    },
+    select: { id: true, chambre: true, sourceId: true, slug: true, prenom: true, nom: true, dateNaissance: true, actif: true },
+  });
+  return memes.length === 1 ? memes[0]! : null;
+}

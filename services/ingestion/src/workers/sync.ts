@@ -7,7 +7,7 @@ import { empreinte } from '../utils/empreinte';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import pLimit from 'p-limit';
-import { AssembleeNationaleDeputesClient, TransformedParlementaire } from '../sources/assemblee-nationale/deputes-client';
+import { AssembleeNationaleDeputesClient, TransformedGroupe, TransformedParlementaire } from '../sources/assemblee-nationale/deputes-client';
 import { AssembleeNationaleOrganesClient } from '../sources/assemblee-nationale/organes-client.js';
 import { AssembleeNationaleScrutinsClient } from '../sources/assemblee-nationale/scrutins-client';
 import { DossiersLegislatifsClient } from '../sources/assemblee-nationale/dossiers-client';
@@ -21,7 +21,7 @@ import {
 } from '../sources/senat/interventions-client';
 import { SenatDossiersClient } from '../sources/senat/dossiers-client';
 import { syncSenateursHistoriques } from './senat-histo';
-import { completerPhotosSenateurs } from './photos-senat';
+import { completerPhotosSenateurs, verifierPhoto } from './photos-senat';
 import { syncPhotosGouvernement, type RapportPhotosGouvernement } from './photos-gouvernement';
 import { syncSenatFonctions } from './senat-fonctions';
 import { calculerParcoursPetitions, syncPetitions } from './petitions';
@@ -70,7 +70,7 @@ import {
   senatMandatFinTheorique,
   upsertMandatParlementaire,
 } from './mandats';
-import { ajouterIdentifiantsConserves, rattacherDeputeElu } from './changement-chambre';
+import { ajouterIdentifiantsConserves, ficheDeLAutreChambre, rattacherDeputeElu } from './changement-chambre';
 import { cloreOrganesANHorsMandat, cloturerDeputesSortants } from './mandats-an-sortants';
 import { ecrireVotesDuScrutin } from './ecriture-votes';
 import { alignerLiens, differencier, tranches } from '../utils/synchro-differentielle';
@@ -665,45 +665,10 @@ export async function syncDeputes(
   const { deputes: parlementaires, groupes } = await client.getDeputes();
 
   // D'abord synchroniser les groupes (AN → législature courante en 1b).
-  for (const g of groupes) {
-    const existing = await prisma.groupePolitique.findFirst({
-      where: {
-        OR: [
-          { sourceId: g.uid },
-          { slug: g.slug, chambre: g.chambre, legislature: ctxLegislature },
-        ],
-      },
-      select: { id: true },
-    });
-
-    if (!existing) {
-      await prisma.groupePolitique.create({
-        data: {
-          slug: g.slug,
-          chambre: g.chambre,
-          nom: g.nom,
-          nomComplet: g.nomComplet,
-          couleur: g.couleur,
-          position: g.position || 'centre',
-          ordre: 0,
-          actif: true,
-          legislature: ctxLegislature,
-          sourceId: g.uid,
-        },
-      });
-    }
-  }
+  await creerGroupesAN(groupes, ctxLegislature);
 
   // Récupérer les maps pour les relations (groupes AN uniquement)
-  const groupesDb = await prisma.groupePolitique.findMany({
-    where: { chambre: 'assemblee' },
-  });
-  const groupeMap = new Map<string, string>();
-  for (const g of groupesDb) {
-    if (g.sourceId) groupeMap.set(g.sourceId, g.id);
-    groupeMap.set(g.slug, g.id);
-    groupeMap.set(g.nom, g.id);
-  }
+  const groupeMap = await carteGroupesAN();
 
   const circosDb = await prisma.circonscription.findMany({
     where: { type: 'legislative' },
@@ -731,6 +696,7 @@ export async function syncDeputes(
             groupeMap,
             circoMap,
             ctx,
+            isCurrent ? 'courante' : 'historique',
           );
         } catch (error) {
           logger.error({ slug: p.slug, error: errorMessage(error) }, 'Error syncing parlementaire');
@@ -751,6 +717,7 @@ export async function syncDeputes(
   // Rejouer ces passes pour une législature historique désactiverait à tort des
   // personnes du mandat courant / produirait des mandats de commission incohérents.
   let sortants = 0;
+  let periodesCloses: { fiches: number; mandatsCrees: number; echecs: number } | null = null;
   if (isCurrent) {
     // AMO10 ne liste QUE les députés en exercice : un partant (ministre, démission,
     // décès, élection au Sénat) disparaît de la source sans date de fin → passe
@@ -759,6 +726,15 @@ export async function syncDeputes(
       finLegislature: LEGISLATURE_FIN[LEGISLATURE_AN_COURANTE],
     });
     sortants = decisions.length;
+
+    // Les députés partis et les périodes closes de la législature courante, que
+    // l'AMO10 (en exercice seulement) ne donne pas. Sans cette passe, un député
+    // parti avant le chargement de la législature n'avait aucun mandat de la 17e
+    // (21 fiches en prod le 28/11/2026, dont Mathieu Lefèvre et ses 874 votes),
+    // et 21 députés passés n'avaient même pas de fiche. Après la clôture des
+    // sortants, qu'elle précise par la vraie date de fin ; avant la fermeture
+    // des mandats d'organe, qui s'appuie sur les mandats de député.
+    periodesCloses = await syncPeriodesClosesAN(ctxLegislature, ctx, circoMap);
 
     logger.info('Backfilling commission mandats for existing deputes...');
     const backfilled = await backfillCommissionMandats(organeRefToCommissionId);
@@ -769,10 +745,102 @@ export async function syncDeputes(
   }
 
   logger.info(
-    { created, updated, mandatsCreated, sortants, legislature: ctxLegislature, total: parlementaires.length },
+    { created, updated, mandatsCreated, sortants, periodesCloses, legislature: ctxLegislature, total: parlementaires.length },
     'Parlementaires AN sync completed',
   );
   return { created, updated };
+}
+
+/** Les groupes AN de la source absents de la base, créés pour la législature lue. */
+async function creerGroupesAN(groupes: readonly TransformedGroupe[], legislature: number): Promise<void> {
+  for (const g of groupes) {
+    const existing = await prisma.groupePolitique.findFirst({
+      where: {
+        OR: [
+          { sourceId: g.uid },
+          { slug: g.slug, chambre: g.chambre, legislature },
+        ],
+      },
+      select: { id: true },
+    });
+
+    if (!existing) {
+      await prisma.groupePolitique.create({
+        data: {
+          slug: g.slug,
+          chambre: g.chambre,
+          nom: g.nom,
+          nomComplet: g.nomComplet,
+          couleur: g.couleur,
+          position: g.position || 'centre',
+          ordre: 0,
+          actif: true,
+          legislature,
+          sourceId: g.uid,
+        },
+      });
+    }
+  }
+}
+
+/** Les groupes AN par uid de la source, slug et nom. */
+async function carteGroupesAN(): Promise<Map<string, string>> {
+  const groupesDb = await prisma.groupePolitique.findMany({
+    where: { chambre: 'assemblee' },
+  });
+  const groupeMap = new Map<string, string>();
+  for (const g of groupesDb) {
+    if (g.sourceId) groupeMap.set(g.sourceId, g.id);
+    groupeMap.set(g.slug, g.id);
+    groupeMap.set(g.nom, g.id);
+  }
+  return groupeMap;
+}
+
+/**
+ * Passe historique de la législature courante (AMO30) : les périodes closes de
+ * chaque député, et la fiche, inactive, de ceux qui n'en ont pas. N'écrit ni la
+ * période en cours ni les champs affichés d'une fiche active (cf.
+ * `syncSingleParlementaireAN`). Un échec est journalisé en erreur sans bloquer la
+ * synchro des députés en exercice ; `check-quality` le voit
+ * (`deputes_votants_sans_mandat`).
+ */
+async function syncPeriodesClosesAN(
+  legislature: number,
+  ctx: MandatContext,
+  circoMap: Map<string, string>,
+): Promise<{ fiches: number; mandatsCrees: number; echecs: number } | null> {
+  try {
+    const { deputes, groupes } = await new AssembleeNationaleDeputesClient(legislature, { historical: true }).getDeputes();
+    // Un groupe dissous en cours de législature n'est plus dans l'AMO10.
+    await creerGroupesAN(groupes, legislature);
+    const groupeMap = await carteGroupesAN();
+    let fiches = 0;
+    let mandatsCrees = 0;
+    let echecs = 0;
+    const resultats = await Promise.all(
+      deputes.map((p) =>
+        limit(async () => {
+          try {
+            return await syncSingleParlementaireAN(p, groupeMap, circoMap, ctx, 'historique');
+          } catch (error) {
+            logger.error({ slug: p.slug, error: errorMessage(error) }, 'Période close AN non écrite');
+            echecs++;
+            return null;
+          }
+        }),
+      ),
+    );
+    for (const r of resultats) {
+      if (r?.person === 'created') fiches++;
+      if (r?.mandatCreated) mandatsCrees++;
+    }
+    logger.info({ legislature, deputes: deputes.length, fiches, mandatsCrees, echecs }, 'Périodes closes AN synchronisées');
+    return { fiches, mandatsCrees, echecs };
+  } catch (error) {
+    logger.error({ legislature, error: errorMessage(error) }, 'Périodes closes AN : AMO30 illisible, passe sautée');
+    return null;
+  }
 }
 
 // =============================================================================
@@ -784,13 +852,15 @@ async function syncSingleParlementaireAN(
   groupeMap: Map<string, string>,
   circoMap: Map<string, string>,
   ctx: MandatContext,
+  passe: PasseDeputes = 'courante',
 ): Promise<{ person: 'created' | 'updated'; mandatCreated: boolean } | null> {
-  // Une législature courante alimente la table `parlementaires` (groupe/circo/actif
-  // affichés). Une législature historique ne doit PAS écraser ces champs courants :
-  // l'identité (PA uid) est stable entre législatures → un re-run du 16e retrouverait
-  // la personne et écraserait son groupe/circo du 17e (bug d'écrasement). On n'écrit
-  // alors que la bio stable + le mandat de la période concernée.
-  const isCurrent = ctx.legislature != null && isLegislatureCourante(ctx.legislature);
+  // La passe courante (AMO10, députés en exercice) alimente la table
+  // `parlementaires` (groupe/circo/actif affichés). Une passe historique (AMO30,
+  // législature close ou députés partis de la législature courante) ne doit PAS
+  // écraser ces champs : l'identité (PA uid) est stable entre législatures → un
+  // re-run du 16e retrouverait la personne et écraserait son groupe/circo du 17e
+  // (bug d'écrasement). On n'écrit alors que la bio stable + les mandats.
+  const isCurrent = passe === 'courante' && ctx.legislature != null && isLegislatureCourante(ctx.legislature);
 
   // Trouver le groupe par sourceId (uid AN) ou sigle
   let groupeId: string | undefined;
@@ -802,24 +872,23 @@ async function syncSingleParlementaireAN(
   }
 
   // Trouver ou créer la circonscription
-  let circonscriptionId: string | undefined;
-  if (p.departement && p.numCirco) {
-    const circoKey = `${p.departement}-${p.numCirco}`;
-    circonscriptionId = circoMap.get(circoKey);
-
-    if (!circonscriptionId) {
-      const newCirco = await prisma.circonscription.create({
-        data: {
-          departement: p.departement,
-          numero: p.numCirco,
-          nom: `${p.departement} - Circonscription ${p.numCirco}`,
-          type: 'legislative',
-        },
-      });
-      circonscriptionId = newCirco.id;
-      circoMap.set(circoKey, newCirco.id);
-    }
-  }
+  const circonscriptionDe = async (departement: string | null, numCirco: number | null): Promise<string | undefined> => {
+    if (!departement || !numCirco) return undefined;
+    const circoKey = `${departement}-${numCirco}`;
+    const connue = circoMap.get(circoKey);
+    if (connue) return connue;
+    const newCirco = await prisma.circonscription.create({
+      data: {
+        departement,
+        numero: numCirco,
+        nom: `${departement} - Circonscription ${numCirco}`,
+        type: 'legislative',
+      },
+    });
+    circoMap.set(circoKey, newCirco.id);
+    return newCirco.id;
+  };
+  const circonscriptionId = await circonscriptionDe(p.departement, p.numCirco);
 
   // Champs de bio « identité » (stables entre législatures).
   const bioData = {
@@ -861,20 +930,39 @@ async function syncSingleParlementaireAN(
       prenom: true,
       nom: true,
       dateNaissance: true,
+      actif: true,
       identifiants: { where: { chambre: p.chambre, sourceId: p.uid }, select: { id: true } },
     },
   });
-  const existing = choisirFiche(
-    candidats.map((c) => ({ ...c, identifiantRange: c.identifiants.length > 0 })),
-    { uid: p.uid, chambre: p.chambre, slug: p.slug, prenom: p.prenom, nom: p.nom, dateNaissance: p.dateNaissance },
-  );
+  const existing =
+    choisirFiche(
+      candidats.map((c) => ({ ...c, identifiantRange: c.identifiants.length > 0 })),
+      { uid: p.uid, chambre: p.chambre, slug: p.slug, prenom: p.prenom, nom: p.nom, dateNaissance: p.dateNaissance },
+    ) ?? (passe === 'historique' ? await ficheDeLAutreChambreAN(p) : null);
 
   let personneId: string;
   let person: 'created' | 'updated';
 
   if (existing && existing.chambre !== p.chambre) {
     // La fiche appartient à l'autre chambre : on n'y réécrit ni l'identité ni
-    // la chambre, seulement le mandat de député, plus bas.
+    // la chambre, seulement le mandat de député, plus bas, et l'identifiant de
+    // l'Assemblée, que les votes et les amendements rattachent ensuite.
+    personneId = existing.id;
+    person = 'updated';
+    if (!existing.identifiantRange && existing.sourceId !== p.uid) {
+      await prisma.parlementaireIdentifiant.upsert({
+        where: { chambre_sourceId: { chambre: p.chambre, sourceId: p.uid } },
+        create: { personneId, chambre: p.chambre, sourceId: p.uid },
+        update: {},
+      });
+      logger.info({ fiche: existing.slug, identifiant: p.uid }, "Identifiant de l'Assemblée rangé sur la fiche de l'autre chambre");
+    }
+  } else if (existing && !isCurrent && existing.actif) {
+    // Passe historique sur une fiche active (député en exercice, ministre revenu
+    // siéger) : la passe courante possède sa bio. Réécrire `sourceData` avec
+    // l'AMO30, qui porte TOUS ses mandats d'organe depuis son premier mandat,
+    // ferait rouvrir à `backfillCommissionMandats` des commissions quittées
+    // depuis longtemps (cf. mandats-an-sortants.ts). Seuls ses mandats s'écrivent.
     personneId = existing.id;
     person = 'updated';
   } else if (existing) {
@@ -885,6 +973,10 @@ async function syncSingleParlementaireAN(
     // source, il faisait de /deputes/<slug> une URL révocable : une correction
     // d'accent ou un nom d'usage ajouté en amont suffisait à la tuer au matin,
     // et rien ne redirige les pages de personnes.
+    // Passe historique : pas la photo. Celle d'un ancien député est figée : les
+    // adresses tribun/15 mortes ont été vidées à la main le 16/11/2026, qu'une
+    // passe historique réécrivait à chaque passage.
+    const { photoUrl: _photo, ...bioSansPhoto } = bioData;
     await prisma.parlementaire.update({
       where: { id: existing.id },
       data: isCurrent
@@ -896,7 +988,7 @@ async function syncSingleParlementaireAN(
               ? { connect: { id: circonscriptionId } }
               : undefined,
           }
-        : bioData,
+        : bioSansPhoto,
     });
     personneId = existing.id;
     person = 'updated';
@@ -907,9 +999,15 @@ async function syncSingleParlementaireAN(
     // Slug pris par un homonyme : suffixé de l'identifiant plutôt qu'en échec.
     const slugPris = candidats.some((c) => c.slug === p.slug) ||
       (await prisma.parlementaire.findUnique({ where: { slug: p.slug }, select: { id: true } })) !== null;
+    // Une fiche créée par la passe historique (député parti) : l'Assemblée ne
+    // publie pas toujours sa photo (tribun/17 en 404 pour un suppléant passé).
+    // Vérifiée une fois, à la création ; « erreur » (réseau) la garde, le
+    // contrôle `photos_adresses_mortes` la revoit.
+    const photoUrl = !isCurrent && p.photoUrl && (await verifierPhoto(p.photoUrl)) === 'absente' ? null : p.photoUrl;
     const created = await prisma.parlementaire.create({
       data: {
         ...bioData,
+        photoUrl,
         slug: slugLibre(p.slug, p.uid, slugPris),
         actif: isCurrent,
         groupe: groupeId ? { connect: { id: groupeId } } : undefined,
@@ -920,21 +1018,49 @@ async function syncSingleParlementaireAN(
     person = 'created';
   }
 
-  // Mandat de la période ingérée (groupe/circo de CETTE législature), daté par les
-  // VRAIES bornes du mandat source quand elles sont disponibles : un député parti en
-  // cours de législature ne doit pas être noté « présent sur toute la législature ».
-  const mandatCtx = mandatContextANDepuisSource(ctx, p.mandatDateDebut, p.mandatDateFin);
-  const { created: mandatCreated } = await upsertMandatParlementaire(prisma, {
-    personneId,
-    chambre: p.chambre,
-    ctx: mandatCtx,
-    groupeId: groupeId ?? null,
-    circonscriptionId: circonscriptionId ?? null,
-    commissionPermanente: null,
-  });
+  // Une ligne par période de la législature ingérée (groupe/circo de CETTE période),
+  // datée par les VRAIES bornes du mandat source quand elles sont disponibles : un
+  // député parti en cours de législature ne doit pas être noté « présent sur toute
+  // la législature ». La passe historique de la législature courante n'écrit que
+  // les périodes closes : la période en cours appartient à la passe courante, qui
+  // la ferme quand le député quitte l'AMO10 (cloturerDeputesSortants). L'écrire ici
+  // depuis une AMO30 en retard d'un jour la rouvrirait.
+  const legislatureCourante = ctx.legislature != null && isLegislatureCourante(ctx.legislature);
+  const periodes = p.periodes.filter((per) => !(passe === 'historique' && legislatureCourante && per.dateFin === null));
+  let mandatCreated = false;
+  for (const per of periodes) {
+    const mandatCtx = mandatContextANDepuisSource(ctx, per.dateDebut, per.dateFin);
+    const groupePeriode = (per.groupeRef && groupeMap.get(per.groupeRef)) || groupeId;
+    const { created } = await upsertMandatParlementaire(prisma, {
+      personneId,
+      chambre: p.chambre,
+      ctx: mandatCtx,
+      groupeId: groupePeriode ?? null,
+      circonscriptionId: (await circonscriptionDe(per.departement, per.numCirco)) ?? circonscriptionId ?? null,
+      commissionPermanente: null,
+      mandatUid: per.uid,
+    });
+    mandatCreated ||= created;
+  }
 
   return { person, mandatCreated };
 }
+
+/**
+ * La fiche de l'autre chambre d'un député sans fiche à l'Assemblée
+ * (`ficheDeLAutreChambre`). Passe historique seulement.
+ */
+async function ficheDeLAutreChambreAN(p: TransformedParlementaire) {
+  const fiche = await ficheDeLAutreChambre(prisma, p);
+  return fiche ? { ...fiche, identifiantRange: false } : null;
+}
+
+/**
+ * `courante` : l'AMO10 (députés en exercice), qui possède les champs affichés de
+ * la fiche et la période en cours. `historique` : l'AMO30 d'une législature, qui
+ * n'écrit que la bio des fiches inactives et les mandats.
+ */
+type PasseDeputes = 'courante' | 'historique';
 
 // =============================================================================
 // SYNC SÉNATS - CommissionsSenate depuis API Sénat

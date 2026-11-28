@@ -27,6 +27,7 @@ import {
   LEGISLATURE_AN_COURANTE,
   LEGISLATURE_FIN,
   upsertMandatParlementaire,
+  choisirMandatAN,
   type MandatContext,
 } from './mandats';
 
@@ -50,6 +51,7 @@ interface MandatRow {
   groupeId: string | null;
   circonscriptionId: string | null;
   commissionPermanente: string | null;
+  mandatUid: string | null;
 }
 
 function matchWhere(row: MandatRow, where: Record<string, unknown>): boolean {
@@ -90,6 +92,7 @@ function makeMockPrisma(seed: Partial<MandatRow>[] = []) {
     groupeId: r.groupeId ?? null,
     circonscriptionId: r.circonscriptionId ?? null,
     commissionPermanente: r.commissionPermanente ?? null,
+    mandatUid: r.mandatUid ?? null,
   }));
 
   const prisma = {
@@ -98,6 +101,8 @@ function makeMockPrisma(seed: Partial<MandatRow>[] = []) {
         rows.find((r) => matchWhere(r, where)) ?? null,
       findMany: async ({ where }: { where: Record<string, unknown> }) =>
         rows.filter((r) => matchWhere(r, where)),
+      findUnique: async ({ where }: { where: { mandatUid: string } }) =>
+        rows.find((r) => r.mandatUid === where.mandatUid) ?? null,
       update: async ({ where, data }: { where: { id: string }; data: Record<string, unknown> }) => {
         const row = rows.find((r) => r.id === where.id)!;
         // Comme Prisma : un champ `undefined` n'est pas écrit.
@@ -521,6 +526,94 @@ describe('upsertMandatParlementaire — AN (match par personne+législature)', (
     expect(created).toBe(false);
     expect(rows).toHaveLength(1);
     expect(rows[0]!.dateFin?.toISOString()).toBe('2019-10-01T00:00:00.000Z');
+  });
+});
+
+describe('choisirMandatAN (une ligne par période de député)', () => {
+  const d = (j: string) => new Date(`${j}T00:00:00Z`);
+  const ligne = (id: string, debut: string, fin: string | null, mandatUid: string | null = null) => ({
+    id,
+    mandatUid,
+    dateDebut: d(debut),
+    dateFin: fin ? d(fin) : null,
+  });
+
+  it('prend la ligne qui porte déjà l’uid, même si une autre la recouvre mieux', () => {
+    const existants = [ligne('a', '2024-07-08', null), ligne('b', '2025-01-24', null, 'PM2')];
+    expect(choisirMandatAN(existants, { mandatUid: 'PM2', dateDebut: d('2025-01-24'), dateFin: null })!.id).toBe('b');
+  });
+
+  it('adopte la ligne sans uid qui recouvre la période (même période, statistiques gardées)', () => {
+    // Jean-Louis Thiériot : la ligne unique portait la seconde période.
+    const existants = [ligne('a', '2025-01-24', null)];
+    expect(choisirMandatAN(existants, { mandatUid: 'PM2', dateDebut: d('2025-01-24'), dateFin: null })!.id).toBe('a');
+    expect(choisirMandatAN(existants, { mandatUid: 'PM1', dateDebut: d('2024-07-08'), dateFin: d('2024-10-27') })).toBeNull();
+  });
+
+  it('une ligne sans uid qui ne recouvre pas la période en décrit une autre', () => {
+    // Adrien Morenas : la ligne 2021-2022 ne devient pas 2017-2020.
+    const existants = [ligne('a', '2021-04-06', '2022-06-21')];
+    expect(choisirMandatAN(existants, { mandatUid: 'PM1', dateDebut: d('2017-07-22'), dateFin: d('2020-08-03') })).toBeNull();
+  });
+
+  it('ligne à cheval sur deux périodes : la plus recouverte l’emporte', () => {
+    // Stéphanie Rist : une ligne 2024-07-18 → 2026-07-22 pour deux périodes.
+    const existants = [ligne('a', '2024-07-18', '2026-07-22')];
+    expect(choisirMandatAN(existants, { mandatUid: 'PM1', dateDebut: d('2024-07-08'), dateFin: d('2025-11-12') })!.id).toBe('a');
+  });
+
+  it('ne prend jamais une ligne portant un autre uid', () => {
+    const existants = [ligne('a', '2024-07-08', null, 'PM1')];
+    expect(choisirMandatAN(existants, { mandatUid: 'PM2', dateDebut: d('2024-07-08'), dateFin: null })).toBeNull();
+  });
+});
+
+describe('upsertMandatParlementaire — AN, plusieurs périodes dans une législature', () => {
+  const ctx = (debut: string, fin: string | null): MandatContext => ({
+    legislature: 17,
+    mandature: null,
+    serie: null,
+    dateDebut: new Date(`${debut}T00:00:00Z`),
+    dateFin: fin ? new Date(`${fin}T00:00:00Z`) : null,
+  });
+  const input = (mandatUid: string, debut: string, fin: string | null) => ({
+    personneId: 'P',
+    chambre: 'assemblee',
+    ctx: ctx(debut, fin),
+    groupeId: 'g',
+    circonscriptionId: null,
+    commissionPermanente: null,
+    mandatUid,
+  });
+
+  it('écrit une ligne par période, idempotent', async () => {
+    const { prisma, rows } = makeMockPrisma([
+      { id: 'ancienne', personneId: 'P', chambre: 'assemblee', legislature: 17, dateDebut: new Date('2025-01-24T00:00:00Z') },
+    ]);
+    // La passe courante (AMO10) adopte la ligne existante pour la période en cours…
+    expect((await upsertMandatParlementaire(prisma, input('PM2', '2025-01-24', null))).created).toBe(false);
+    // … la passe historique (AMO30) crée la période close.
+    expect((await upsertMandatParlementaire(prisma, input('PM1', '2024-07-08', '2024-10-27'))).created).toBe(true);
+    // Rejouées, elles ne créent plus rien.
+    expect((await upsertMandatParlementaire(prisma, input('PM1', '2024-07-08', '2024-10-27'))).created).toBe(false);
+    expect((await upsertMandatParlementaire(prisma, input('PM2', '2025-01-24', null))).created).toBe(false);
+
+    const an = rows.filter((r) => r.chambre === 'assemblee').sort((a, b) => a.dateDebut.getTime() - b.dateDebut.getTime());
+    expect(an.map((r) => [r.mandatUid, r.dateDebut.toISOString().slice(0, 10), r.dateFin?.toISOString().slice(0, 10) ?? null])).toEqual([
+      ['PM1', '2024-07-08', '2024-10-27'],
+      ['PM2', '2025-01-24', null],
+    ]);
+    expect(an[1]!.id).toBe('ancienne');
+  });
+
+  it('un uid porté par une autre fiche n’est ni déplacé ni recréé', async () => {
+    const { prisma, rows } = makeMockPrisma([
+      { id: 'autre', personneId: 'Q', chambre: 'assemblee', legislature: 17, mandatUid: 'PM1', dateDebut: new Date('2024-07-08T00:00:00Z') },
+    ]);
+    const { created } = await upsertMandatParlementaire(prisma, input('PM1', '2024-07-08', null));
+    expect(created).toBe(false);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.personneId).toBe('Q');
   });
 });
 
