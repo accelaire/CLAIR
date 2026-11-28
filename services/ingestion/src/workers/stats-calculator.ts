@@ -9,6 +9,7 @@ import { logger } from '../utils/logger';
 import { errorMessage } from '../utils/errors';
 import { TYPE_INTERRUPTION } from '../utils/interventions';
 import { LEGISLATURE_AN_COURANTE } from './mandats';
+import { MANDATS_AN_FENETRES } from '../utils/groupe-epoque';
 
 /**
  * Options communes des calculs de stats.
@@ -231,8 +232,8 @@ export async function calculateAllStats(
       WITH empechements AS (${EMPECHEMENTS}),
       mandats_cibles AS (
         SELECT m.id, m.chambre, m.legislature, m.date_debut, m.date_fin,
-               m.personne_id, m.groupe_id
-        FROM mandats_parlementaires m
+               m.personne_id, m.groupe_id, m.fenetre_debut, m.fenetre_fin
+        FROM (${MANDATS_AN_FENETRES}) m
         WHERE m.chambre LIKE ${chambreFilter}
           AND (m.legislature IS NULL OR m.legislature >= ${seuilLegislature})
       ),
@@ -341,7 +342,11 @@ export async function calculateAllStats(
           ON a.parlementaire_id = m.personne_id
           AND a.chambre = m.chambre
           AND (
-                (m.chambre = 'assemblee' AND a.legislature = m.legislature)
+                -- AN : la législature, et la période du dépôt quand le député en
+                -- a plusieurs (fenêtres) ; sans date de dépôt, la première.
+                (m.chambre = 'assemblee' AND a.legislature = m.legislature
+                 AND (CASE WHEN a.date_depot IS NULL THEN m.fenetre_debut = '-infinity'::timestamp
+                           ELSE a.date_depot >= m.fenetre_debut AND a.date_depot < m.fenetre_fin END))
              OR (m.chambre = 'senat' AND a.date_depot IS NOT NULL
                  AND a.date_depot >= m.date_debut
                  AND (m.date_fin IS NULL OR a.date_depot <= m.date_fin))
@@ -638,12 +643,15 @@ export async function calculateAllStats(
         FROM votes v
         JOIN scrutins s ON v.scrutin_id = s.id
         JOIN parlementaires p ON v.parlementaire_id = p.id
-        LEFT JOIN mandats_parlementaires m
+        -- AN : la période de la législature qui couvre le scrutin (fenêtres, une
+        -- seule par vote : cf. MANDATS_AN_FENETRES, député revenu dans la législature).
+        LEFT JOIN (${MANDATS_AN_FENETRES}) m
           ON m.personne_id = v.parlementaire_id
           AND m.chambre = s.chambre
           AND (
                 (s.chambre = 'assemblee' AND s.legislature IS NOT NULL
-                 AND m.legislature = s.legislature)
+                 AND m.legislature = s.legislature
+                 AND s.date >= m.fenetre_debut AND s.date < m.fenetre_fin)
              OR (s.chambre = 'senat' AND m.date_debut <= s.date
                  AND (m.date_fin IS NULL OR m.date_fin >= s.date))
               )
@@ -1053,12 +1061,13 @@ async function calculateLoyaute(
         COUNT(*) as nb
       FROM votes v
       JOIN scrutins s2 ON s2.id = v.scrutin_id
-      JOIN mandats_parlementaires m
+      JOIN (${MANDATS_AN_FENETRES}) m
         ON m.personne_id = v.parlementaire_id
         AND m.chambre = s2.chambre
         AND (
               (s2.chambre = 'assemblee' AND s2.legislature IS NOT NULL
-               AND m.legislature = s2.legislature)
+               AND m.legislature = s2.legislature
+               AND s2.date >= m.fenetre_debut AND s2.date < m.fenetre_fin)
            OR (s2.chambre = 'senat' AND m.date_debut <= s2.date
                AND (m.date_fin IS NULL OR m.date_fin >= s2.date))
             )

@@ -5,6 +5,8 @@
 
 import { PrismaClient, Prisma } from '@prisma/client';
 import { Redis } from 'ioredis';
+import { MANDATS_AN_FENETRES } from '../../utils/groupe-epoque';
+import { personnesParGroupe, uneParPersonne } from '../../utils/effectifs-groupes';
 
 export type Chambre = 'assemblee' | 'senat';
 
@@ -229,6 +231,11 @@ export class GroupesService {
       for (const c of counts) if (c.groupeId) senatCounts.set(c.groupeId, c._count._all);
     }
 
+    const effectifsAN = await personnesParGroupe(
+      this.prisma,
+      groupes.filter((g) => g.chambre !== 'senat').map((g) => g.id),
+    );
+
     const result: GroupeWithStats[] = groupes.map((g) => ({
       id: g.id,
       slug: g.slug,
@@ -241,12 +248,13 @@ export class GroupesService {
       position: g.position,
       ordre: g.ordre,
       actif: g.actif,
-      membresCount: g.chambre === 'senat' ? senatCounts.get(g.id) ?? 0 : g._count.mandatsParlementaires,
+      // AN : des personnes, pas des lignes de mandat (un député revenu en a deux).
+      membresCount: g.chambre === 'senat' ? senatCounts.get(g.id) ?? 0 : effectifsAN.get(g.id) ?? 0,
       // Sénat : effectif de la période ; AN : stats pré-calculées ou fallback au count.
       membresActifsCount:
         g.chambre === 'senat'
           ? senatCounts.get(g.id) ?? 0
-          : g.statsMembresActifs ?? g._count.mandatsParlementaires,
+          : g.statsMembresActifs ?? effectifsAN.get(g.id) ?? 0,
       // Stats pré-calculées depuis l'ingestion
       statsPresenceMoyenne: g.statsPresenceMoyenne,
       statsPresenceSolennelMoyenne: g.statsPresenceSolennelMoyenne,
@@ -300,9 +308,10 @@ export class GroupesService {
     // affichée (cf. mandatsPeriodeWhere), et non les parlementaires dont c'est le groupe
     // *actuel* : sans quoi un groupe dissous (LAREM) afficherait zéro membre, et un
     // groupe Sénat mélangerait les époques. La circonscription affichée est celle du mandat.
-    const mandats = await this.prisma.mandatParlementaire.findMany({
+    const lignes = await this.prisma.mandatParlementaire.findMany({
       where: this.mandatsPeriodeWhere(groupe, whereSession),
       select: {
+        dateDebut: true,
         statsPresence: true,
         statsPresenceSolennel: true,
         statsLoyaute: true,
@@ -318,8 +327,11 @@ export class GroupesService {
           },
         },
       },
-      orderBy: { personne: { nom: 'asc' } },
+      orderBy: [{ personne: { nom: 'asc' } }, { personne: { prenom: 'asc' } }, { dateDebut: 'asc' }],
     });
+    // Un député revenu dans le groupe pendant la législature a deux périodes :
+    // il figure une fois, avec les statistiques de la plus récente.
+    const mandats = uneParPersonne(lignes);
 
     const membres = mandats.map((m) => ({
       id: m.personne.id,
@@ -680,12 +692,13 @@ export class GroupesService {
           SELECT v.position, COUNT(*) as count
           FROM votes v
           JOIN scrutins s ON v.scrutin_id = s.id
-          JOIN mandats_parlementaires m
+          JOIN (${MANDATS_AN_FENETRES}) m
             ON m.personne_id = v.parlementaire_id
             AND m.chambre = s.chambre
             AND (
                   (s.chambre = 'assemblee' AND s.legislature IS NOT NULL
-                   AND m.legislature = s.legislature)
+                   AND m.legislature = s.legislature
+                   AND s.date >= m.fenetre_debut AND s.date < m.fenetre_fin)
                OR (s.chambre = 'senat' AND m.date_debut <= s.date
                    AND (m.date_fin IS NULL OR m.date_fin >= s.date))
                 )
@@ -698,12 +711,13 @@ export class GroupesService {
           SELECT v.position, COUNT(*) as count
           FROM votes v
           JOIN scrutins s ON v.scrutin_id = s.id
-          JOIN mandats_parlementaires m
+          JOIN (${MANDATS_AN_FENETRES}) m
             ON m.personne_id = v.parlementaire_id
             AND m.chambre = s.chambre
             AND (
                   (s.chambre = 'assemblee' AND s.legislature IS NOT NULL
-                   AND m.legislature = s.legislature)
+                   AND m.legislature = s.legislature
+                   AND s.date >= m.fenetre_debut AND s.date < m.fenetre_fin)
                OR (s.chambre = 'senat' AND m.date_debut <= s.date
                    AND (m.date_fin IS NULL OR m.date_fin >= s.date))
                 )
@@ -770,12 +784,13 @@ export class GroupesService {
           AND EXISTS (
             SELECT 1
             FROM votes v
-            JOIN mandats_parlementaires m
+            JOIN (${MANDATS_AN_FENETRES}) m
               ON m.personne_id = v.parlementaire_id
               AND m.chambre = s.chambre
               AND (
                     (s.chambre = 'assemblee' AND s.legislature IS NOT NULL
-                     AND m.legislature = s.legislature)
+                     AND m.legislature = s.legislature
+                     AND s.date >= m.fenetre_debut AND s.date < m.fenetre_fin)
                  OR (s.chambre = 'senat' AND m.date_debut <= s.date
                      AND (m.date_fin IS NULL OR m.date_fin >= s.date))
                   )
@@ -798,12 +813,13 @@ export class GroupesService {
           SUM(CASE WHEN v.position = 'absent' THEN 1 ELSE 0 END) as absent
         FROM recent_scrutins s
         JOIN votes v ON v.scrutin_id = s.id
-        JOIN mandats_parlementaires m
+        JOIN (${MANDATS_AN_FENETRES}) m
           ON m.personne_id = v.parlementaire_id
           AND m.chambre = s.chambre
           AND (
                 (s.chambre = 'assemblee' AND s.legislature IS NOT NULL
-                 AND m.legislature = s.legislature)
+                 AND m.legislature = s.legislature
+                 AND s.date >= m.fenetre_debut AND s.date < m.fenetre_fin)
              OR (s.chambre = 'senat' AND m.date_debut <= s.date
                  AND (m.date_fin IS NULL OR m.date_fin >= s.date))
               )
@@ -1062,12 +1078,13 @@ export class GroupesService {
           -- moment du scrutin, et non son groupe actuel. Les colonnes viennent
           -- de scrutin_tags ; elles étaient lues sur un alias s absent de
           -- ce FROM, ce qui faisait échouer la requête (42P01).
-          JOIN mandats_parlementaires m
+          JOIN (${MANDATS_AN_FENETRES}) m
             ON m.personne_id = v.parlementaire_id
             AND m.chambre = st.chambre
             AND (
                   (st.chambre = 'assemblee' AND st.legislature IS NOT NULL
-                   AND m.legislature = st.legislature)
+                   AND m.legislature = st.legislature
+                   AND st.date >= m.fenetre_debut AND st.date < m.fenetre_fin)
                OR (st.chambre = 'senat' AND m.date_debut <= st.date
                    AND (m.date_fin IS NULL OR m.date_fin >= st.date))
                 )

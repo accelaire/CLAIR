@@ -28,15 +28,15 @@ Le schéma compte **53 modèles**, soit 53 tables, plus 2 tables de jointure cr�
 
 ### 1. Une personne, plusieurs mandats
 
-Il n'y a pas de table « députés » ni « sénateurs » : `parlementaires` contient des **personnes**, et `mandats_parlementaires` leurs **sièges** (une ligne par législature à l'Assemblée, par mandature au Sénat). Une personne peut avoir été députée puis sénatrice.
+Il n'y a pas de table « députés » ni « sénateurs » : `parlementaires` contient des **personnes**, et `mandats_parlementaires` leurs **sièges** : à l'Assemblée, une ligne par période de député, clé par l'uid du mandat de la source (`mandat_uid`, PM…) ; un député parti au Gouvernement puis revenu dans la même législature en a deux. Au Sénat, une ligne par période dans la mandature. Une personne peut avoir été députée puis sénatrice.
 
 ### 2. Changement de chambre
 
-`parlementaires.chambre` et `parlementaires.source_id` désignent la chambre de la fiche et son identifiant dans cette chambre (`PA…` à l'Assemblée, matricule au Sénat). Quand un député est élu sénateur, sa fiche est conservée et passe au Sénat avec son matricule ; son identifiant de l'Assemblée est gardé dans `parlementaires_identifiants`, pour que les données de l'Assemblée publiées après son départ retrouvent leur auteur.
+`parlementaires.chambre` et `parlementaires.source_id` désignent la chambre de la fiche et son identifiant dans cette chambre (`PA…` à l'Assemblée, matricule au Sénat). Quand un député est élu sénateur, sa fiche est conservée et passe au Sénat avec son matricule ; son identifiant de l'Assemblée est gardé dans `parlementaires_identifiants`, pour que les données de l'Assemblée publiées après son départ retrouvent leur auteur. Un ancien sénateur devenu député garde de même sa fiche de l'Assemblée, et son matricule y est rangé. Une personne n'a qu'une fiche : faute d'identifiant rangé, l'ingestion retrouve la fiche de l'autre chambre à prénom, nom et date de naissance identiques (une seule), et la commande `fusionner-fiches` répare un doublon déjà créé.
 
 ### 3. Le groupe politique appartient au mandat, pas à la personne
 
-Le groupe, la circonscription, la commission permanente et la série sénatoriale d'une période sont sur `mandats_parlementaires`. `parlementaires.groupe_id` ne porte que le groupe **actuel** : l'utiliser pour un vote passé l'attribuerait au mauvais groupe. Pour situer un vote, prendre le mandat de la même législature que le scrutin (Assemblée) ou dont la période contient sa date (Sénat).
+Le groupe, la circonscription, la commission permanente et la série sénatoriale d'une période sont sur `mandats_parlementaires`. `parlementaires.groupe_id` ne porte que le groupe **actuel** : l'utiliser pour un vote passé l'attribuerait au mauvais groupe. Pour situer un vote, prendre le mandat de la même législature que le scrutin et, s'il y en a plusieurs, le dernier commencé à sa date (Assemblée), ou celui dont la période contient sa date (Sénat).
 
 ### 4. Deux tables de mandats distinctes
 
@@ -132,7 +132,7 @@ Volumétrie mesurée en production le **21 octobre 2026**.
 | Modèle | Table | Lignes | Contenu |
 | :--- | :--- | ---: | :--- |
 | `Parlementaire` | `parlementaires` | 2 194 | Personnes, rangées par la chambre de leur fiche : 1 164 à l'Assemblée (dont 574 en exercice), 1 030 au Sénat (dont 348 en exercice). Identité, stats pré-calculées, fiche IA |
-| `ParlementaireIdentifiant` | `parlementaires_identifiants` | 9 | Identifiant conservé dans la chambre quittée (9 députés devenus sénateurs) |
+| `ParlementaireIdentifiant` | `parlementaires_identifiants` | 25 | Identifiant conservé dans la chambre quittée : 17 identifiants de l'Assemblée (députés devenus sénateurs), 8 matricules (sénateurs devenus députés) |
 | `MandatParlementaire` | `mandats_parlementaires` | 3 563 | Sièges : AN 15e (659), 16e (618), 17e (612) ; Sénat, mandatures 1998 à 2026 (178 sièges pour 2026) |
 | `GroupePolitique` | `groupes_politiques` | 47 | Groupes de l'Assemblée, une ligne par législature (13 en 15e, 11 en 16e, 12 en 17e), et du Sénat (11) |
 | `Circonscription` | `circonscriptions` | 686 | 577 circonscriptions législatives, 109 sénatoriales |

@@ -28,7 +28,7 @@ import {
 import { articleKeyFromArticleVise } from '../sources/assemblee-nationale/textes-client.js';
 import { logger } from '../utils/logger.js';
 import { errorMessage } from '../utils/errors.js';
-import { groupeDuVote } from '../utils/groupe-epoque.js';
+import { groupeDuVote, ordrePeriode } from '../utils/groupe-epoque.js';
 import { voteSurLEnsemble } from '../utils/vote-ensemble.js';
 import { parcoursDossier } from '../sources/assemblee-nationale/dossiers-client.js';
 
@@ -59,7 +59,8 @@ const GROUPE_DE_L_AMENDEMENT = Prisma.sql`
         OR (a.chambre = 'senat' AND a.date_depot IS NOT NULL
             AND m.date_debut <= a.date_depot AND (m.date_fin IS NULL OR m.date_fin >= a.date_depot))
       )
-    ORDER BY m.date_debut DESC, m.id
+    -- AN : la période du dépôt (cf. ordrePeriode) ; sans date de dépôt, la plus ancienne.
+    ORDER BY ${ordrePeriode(Prisma.raw('m'), Prisma.raw('a.date_depot'))}, m.id
     LIMIT 1
   ) groupe_epoque ON TRUE
   JOIN groupes_politiques gp ON gp.id = groupe_epoque.groupe_id

@@ -13,6 +13,7 @@
 // =============================================================================
 
 import type { PrismaClient, Prisma } from '@prisma/client';
+import { logger } from '../utils/logger';
 
 /** Début de législature (1re séance). Sert de `dateDebut` aux mandats AN. */
 export const LEGISLATURE_DEBUT: Record<number, Date> = {
@@ -401,6 +402,8 @@ export interface UpsertMandatInput {
   groupeId: string | null;
   circonscriptionId: string | null;
   commissionPermanente: string | null;
+  /** Assemblée : uid du mandat dans la source (PM…), clé de la période (cf. `choisirMandatAN`). */
+  mandatUid?: string | null;
 }
 
 /**
@@ -434,9 +437,62 @@ export async function upsertMandatParlementaire(
     : upsertMandatSenatClos(prisma, input);
 }
 
-/** AN : une seule période de service par (personne, législature) — la mandature est
- *  toujours null. On matche donc sur la seule législature et on réécrit les dates,
- *  désormais fournies par la source (idempotent). */
+/** Une ligne `mandats_parlementaires` de l'Assemblée, telle que lue pour la choisir. */
+export interface MandatANExistant {
+  id: string;
+  mandatUid: string | null;
+  dateDebut: Date;
+  dateFin: Date | null;
+}
+
+/**
+ * La ligne à réécrire pour une période de député, parmi les mandats de la même
+ * personne dans la même législature ; null pour en créer une.
+ *
+ * Une législature peut compter plusieurs périodes (député parti au Gouvernement
+ * puis revenu) : chacune a sa ligne, clé par l'uid du mandat source. Avant
+ * cette clé, une seule ligne par législature recevait les dates de la dernière
+ * période lue, et les autres disparaissaient.
+ *
+ * 1. La ligne qui porte déjà cet uid.
+ * 2. Sinon, une ligne sans uid (écrite avant la clé) qui recouvre la période :
+ *    celle qui la recouvre le plus, à égalité la plus proche par son début. Elle
+ *    reçoit l'uid : c'est la même période, ses statistiques sont gardées.
+ * 3. Sinon, aucune : une ligne sans uid qui ne recouvre pas la période en décrit
+ *    une autre (Adrien Morenas : la ligne 2021-2022 ne peut pas devenir 2017-2020).
+ *
+ * Une ligne portant un autre uid n'est jamais prise : c'est une autre période.
+ */
+export function choisirMandatAN(
+  existants: readonly MandatANExistant[],
+  periode: { mandatUid: string; dateDebut: Date; dateFin: Date | null },
+): MandatANExistant | null {
+  const parUid = existants.find((m) => m.mandatUid === periode.mandatUid);
+  if (parUid) return parUid;
+
+  const fin = (d: Date | null) => (d === null ? Number.POSITIVE_INFINITY : d.getTime());
+  const recouvrement = (m: MandatANExistant) =>
+    Math.min(fin(m.dateFin), fin(periode.dateFin)) - Math.max(m.dateDebut.getTime(), periode.dateDebut.getTime());
+
+  const candidats = existants
+    .filter((m) => m.mandatUid === null)
+    // Bornes incluses : une période d'un jour recouvre une ligne qui commence ce jour-là.
+    .filter((m) => recouvrement(m) >= 0)
+    .sort(
+      (a, b) =>
+        recouvrement(b) - recouvrement(a) ||
+        Math.abs(a.dateDebut.getTime() - periode.dateDebut.getTime()) -
+          Math.abs(b.dateDebut.getTime() - periode.dateDebut.getTime()) ||
+        a.id.localeCompare(b.id),
+    );
+  return candidats[0] ?? null;
+}
+
+/**
+ * AN : une ligne par période de député (cf. `choisirMandatAN`), dates réécrites
+ * depuis la source (idempotent). Sans uid de mandat (appelant ancien), repli sur
+ * la ligne unique de la législature.
+ */
 async function upsertMandatAN(
   prisma: PrismaLike,
   sourceInput: UpsertMandatInput,
@@ -444,11 +500,30 @@ async function upsertMandatAN(
   const dateFin = await finBorneeParLeSenat(prisma, sourceInput.personneId, sourceInput.ctx);
   const input = { ...sourceInput, ctx: { ...sourceInput.ctx, dateFin } };
   const { personneId, chambre, ctx } = input;
+  const mandatUid = input.mandatUid ?? null;
 
-  const existing = await prisma.mandatParlementaire.findFirst({
-    where: { personneId, chambre, legislature: ctx.legislature },
-    select: { id: true },
-  });
+  let existing: { id: string } | null;
+  if (mandatUid) {
+    const existants = await prisma.mandatParlementaire.findMany({
+      where: { personneId, chambre, legislature: ctx.legislature },
+      select: { id: true, mandatUid: true, dateDebut: true, dateFin: true },
+    });
+    existing = choisirMandatAN(existants, { mandatUid, dateDebut: ctx.dateDebut, dateFin: ctx.dateFin });
+    if (!existing) {
+      // L'uid est unique : une ligne d'une AUTRE personne qui le porte vient d'une
+      // fusion de fiches ; on ne la déplace pas en silence.
+      const ailleurs = await prisma.mandatParlementaire.findUnique({ where: { mandatUid }, select: { id: true, personneId: true } });
+      if (ailleurs) {
+        logger.warn({ mandatUid, personneId, porteur: ailleurs.personneId }, 'Mandat AN déjà porté par une autre fiche : ignoré');
+        return { created: false };
+      }
+    }
+  } else {
+    existing = await prisma.mandatParlementaire.findFirst({
+      where: { personneId, chambre, legislature: ctx.legislature },
+      select: { id: true },
+    });
+  }
 
   if (existing) {
     await prisma.mandatParlementaire.update({
@@ -460,13 +535,14 @@ async function upsertMandatAN(
         groupeId: input.groupeId,
         circonscriptionId: input.circonscriptionId,
         commissionPermanente: input.commissionPermanente,
+        ...(mandatUid ? { mandatUid } : {}),
       },
     });
     return { created: false };
   }
 
   await prisma.mandatParlementaire.create({
-    data: mandatCreateData(input, ctx.dateDebut),
+    data: { ...mandatCreateData(input, ctx.dateDebut), ...(mandatUid ? { mandatUid } : {}) },
   });
   return { created: true };
 }

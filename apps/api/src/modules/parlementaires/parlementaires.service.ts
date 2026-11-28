@@ -19,6 +19,7 @@ import {
   joinMandatEpoque,
   scrutinsDesMandats,
 } from '../../utils/groupe-epoque';
+import { personnesParGroupe } from '../../utils/effectifs-groupes';
 import { fuzzySearchCandidates, FuzzyCandidate } from '../../utils/fuzzy-search';
 import { INTERVENTIONS_DE_FOND } from '../../utils/interventions';
 import { priseDeParoleAuGouvernement, voteAbsentEmpeche } from '../../utils/empechements';
@@ -493,6 +494,9 @@ export class ParlementairesService {
     if (periodMandatWhere && parlementaires.length > 0) {
       const periodMandats = await this.prisma.mandatParlementaire.findMany({
         where: { personneId: { in: parlementaires.map((p) => p.id) }, ...periodMandatWhere },
+        // Plusieurs périodes dans la législature (député revenu) : la plus récente,
+        // écrite en dernier dans la Map, donne le groupe et la circonscription.
+        orderBy: [{ dateDebut: 'asc' }, { id: 'asc' }],
         select: {
           personneId: true,
           groupe: { select: { id: true, slug: true, chambre: true, nom: true, nomComplet: true, couleur: true, position: true } },
@@ -2009,10 +2013,14 @@ export class ParlementairesService {
       for (const c of counts) if (c.groupeId) senatCounts.set(c.groupeId, c._count._all);
     }
 
+    const effectifsAN = await personnesParGroupe(
+      this.prisma,
+      groupes.filter((g) => g.chambre !== 'senat').map((g) => g.id),
+    );
     const result = groupes.map((g) => ({
       ...g,
-      membresCount:
-        g.chambre === 'senat' ? senatCounts.get(g.id) ?? 0 : g._count.mandatsParlementaires,
+      // AN : des personnes, pas des lignes de mandat (un député revenu en a deux).
+      membresCount: g.chambre === 'senat' ? senatCounts.get(g.id) ?? 0 : effectifsAN.get(g.id) ?? 0,
       _count: undefined,
     }));
 
@@ -2035,20 +2043,17 @@ export class ParlementairesService {
       return JSON.parse(cached);
     }
 
-    const grouped = await this.prisma.mandatParlementaire.groupBy({
-      by: ['legislature'],
-      where: {
-        legislature: { not: null },
-        ...(chambre && { chambre }),
-      },
-      _count: { _all: true },
-      orderBy: { legislature: 'desc' },
-    });
+    // Des personnes, pas des lignes de mandat : un député revenu dans la
+    // législature y a deux périodes.
+    const grouped = await this.prisma.$queryRaw<Array<{ legislature: number; count: number }>>`
+      SELECT legislature, COUNT(DISTINCT personne_id)::int AS count
+      FROM mandats_parlementaires
+      WHERE legislature IS NOT NULL
+        ${chambre ? Prisma.sql`AND chambre = ${chambre}` : Prisma.empty}
+      GROUP BY legislature
+      ORDER BY legislature DESC`;
 
-    const result = grouped.map((g) => ({
-      legislature: g.legislature as number,
-      count: g._count._all,
-    }));
+    const result = grouped.map((g) => ({ legislature: g.legislature, count: g.count }));
 
     await this.redis.setex(cacheKey, this.CACHE_TTL_LONG, JSON.stringify(result));
 

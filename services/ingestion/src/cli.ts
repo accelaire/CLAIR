@@ -64,7 +64,7 @@ import { syncBilanGouvernement } from './workers/bilan-gouvernement.js';
 import { syncGouvernements } from './workers/gouvernements.js';
 import { libererArchivesAMO30 } from './sources/assemblee-nationale/amo30-archive.js';
 import { SENAT_SESSION_MIN } from './workers/mandats.js';
-import { separerHomonyme, lierIdentifiant } from './workers/identite-fiches.js';
+import { separerHomonyme, lierIdentifiant, fusionnerFiches } from './workers/identite-fiches.js';
 import { logger } from './utils/logger';
 import { errorMessage } from './utils/errors';
 
@@ -822,6 +822,7 @@ program
       console.log(`   Mandats créés               : ${result.mandatsCrees}`);
       console.log(`   Mandats mis à jour          : ${result.mandatsMisAJour}`);
       console.log(`   Sénateurs hors périmètre    : ${result.senateursIgnores}`);
+      console.log(`   Matricules rangés (députés) : ${result.matriculesRanges}`);
       const { PrismaClient } = await import('@prisma/client');
       const prisma = new PrismaClient();
       try {
@@ -1053,7 +1054,7 @@ program
   });
 
 // =============================================================================
-// COMMANDES: separer-homonyme, lier-identifiant (identité des fiches)
+// COMMANDES: separer-homonyme, lier-identifiant, fusionner-fiches (identité des fiches)
 // =============================================================================
 program
   .command('separer-homonyme <slug> <sourceId>')
@@ -1084,6 +1085,24 @@ program
       process.exit(0);
     } catch (error) {
       logger.error({ error: errorMessage(error) }, 'lier-identifiant failed');
+      process.exit(1);
+    }
+  });
+
+program
+  .command('fusionner-fiches <garder> <absorbee>')
+  .description("Fondre dans une fiche la fiche en double de la même personne dans l'autre chambre (votes, mandats, prises de parole), puis la supprimer")
+  .option('--appliquer', 'Écrire (sans : la même transaction, annulée)')
+  .action(async (garder: string, absorbee: string, opts: { appliquer?: boolean }) => {
+    try {
+      const r = await fusionnerFiches({ garder, absorbee, appliquer: !!opts.appliquer });
+      console.log(`\n🧬 ${r.absorbee} → ${r.garder} (identifiant ${r.identifiant} rangé)`);
+      for (const [colonne, n] of Object.entries(r.deplaces)) console.log(`   ${colonne.padEnd(42)} ${n}`);
+      for (const [table, n] of Object.entries(r.doublons)) console.log(`   ${`${table} (déjà sur la fiche gardée, retirées)`.padEnd(42)} ${n}`);
+      console.log(r.appliquee ? '   ✅ Appliqué' : '   (simulation : relancer avec --appliquer)');
+      process.exit(0);
+    } catch (error) {
+      logger.error({ error: errorMessage(error) }, 'fusionner-fiches failed');
       process.exit(1);
     }
   });

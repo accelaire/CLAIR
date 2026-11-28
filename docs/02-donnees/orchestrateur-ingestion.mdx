@@ -135,7 +135,7 @@ En fin de batch, la CLI attend 120 s, puis appelle `POST /api/v1/homepage/warm` 
 | :--- | :--- |
 | `sync.ts` | Synchronisation de chaque source, rattachements, orchestration `smartSync` et `syncIntraday` |
 | `stats-calculator.ts` | Présence, loyauté, participation, alliances, thématiques |
-| `mandats.ts`, `backfill-mandats.ts`, `senat-histo.ts`, `mandats-an-sortants.ts` | Mandats parlementaires multi-législatures, anciens sénateurs, clôture des mandats des députés sortants et de leurs mandats d'organe |
+| `mandats.ts`, `backfill-mandats.ts`, `senat-histo.ts`, `mandats-an-sortants.ts` | Mandats parlementaires multi-législatures (une ligne par période de député, clé par l'uid du mandat source), anciens sénateurs, clôture des mandats des députés sortants et de leurs mandats d'organe |
 | `changement-chambre.ts` | Un député élu sénateur garde sa fiche, qui passe au Sénat ; son identifiant de l'Assemblée est conservé dans `parlementaires_identifiants` |
 | `interventions-syceron.ts`, `interventions-commission.ts`, `avis-commission.ts` | Débats de séance et de commission de l'Assemblée, avis de commission |
 | `link-debats-scrutins.ts`, `link-debats-scrutins-senat.ts`, `link-interventions-dossiers.ts`, `link-interventions-ordre-du-jour.ts`, `segmenter-debats-senat.ts` | Rattachement des débats aux scrutins et aux dossiers |

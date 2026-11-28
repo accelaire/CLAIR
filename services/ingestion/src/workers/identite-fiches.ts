@@ -14,10 +14,16 @@
 // chambre d'un élu réellement passé de l'une à l'autre : le contrôle
 // `fiches_deux_chambres_sans_identifiant` exige ce lien, et l'ingestion AN des
 // législatures passées retrouve ainsi la fiche au lieu d'en recréer une.
+//
+// `fusionnerFiches` fait l'inverse de la séparation : une même personne avec
+// une fiche par chambre (contrôle `fiches_en_double_deux_chambres`) n'en garde
+// qu'une, qui reçoit les votes, mandats et prises de parole de l'autre, et
+// l'identifiant de la chambre quittée.
 // =============================================================================
 
 import { PrismaClient } from '@prisma/client';
 import { logger } from '../utils/logger';
+import { normaliserNom } from '../utils/rapprochement-fiche';
 
 const prisma = new PrismaClient();
 
@@ -204,6 +210,169 @@ export async function lierIdentifiant(opts: {
     data: { personneId: fiche.id, chambre: opts.chambre, sourceId: opts.sourceId },
   });
   result.appliquee = true;
+  return result;
+}
+
+export interface FicheAFusionner {
+  id: string;
+  slug: string;
+  chambre: string;
+  sourceId: string | null;
+  prenom: string;
+  nom: string;
+  dateNaissance: Date | null;
+  actif: boolean;
+}
+
+const jourDe = (d: Date | null): string | null => (d ? d.toISOString().slice(0, 10) : null);
+
+/**
+ * Pourquoi `absorbee` ne peut pas être fondue dans `garder`, ou `null`. Les deux
+ * fiches doivent être la même personne, avec les règles du rapprochement
+ * (`ficheDeLAutreChambre`) : chambres différentes, même prénom, même nom, même
+ * date de naissance. La fiche absorbée ne doit pas être active : la synchro de
+ * sa chambre possède sa bio et son groupe, et la fiche gardée est celle de la
+ * chambre où la personne siège ou a siégé en dernier.
+ */
+export function refusFusion(garder: FicheAFusionner, absorbee: FicheAFusionner): string | null {
+  if (garder.id === absorbee.id) return 'une fiche ne se fond pas dans elle-même';
+  if (garder.chambre === absorbee.chambre) return `deux fiches ${garder.chambre} : séparer ou comparer d'abord, pas fusionner`;
+  if (normaliserNom(garder.prenom) !== normaliserNom(absorbee.prenom) || normaliserNom(garder.nom) !== normaliserNom(absorbee.nom)) {
+    return `noms différents (${garder.prenom} ${garder.nom}, ${absorbee.prenom} ${absorbee.nom})`;
+  }
+  const naissance = jourDe(garder.dateNaissance);
+  if (!naissance || naissance !== jourDe(absorbee.dateNaissance)) return 'dates de naissance absentes ou différentes';
+  if (absorbee.actif) return `${absorbee.slug} est active : garder la fiche de la chambre où la personne siège`;
+  if (!absorbee.sourceId) return `${absorbee.slug} n'a pas d'identifiant source à ranger`;
+  return null;
+}
+
+/**
+ * Tables où une ligne de l'absorbée peut répéter un fait déjà porté par la
+ * fiche gardée (même scrutin, même réunion, même amendement, même
+ * déclaration) : elle est retirée plutôt que déplacée, qui violerait
+ * l'unicité. Égalité stricte, comme l'index unique : des clés nulles ne se
+ * heurtent pas, les deux lignes restent. Toute autre collision annule la
+ * fusion entière.
+ */
+const MEME_FAIT: Record<string, string[]> = {
+  votes: ['scrutin_id'],
+  reunion_participants: ['reunion_id'],
+  '"_AmendementCosignataires"': ['"A"'],
+  declarations_hatvp: ['type_document', 'date_depot'],
+};
+
+export interface FusionResult {
+  garder: string;
+  absorbee: string;
+  /** « table.colonne » → lignes rattachées à la fiche gardée. */
+  deplaces: Record<string, number>;
+  /** table → lignes de l'absorbée retirées : le même fait était déjà sur la fiche gardée. */
+  doublons: Record<string, number>;
+  identifiant: string;
+  appliquee: boolean;
+}
+
+class Simulation extends Error {
+  constructor(readonly result: FusionResult) {
+    super('simulation');
+  }
+}
+
+/**
+ * Fond la fiche `absorbee` dans la fiche `garder` (slugs), puis la supprime.
+ *
+ * Toutes les colonnes qui désignent une fiche sont lues dans le catalogue
+ * (clés étrangères vers `parlementaires`) : une table ajoutée plus tard est
+ * fusionnée sans qu'on y pense, et rien ne part avec la suppression par
+ * cascade. L'identifiant source de l'absorbée est rangé dans
+ * `parlementaires_identifiants` : les synchros de sa chambre retrouvent la
+ * fiche gardée. Les champs vides de la fiche gardée (sexe, lieu de naissance,
+ * profession, photo) sont complétés, jamais réécrits.
+ *
+ * Une seule transaction. Sans `appliquer`, la même transaction est jouée puis
+ * annulée : la simulation compte exactement ce que la fusion ferait, et
+ * échoue là où elle échouerait.
+ */
+export async function fusionnerFiches(opts: { garder: string; absorbee: string; appliquer: boolean }): Promise<FusionResult> {
+  const select = { id: true, slug: true, chambre: true, sourceId: true, prenom: true, nom: true, dateNaissance: true, actif: true } as const;
+  const [garder, absorbee] = await Promise.all([
+    prisma.parlementaire.findUnique({ where: { slug: opts.garder }, select }),
+    prisma.parlementaire.findUnique({ where: { slug: opts.absorbee }, select }),
+  ]);
+  if (!garder) throw new Error(`Fiche introuvable : ${opts.garder}`);
+  if (!absorbee) throw new Error(`Fiche introuvable : ${opts.absorbee}`);
+  const refus = refusFusion(garder, absorbee);
+  if (refus) throw new Error(`Fusion refusée : ${refus}`);
+
+  const result: FusionResult = {
+    garder: garder.slug,
+    absorbee: absorbee.slug,
+    deplaces: {},
+    doublons: {},
+    identifiant: `${absorbee.chambre}:${absorbee.sourceId}`,
+    appliquee: false,
+  };
+
+  try {
+    await prisma.$transaction(
+      async (tx) => {
+        const range = await tx.parlementaireIdentifiant.findUnique({
+          where: { chambre_sourceId: { chambre: absorbee.chambre, sourceId: absorbee.sourceId! } },
+          select: { personneId: true },
+        });
+        if (range && range.personneId !== garder.id && range.personneId !== absorbee.id) {
+          throw new Error(`${result.identifiant} est déjà rangé sur une troisième fiche`);
+        }
+
+        // Noms tirés du catalogue, jamais d'une saisie : déjà cités par regclass et quote_ident.
+        const colonnes = await tx.$queryRaw<{ tab: string; col: string }[]>`
+          SELECT c.conrelid::regclass::text AS tab, quote_ident(a.attname) AS col
+          FROM pg_constraint c
+          JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
+          WHERE c.contype = 'f' AND c.confrelid = 'parlementaires'::regclass AND cardinality(c.conkey) = 1
+          ORDER BY 1, 2`;
+
+        for (const { tab, col } of colonnes) {
+          const memeFait = MEME_FAIT[tab];
+          if (memeFait) {
+            const egal = memeFait.map((k) => `y.${k} = x.${k}`).join(' AND ');
+            const retirees = await tx.$executeRawUnsafe(
+              `DELETE FROM ${tab} x WHERE x.${col} = $1 AND EXISTS (SELECT 1 FROM ${tab} y WHERE y.${col} = $2 AND ${egal})`,
+              absorbee.id,
+              garder.id,
+            );
+            if (retirees > 0) result.doublons[tab] = retirees;
+          }
+          const deplacees = await tx.$executeRawUnsafe(`UPDATE ${tab} SET ${col} = $1 WHERE ${col} = $2`, garder.id, absorbee.id);
+          if (deplacees > 0) result.deplaces[`${tab}.${col}`] = deplacees;
+        }
+
+        await tx.$executeRaw`
+          UPDATE parlementaires g SET
+            sexe = COALESCE(g.sexe, a.sexe),
+            lieu_naissance = COALESCE(g.lieu_naissance, a.lieu_naissance),
+            profession = COALESCE(g.profession, a.profession),
+            photo_url = COALESCE(g.photo_url, a.photo_url)
+          FROM parlementaires a
+          WHERE g.id = ${garder.id} AND a.id = ${absorbee.id}`;
+        await tx.parlementaire.delete({ where: { id: absorbee.id } });
+        await tx.parlementaireIdentifiant.upsert({
+          where: { chambre_sourceId: { chambre: absorbee.chambre, sourceId: absorbee.sourceId! } },
+          create: { personneId: garder.id, chambre: absorbee.chambre, sourceId: absorbee.sourceId! },
+          update: { personneId: garder.id },
+        });
+
+        if (!opts.appliquer) throw new Simulation(result);
+      },
+      { timeout: 300_000 },
+    );
+  } catch (e) {
+    if (e instanceof Simulation) return e.result;
+    throw e;
+  }
+  result.appliquee = true;
+  logger.info(result, 'Fiches fusionnées');
   return result;
 }
 

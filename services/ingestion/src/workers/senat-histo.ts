@@ -17,6 +17,7 @@
 
 import { PrismaClient } from '@prisma/client';
 import { logger } from '../utils/logger';
+import { ficheDeLAutreChambre } from './changement-chambre';
 import {
   SenatHistoClient,
   type OdsenAppartenanceGroupe,
@@ -101,6 +102,8 @@ export interface SyncSenateursHistoriquesResult {
    *  corrigée avec la vraie date d'entrée ELUSEN (remplaçants, retours de ministre). */
   mandatsRaffines: number;
   senateursIgnores: number;
+  /** Anciens sénateurs devenus députés : matricule rangé sur leur fiche de l'Assemblée. */
+  matriculesRanges: number;
 }
 
 /** Forme comparable d'un libellé : sans accents, sans casse, espaces normalisés. */
@@ -186,6 +189,7 @@ export async function syncSenateursHistoriques(
     mandatsMisAJour: 0,
     mandatsRaffines: 0,
     senateursIgnores: 0,
+    matriculesRanges: 0,
   };
 
   for (const [matricule, identite] of data.identites) {
@@ -265,9 +269,25 @@ export async function syncSenateursHistoriques(
 
     // 1) Résoudre la personne -------------------------------------------
     let personneId: string;
+    // Ancien sénateur devenu député sans son matricule rangé : sa fiche de
+    // l'Assemblée, à nom, prénom et date de naissance identiques (une seule).
+    const autreChambre = existant
+      ? null
+      : await ficheDeLAutreChambre(prisma, { chambre: 'senat', prenom: identite.prenom, nom: identite.nom, dateNaissance: identite.dateNaissance });
     if (existant) {
       // L'enrichissement bio a déjà eu lieu plus haut, avant l'arbitrage des mandats.
       personneId = existant.id;
+    } else if (autreChambre) {
+      // La fiche appartient à l'Assemblée : ni sa bio ni sa chambre ne changent.
+      // Le matricule rangé, les synchros du Sénat la retrouvent ensuite.
+      personneId = autreChambre.id;
+      await prisma.parlementaireIdentifiant.upsert({
+        where: { chambre_sourceId: { chambre: 'senat', sourceId: matricule } },
+        create: { personneId, chambre: 'senat', sourceId: matricule },
+        update: {},
+      });
+      result.matriculesRanges++;
+      logger.info({ fiche: autreChambre.slug, matricule }, "Matricule rangé sur la fiche de l'Assemblée");
     } else {
       // Ancien pur : créer une personne inactive. Groupe = dernier mandat importé.
       const dernier = mandatsAImporter.reduce((a, b) => (a.dateDebut >= b.dateDebut ? a : b));
