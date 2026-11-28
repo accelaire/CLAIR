@@ -2256,6 +2256,8 @@ export async function syncInterventionsSenat(
       parlementaireByNom.set(nomNorm, { id: p.id, prenom: p.prenom });
     }
   }
+  // Ancien sénateur devenu député : son matricule est rangé dans les identifiants.
+  await ajouterIdentifiantsConserves(prisma, 'senat', parlementaireByRef);
 
   let created = 0;
   let updated = 0;
@@ -5294,6 +5296,8 @@ export async function syncAmendementsSenat(
       }
     }
   }
+  // Ancien sénateur devenu député : son matricule est rangé dans les identifiants.
+  await ajouterIdentifiantsConserves(prisma, 'senat', parlementaireByMatricule);
 
   const chambre = 'senat';
   const batchSize = 100;
@@ -5539,6 +5543,8 @@ export async function syncAmendementsSenatCsv(
       }
     }
   }
+  // Ancien sénateur devenu député : son matricule est rangé dans les identifiants.
+  await ajouterIdentifiantsConserves(prisma, 'senat', parlementaireByMatricule);
 
   let created = 0;
   let updated = 0;
