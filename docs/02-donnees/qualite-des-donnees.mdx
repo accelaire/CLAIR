@@ -36,7 +36,10 @@ Code : `services/ingestion/src/checks/data-quality.ts`. Le contrôle réussit si
 | Liaisons qui ne datent pas leur parent (cosignataires, amendement ↔ scrutin, secteurs, participants) |
 | Parlementaires actifs sans groupe |
 | Personnes à la fois député et sénateur en cours de mandat |
+| Députés ayant voté dans une législature sans y avoir de mandat (député parti avant le chargement de la législature : la passe des périodes closes les donne) |
+| Mandats de député qui se chevauchent chez une même personne (une ligne par période : un chevauchement compterait chaque vote deux fois) |
 | Fiches portant des mandats de l'autre chambre sans son identifiant (homonymes fusionnés : `separer-homonyme` ; vrai changement de chambre : `lier-identifiant`) |
+| Personnes avec une fiche dans chaque chambre, même nom et même date de naissance (réparation : `fusionner-fiches`) |
 | Mandats d'organe AN ouverts sans mandat de député ouvert |
 | Liens scrutin → dossier entre chambres différentes |
 | Liens scrutin → dossier entre législatures différentes (AN) |
