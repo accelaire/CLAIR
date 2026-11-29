@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { matriculeDepuisLien, dateDeSeanceSenat } from './interventions-client';
+import { matriculeDepuisLien, dateDeSeanceSenat, urlCompteRenduIntegralSenat } from './interventions-client';
 
 describe('matriculeDepuisLien', () => {
   it('extrait le matricule du lien vers la fiche du sénateur', () => {
@@ -48,5 +48,23 @@ describe('dateDeSeanceSenat', () => {
   it('ignore un fichier qui ne porte pas de date de séance', () => {
     expect(dateDeSeanceSenat('sommaire.xml')).toBeNull();
     expect(dateDeSeanceSenat('d2026.xml')).toBeNull();
+  });
+});
+
+describe('urlCompteRenduIntegralSenat', () => {
+  // Les ancres par_N des prises viennent de l'intégral : le compte rendu
+  // analytique (/cra/) numérote d'autres paragraphes. Le 21 octobre 2026,
+  // par_335 est la question de M. Margueritte dans l'intégral, un passage du
+  // débat sur l'encadrement des loyers dans l'analytique.
+  it("pointe le compte rendu intégral de la journée, rangé par mois", () => {
+    expect(urlCompteRenduIntegralSenat(dateDeSeanceSenat('d20261021.xml')!)).toBe(
+      'https://www.senat.fr/seances/s202610/s20261021/s20261021_mono.html',
+    );
+  });
+
+  it('garde le jour de la séance quel que soit le fuseau', () => {
+    expect(urlCompteRenduIntegralSenat(new Date('2017-01-10T00:00:00Z'))).toBe(
+      'https://www.senat.fr/seances/s201701/s20170110/s20170110_mono.html',
+    );
   });
 });

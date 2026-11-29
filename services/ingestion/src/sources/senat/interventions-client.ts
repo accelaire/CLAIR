@@ -56,14 +56,25 @@ export interface TransformedInterventionSenat {
 // HELPERS
 // =============================================================================
 
-function generateSeanceUrl(date: Date): string {
-  // Format URL Sénat pour les comptes rendus analytiques
-  // Ex: https://www.senat.fr/cra/s20250217/s20250217.html
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
+/**
+ * Le compte rendu INTÉGRAL de la journée, sur une seule page.
+ *
+ * Les prises sont lues dans `cri.zip`, le compte rendu intégral : leurs ancres
+ * `par_N` sont celles de sa page `_mono`, numérotées sur toute la journée. On
+ * pointait jusqu'ici le compte rendu ANALYTIQUE (`/cra/…_mono.html`), un autre
+ * document dont les `par_N` ne désignent pas les mêmes paragraphes : chaque lien
+ * vers une prise du Sénat ouvrait la bonne page au mauvais endroit, souvent dans
+ * un autre débat. Vérifié sur 42 prises tirées de 7 journées de 2017 à 2026 :
+ * toutes retombent sur leur paragraphe dans l'intégral.
+ *
+ * Date lue en UTC : `dateDeSeanceSenat` la construit à minuit UTC.
+ */
+export function urlCompteRenduIntegralSenat(date: Date): string {
+  const year = date.getUTCFullYear();
+  const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(date.getUTCDate()).padStart(2, '0');
   const dateStr = `${year}${month}${day}`;
-  return `https://www.senat.fr/cra/s${dateStr}/s${dateStr}_mono.html`;
+  return `https://www.senat.fr/seances/s${year}${month}/s${dateStr}/s${dateStr}_mono.html`;
 }
 
 /**
@@ -306,7 +317,7 @@ export class SenatInterventionsClient {
     try {
       const content = await fs.promises.readFile(xmlPath, 'utf-8');
       const seanceId = path.basename(xmlPath, '.xml');
-      const baseUrl = generateSeanceUrl(seanceDate);
+      const baseUrl = urlCompteRenduIntegralSenat(seanceDate);
 
       // Structure du CRI Sénat :
       // - <p id="par_N"> avec <cri:orateurnom> = début d'une prise de parole
