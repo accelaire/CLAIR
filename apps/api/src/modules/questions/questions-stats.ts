@@ -188,9 +188,15 @@ export class QuestionsStats {
         ? 'GROUPING SETS ((q.poste_id, q.nature), (g.groupe, q.nature), (q.nature))'
         : 'GROUPING SETS ((g.groupe, q.nature), (q.nature))',
     );
+    // Sans détail par poste, `q.poste_id` n'est dans aucun ensemble de
+    // regroupement : Postgres refuse alors de le lire, et `GROUPING(q.poste_id)`
+    // (erreur 42803). Ces deux colonnes ne sont demandées qu'avec `parPoste`.
+    const colonnesPoste = options.parPoste
+      ? Prisma.sql`q.poste_id AS "posteId", GROUPING(q.poste_id)::int AS "horsPoste",`
+      : Prisma.sql`NULL::text AS "posteId", 1 AS "horsPoste",`;
     const lignes = await this.prisma.$queryRaw<LigneStatsQuestions[]>`
-      SELECT q.poste_id AS "posteId", g.groupe, q.nature,
-        GROUPING(q.poste_id)::int AS "horsPoste", GROUPING(g.groupe)::int AS "horsGroupe",
+      SELECT ${colonnesPoste} g.groupe, q.nature,
+        GROUPING(g.groupe)::int AS "horsGroupe",
         COUNT(*)::int AS recues,
         COUNT(*) FILTER (WHERE q.chambre = 'assemblee')::int AS assemblee,
         COUNT(*) FILTER (WHERE q.chambre = 'senat')::int AS senat,
