@@ -809,7 +809,11 @@ export default function PageClient({
         <div className="mb-8 space-y-4">
           <div className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-amber-500" />
-            <h2 className="text-xl font-semibold">Fiche parlementaire</h2>
+            {/* Une personne passée par le Gouvernement n'est pas qu'un parlementaire :
+                sa fiche IA couvre aussi ses fonctions ministérielles. */}
+            <h2 className="text-xl font-semibold">
+              {(senateur.fonctionsGouvernementales?.length ?? 0) > 0 ? 'Portrait' : 'Fiche parlementaire'}
+            </h2>
             <span className="text-xs text-muted-foreground">
               {senateur.iaGeneratedAt && `Mise à jour le ${new Date(senateur.iaGeneratedAt).toLocaleDateString('fr-FR')} - `}
               <Link href="/methodologie#enrichissement-ia" className="inline-flex items-center gap-1 align-baseline hover:underline">
