@@ -15,6 +15,8 @@ export interface InterventionScrutin {
   hasMore?: boolean;
   date: string;
   ordre: number | null;
+  /** La séance de la prise, où son rang a un sens. */
+  seanceId?: string | null;
   sourceUrl: string | null;
   orateurNom: string | null;
   orateurPrenom: string | null;

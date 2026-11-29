@@ -35,8 +35,8 @@ interface ScrutinAmendementsTabProps {
   chambre: string;
   /** Ouvre l'onglet du débat de ce vote. */
   onVoirDebat?: () => void;
-  /** Le passage du vote dans la page de la séance, quand elle existe. */
-  seanceHref?: string | null;
+  /** Le passage d'une prise dans la page de la séance, quand elle existe. */
+  seanceHrefDe?: (prise: InterventionScrutin) => string | null;
 }
 
 /**
@@ -60,7 +60,7 @@ export function ScrutinAmendementsTab({
   amendements,
   chambre,
   onVoirDebat,
-  seanceHref,
+  seanceHrefDe,
 }: ScrutinAmendementsTabProps) {
   const [openIds, setOpenIds] = useState<Set<string>>(new Set());
 
@@ -128,7 +128,7 @@ export function ScrutinAmendementsTab({
                   defense={a.defense}
                   chambre={chambre}
                   onVoirDebat={onVoirDebat}
-                  seanceHref={seanceHref}
+                  seanceHref={seanceHrefDe?.(a.defense) ?? null}
                 />
               )}
             </div>

@@ -19,7 +19,7 @@ import {
 import type { ScrutinDossier } from './components/scrutin-dossier-banner';
 import type { AmendementDetail } from './components/scrutin-amendements-tab';
 import type { InterventionScrutin } from './components/scrutin-debats-tab';
-import { seanceDuVoteHref, type SeanceDuVote } from '@/lib/seance-url';
+import { seanceDeLaPriseHref, seanceDuVoteHref, type SeanceDuVote } from '@/lib/seance-url';
 import { useOngletAncre } from '@/lib/use-onglet-ancre';
 import { MotionCensureBandeau } from '@/components/gouvernements/contexte-gouvernemental';
 import type { MotionDuScrutin } from '@/lib/gouvernements';
@@ -508,6 +508,10 @@ export default function PageClient({ initialData }: { initialData?: { data: Scru
   // Le passage de ce vote dans la page de sa séance : la date, la défense d'un
   // amendement et le pied de l'onglet des débats y mènent tous.
   const seanceHref = scrutin.seance ? seanceDuVoteHref(scrutin.seance, scrutin.id) : null;
+  // La défense d'un amendement mène à elle-même, pas au début du débat.
+  const seance = scrutin.seance;
+  const seanceHrefDe = (prise: InterventionScrutin) =>
+    seance ? seanceDeLaPriseHref(seance, scrutin.id, prise) : null;
   // Les prises qui défendent un amendement mis aux voix, signalées dans le fil.
   const defensesParPrise = new Map(
     (scrutin.amendements ?? []).flatMap((a) =>
@@ -648,7 +652,7 @@ export default function PageClient({ initialData }: { initialData?: { data: Scru
               amendements={scrutin.amendements}
               chambre={scrutin.chambre}
               onVoirDebat={totalInterventions > 0 ? () => setActiveTab('debats') : undefined}
-              seanceHref={seanceHref}
+              seanceHrefDe={seanceHrefDe}
             />
           )}
 

@@ -24,6 +24,28 @@ export function seanceDuVoteHref(seance: SeanceDuVote, scrutinId: string): strin
   return `/reunions/${encodeURIComponent(seance.uid)}?${params.toString()}`;
 }
 
+/**
+ * Le lien vers une prise précise du débat de ce vote : la défense d'un
+ * amendement, plutôt que le début du débat.
+ *
+ * POURQUOI. Dans une discussion commune, le débat rattaché à un vote commence
+ * par la défense des AUTRES amendements : sur le 8836, l'encart « Défendu en
+ * séance » de M. Sansu menait au rang 98, M. Le Coq défendant le 2044, quand
+ * M. Sansu parle au rang 126. L'encart dit « voici la défense » : il y mène.
+ *
+ * Le rang ne vaut que dans sa séance — un débat repris après une levée de
+ * séance a son rang dans une autre numérotation. Une prise d'une autre séance,
+ * ou sans rang, garde donc le lien vers le début du débat.
+ */
+export function seanceDeLaPriseHref(
+  seance: SeanceDuVote,
+  scrutinId: string,
+  prise: { seanceId?: string | null; ordre: number | null },
+): string {
+  const dansCetteSeance = prise.seanceId === seance.uid && prise.ordre !== null;
+  return seanceDuVoteHref(dansCetteSeance ? { uid: seance.uid, rang: prise.ordre } : seance, scrutinId);
+}
+
 /** Le vote d'où l'on arrive sur la page d'une séance, lu dans l'URL. */
 export function voteDOrigine(search: string): { vote: string; rang: number | null } | null {
   const params = new URLSearchParams(search);

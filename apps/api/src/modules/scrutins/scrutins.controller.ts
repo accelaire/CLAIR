@@ -40,6 +40,9 @@ const INTERVENTION_DEBAT_SELECT = {
   contenu: true,
   date: true,
   ordre: true,
+  // La séance de la prise : son rang n'a de sens que dans celle-ci. Le lien
+  // de la défense d'un amendement vers la page de la séance s'en sert.
+  seanceId: true,
   sourceUrl: true,
   orateurNom: true,
   orateurPrenom: true,
