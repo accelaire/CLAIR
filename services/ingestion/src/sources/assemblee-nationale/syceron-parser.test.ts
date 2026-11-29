@@ -11,6 +11,7 @@ import {
   estPresidenceDeSeance,
   cibleDeLAnnonce,
   estSortDAmendement,
+  ordreDeLecture,
 } from './syceron-parser';
 
 // Reproduit la structure réelle d'un compte rendu : <point> imbriqués sur
@@ -610,5 +611,72 @@ describe('sorts des amendements votés à main levée', () => {
     'L’amendement no 831 est défendu.',
   ])('ignore « %s »', (texte) => {
     expect(estSortDAmendement(texte)).toBe(false);
+  });
+});
+
+// CRSANR5L15S2020O1N002 (1er octobre 2019), extrait réel : `ordre_absolu_seance`
+// ne suit pas le document. La réponse d'Élisabeth Borne porte 303 et 305,
+// l'interruption qui la suit 432, la réplique d'Orphelin 434, puis la question
+// suivante repart de 1.
+const SEANCE_15E_DESORDONNEE = `<?xml version="1.0" encoding="UTF-8"?>
+<compteRendu xmlns="http://schemas.assemblee-nationale.fr/referentiel">
+  <uid>CRSANR5L15S2020O1N002</uid>
+  <metadonnees>
+    <dateSeance>20191001150000000</dateSeance>
+    <legislature>15</legislature>
+  </metadonnees>
+  <contenu>
+    <point nivpoint="1" code_grammaire="QG_1_1">
+      <paragraphe ordre_absolu_seance="297" id_acteur="PA720278" code_grammaire="QG_2_5" id_syceron="1840600">
+        <orateurs><orateur><nom>M. Matthieu Orphelin</nom><id>720278</id><qualite/></orateur></orateurs>
+        <texte>Madame la ministre de la transition écologique et solidaire, si le projet de loi de finances pour 2020…</texte>
+      </paragraphe>
+      <paragraphe ordre_absolu_seance="303" id_acteur="PA717161" code_grammaire="QG_2_5" id_syceron="1840442">
+        <orateurs><orateur><nom>Mme Élisabeth Borne</nom><id>717161</id><qualite>ministre de la transition écologique et solidaire</qualite></orateur></orateurs>
+        <texte>Monsieur Orphelin, comme le Président de la République et le Premier ministre l'avaient annoncé…</texte>
+      </paragraphe>
+      <paragraphe ordre_absolu_seance="305" id_acteur="PA717161" code_grammaire="QG_2_5" id_syceron="1840443">
+        <orateurs><orateur><nom>Mme Élisabeth Borne</nom><id>717161</id><qualite>ministre</qualite></orateur></orateurs>
+        <texte>Nous ne pourrons pas faire le tour du débat budgétaire en deux minutes…</texte>
+      </paragraphe>
+      <paragraphe ordre_absolu_seance="432" id_acteur="PA719578" code_grammaire="INTERRUPTION_1_10" id_syceron="1840700">
+        <orateurs><orateur><nom>M. Loïc Prud'homme</nom><id>719578</id><qualite/></orateur></orateurs>
+        <texte>Les suppressions d'emploi augmentent !</texte>
+      </paragraphe>
+      <paragraphe ordre_absolu_seance="434" id_acteur="PA720278" code_grammaire="QG_2_5" id_syceron="1840701">
+        <orateurs><orateur><nom>M. Matthieu Orphelin</nom><id>720278</id><qualite/></orateur></orateurs>
+        <texte>Si l'on veut faire plus pour la rénovation énergétique, il faudra y consacrer davantage de moyens…</texte>
+      </paragraphe>
+      <paragraphe ordre_absolu_seance="1" id_acteur="PA606171" code_grammaire="QG_2_5" id_syceron="1840455">
+        <orateurs><orateur><nom>M. le président</nom><id>606171</id><qualite/></orateur></orateurs>
+        <texte>La parole est à Mme Brigitte Kuster.</texte>
+      </paragraphe>
+    </point>
+  </contenu>
+</compteRendu>`;
+
+describe('ordre de lecture', () => {
+  it('un attribut qui ne suit pas le document : chaque paragraphe prend son rang dans le document', () => {
+    const seance = parseCompteRendu(SEANCE_15E_DESORDONNEE);
+    expect(seance?.prises.map((p) => [p.sourceUid, p.ordreAbsolu])).toEqual([
+      ['1840600', 1],
+      ['1840442', 2],
+      ['1840443', 3],
+      ['1840700', 4],
+      ['1840701', 5],
+      ['1840455', 6],
+    ]);
+  });
+
+  it('un attribut croissant est gardé tel quel, trous compris', () => {
+    const p = [{ ordreAbsolu: 520 }, { ordreAbsolu: Number.NaN }, { ordreAbsolu: 521 }, { ordreAbsolu: 600 }];
+    expect(ordreDeLecture(p)).toBe(false);
+    expect(p.map((x) => x.ordreAbsolu)).toEqual([520, Number.NaN, 521, 600]);
+  });
+
+  it('un rang répété est un désordre ; un élément sans rang le reste', () => {
+    const p = [{ ordreAbsolu: 291 }, { ordreAbsolu: 291 }, { ordreAbsolu: Number.NaN }, { ordreAbsolu: 292 }];
+    expect(ordreDeLecture(p)).toBe(true);
+    expect(p.map((x) => x.ordreAbsolu)).toEqual([1, 2, Number.NaN, 3]);
   });
 });

@@ -1945,7 +1945,12 @@ program
   .option('--max-seances <n>', 'Borne de sécurité pour les essais', (v: string) => parseInt(v, 10))
   .option('--repertoire <chemin>', 'Archive déjà décompressée, au lieu de la retélécharger')
   .option('--reingerer', 'Relire les séances déjà en base et y remplacer les interventions')
-  .action(async (options: { legislature: number; maxSeances?: number; repertoire?: string; reingerer?: boolean }) => {
+  .option('--desordonnees', "Avec --reingerer : seulement les séances dont l'ordre_absolu_seance ne suit pas le document")
+  .action(async (options: { legislature: number; maxSeances?: number; repertoire?: string; reingerer?: boolean; desordonnees?: boolean }) => {
+    if (options.desordonnees && !options.reingerer) {
+      console.error('--desordonnees ne va pas sans --reingerer');
+      process.exit(1);
+    }
     try {
       // Chargé à l'exécution : le module instancie son client Prisma, et le
       // conteneur d'ingestion tourne déjà au bord de l'OOM.
@@ -1955,6 +1960,7 @@ program
         maxSeances: options.maxSeances,
         repertoireLocal: options.repertoire,
         reingerer: options.reingerer,
+        desordonnees: options.desordonnees,
       });
       console.log(`\nSéances lues          : ${result.seances}`);
       console.log(`Séances déjà en base  : ${result.seancesIgnorees}`);
