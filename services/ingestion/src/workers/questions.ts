@@ -16,7 +16,8 @@
 //    (jamais une passe « IS NULL » qui comblerait sans corriger) :
 //    - la fiche de l'auteur (identifiant source, puis identifiant conservé
 //      d'un changement de chambre) ;
-//    - l'échange en séance d'une QG de l'Assemblée ;
+//    - l'échange en séance d'une QG (Assemblée par les types et l'ordre des
+//      prises, Sénat par le texte publié) ;
 //    - le poste ministériel de la question et de chacune de ses attributions.
 // =============================================================================
 
@@ -39,6 +40,8 @@ import {
   echangesDesSeances,
   echangesParAuteurJour,
   IndexPostes,
+  relierQGSenat,
+  veille,
   rattacherAttribution,
   rattacherQuestion,
   relierQG,
@@ -46,8 +49,12 @@ import {
   type AttributionPourLiaison,
   type InterventionSeance,
   type Liaison,
+  type LiaisonsQG,
   type PostePourQuestion,
+  type PriseSenat,
+  type QGSenatPourLiaison,
 } from './questions-liaison';
+import { QUALITE_GOUVERNEMENT_SQL } from '../utils/interventions';
 
 const prisma = new PrismaClient();
 
@@ -317,7 +324,16 @@ function journaliser(nom: string, r: RapportContenu) {
 export interface RapportLiaison {
   aujourdhui: string;
   fiches: { modifiees: number; sansFiche: number };
-  qg: { reliees: number; sansEchange: number; ambigues: number; liensCrees: number; liensSupprimes: number; liensModifies: number };
+  /** QG de l'Assemblée ; `senat` pour celles du Sénat ; les liens comptent les deux chambres. */
+  qg: {
+    reliees: number;
+    sansEchange: number;
+    ambigues: number;
+    senat: { reliees: number; sansEchange: number; ambigues: number };
+    liensCrees: number;
+    liensSupprimes: number;
+    liensModifies: number;
+  };
   postes: { modifiees: number; sansPoste: Record<string, number>; parLiaison: Record<string, number> };
   attributions: { modifiees: number; sansPoste: number };
 }
@@ -378,16 +394,54 @@ async function chargerInterventionsQG(): Promise<InterventionSeance[]> {
       AND i.seance_uid IS NOT NULL AND i.ordre_absolu IS NOT NULL AND i.date IS NOT NULL`;
 }
 
-/** Recalcule fiches, échanges de séance et postes de toutes les questions. */
-export async function lierQuestions(options: { aujourdhui?: string; dryRun?: boolean } = {}): Promise<RapportLiaison> {
-  const aujourdhui = options.aujourdhui ?? aujourdhuiParis();
-  const dryRun = options.dryRun ?? false;
+/** Les QG du Sénat, avec leur texte publié (question et réponse : tout l'échange). */
+async function chargerQGSenat(): Promise<QGSenatPourLiaison[]> {
+  return prisma.$queryRaw<QGSenatPourLiaison[]>`
+    WITH v AS MATERIALIZED (${FICHES_VOULUES})
+    SELECT q.id, v.fiche AS "parlementaireId", to_char(q.date_depot, 'YYYY-MM-DD') AS "dateDepot",
+           concat_ws(' ', q.texte, q.reponse_texte) AS texte
+    FROM questions q JOIN v ON v.id = q.id
+    WHERE q.chambre = 'senat' AND q.nature = 'gouvernement'`;
+}
 
-  // --- Fiches -----------------------------------------------------------------
-  const fiches = await lierFiches(dryRun);
+/**
+ * Les prises de parole du Sénat qui peuvent appartenir à l'échange d'une QG :
+ * celles de son auteur et celles du Gouvernement, la veille de son JO. Le
+ * début du texte suffit (`relierQGSenat` en compare 60 lettres).
+ */
+async function chargerPrisesSenat(qgs: readonly QGSenatPourLiaison[]): Promise<Map<string, PriseSenat[]>> {
+  const auteurs = qgs.filter((q) => q.parlementaireId);
+  const jours = [...new Set(qgs.map((q) => veille(q.dateDepot)))];
+  const prises = await prisma.$queryRaw<PriseSenat[]>`
+    WITH auteurs AS MATERIALIZED (
+      SELECT DISTINCT a.jour::date AS jour, a.fiche
+      FROM unnest(${auteurs.map((q) => veille(q.dateDepot))}::text[], ${auteurs.map((q) => q.parlementaireId!)}::text[]) AS a(jour, fiche)
+    )
+    SELECT i.id, to_char(i.date, 'YYYY-MM-DD') AS jour, i.ordre, i.parlementaire_id AS "parlementaireId",
+           coalesce(i.orateur_qualite, '') ~* ${QUALITE_GOUVERNEMENT_SQL} AS gouvernement,
+           r.poste_id AS "posteId", left(i.contenu, 300) AS contenu
+    FROM interventions i LEFT JOIN reponses_gouvernement r ON r.intervention_id = i.id
+    WHERE i.chambre = 'senat' AND i.ordre IS NOT NULL
+      AND i.date::date = ANY(${jours}::date[])
+      AND (EXISTS (SELECT 1 FROM auteurs a WHERE a.jour = i.date::date AND a.fiche = i.parlementaire_id)
+           OR coalesce(i.orateur_qualite, '') ~* ${QUALITE_GOUVERNEMENT_SQL})
+    ORDER BY i.date, i.ordre`;
+  const parJour = new Map<string, PriseSenat[]>();
+  for (const p of prises) {
+    const l = parJour.get(p.jour);
+    if (l) l.push(p);
+    else parJour.set(p.jour, [p]);
+  }
+  return parJour;
+}
 
-  // --- QG de l'Assemblée ↔ séance ----------------------------------------------
-  // Les fiches voulues, pas celles en base : en essai à blanc, elles ne sont pas écrites.
+/**
+ * L'échange en séance de chaque QG des deux chambres, sans rien écrire. Les
+ * fiches des auteurs sont celles que `lierFiches` veut, pas celles en base :
+ * en essai à blanc, elles ne sont pas écrites.
+ */
+export async function liaisonsDesQG(): Promise<{ an: LiaisonsQG; senat: LiaisonsQG }> {
+  // Assemblée : par les types et l'ordre des prises.
   const qgs = await prisma.$queryRaw<Array<{ id: string; parlementaireId: string | null; dateDepot: string }>>`
     WITH v AS MATERIALIZED (${FICHES_VOULUES})
     SELECT q.id, v.fiche AS "parlementaireId", to_char(q.date_depot, 'YYYY-MM-DD') AS "dateDepot"
@@ -399,7 +453,7 @@ export async function lierQuestions(options: { aujourdhui?: string; dryRun?: boo
     // Plusieurs échanges possibles : le texte de la QG (tout l'échange) départage.
     const parAuteurJour = echangesParAuteurJour(echanges);
     const ambigues = new Set(liaisonsQG.ambigues);
-    const premieres = [...new Set(qgs.filter((q) => ambigues.has(q.id)).flatMap((q) => candidatsQG(q, parAuteurJour).map((e) => e.interventions[0]!.id)))];
+    const premieres = [...new Set(qgs.filter((q) => ambigues.has(q.id)).flatMap((q) => candidatsQG(q, parAuteurJour).echanges.map((e) => e.interventions[0]!.id)))];
     const textesQG = new Map(
       (await prisma.question.findMany({ where: { id: { in: [...ambigues] } }, select: { id: true, reponseTexte: true } }))
         .map((q) => [q.id, q.reponseTexte ?? '']),
@@ -412,7 +466,28 @@ export async function lierQuestions(options: { aujourdhui?: string; dryRun?: boo
     }
     liaisonsQG = relierQG(qgs, echanges, (qgId, e) => texteCorrespond(textesQG.get(qgId) ?? '', contenus.get(e.interventions[0]!.id) ?? ''));
   }
-  const liensVoulus = [...liaisonsQG.echanges].flatMap(([questionId, e]) =>
+
+  // Sénat : par le texte publié.
+  const qgsSenat = await chargerQGSenat();
+  const liaisonsSenat = relierQGSenat(qgsSenat, await chargerPrisesSenat(qgsSenat));
+
+  return { an: liaisonsQG, senat: liaisonsSenat };
+}
+
+/** Recalcule fiches, échanges de séance et postes de toutes les questions. */
+export async function lierQuestions(options: { aujourdhui?: string; dryRun?: boolean } = {}): Promise<RapportLiaison> {
+  const aujourdhui = options.aujourdhui ?? aujourdhuiParis();
+  const dryRun = options.dryRun ?? false;
+
+  // --- Fiches -----------------------------------------------------------------
+  const fiches = await lierFiches(dryRun);
+
+  // --- QG ↔ séance ------------------------------------------------------------
+  const { an: liaisonsQG, senat: liaisonsSenat } = await liaisonsDesQG();
+
+  // Les deux chambres ensemble : la différence porte sur toute la table.
+  const echangesVoulus = new Map([...liaisonsQG.echanges, ...liaisonsSenat.echanges]);
+  const liensVoulus = [...echangesVoulus].flatMap(([questionId, e]) =>
     e.interventions.map((i) => ({ questionId, interventionId: i.id, role: i.role })),
   );
   const liensExistants = await prisma.questionIntervention.findMany({ select: { questionId: true, interventionId: true, role: true } });
@@ -467,6 +542,8 @@ export async function lierQuestions(options: { aujourdhui?: string; dryRun?: boo
   let attributionsSansPoste = 0;
   for (const q of questions) {
     const atts = attributionsParQuestion.get(q.id) ?? [];
+    // Le poste de la réponse en séance, à l'Assemblée seulement : le Sénat
+    // publie déjà le ministre qui a répondu (`tam_reponses.minreplib`).
     const r = rattacherQuestion({ ...q, attributions: atts }, index, aujourdhui, liaisonsQG.echanges.get(q.id)?.posteId ?? null);
     if (r) parLiaison[r.liaison] = (parLiaison[r.liaison] ?? 0) + 1;
     else sansPoste[`${q.chambre} ${q.statut}`] = (sansPoste[`${q.chambre} ${q.statut}`] ?? 0) + 1;
@@ -506,6 +583,11 @@ export async function lierQuestions(options: { aujourdhui?: string; dryRun?: boo
       reliees: liaisonsQG.echanges.size,
       sansEchange: liaisonsQG.sansEchange.length,
       ambigues: liaisonsQG.ambigues.length,
+      senat: {
+        reliees: liaisonsSenat.echanges.size,
+        sansEchange: liaisonsSenat.sansEchange.length,
+        ambigues: liaisonsSenat.ambigues.length,
+      },
       liensCrees: dl.aCreer.length,
       liensSupprimes: dl.aSupprimer.length,
       liensModifies: dl.aModifier.length,

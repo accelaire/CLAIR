@@ -9,9 +9,11 @@ import {
   rattacherAttribution,
   rattacherQuestion,
   relierQG,
+  relierQGSenat,
   texteCorrespond,
   veille,
   type InterventionSeance,
+  type PriseSenat,
   type AttributionPourLiaison,
   type PostePourQuestion,
   type QuestionPourLiaison,
@@ -178,8 +180,9 @@ describe('échanges des séances de questions', () => {
       echanges,
     );
     expect(r.echanges.get('qg-blin')?.posteId).toBe('poste-panifous');
-    expect(r.sansEchange).toEqual(['qg-amblard-autre-jour', 'qg-sans-fiche']);
-    expect(r.ambigues).toEqual([]);
+    expect(r.sansEchange).toEqual(['qg-sans-fiche']);
+    // JO deux jours après la séance : seul le texte peut trancher.
+    expect(r.ambigues).toEqual(['qg-amblard-autre-jour']);
   });
 
   it('relierQG : deux échanges du même auteur la veille, ou deux QG le même jour : aucun choix', () => {
@@ -214,6 +217,30 @@ describe('échanges des séances de questions', () => {
     expect(r.ambigues).toEqual([]);
   });
 
+  it('relierQG : JO paru deux jours après la séance, ou le jour même : le texte seul désigne l’échange', () => {
+    // Séance du mardi 24/02, JO du jeudi 26 ; une autre question de Blin le mardi précédent.
+    const echanges = echangesDesSeances([
+      i(5, 'question', 'blin', { seanceUid: 'SEMAINE-AVANT', jour: '2026-02-17', id: 'avant' }),
+      ...seance,
+    ]);
+    const premiere: Record<string, string> = {
+      avant: 'Ma question porte sur la fermeture des classes rurales.',
+      i13: 'Le Salon de l’agriculture, qui vient d’ouvrir, est une vraie fête.',
+    };
+    const texte = "Mme la présidente. La parole est à Mme Anne-Laure Blin. Mme Anne-Laure Blin. Le Salon de l'agriculture, qui vient d'ouvrir, est une vraie fête.";
+    const departager = (_: string, e: { interventions: Array<{ id: string }> }) => texteCorrespond(texte, premiere[e.interventions[0]!.id] ?? '');
+    const qg = [{ id: 'q', parlementaireId: 'blin', dateDepot: '2026-02-26' }];
+    // Sans les textes : à départager.
+    expect(relierQG(qg, echanges).ambigues).toEqual(['q']);
+    expect(relierQG(qg, echanges, departager).echanges.get('q')?.seanceUid).toBe('CRSANR5L17S2026O1N166');
+    // Le jour même du JO, aussi.
+    expect(relierQG([{ ...qg[0]!, dateDepot: '2026-02-24' }], echanges, departager).echanges.get('q')?.seanceUid).toBe('CRSANR5L17S2026O1N166');
+    // Aucun texte ne correspond : sans échange, jamais l’échange le plus proche par défaut.
+    expect(relierQG(qg, echanges, () => false).sansEchange).toEqual(['q']);
+    // Au-delà de huit jours : rien.
+    expect(relierQG([{ ...qg[0]!, dateDepot: '2026-03-05' }], echanges, departager).sansEchange).toEqual(['q']);
+  });
+
   it('texteCorrespond : sans casse, accents ni ponctuation ; un extrait trop court ne prouve rien', () => {
     expect(texteCorrespond('… Mme Blin . LE SALON DE L’AGRICULTURE, qui vient', 'Le Salon de l\'agriculture qui vient')).toBe(true);
     expect(texteCorrespond('Merci.', 'Merci.')).toBe(false);
@@ -222,5 +249,66 @@ describe('échanges des séances de questions', () => {
   it('veille', () => {
     expect(veille('2026-03-01')).toBe('2026-02-28');
     expect(veille('2024-03-01')).toBe('2024-02-29');
+  });
+});
+
+describe('QG du Sénat ↔ séance, par le texte', () => {
+  // Séance du 22/01/2025 (JO du 23), ordres et débuts de prises réels.
+  const p = (ordre: number, parlementaireId: string | null, contenu: string, extra: Partial<PriseSenat> = {}): PriseSenat => ({
+    id: `p${ordre}`, jour: '2025-01-22', ordre, parlementaireId, gouvernement: false, posteId: null, contenu, ...extra,
+  });
+  const gouv = { gouvernement: true } as const;
+  const journee = [
+    p(90, 'cukierman', 'Monsieur le Premier ministre, lors de votre première intervention devant notre assemblée, vous avez dit'),
+    p(91, null, 'Madame la présidente Cukierman, nous avons une différence d’appréciation. Je ne nie pas les difficultés', gouv),
+    p(93, 'puissat', 'Ce n’est pas assez !'),
+    p(94, null, 'Nous avons relevé l’objectif national de dépenses d’assurance maladie de manière importante', { ...gouv, posteId: 'pm-bayrou' }),
+    p(95, 'demilly', 'Ma question s’adresse à Mme la ministre de la transition écologique, de la biodiversité, de la forêt'),
+    p(96, null, 'Monsieur le sénateur Demilly, vous avez raison de souligner l’importance de ces enjeux pour nos territoires', { ...gouv, posteId: 'ecologie' }),
+    p(97, 'cukierman', 'Je reprends la parole sur un tout autre sujet, qui n’a rien à voir avec ma question de tout à l’heure'),
+  ];
+  const parJour = new Map([['2025-01-22', journee]]);
+  const qgCukierman = {
+    id: 'qg-cukierman', parlementaireId: 'cukierman', dateDepot: '2025-01-23',
+    texte: 'Mme Cécile Cukierman. Monsieur le Premier ministre, lors de votre première intervention devant notre assemblée, vous avez dit… ' +
+      'M. le président. La parole est à M. le Premier ministre. M. François Bayrou, Premier ministre. Madame la présidente Cukierman, nous avons une ' +
+      'différence d’appréciation. Je ne nie pas les difficultés… Mme Frédérique Puissat. Ce n’est pas assez ! M. François Bayrou, Premier ministre. ' +
+      'Nous avons relevé l’objectif national de dépenses d’assurance maladie de manière importante…',
+  };
+  const qgDemilly = {
+    id: 'qg-demilly', parlementaireId: 'demilly', dateDepot: '2025-01-23',
+    texte: 'M. Stéphane Demilly. Ma question s’adresse à Mme la ministre de la transition écologique, de la biodiversité, de la forêt… ' +
+      'Mme Agnès Pannier-Runacher, ministre. Monsieur le sénateur Demilly, vous avez raison de souligner l’importance de ces enjeux pour nos territoires.',
+  };
+
+  it('l’échange : question de l’auteur, réponses du Gouvernement retrouvées dans le texte, ni interruption ni autre sujet', () => {
+    const r = relierQGSenat([qgCukierman, qgDemilly], parJour);
+    expect(r.echanges.get('qg-cukierman')?.interventions).toEqual([
+      { id: 'p90', role: 'question' },
+      { id: 'p91', role: 'reponse' },
+      { id: 'p94', role: 'reponse' },
+    ]);
+    expect(r.echanges.get('qg-cukierman')?.posteId).toBe('pm-bayrou');
+    // Le début de l'échange suivant borne le précédent : la réponse à Demilly n'est pas à Cukierman.
+    expect(r.echanges.get('qg-demilly')?.interventions.map((x) => x.id)).toEqual(['p95', 'p96']);
+    expect(r.sansEchange).toEqual([]);
+  });
+
+  it('sans fiche, sans prise de l’auteur la veille du JO, ou texte qui ne correspond pas : sans échange', () => {
+    const r = relierQGSenat(
+      [
+        { ...qgDemilly, id: 'sans-fiche', parlementaireId: null },
+        { ...qgDemilly, id: 'autre-jour', dateDepot: '2025-01-24' },
+        { ...qgDemilly, id: 'autre-texte', texte: 'M. Stéphane Demilly. Ma question porte sur la ligne ferroviaire Amiens-Paris.' },
+      ],
+      parJour,
+    );
+    expect(r.sansEchange).toEqual(['sans-fiche', 'autre-jour', 'autre-texte']);
+  });
+
+  it('deux QG qui revendiquent la même première prise : aucune', () => {
+    const r = relierQGSenat([qgDemilly, { ...qgDemilly, id: 'doublon' }], parJour);
+    expect(r.ambigues.sort()).toEqual(['doublon', 'qg-demilly']);
+    expect(r.echanges.size).toBe(0);
   });
 });

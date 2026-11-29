@@ -1042,7 +1042,7 @@ program
 function afficherLiaison(r: Awaited<ReturnType<typeof lierQuestions>>) {
   console.log(`\n🔗 Rattachements (au ${r.aujourdhui}) :`);
   console.log(`   fiches        : ${r.fiches.modifiees} modifiées, ${r.fiches.sansFiche} questions sans fiche`);
-  console.log(`   QG ↔ séance   : ${r.qg.reliees} reliées, ${r.qg.sansEchange} sans échange, ${r.qg.ambigues} ambiguës ; liens ${r.qg.liensCrees} créés, ${r.qg.liensModifies} modifiés, ${r.qg.liensSupprimes} supprimés`);
+  console.log(`   QG ↔ séance   : AN ${r.qg.reliees} reliées, ${r.qg.sansEchange} sans échange, ${r.qg.ambigues} ambiguës ; Sénat ${r.qg.senat.reliees} reliées, ${r.qg.senat.sansEchange} sans échange, ${r.qg.senat.ambigues} ambiguës ; liens ${r.qg.liensCrees} créés, ${r.qg.liensModifies} modifiés, ${r.qg.liensSupprimes} supprimés`);
   console.log(`   postes        : ${r.postes.modifiees} questions modifiées ; ${Object.entries(r.postes.parLiaison).map(([k, v]) => `${k} ${v}`).join(', ')}`);
   console.log(`   sans poste    : ${Object.entries(r.postes.sansPoste).sort().map(([k, v]) => `${k} ${v}`).join(', ') || 'aucune'}`);
   console.log(`   attributions  : ${r.attributions.modifiees} modifiées, ${r.attributions.sansPoste} sans poste`);

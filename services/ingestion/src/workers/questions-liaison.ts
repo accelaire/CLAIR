@@ -233,8 +233,9 @@ export function rattacherAttribution(
 // QG de l'Assemblée ↔ interventions de la séance
 // =============================================================================
 //
-// Une QG est datée du JO des débats, le lendemain de la séance. Dans la séance
-// de la veille, son échange commence à la question de son auteur (type
+// Une QG est datée du JO des débats, en général le lendemain de la séance
+// (parfois le jour même ou quelques jours après : `candidatsQG`). Dans la
+// séance, son échange commence à la question de son auteur (type
 // `question`, hors présidence) et court jusqu'à la question d'un autre député :
 // les réponses du Gouvernement et les répliques de l'auteur en font partie.
 // Mesure locale (22/11/2026, 17e) : 1 736 QG sur 1 942 trouvent un échange
@@ -318,10 +319,41 @@ export interface LiaisonsQG {
   ambigues: string[];
 }
 
-/** Les échanges de l'auteur d'une QG dans les séances de la veille de son JO. */
-export function candidatsQG(q: QGPourLiaison, parAuteurJour: ReadonlyMap<string, readonly Echange[]>): readonly Echange[] {
-  if (!q.parlementaireId) return [];
-  return parAuteurJour.get(`${q.parlementaireId}|${veille(q.dateDepot)}`) ?? [];
+/**
+ * Jours entre la séance et le JO qui la publie, au plus. D'ordinaire le JO
+ * paraît le lendemain ; mesuré en prod le 29/11/2026, il paraît aussi le jour
+ * même (séances du jeudi 16/07/2020 et du 03/11/2022), deux jours après (146 QG,
+ * par exemple la séance du mardi 18/10/2022 publiée le 20) et jusqu'à huit.
+ */
+export const ECART_JO_MAX_JOURS = 8;
+
+/** Jour AAAA-MM-JJ décalé de `n` jours. */
+function decaler(jour: string, n: number): string {
+  const d = new Date(`${jour}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Les échanges de l'auteur d'une QG dans les séances de la veille de son JO ;
+ * à défaut (`elargi`), dans celles des jours d'avant ou du jour même, du plus
+ * proche au plus lointain. Hors de la veille, seul le texte peut désigner
+ * l'échange : une QG publiée deux jours après sa séance ressemble trop à la
+ * question du même député la semaine précédente.
+ */
+export function candidatsQG(
+  q: QGPourLiaison,
+  parAuteurJour: ReadonlyMap<string, readonly Echange[]>,
+): { echanges: readonly Echange[]; elargi: boolean } {
+  if (!q.parlementaireId) return { echanges: [], elargi: false };
+  const auteur = q.parlementaireId;
+  const veilleDuJo = parAuteurJour.get(`${auteur}|${veille(q.dateDepot)}`) ?? [];
+  if (veilleDuJo.length > 0) return { echanges: veilleDuJo, elargi: false };
+  const autres: Echange[] = [];
+  for (const n of [0, ...Array.from({ length: ECART_JO_MAX_JOURS - 1 }, (_, i) => -(i + 2))]) {
+    autres.push(...(parAuteurJour.get(`${auteur}|${decaler(q.dateDepot, n)}`) ?? []));
+  }
+  return { echanges: autres, elargi: true };
 }
 
 export function echangesParAuteurJour(echanges: readonly Echange[]): Map<string, Echange[]> {
@@ -349,8 +381,13 @@ export function texteCorrespond(texteQG: string, premiereQuestion: string): bool
  * L'échange de chaque QG : celui de son auteur dans une séance de la veille.
  * Plusieurs candidats (une orale sans débat le matin, une QG l'après-midi ;
  * deux QG du même auteur publiées le même jour) : `departager` garde celui
- * dont le texte correspond, s'il est seul. Un échange revendiqué par deux QG
+ * dont le texte correspond, s'il est seul. Aucun la veille : les jours voisins
+ * (`candidatsQG`), toujours départagés par le texte ; sans texte qui
+ * corresponde, la QG reste sans échange. Un échange revendiqué par deux QG
  * n'est donné à aucune.
+ *
+ * Sans `departager`, une QG qui en aurait besoin est rangée parmi les
+ * ambiguës : l'appelant lit alors les textes de leurs candidats et rappelle.
  */
 export function relierQG(
   qgs: readonly QGPourLiaison[],
@@ -365,14 +402,19 @@ export function relierQG(
 
   const r: LiaisonsQG = { echanges: new Map(), sansEchange: [], ambigues: [] };
   for (const q of qgs) {
-    const candidats = candidatsQG(q, parAuteurJour);
+    const { echanges: candidats, elargi } = candidatsQG(q, parAuteurJour);
     if (candidats.length === 0) {
       r.sansEchange.push(q.id);
       continue;
     }
-    const plusieurs = candidats.length > 1 || (qgParAuteurDate.get(`${q.parlementaireId}|${q.dateDepot}`) ?? 0) > 1;
-    const retenus = plusieurs ? (departager ? candidats.filter((e) => departager(q.id, e)) : []) : candidats;
+    const plusieurs = elargi || candidats.length > 1 || (qgParAuteurDate.get(`${q.parlementaireId}|${q.dateDepot}`) ?? 0) > 1;
+    if (plusieurs && !departager) {
+      r.ambigues.push(q.id);
+      continue;
+    }
+    const retenus = plusieurs ? candidats.filter((e) => departager!(q.id, e)) : candidats;
     if (retenus.length === 1) r.echanges.set(q.id, retenus[0]!);
+    else if (retenus.length === 0 && elargi) r.sansEchange.push(q.id);
     else r.ambigues.push(q.id);
   }
 
@@ -385,6 +427,119 @@ export function relierQG(
       r.echanges.delete(id);
       r.ambigues.push(id);
     }
+  }
+  return r;
+}
+
+// =============================================================================
+// QG du Sénat ↔ interventions de la séance
+// =============================================================================
+//
+// Le compte rendu du Sénat ne type pas ses séances de questions (une réponse du
+// Gouvernement y est souvent une simple `intervention`, une interruption aussi)
+// et la base des questions ne donne ni la séance ni l'adresse du compte rendu
+// (`tam_reponses.urlrep` vide). Mais elle publie le texte de la question et de
+// la réponse, et le JO paraît toujours le lendemain de la séance : l'échange se
+// retrouve par le texte. Sa première prise est celle de l'auteur, la veille du
+// JO, dont le début figure dans le texte publié ; il court jusqu'au début de
+// l'échange suivant, et n'en garde que les prises de l'auteur (question et
+// réplique) et du Gouvernement (réponse) que le texte publié contient aussi.
+// Mesuré en prod le 29/11/2026 : 4 368 QG reliées sur 4 404, toutes la veille
+// du JO ; 18 des autres n'ont pas encore de texte publié, les 18 dernières
+// aucune prise de leur auteur ce jour-là.
+// =============================================================================
+
+export interface PriseSenat {
+  id: string;
+  /** AAAA-MM-JJ */
+  jour: string;
+  /** Rang de la prise dans la journée (unique, `uidInterventionSenat`). */
+  ordre: number;
+  parlementaireId: string | null;
+  /** Qualité imprimée : ministre, secrétaire d'État… (`estMembreDuGouvernement`). */
+  gouvernement: boolean;
+  /** Poste de la réponse (`reponses_gouvernement`), pour une prise du Gouvernement. */
+  posteId: string | null;
+  contenu: string;
+}
+
+export interface QGSenatPourLiaison extends QGPourLiaison {
+  /** Texte publié de la question et de la réponse (l'échange entier). */
+  texte: string;
+}
+
+/** Lettres et chiffres seuls, sans casse ni accents : « M. le ministre. » → « mleministre ». */
+export function compacter(valeur: string | null | undefined): string {
+  return normaliserLibelle(valeur).replace(/ /g, '');
+}
+
+/** Longueur du début d'une prise cherché dans le texte publié. */
+const DEBUT_PRISE = 60;
+/** Une prise plus courte ne prouve rien (« Très bien ! »). */
+const DEBUT_MINIMAL = 25;
+/** La première prise d'un échange doit être assez longue pour ne pas se retrouver par hasard. */
+const DEBUT_MINIMAL_QUESTION = 40;
+/** Prises d'un échange, au plus, après sa première (réponse, répliques, interruptions). */
+const LONGUEUR_MAX_ECHANGE = 40;
+
+/** Le début de la prise figure-t-il dans le texte publié (déjà compacté) ? */
+function priseDansLeTexte(prise: PriseSenat, texte: string, minimum: number): boolean {
+  const debut = compacter(prise.contenu).slice(0, DEBUT_PRISE);
+  return debut.length >= minimum && texte.includes(debut);
+}
+
+/**
+ * L'échange de chaque QG du Sénat. `prisesParJour` : les prises de chaque
+ * journée, triées par `ordre`. Deux QG qui revendiquent la même première prise
+ * n'en reçoivent aucune.
+ */
+export function relierQGSenat(
+  qgs: readonly QGSenatPourLiaison[],
+  prisesParJour: ReadonlyMap<string, readonly PriseSenat[]>,
+): LiaisonsQG {
+  const r: LiaisonsQG = { echanges: new Map(), sansEchange: [], ambigues: [] };
+  const textes = new Map(qgs.map((q) => [q.id, compacter(q.texte)]));
+  const auteurs = new Map(qgs.map((q) => [q.id, q.parlementaireId]));
+
+  // 1. La première prise : celle de l'auteur, la veille du JO, retrouvée dans le texte.
+  const debuts = new Map<string, { jour: string; index: number }>();
+  for (const q of qgs) {
+    const texte = textes.get(q.id)!;
+    const jour = veille(q.dateDepot);
+    const prises = prisesParJour.get(jour) ?? [];
+    const index = q.parlementaireId
+      ? prises.findIndex((p) => p.parlementaireId === q.parlementaireId && priseDansLeTexte(p, texte, DEBUT_MINIMAL_QUESTION))
+      : -1;
+    if (index < 0) r.sansEchange.push(q.id);
+    else debuts.set(q.id, { jour, index });
+  }
+  const parDebut = new Map<string, string[]>();
+  for (const [id, d] of debuts) parDebut.set(`${d.jour}|${d.index}`, [...(parDebut.get(`${d.jour}|${d.index}`) ?? []), id]);
+  for (const ids of parDebut.values()) {
+    if (ids.length < 2) continue;
+    for (const id of ids) {
+      debuts.delete(id);
+      r.ambigues.push(id);
+    }
+  }
+
+  // 2. L'échange court jusqu'au début du suivant (ou au plus LONGUEUR_MAX_ECHANGE prises).
+  const debutsParJour = new Map<string, number[]>();
+  for (const d of debuts.values()) debutsParJour.set(d.jour, [...(debutsParJour.get(d.jour) ?? []), d.index]);
+  for (const [id, { jour, index }] of debuts) {
+    const prises = prisesParJour.get(jour)!;
+    const texte = textes.get(id)!;
+    const auteur = auteurs.get(id)!;
+    const suivant = Math.min(...(debutsParJour.get(jour) ?? []).filter((i) => i > index), index + 1 + LONGUEUR_MAX_ECHANGE, prises.length);
+    const echange: Echange = { seanceUid: jour, jour, auteurId: auteur, interventions: [{ id: prises[index]!.id, role: 'question' }], posteId: null };
+    for (let i = index + 1; i < suivant; i++) {
+      const p = prises[i]!;
+      const role = p.parlementaireId === auteur ? 'question' : p.gouvernement ? 'reponse' : null;
+      if (!role || !priseDansLeTexte(p, texte, DEBUT_MINIMAL)) continue;
+      echange.interventions.push({ id: p.id, role });
+      if (role === 'reponse') echange.posteId ??= p.posteId;
+    }
+    r.echanges.set(id, echange);
   }
   return r;
 }
