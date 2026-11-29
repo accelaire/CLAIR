@@ -334,3 +334,103 @@ export const MANDATS_AN_FENETRES_SQL = `
 
 /** `MANDATS_AN_FENETRES_SQL` pour les requêtes `$queryRaw` en gabarit. */
 export const MANDATS_AN_FENETRES = Prisma.raw(MANDATS_AN_FENETRES_SQL);
+
+// =============================================================================
+// Le groupe d'un orateur au jour de sa prise de parole
+// =============================================================================
+//
+// POURQUOI. Une prise de parole s'affiche avec le groupe de son orateur. Lu sur
+// `parlementaires.groupe_id`, c'était le groupe d'AUJOURD'HUI : un débat de la
+// 15e législature montrait ses orateurs sous leur étiquette de 2026. Mesuré en
+// local le 29/11/2026 : 13 426 prises sur 309 321 depuis juin 2017 portaient un
+// autre groupe que celui de leur mandat du jour.
+//
+// LE JOUR, PAS LA LÉGISLATURE. Les interventions ne portent pas de législature,
+// et une prise a une date exacte : on prend le mandat qui couvre ce jour, dans
+// l'une ou l'autre chambre. Quand deux se chevauchent (le jour d'une
+// transition), le dernier commencé, comme `periodeALaDate`.
+//
+// SANS MANDAT CE JOUR-LÀ, PAS DE GROUPE. Ce n'est pas un trou de données : sur
+// les 11 083 prises sans mandat couvrant, 10 851 sont celles de ministres, et
+// les autres celles d'un garde des Sceaux, d'une secrétaire d'État, de la
+// présidente du Haut Conseil des finances publiques. Ils parlent pour le
+// Gouvernement ou pour leur institution, pas pour un groupe : leur prêter leur
+// groupe courant, comme le repli des votes, serait faux. Leur qualité, elle,
+// reste affichée.
+//
+// LIMITE. À l'Assemblée, un mandat porte un seul groupe par législature : un
+// député qui a changé de groupe en cours de législature apparaît sous le
+// dernier (#132), comme dans la liste des votes.
+
+/** Un mandat tel qu'il faut le connaître pour dire s'il couvre un jour. */
+export interface MandatDate {
+  id: string;
+  dateDebut: Date;
+  dateFin: Date | null;
+}
+
+/** Le mandat qui couvre ce jour parmi ceux d'une personne, ou `null`. */
+export function mandatDuJour<M extends MandatDate>(mandats: readonly M[], date: Date): M | null {
+  const jour = jourUTC(date);
+  const couvrants = mandats.filter(
+    (m) => jourUTC(m.dateDebut) <= jour && (m.dateFin === null || jourUTC(m.dateFin) >= jour),
+  );
+  return couvrants.length > 0 ? periodeALaDate(couvrants, date) : null;
+}
+
+/** Le groupe tel qu'une prise de parole l'affiche. */
+interface GroupeAffiche {
+  nom: string;
+  couleur: string | null;
+}
+
+/** Ce qu'il faut d'une prise de parole pour lui rendre le groupe de son jour. */
+interface PriseDatee {
+  date: Date;
+  parlementaire: { id: string; groupe: GroupeAffiche | null } | null;
+}
+
+/**
+ * Remplace, sur chaque prise, le groupe courant de l'orateur par celui de son
+ * mandat au jour de la prise (`null` s'il n'en avait pas). Une seule requête
+ * pour toute la liste.
+ */
+export async function avecGroupeDuJour<P extends PriseDatee>(
+  prisma: PrismaClient,
+  prises: P[],
+): Promise<P[]> {
+  const ids = [...new Set(prises.flatMap((p) => (p.parlementaire ? [p.parlementaire.id] : [])))];
+  if (ids.length === 0) return prises;
+
+  const instants = prises.map((p) => p.date.getTime());
+  const premierJour = new Date(`${jourUTC(new Date(Math.min(...instants)))}T00:00:00.000Z`);
+  const lendemainDuDernier = new Date(`${jourUTC(new Date(Math.max(...instants)))}T00:00:00.000Z`);
+  lendemainDuDernier.setUTCDate(lendemainDuDernier.getUTCDate() + 1);
+
+  const mandats = await prisma.mandatParlementaire.findMany({
+    where: {
+      personneId: { in: ids },
+      dateDebut: { lt: lendemainDuDernier },
+      OR: [{ dateFin: null }, { dateFin: { gte: premierJour } }],
+    },
+    select: {
+      id: true,
+      personneId: true,
+      dateDebut: true,
+      dateFin: true,
+      groupe: { select: { nom: true, couleur: true } },
+    },
+  });
+
+  const parPersonne = new Map<string, typeof mandats>();
+  for (const m of mandats) parPersonne.set(m.personneId, [...(parPersonne.get(m.personneId) ?? []), m]);
+
+  return prises.map((prise) => {
+    if (!prise.parlementaire) return prise;
+    const mandat = mandatDuJour(parPersonne.get(prise.parlementaire.id) ?? [], prise.date);
+    return {
+      ...prise,
+      parlementaire: { ...prise.parlementaire, groupe: mandat?.groupe ?? null },
+    };
+  });
+}

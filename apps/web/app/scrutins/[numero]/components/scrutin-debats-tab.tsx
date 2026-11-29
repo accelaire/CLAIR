@@ -2,11 +2,10 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import {
-  Users, ExternalLink, ArrowDown, ArrowRight, Landmark, Loader2, Search,
+  ExternalLink, ArrowDown, ArrowRight, Landmark, Loader2, Search,
 } from 'lucide-react';
-import { ExpandableText } from '@/components/ui/expandable-text';
+import { PriseDeParole } from '@/components/debat/PriseDeParole';
 import { grouperParSujet } from '@/lib/debats';
 
 export interface InterventionScrutin {
@@ -16,6 +15,8 @@ export interface InterventionScrutin {
   hasMore?: boolean;
   date: string;
   ordre: number | null;
+  /** La séance de la prise, où son rang a un sens. */
+  seanceId?: string | null;
   sourceUrl: string | null;
   orateurNom: string | null;
   orateurPrenom: string | null;
@@ -229,88 +230,21 @@ export function ScrutinDebatsTab({
                   {groupe.titre}
                 </h4>
               )}
-              {groupe.interventions.map((intervention) => {
-            const p = intervention.parlementaire;
-            const displayNom = p ? `${p.prenom} ${p.nom}` : `${intervention.orateurPrenom || ''} ${intervention.orateurNom || ''}`.trim();
-            const profileHref = p ? (chambre === 'senat' ? `/senateurs/${p.slug}` : `/deputes/${p.slug}`) : null;
-
-            return (
-              <div key={intervention.id} className="flex items-start gap-3">
-                {/* Avatar */}
-                {profileHref ? (
-                  <Link
-                    href={profileHref}
-                    className="relative h-10 w-10 flex-shrink-0 overflow-hidden rounded-full bg-muted"
-                  >
-                    {p?.photoUrl ? (
-                      <Image
-                        src={p.photoUrl}
-                        alt=""
-                        fill
-                        className="object-cover"
-                        unoptimized
-                      />
-                    ) : (
-                      <Users className="absolute inset-0 m-auto h-5 w-5 text-muted-foreground" />
-                    )}
-                  </Link>
-                ) : (
-                  <div className="relative h-10 w-10 flex-shrink-0 overflow-hidden rounded-full bg-muted">
-                    <Users className="absolute inset-0 m-auto h-5 w-5 text-muted-foreground" />
-                  </div>
-                )}
-
-                {/* Content */}
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-                    {profileHref ? (
-                      <Link
-                        href={profileHref}
-                        className="font-medium text-foreground hover:text-primary hover:underline"
-                      >
-                        {displayNom}
-                      </Link>
-                    ) : (
-                      <span className="font-medium text-foreground">
-                        {displayNom}
-                      </span>
-                    )}
-                    {p?.groupe ? (
-                      <span
-                        className="px-2 py-0.5 text-xs rounded-full text-white font-medium"
-                        style={{ backgroundColor: p.groupe.couleur || '#888' }}
-                      >
-                        {p.groupe.nom}
-                      </span>
-                    ) : intervention.orateurQualite ? (
-                      <span className="px-2 py-0.5 text-xs rounded-full bg-muted text-muted-foreground font-medium">
-                        {intervention.orateurQualite}
-                      </span>
-                    ) : null}
-                    {defenses?.has(intervention.id) && (
-                      <span className="px-2 py-0.5 text-xs rounded-full bg-primary/10 text-primary font-medium">
+              {groupe.interventions.map((intervention) => (
+                <PriseDeParole
+                  key={intervention.id}
+                  prise={intervention}
+                  chambre={chambre}
+                  accent={defenses?.has(intervention.id)}
+                  mention={
+                    defenses?.has(intervention.id) && (
+                      <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
                         Défense de l’amendement n°{defenses.get(intervention.id)}
                       </span>
-                    )}
-                  </div>
-                  <div
-                    className={`rounded-lg p-3 ${
-                      defenses?.has(intervention.id)
-                        ? 'border border-primary/20 bg-primary/5'
-                        : 'bg-muted/50'
-                    }`}
-                  >
-                    <ExpandableText
-                      text={intervention.contenu}
-                      hasMore={intervention.hasMore}
-                      interventionId={intervention.id}
-                      sourceUrl={intervention.sourceUrl}
-                    />
-                  </div>
-                </div>
-              </div>
-            );
-              })}
+                    )
+                  }
+                />
+              ))}
             </div>
           ))
         )}

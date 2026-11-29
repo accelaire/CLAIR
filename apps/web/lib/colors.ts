@@ -162,3 +162,41 @@ export const CHART_COLORS = [
   '#f43f5e', // Rouge
   '#84cc16', // Lime
 ];
+
+// =============================================================================
+// Texte lisible sur la couleur d'un groupe
+// =============================================================================
+
+/** Le texte foncé posé sur une pastille claire : celui des titres du site. */
+const TEXTE_FONCE = '#0f172a';
+
+/**
+ * La couleur de texte, blanc ou foncé, qui se lit le mieux sur `fond`.
+ *
+ * POURQUOI. Les pastilles de groupe écrivaient toujours en blanc. Sur le jaune
+ * de LIOT (#FFD96F), le bleu clair de DR (#8CB0DC) ou le rose de SOC
+ * (#FF8080), le sigle disparaissait : contraste de 1,4 à 2,6 pour un minimum
+ * de 4,5. On retient celle des deux couleurs qui contraste le plus, selon la
+ * luminance relative du WCAG 2.
+ *
+ * Une couleur illisible (absente, nommée, mal formée) garde le blanc : c'est
+ * le rendu d'avant, sur le gris de repli des pastilles.
+ */
+export function couleurDeTexteSur(fond: string | null | undefined): string {
+  const l = luminanceRelative(fond);
+  if (l === null) return '#ffffff';
+  const surBlanc = 1.05 / (l + 0.05);
+  const surFonce = (l + 0.05) / (luminanceRelative(TEXTE_FONCE)! + 0.05);
+  return surFonce > surBlanc ? TEXTE_FONCE : '#ffffff';
+}
+
+function luminanceRelative(couleur: string | null | undefined): number | null {
+  const hex = couleur?.trim().match(/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i)?.[1];
+  if (!hex) return null;
+  const plein = hex.length === 3 ? [...hex].map((c) => c + c).join('') : hex;
+  const [r, g, b] = [0, 2, 4].map((i) => {
+    const c = parseInt(plein.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}

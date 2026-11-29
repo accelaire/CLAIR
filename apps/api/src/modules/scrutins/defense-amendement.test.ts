@@ -18,7 +18,28 @@ describe('numeroCite', () => {
   it('retire la mention de rectification, que le compte rendu ne cite pas', () => {
     expect(numeroCite('731 (Rect)')).toBe('731');
     expect(numeroCite('1218')).toBe('1218');
-    expect(numeroCite('II-36')).toBe('II-36');
+  });
+
+  it('retire la partie d’une loi de finances, que le compte rendu ne garde pas', () => {
+    // Scrutin n° 8836 : l'amendement I-3898 de M. Sansu, défendu en séance
+    // sous « l'amendement no 3898 ».
+    expect(numeroCite('I-3898')).toBe('3898');
+    expect(numeroCite('II-36')).toBe('36');
+    expect(numeroCite('I-999 (Rect)')).toBe('999');
+    // Un préfixe de commission n'est pas une partie : il reste.
+    expect(numeroCite('I-CF12')).toBe('I-CF12');
+    expect(numeroCite('AS3')).toBe('AS3');
+  });
+
+  it('reconnaît la défense d’un amendement de loi de finances', () => {
+    const defenses = defensesDesAmendements(
+      [{ id: 'a3898', numero: 'I-3898' }],
+      [
+        { id: 'le-coq', ordre: 98, amendementsVises: ['2044'] },
+        { id: 'sansu', ordre: 126, amendementsVises: ['3898'] },
+      ],
+    );
+    expect(defenses.get('a3898')?.id).toBe('sansu');
   });
 });
 
