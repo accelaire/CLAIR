@@ -30,9 +30,21 @@
  * La base écrit « 731 (Rect) » un amendement rectifié ; le compte rendu, lui,
  * dit « l'amendement no 731 ». Mesuré en prod : retirer la mention fait passer
  * le recoupement de 3 611 à 3 759 scrutins.
+ *
+ * LES PARTIES D'UNE LOI DE FINANCES. La base numérote « I-3898 » un amendement
+ * de première partie, « II-36 » un de seconde partie. L'ingestion du compte
+ * rendu n'en garde que les chiffres (`numerosAmendement` de
+ * `syceron-parser.ts`, `\d+`) : `amendements_vises` vaut « 3898 ». Sans retirer
+ * la partie, aucun amendement budgétaire ne trouvait sa défense — en local,
+ * 674 scrutins sur les 1 269 qui portent un amendement « I-… » la retrouvent.
+ * Les préfixes de commission (« I-CF12 », « AS3 ») ne sont jamais mis aux voix
+ * en séance et restent tels quels.
  */
 export function numeroCite(numero: string): string {
-  return numero.replace(/\s*\(.*$/u, '').trim();
+  return numero
+    .replace(/\s*\(.*$/u, '')
+    .replace(/^[IV]+-(?=\d)/u, '')
+    .trim();
 }
 
 interface PriseSituee {
