@@ -67,7 +67,7 @@ model Parlementaire {
   statsInterventions      Int?      @map("stats_interventions") // Nombre total d'interventions
   statsAmendements        Int?      @map("stats_amendements") // Nombre d'amendements proposés
   statsAmendementsAdoptes Int?      @map("stats_amendements_adoptes") // Nombre d'amendements adoptés
-  statsQuestions          Int?      @map("stats_questions") // Nombre de questions posées
+  statsQuestions          Int?      @map("stats_questions") // Questions au Gouvernement déposées (écrites, orales, QG)
   statsCalculatedAt       DateTime? @map("stats_calculated_at") // Date du dernier calcul
 
   // Stats de CARRIÈRE : tous les mandats cumulés (les stats_* ci-dessus ne portent
@@ -121,6 +121,7 @@ model Parlementaire {
   membreGouvernement    MembreGouvernement?
   presidences           Presidence[]
   presidencesChambre    PresidenceChambre[]
+  questions             Question[]
 
   // Métadonnées source
   sourceId   String? @map("source_id") // PA123456 (AN) ou 14133K (Sénat)
@@ -425,6 +426,8 @@ model PosteMinisteriel {
   projetsSignes ProjetLoiSignataire[]
   engagements   EngagementResponsabilite[]
   reponses      ReponseGouvernement[]
+  questions     Question[]
+  attributions  QuestionAttribution[]
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @default(now()) @map("updated_at")
@@ -612,6 +615,125 @@ model ReponseGouvernement {
 
   @@index([posteId])
   @@map("reponses_gouvernement")
+}
+
+// =============================================================================
+// QUESTIONS AU GOUVERNEMENT (#125, G2)
+// =============================================================================
+
+/// Une question écrite, orale sans débat ou au Gouvernement, de l'Assemblée
+/// (15e législature et suivantes) ou du Sénat (depuis le 21/06/2017).
+/// Texte et réponse sont en texte brut (le HTML de la source est réduit à
+/// l'ingestion). Les dates sont celles du Journal officiel, jamais estimées :
+/// le délai de réponse se calcule (`date_reponse - date_depot`), il n'est pas
+/// stocké. Pour une QG, `date_depot` et `date_reponse` sont la date du JO des
+/// débats ; la séance se lit sur les interventions liées.
+model Question {
+  id          String @id @default(uuid())
+  uid         String @unique // AN : QANR5L17QE4224 ; Sénat : SEQ250303984 (`reference`)
+  chambre     String // 'assemblee' | 'senat'
+  nature      String // 'ecrite' | 'orale' | 'gouvernement'
+  legislature Int // numérotation de l'Assemblée, publiée par les deux chambres
+  numero      String // tel que publié (« 03984 » au Sénat)
+
+  // Auteur : la fiche est recalculée à chaque synchronisation, la référence
+  // source reste.
+  auteurRef       String         @map("auteur_ref") // PA… (AN) ou matricule (Sénat)
+  parlementaireId String?        @map("parlementaire_id")
+  parlementaire   Parlementaire? @relation(fields: [parlementaireId], references: [id], onDelete: SetNull)
+  /// Sigle imprimé avec la question (groupe au dépôt), pour l'affichage seul :
+  /// toute statistique par groupe passe par le groupe d'époque du mandat.
+  groupeSource    String?        @map("groupe_source")
+
+  titre     String? // analyse (AN), titre (Sénat)
+  rubrique  String?
+  texte     String? // null pour une QG de l'AN : l'échange est dans la réponse
+  dateDepot DateTime @map("date_depot") @db.Date
+
+  /// 'en_attente' | 'repondue' | 'retiree' | 'caduque' | 'fin_mandat' |
+  /// 'transformee' | 'annulee'. À l'AN, un `FM` clos à la fin de la
+  /// législature est une caduque (la source n'a pas d'autre code).
+  statut      String
+  codeCloture String?   @map("code_cloture") // brut : REP_PUB, FM, AU… (AN), sorquecod (Sénat)
+  dateCloture DateTime? @map("date_cloture") @db.Date
+
+  reponseTexte     String?           @map("reponse_texte")
+  dateReponse      DateTime?         @map("date_reponse") @db.Date
+  ministereReponse String?           @map("ministere_reponse") // libellé publié
+  /// Le poste qui a répondu ; pour une question en attente, celui du dernier
+  /// attributaire à ce jour. Recalculé à chaque synchronisation.
+  posteId          String?           @map("poste_id")
+  poste            PosteMinisteriel? @relation(fields: [posteId], references: [id], onDelete: SetNull)
+  /// Comment le poste a été trouvé : 'organe' | 'libelle' | 'nom_intitule' |
+  /// 'apres_depart' | 'seance'.
+  liaison          String?
+
+  dateSignalement     DateTime?  @map("date_signalement") @db.Date // AN
+  renouvellements     DateTime[] @db.Date // AN, dates de JO
+  questionRappeleeUid String?    @map("question_rappelee_uid") // Sénat : la question que celle-ci rappelle
+  transformeeEnUid    String?    @map("transformee_en_uid") // Sénat : QE transformée en QOSD
+
+  urlSource String @map("url_source")
+  /// Empreinte du contenu source (champs et attributions) : une question
+  /// inchangée n'est ni relue ni réécrite.
+  empreinte String
+
+  attributions  QuestionAttribution[]
+  interventions QuestionIntervention[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@index([parlementaireId, dateDepot])
+  @@index([posteId, statut])
+  @@index([chambre, nature, dateDepot])
+  @@index([questionRappeleeUid])
+  @@index([transformeeEnUid])
+  @@map("questions")
+}
+
+/// Les attributions successives d'une question, dans l'ordre de la source :
+/// ministère interrogé, transferts, ministère qui répond.
+model QuestionAttribution {
+  id         String   @id @default(uuid())
+  questionId String   @map("question_id")
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  rang       Int
+
+  /// Organe PO… (AN 16e et suivantes), minid (Sénat) ; null pour l'AN 15e,
+  /// qui ne publie que le libellé.
+  ministereRef String?   @map("ministere_ref")
+  libelle      String // développé (AN), libellé long (Sénat)
+  libelleCourt String?   @map("libelle_court") // abrégé (AN), libellé (Sénat)
+  nomMinistre  String?   @map("nom_ministre") // Sénat : « M. Bruno RETAILLEAU »
+  dateJo       DateTime? @map("date_jo") @db.Date
+
+  posteId String?           @map("poste_id")
+  poste   PosteMinisteriel? @relation(fields: [posteId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@unique([questionId, rang])
+  @@index([posteId])
+  @@map("questions_attributions")
+}
+
+/// Une QG de l'Assemblée et les interventions de son échange en séance
+/// (la question de l'auteur, la réponse du Gouvernement, les répliques).
+model QuestionIntervention {
+  questionId     String       @map("question_id")
+  question       Question     @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  interventionId String       @map("intervention_id")
+  intervention   Intervention @relation(fields: [interventionId], references: [id], onDelete: Cascade)
+  role           String // 'question' | 'reponse'
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@id([questionId, interventionId])
+  @@index([interventionId])
+  @@map("questions_interventions")
 }
 
 // =============================================================================
@@ -1481,6 +1603,7 @@ model Intervention {
 
   scrutinsLies        InterventionScrutin[]
   reponseGouvernement ReponseGouvernement?
+  questions           QuestionIntervention[]
 
   sourceUrl String?  @map("source_url")
   createdAt DateTime @default(now()) @map("created_at")

@@ -5,6 +5,8 @@ import { useQuery } from '@tanstack/react-query';
 import { fetcher } from '@/lib/api';
 import { DetailBilan, resumeBilanPoste } from '@/components/gouvernements/parcours';
 import { cumulerBilans, type BilanPoste, type EntreeGouvernementale } from '@/lib/gouvernements';
+import { cumulerStatsQuestions, totalRecues } from '@/lib/questions';
+import { LigneQuestionsPoste } from '@/components/questions/questions-postes';
 
 interface MembreReponse {
   data: { postes: Array<{ uid: string; bilan: BilanPoste | null }> };
@@ -24,9 +26,13 @@ export function BilanPosteLigne({ entree }: { entree: EntreeGouvernementale }) {
     enabled: ouvert && !!membreSlug,
     staleTime: 3_600_000,
   });
-  if (!entree.bilan) return null;
-  const morceaux = resumeBilanPoste(entree.bilan);
-  if (morceaux.length === 0) return null;
+  const morceaux = entree.bilan ? resumeBilanPoste(entree.bilan) : [];
+  // Les questions reçues, sommées sur les postes reconduits : comptes et taux,
+  // sans médiane (elle ne s'additionne pas ; le bloc « Questions reçues » de
+  // la fiche donne celle de tout le parcours).
+  const questions = cumulerStatsQuestions(entree.postes.map((p) => p.questions));
+  const avecQuestions = totalRecues(questions) > 0;
+  if (morceaux.length === 0 && !avecQuestions) return null;
   const uids = new Set(entree.postes.map((p) => p.uid));
   const detail = membre.data
     ? cumulerBilans(membre.data.data.postes.filter((p) => uids.has(p.uid)).map((p) => p.bilan))
@@ -34,8 +40,9 @@ export function BilanPosteLigne({ entree }: { entree: EntreeGouvernementale }) {
 
   return (
     <div className="mt-1 text-sm text-muted-foreground">
-      <p>{morceaux.join(' · ')}</p>
-      {membreSlug && (
+      {morceaux.length > 0 && <p>{morceaux.join(' · ')}</p>}
+      <LigneQuestionsPoste stats={questions} termine={entree.dateFin !== null} />
+      {membreSlug && morceaux.length > 0 && (
         <button
           type="button"
           onClick={() => setOuvert((o) => !o)}

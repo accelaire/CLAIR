@@ -47,7 +47,7 @@ Diagrammes entité-relation de la base, générés depuis [`apps/api/prisma/sche
 
 ## 🗺️ Vue d'ensemble des relations
 
-Les 73 relations entre tables, sans les colonnes. Les 8 tables sans clé étrangère (`evenements_institutionnels`, `candidats_mandats_locaux`, `legi_textes`, `legi_articles`, `textes_senat`, `sync_logs`, `source_states`, `feedbacks`) n'y figurent pas ; elles sont détaillées plus bas.
+Les 79 relations entre tables, sans les colonnes. Les 8 tables sans clé étrangère (`evenements_institutionnels`, `candidats_mandats_locaux`, `legi_textes`, `legi_articles`, `textes_senat`, `sync_logs`, `source_states`, `feedbacks`) n'y figurent pas ; elles sont détaillées plus bas.
 
 <Mermaid
   title="Toutes les relations"
@@ -77,6 +77,12 @@ Les 73 relations entre tables, sans les colonnes. Les 8 tables sans clé étrang
     engagements_responsabilite |o--o{ motions_censure : "engagement_id"
     interventions ||--o| reponses_gouvernement : "intervention_id"
     postes_ministeriels ||--o{ reponses_gouvernement : "poste_id"
+    parlementaires |o--o{ questions : "parlementaire_id"
+    postes_ministeriels |o--o{ questions : "poste_id"
+    questions ||--o{ questions_attributions : "question_id"
+    postes_ministeriels |o--o{ questions_attributions : "poste_id"
+    questions ||--o{ questions_interventions : "question_id"
+    interventions ||--o{ questions_interventions : "intervention_id"
     commissions |o--o{ reunions : "commission_id"
     reunions ||--o{ reunion_participants : "reunion_id"
     parlementaires ||--o{ reunion_participants : "parlementaire_id"
@@ -479,6 +485,71 @@ Les 73 relations entre tables, sans les colonnes. Les 8 tables sans clé étrang
     engagements_responsabilite |o--o{ motions_censure : "engagement_id"
     interventions ||--o| reponses_gouvernement : "intervention_id"
     postes_ministeriels ||--o{ reponses_gouvernement : "poste_id"
+`}
+/>
+
+## Questions au Gouvernement : questions écrites, orales et en séance, attributions, échanges en séance
+
+<Mermaid
+  title="Questions au Gouvernement : questions écrites, orales et en séance, attributions, échanges en séance"
+  chart={`erDiagram
+    questions {
+        text id PK
+        text uid UK
+        text chambre
+        text nature
+        int legislature
+        text numero
+        text auteur_ref
+        text parlementaire_id FK  "nullable"
+        text groupe_source  "nullable"
+        text titre  "nullable"
+        text rubrique  "nullable"
+        text texte  "nullable"
+        timestamp date_depot
+        text statut
+        text code_cloture  "nullable"
+        timestamp date_cloture  "nullable"
+        text reponse_texte  "nullable"
+        timestamp date_reponse  "nullable"
+        text ministere_reponse  "nullable"
+        text poste_id FK  "nullable"
+        text liaison  "nullable"
+        timestamp date_signalement  "nullable"
+        timestamp[] renouvellements
+        text question_rappelee_uid  "nullable"
+        text transformee_en_uid  "nullable"
+        text url_source
+        text empreinte
+        timestamp created_at
+        timestamp updated_at
+    }
+    questions_attributions {
+        text id PK
+        text question_id FK
+        int rang
+        text ministere_ref  "nullable"
+        text libelle
+        text libelle_court  "nullable"
+        text nom_ministre  "nullable"
+        timestamp date_jo  "nullable"
+        text poste_id FK  "nullable"
+        timestamp created_at
+        timestamp updated_at
+    }
+    questions_interventions {
+        text question_id PK, FK
+        text intervention_id PK, FK
+        text role
+        timestamp created_at
+        timestamp updated_at
+    }
+    parlementaires |o--o{ questions : "parlementaire_id"
+    postes_ministeriels |o--o{ questions : "poste_id"
+    questions ||--o{ questions_attributions : "question_id"
+    postes_ministeriels |o--o{ questions_attributions : "poste_id"
+    questions ||--o{ questions_interventions : "question_id"
+    interventions ||--o{ questions_interventions : "intervention_id"
 `}
 />
 

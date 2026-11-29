@@ -31,6 +31,7 @@ import { homepageRoutes } from './modules/homepage/homepage.controller';
 import { dossiersRoutes } from './modules/dossiers/dossiers.controller';
 import { sujetsRoutes } from './modules/sujets/sujets.controller';
 import { petitionsRoutes } from './modules/petitions/petitions.controller';
+import { questionsRoutes } from './modules/questions/questions.controller';
 import { feedbackRoutes } from './modules/feedback/feedback.controller';
 import { sitemapRoutes } from './modules/sitemap/sitemap.controller';
 
@@ -153,6 +154,7 @@ async function buildApp() {
       await api.register(groupesRoutes, { prefix: '/groupes' });
       await api.register(commissionsRoutes, { prefix: '/commissions' });
       await api.register(gouvernementsRoutes, { prefix: '/gouvernements' });
+      await api.register(questionsRoutes, { prefix: '/questions' });
       await api.register(agendaRoutes, { prefix: '/agenda' });
       await api.register(senatorialesRoutes, { prefix: '/senatoriales' });
       await api.register(scrutinsRoutes, { prefix: '/scrutins' });

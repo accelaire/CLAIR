@@ -39,6 +39,10 @@ import { DateRangePicker, dateRangeToParams } from '@/components/DateRangePicker
 import { FilterBar } from '@/components/FilterBar';
 import { useUrlDateRange } from '@/hooks/useUrlFilters';
 import { InterventionsList } from '@/components/parlementaire/interventions-list';
+import { QuestionsFiche } from '@/components/questions/questions-fiche';
+import { totalRecues, type NatureQuestion, type QuestionsDuMembre } from '@/lib/questions';
+import { QuestionsRecuesListe } from '@/components/questions/questions-recues';
+import { QuestionsMembre } from '@/components/questions/questions-membre';
 import { VotePositionBadge } from '@/components/parlementaire/vote-position-badge';
 import { VotesParDossier, type PageGroupesVotes } from '@/components/parlementaire/votes-par-dossier';
 import { AmendementsParDossier } from '@/components/parlementaire/amendements-par-dossier';
@@ -95,7 +99,9 @@ export interface SenateurDetail {
     interventions: number;
     interventionsGouvernement?: number;
     amendements: { proposes: number; adoptes: number };
+    /** Questions au Gouvernement déposées, toutes natures (G2, D4). */
     questions: number;
+    questionsParNature?: Record<NatureQuestion, number>;
     scrutins?: number | null;
   };
   /** Taille des listes de la fiche : une liste vide n'a pas d'onglet. */
@@ -522,9 +528,12 @@ function VotesList({
 export default function PageClient({
   initialData,
   initialVotes,
+  questionsRecues,
 }: {
   initialData?: SenateurDetail;
   initialVotes?: PageVotes;
+  /** Questions reçues au Gouvernement (ministre depuis juin 2017), lues côté serveur. */
+  questionsRecues?: QuestionsDuMembre;
 }) {
   const params = useParams();
   const router = useRouter();
@@ -543,7 +552,14 @@ export default function PageClient({
 
   // L'onglet ouvert suit l'ancre de l'URL (`#interventions`) : un lien peut y
   // mener. Une liste vide n'a pas d'onglet ; s'il n'en reste aucun, pas de barre.
-  const onglets = ongletsVisibles(data?.listes);
+  const recuesParNature = questionsRecues?.data.total
+    ? {
+        ecrite: questionsRecues.data.total.ecrites.recues,
+        orale: questionsRecues.data.total.orales.recues,
+        gouvernement: questionsRecues.data.total.gouvernement.recues,
+      }
+    : undefined;
+  const onglets = ongletsVisibles(data?.listes, totalRecues(questionsRecues?.data.total));
   const { actif: activeTab, choisir: setActiveTab, barre: barreOnglets } = useOngletAncre(
     onglets,
     onglets[0] ?? 'votes',
@@ -786,6 +802,10 @@ export default function PageClient({
         />
       )}
 
+      {/* Ministre depuis juin 2017 : les questions des parlementaires qu'il a
+          reçues, le bloc de sa page de membre (qui redirige ici). */}
+      {questionsRecues && <QuestionsMembre reponse={questionsRecues} titre="Questions reçues au Gouvernement" />}
+
       {/* Mandats et fonctions */}
       {((senateur.mandats?.length ?? 0) > 0 ||
         (senateur.mandatsParlementaires?.length ?? 0) > 0 ||
@@ -946,6 +966,17 @@ export default function PageClient({
               <InterventionsList slug={senateur.slug} chambre="senat" parcours={parcours} />
             )}
             {activeTab === 'amendements' && <AmendementsList slug={senateur.slug} parcours={parcours} listes={data?.listes} />}
+            {activeTab === 'questions' && (
+              <QuestionsFiche
+                slug={senateur.slug}
+                chambre="senat"
+                parcours={parcours}
+                parNatureInitial={data?.stats?.questionsParNature}
+              />
+            )}
+            {activeTab === 'questions-recues' && questionsRecues && (
+              <QuestionsRecuesListe portee={{ membre: questionsRecues.data.membre.slug }} parNature={recuesParNature} />
+            )}
           </div>
         </>
       )}

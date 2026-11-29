@@ -9,6 +9,7 @@ import { errorMessage, httpStatus } from './errors';
 import { estOpenDataAN, lireEnTetesParGet, urlSansCacheAN } from './cdn-an';
 import { LEGISLATURE_AN_COURANTE } from '../workers/mandats';
 import { urlArchiveAMO30 } from '../sources/assemblee-nationale/amo30-archive';
+import { archivesQuestionsAN } from '../sources/assemblee-nationale/questions-client';
 
 const prisma = new PrismaClient();
 
@@ -147,6 +148,29 @@ export const SOURCES: Record<string, SourceConfig> = {
     // DOSLEG : il suit des sources déjà vérifiées plus haut, donc à refaire
     // chaque nuit. Quelques secondes, écriture par différence.
     url: 'https://data.senat.fr/data/dosleg/dosleg.zip',
+    alwaysSync: true,
+  },
+  'assemblee_nationale:questions': {
+    source: 'assemblee_nationale',
+    dataType: 'questions',
+    // Trois archives (écrites, au Gouvernement, orales sans débat), régénérées
+    // ensemble chaque nuit entre 1 h 20 et 2 h 10 UTC : celle des écrites sert
+    // de signal.
+    url: archivesQuestionsAN(LEGISLATURE_AN_COURANTE)[0]!.url,
+  },
+  'senat:questions': {
+    source: 'senat',
+    dataType: 'questions',
+    // Dump de la base Questions (284 Mo), régénéré chaque nuit vers 3 h 20 UTC.
+    url: 'https://data.senat.fr/data/questions/questions.zip',
+  },
+  'clair:questions_liaison': {
+    source: 'clair',
+    dataType: 'questions_liaison',
+    // Fiches, échanges en séance et postes des questions, recalculés depuis la
+    // base : le poste d'une question en attente dépend du jour, donc chaque
+    // nuit. ~15 s sans changement.
+    url: 'https://data.senat.fr/data/questions/questions.zip',
     alwaysSync: true,
   },
   'senat:fonctions': {

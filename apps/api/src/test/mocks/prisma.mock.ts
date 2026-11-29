@@ -60,6 +60,7 @@ export interface MockPrismaClient {
   presidenceChambre: MockPrismaModel;
   membreGouvernement: MockPrismaModel;
   gouvernement: MockPrismaModel;
+  question: MockPrismaModel;
   $connect: Mock;
   $disconnect: Mock;
   $transaction: Mock;
@@ -93,6 +94,8 @@ export function createMockPrismaClient(): MockPrismaClient {
     presidenceChambre: { ...createMockModel(), findMany: vi.fn(async () => []) },
     membreGouvernement: { ...createMockModel(), findMany: vi.fn(async () => []) },
     gouvernement: { ...createMockModel(), findMany: vi.fn(async () => []) },
+    // La fiche compte les questions de l'auteur par nature : aucune par défaut.
+    question: { ...createMockModel(), groupBy: vi.fn(async () => []), findMany: vi.fn(async () => []), count: vi.fn(async () => 0) },
     $connect: vi.fn(),
     $disconnect: vi.fn(),
     $transaction: vi.fn(),

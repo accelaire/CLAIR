@@ -65,6 +65,8 @@ import { syncGouvernements } from './workers/gouvernements.js';
 import { libererArchivesAMO30 } from './sources/assemblee-nationale/amo30-archive.js';
 import { SENAT_SESSION_MIN } from './workers/mandats.js';
 import { separerHomonyme, lierIdentifiant, fusionnerFiches } from './workers/identite-fiches.js';
+import { LEGISLATURE_QUESTIONS_COURANTE, lierQuestions, syncQuestionsAN, syncQuestionsSenat, type RapportContenu } from './workers/questions.js';
+import { archivesQuestionsAN } from './sources/assemblee-nationale/questions-client.js';
 import { logger } from './utils/logger';
 import { errorMessage } from './utils/errors';
 
@@ -408,6 +410,7 @@ program
   .option('--senat-histo', 'Inclure les anciens sénateurs (open data ODSEN)')
   .option('--gouvernements', 'Inclure les gouvernements, postes ministériels et présidences (AMO30)')
   .option('--bilan-gouvernement', 'Inclure le bilan des gouvernements : projets de loi, 49.3, motions de censure, réponses en séance')
+  .option('--questions', 'Inclure les questions écrites, orales et au Gouvernement (AN 17e, Sénat) et leurs rattachements')
   .option('--re, --reunions', 'Inclure les réunions/agenda parlementaire (AN)')
   .option('--senat-reunions', 'Inclure les réunions Sénat (scraping HTML comptes rendus)')
   .option('--senat-agenda', 'Inclure l\'agenda Sénat (séances publiques à venir via API senat.fr)')
@@ -438,6 +441,7 @@ program
         includeSenatHisto: options.senatHisto,
         includeGouvernements: options.gouvernements,
         includeBilanGouvernement: options.bilanGouvernement,
+        includeQuestions: options.questions,
         includeReunions: options.reunions,
         includeSenatReunions: options.senatReunions,
         includeSenatAgenda: options.senatAgenda,
@@ -982,6 +986,79 @@ program
       process.exit(0);
     } catch (error) {
       logger.error({ error: errorMessage(error) }, 'sync-bilan-gouvernement failed');
+      process.exit(1);
+    }
+  });
+
+// =============================================================================
+// COMMANDES: sync-questions, lier-questions (#125)
+// =============================================================================
+function afficherContenu(nom: string, r: RapportContenu & { fichiers?: number }) {
+  console.log(
+    `   ${nom.padEnd(22)}: ${r.lues} lues${r.fichiers !== undefined ? ` (${r.fichiers} fichiers)` : ''}, ` +
+      `${r.creees} créées, ${r.modifiees} modifiées, ${r.inchangees} inchangées, ` +
+      `${r.illisibles.length} illisibles, ${r.disparues.length} disparues`,
+  );
+  for (const i of r.illisibles.slice(0, 10)) console.log(`      illisible ${i.uid} : ${i.raison}`);
+}
+
+program
+  .command('sync-questions')
+  .description('Questions écrites, orales et au Gouvernement : AN (15e à 17e) et Sénat (depuis le 21/06/2017), puis rattachements')
+  .requiredOption('--chambre <chambre>', 'an | senat')
+  .option('--legislature <liste>', 'AN : législatures, séparées par des virgules (défaut : la courante)', (v) => v.split(',').map(Number))
+  .option('--zips <dossier>', "AN : archives déjà téléchargées, sous leur nom d'origine (Questions_ecrites.json.zip…)")
+  .option('--archive <chemin>', 'Sénat : questions.zip déjà téléchargé')
+  .option('--sans-liaison', 'Ne pas recalculer les rattachements (fiches, séances, postes)')
+  .option('--dry-run', "Compter sans rien écrire")
+  .action(async (options) => {
+    try {
+      const dryRun = Boolean(options.dryRun);
+      console.log(`\n📨 Questions${dryRun ? ' (essai à blanc)' : ''} :`);
+      if (options.chambre === 'an') {
+        let zips: Map<string, string> | undefined;
+        if (options.zips) {
+          zips = new Map();
+          // Même défaut que syncQuestionsAN : la législature en cours.
+          for (const l of options.legislature ?? [LEGISLATURE_QUESTIONS_COURANTE]) {
+            for (const a of archivesQuestionsAN(l)) zips.set(a.url, `${options.zips}/${a.url.split('/').pop()}`);
+          }
+        }
+        const rapports = await syncQuestionsAN({ legislatures: options.legislature, zips, dryRun });
+        for (const r of rapports) afficherContenu(`AN ${r.legislature}e ${r.nature}`, r);
+      } else if (options.chambre === 'senat') {
+        afficherContenu('Sénat', await syncQuestionsSenat({ archive: options.archive, dryRun }));
+      } else {
+        throw new Error(`--chambre ${options.chambre} : an ou senat`);
+      }
+      if (!options.sansLiaison) afficherLiaison(await lierQuestions({ dryRun }));
+      process.exit(0);
+    } catch (error) {
+      logger.error({ error: errorMessage(error) }, 'sync-questions failed');
+      process.exit(1);
+    }
+  });
+
+function afficherLiaison(r: Awaited<ReturnType<typeof lierQuestions>>) {
+  console.log(`\n🔗 Rattachements (au ${r.aujourdhui}) :`);
+  console.log(`   fiches        : ${r.fiches.modifiees} modifiées, ${r.fiches.sansFiche} questions sans fiche`);
+  console.log(`   QG ↔ séance   : ${r.qg.reliees} reliées, ${r.qg.sansEchange} sans échange, ${r.qg.ambigues} ambiguës ; liens ${r.qg.liensCrees} créés, ${r.qg.liensModifies} modifiés, ${r.qg.liensSupprimes} supprimés`);
+  console.log(`   postes        : ${r.postes.modifiees} questions modifiées ; ${Object.entries(r.postes.parLiaison).map(([k, v]) => `${k} ${v}`).join(', ')}`);
+  console.log(`   sans poste    : ${Object.entries(r.postes.sansPoste).sort().map(([k, v]) => `${k} ${v}`).join(', ') || 'aucune'}`);
+  console.log(`   attributions  : ${r.attributions.modifiees} modifiées, ${r.attributions.sansPoste} sans poste`);
+}
+
+program
+  .command('lier-questions')
+  .description('Recalcule les rattachements des questions : fiche de l’auteur, échange en séance des QG, postes ministériels')
+  .option('--aujourdhui <date>', 'Date de référence des questions en attente (AAAA-MM-JJ, défaut : aujourd’hui à Paris)')
+  .option('--dry-run', 'Compter sans rien écrire')
+  .action(async (options) => {
+    try {
+      afficherLiaison(await lierQuestions({ aujourdhui: options.aujourdhui, dryRun: Boolean(options.dryRun) }));
+      process.exit(0);
+    } catch (error) {
+      logger.error({ error: errorMessage(error) }, 'lier-questions failed');
       process.exit(1);
     }
   });

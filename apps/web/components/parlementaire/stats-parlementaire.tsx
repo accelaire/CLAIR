@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
-import { ShieldCheck, Users, Vote, MessageSquare, HelpCircle, FileText, Mic, Gavel, ShieldAlert } from 'lucide-react';
+import { ShieldCheck, Users, Vote, MessageSquare, HelpCircle, FileText, Mic, Gavel, ShieldAlert, ChevronRight } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { DidacticielTooltip } from '@/components/ui/didacticiel-tooltip';
 import { PRESENCE_SENAT_EXPLICATION, PRESENCE_SENAT_NON_MESURABLE } from '@/lib/presence';
 import { cumulerBilans, nombre, type BilanPoste, type FonctionGouvernementale } from '@/lib/gouvernements';
+import { detailParNature, type NatureQuestion } from '@/lib/questions';
 
 // Statistiques d'une fiche, communes aux députés et aux sénateurs. L'API les
 // calcule de la même façon pour les deux chambres, sur TOUTE la carrière
@@ -29,7 +30,10 @@ export interface StatsParlementaireData {
   interventions: number;
   /** Prises de parole au banc du Gouvernement ; absent d'une réponse ancienne. */
   interventionsGouvernement?: number;
+  /** Questions au Gouvernement déposées : écrites, orales sans débat et en séance, quel que soit leur sort. */
   questions: number;
+  /** Leur détail ; absent d'une réponse ancienne. */
+  questionsParNature?: Record<NatureQuestion, number>;
   /** Scrutins sur lesquels porte la présence (carrière). */
   scrutins?: number | null;
 }
@@ -55,6 +59,7 @@ function StatCard({
   vide,
   tooltip,
   texteSiVide = 'N/A',
+  href,
 }: {
   label: string;
   value: number | null;
@@ -66,13 +71,25 @@ function StatCard({
   tooltip: string;
   /** Texte affiché sans valeur. */
   texteSiVide?: string;
+  /**
+   * L'onglet de la fiche qui détaille la carte (`#votes`) : toute la carte y
+   * mène, la fiche étant longue. Lien étiré sous le contenu, l'infobulle
+   * restant cliquable au-dessus (pas de bouton dans un lien).
+   */
+  href?: string;
 }) {
   return (
-    <div className="rounded-lg border bg-card p-4">
+    <div
+      className={`relative rounded-lg border bg-card p-4 ${href ? 'transition-colors hover:border-primary/40 hover:bg-muted/30' : ''}`}
+    >
+      {href && <a href={href} className="absolute inset-0 rounded-lg" aria-label={`${label} : voir la liste`} />}
       <div className="flex items-center gap-2 text-muted-foreground">
         <Icon className="h-4 w-4" />
         <span className="text-sm">{label}</span>
-        <DidacticielTooltip content={tooltip} learnMoreHref={COMPRENDRE} />
+        <span className="relative z-10 inline-flex">
+          <DidacticielTooltip content={tooltip} learnMoreHref={COMPRENDRE} />
+        </span>
+        {href && <ChevronRight className="ml-auto h-4 w-4" aria-hidden="true" />}
       </div>
       <div className="mt-2 flex items-baseline gap-2 flex-wrap">
         <span className="text-2xl font-bold">
@@ -224,6 +241,7 @@ function cartesParlement({
         key="votes"
         label="Votes"
         value={stats.participation}
+        href={stats.participation > 0 ? '#votes' : undefined}
         icon={Vote}
         tooltip={`Nombre de scrutins publics auxquels ce parlementaire a pris part. ${CARRIERE}`}
       />,
@@ -237,6 +255,7 @@ function cartesParlement({
         key="interventions"
         label="Interventions"
         value={stats.interventions}
+        href={stats.interventions + gouvernement > 0 ? '#interventions' : undefined}
         subtitle={gouvernement > 0 ? `(+ ${gouvernement.toLocaleString('fr-FR')} au Gouvernement)` : undefined}
         icon={MessageSquare}
         tooltip={
@@ -254,8 +273,17 @@ function cartesParlement({
         key="questions"
         label="Questions posées"
         value={stats.questions}
+        href={stats.questions > 0 ? '#questions' : undefined}
         icon={HelpCircle}
-        tooltip={`Questions au Gouvernement posées en séance publique. Les réponses d’un membre du Gouvernement n’y comptent pas, même lorsqu’il est aussi parlementaire. ${CARRIERE}`}
+        // Le détail par nature dans l'infobulle, pas sous le chiffre : aucune
+        // autre carte de la rangée n'a de seconde ligne.
+        tooltip={[
+          'Questions au Gouvernement déposées, quel que soit leur sort : écrites, orales sans débat et posées en séance publique.',
+          detailParNature(stats.questionsParNature),
+          `Données depuis la XVe législature à l’Assemblée et depuis le 21 juin 2017 au Sénat. ${CARRIERE}`,
+        ]
+          .filter(Boolean)
+          .join(' ')}
       />,
     );
   }

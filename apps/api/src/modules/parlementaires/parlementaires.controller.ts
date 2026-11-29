@@ -17,6 +17,9 @@ import {
 } from './parlementaires.schema';
 import { ApiError } from '../../utils/errors';
 import { ROLES_AMENDEMENT, type RoleAmendement } from '../../utils/amendements-role';
+import { QuestionsService } from '../questions/questions.service';
+import { questionsParlementaireQuerySchema } from '../questions/questions.schema';
+import { NATURES_QUESTION, STATUTS_QUESTION } from '../questions/questions-stats';
 import {
   INTERVENTIONS_DE_FOND,
   journeeDeSeance,
@@ -31,6 +34,7 @@ import {
 function createParlementairesRoutes(forcedChambre?: Chambre): FastifyPluginAsync {
   return async (fastify) => {
     const service = new ParlementairesService(fastify.prisma, fastify.redis);
+    const questions = new QuestionsService(fastify.prisma, fastify.redis);
 
     const chambreLabel = forcedChambre === 'assemblee' ? 'Députés' :
                          forcedChambre === 'senat' ? 'Sénateurs' : 'Parlementaires';
@@ -617,6 +621,50 @@ function createParlementairesRoutes(forcedChambre?: Chambre): FastifyPluginAsync
     // ===========================================================================
     // GET /:slug/interventions - Interventions d'un parlementaire groupées par séance
     // ===========================================================================
+    fastify.get('/:slug/questions', {
+      schema: {
+        tags: [chambreLabel, 'Questions'],
+        summary: `Questions au Gouvernement d'un ${chambreLabel.toLowerCase().slice(0, -1)}`,
+        description:
+          'Ses questions écrites, orales sans débat et au Gouvernement (Assemblée : 15e législature et suivantes ; ' +
+          'Sénat : depuis le 21 juin 2017), de la plus récente à la plus ancienne : statut, ministère, délai de ' +
+          'réponse en jours (dates de JO) et `dansLesDelais` (réponse au plus tard deux mois après la question). ' +
+          'Ni le texte ni la réponse : `/questions/:uid` les donne. `parNature` compte toutes ses questions, sans ' +
+          'les filtres.',
+        params: {
+          type: 'object',
+          required: ['slug'],
+          properties: { slug: { type: 'string' } },
+        },
+        querystring: {
+          type: 'object',
+          properties: {
+            page: { type: 'integer', minimum: 1, default: 1 },
+            limit: { type: 'integer', minimum: 1, maximum: 50, default: 20 },
+            nature: { type: 'string', enum: [...NATURES_QUESTION], description: '`ecrite`, `orale` (sans débat), `gouvernement` (en séance)' },
+            statut: { type: 'string', enum: [...STATUTS_QUESTION] },
+            chambre: {
+              type: 'string',
+              enum: ['assemblee', 'senat'],
+              description: 'Chambre, pour un parlementaire passé par les deux',
+            },
+          },
+        },
+      },
+      handler: async (request) => {
+        const { slug } = parlementaireParamsSchema.parse(request.params);
+        const filtres = questionsParlementaireQuerySchema.parse(request.query);
+        const parlementaire = await fastify.prisma.parlementaire.findUnique({
+          where: { slug },
+          select: { id: true, chambre: true },
+        });
+        if (!parlementaire || (forcedChambre && parlementaire.chambre !== forcedChambre)) {
+          throw new ApiError(404, `${chambreLabel.slice(0, -1)} non trouvé`);
+        }
+        return questions.duParlementaire(parlementaire.id, filtres);
+      },
+    });
+
     fastify.get('/:slug/interventions', {
       schema: {
         tags: [chambreLabel],

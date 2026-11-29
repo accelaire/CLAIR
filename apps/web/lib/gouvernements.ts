@@ -2,6 +2,8 @@
 // (`/api/v1/gouvernements`) et règles d'affichage. Les dates sont des dates
 // civiles de la source (`YYYY-MM-DD`), sans heure ni fuseau.
 
+import type { StatsQuestions } from './questions';
+
 export interface PersonneGouvernement {
   /** Slug de membre (`/gouvernements/membres/:slug`) ; absent d'une réponse mise en cache avant la page des membres. */
   slug?: string;
@@ -235,6 +237,8 @@ export interface FonctionGouvernementale {
   membreSlug?: string | null;
   /** Comptes du poste ; null avant juin 2017 ou pour une présidence. */
   bilan?: BilanPoste | null;
+  /** Questions reçues par le poste ; null avant juin 2017 ou pour une présidence, absent d'une réponse ancienne. */
+  questions?: StatsQuestions | null;
 }
 
 /**

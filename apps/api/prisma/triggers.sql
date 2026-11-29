@@ -162,6 +162,15 @@ CREATE OR REPLACE TRIGGER motions_censure_updated_at BEFORE INSERT OR UPDATE ON 
 CREATE OR REPLACE TRIGGER reponses_gouvernement_updated_at BEFORE INSERT OR UPDATE ON reponses_gouvernement
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
 
+-- Questions au Gouvernement, écrites par différence. L'empreinte du contenu
+-- source n'est pas du contenu (une nouvelle formule ne change aucune question).
+CREATE OR REPLACE TRIGGER questions_updated_at BEFORE INSERT OR UPDATE ON questions
+  FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at('empreinte');
+CREATE OR REPLACE TRIGGER questions_attributions_updated_at BEFORE INSERT OR UPDATE ON questions_attributions
+  FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
+CREATE OR REPLACE TRIGGER questions_interventions_updated_at BEFORE INSERT OR UPDATE ON questions_interventions
+  FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
+
 -- Commissions, réunions, agenda.
 CREATE OR REPLACE TRIGGER commissions_updated_at BEFORE INSERT OR UPDATE ON commissions
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
@@ -268,9 +277,10 @@ CREATE OR REPLACE TRIGGER feedbacks_updated_at BEFORE INSERT OR UPDATE ON feedba
 -- -----------------------------------------------------------------------------
 -- Les cosignataires font partie de l'amendement ; un rattachement à un scrutin
 -- se lit sur l'amendement comme sur le scrutin ; les secteurs d'un lobbyiste
--- et d'une action, la liste des présents d'une réunion font partie de leur
--- fiche. `intervention_scrutin` ne marque personne : c'est un index que les
--- linkers recalculent, suivi par son propre `updated_at`.
+-- et d'une action, la liste des présents d'une réunion, les attributions d'une
+-- question font partie de leur fiche. `intervention_scrutin` et
+-- `questions_interventions` ne marquent personne : ce sont des index que les
+-- linkers recalculent, suivis par leur propre `updated_at`.
 --
 -- Les tables M:N implicites de Prisma (`_Amendement…`) n'ont pas de colonne
 -- `updated_at` : Prisma gère leur structure et `db push` en retirerait une.
@@ -315,3 +325,10 @@ CREATE OR REPLACE TRIGGER reunion_participants_touch_reunion_upd AFTER UPDATE ON
   REFERENCING OLD TABLE AS anciennes NEW TABLE AS nouvelles FOR EACH STATEMENT EXECUTE FUNCTION clair_touch_parent('reunions', 'reunion_id');
 CREATE OR REPLACE TRIGGER reunion_participants_touch_reunion_del AFTER DELETE ON reunion_participants
   REFERENCING OLD TABLE AS anciennes FOR EACH STATEMENT EXECUTE FUNCTION clair_touch_parent('reunions', 'reunion_id');
+
+CREATE OR REPLACE TRIGGER questions_attributions_touch_question_ins AFTER INSERT ON questions_attributions
+  REFERENCING NEW TABLE AS nouvelles FOR EACH STATEMENT EXECUTE FUNCTION clair_touch_parent('questions', 'question_id');
+CREATE OR REPLACE TRIGGER questions_attributions_touch_question_upd AFTER UPDATE ON questions_attributions
+  REFERENCING OLD TABLE AS anciennes NEW TABLE AS nouvelles FOR EACH STATEMENT EXECUTE FUNCTION clair_touch_parent('questions', 'question_id');
+CREATE OR REPLACE TRIGGER questions_attributions_touch_question_del AFTER DELETE ON questions_attributions
+  REFERENCING OLD TABLE AS anciennes FOR EACH STATEMENT EXECUTE FUNCTION clair_touch_parent('questions', 'question_id');

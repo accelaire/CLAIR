@@ -26,6 +26,7 @@ import { syncPhotosGouvernement, type RapportPhotosGouvernement } from './photos
 import { syncSenatFonctions } from './senat-fonctions';
 import { calculerParcoursPetitions, syncPetitions } from './petitions';
 import { syncBilanGouvernement } from './bilan-gouvernement';
+import { lierQuestions, syncQuestionsAN, syncQuestionsSenat } from './questions';
 import { syncGouvernements } from './gouvernements';
 import { libererArchivesAMO30 } from '../sources/assemblee-nationale/amo30-archive';
 import { syncSenatDossierCommissions } from './senat-dossier-commissions';
@@ -3634,6 +3635,7 @@ export interface SmartSyncOptions {
   includeSenatHisto?: boolean; // Anciens sénateurs (ODSEN)
   includeGouvernements?: boolean; // Gouvernements, postes ministériels, présidences de la République et de l'Assemblée (AMO30)
   includeBilanGouvernement?: boolean; // Bilan des gouvernements : projets de loi, 49.3, motions de censure, réponses en séance
+  includeQuestions?: boolean; // Questions écrites, orales et au Gouvernement (AN, Sénat) et leurs rattachements
   includeReunions?: boolean;
   includeSenatReunions?: boolean;
   includeSenatAgenda?: boolean;
@@ -3763,6 +3765,12 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
       // 6b. Bilan des gouvernements : lit les postes (2d), les scrutins (3), les
       //     dossiers (5) et les réponses en séance (6), plus le dump DOSLEG.
       'clair:bilan_gouvernement',
+      // 6c. Questions au Gouvernement : après les parlementaires (fiches), les
+      //     gouvernements (postes) et les débats (échange en séance d'une QG,
+      //     poste de la réponse rattaché par le bilan 6b).
+      'assemblee_nationale:questions',
+      'senat:questions',
+      'clair:questions_liaison',
       // 7. Lobbying
       'hatvp:lobbyistes',
       // 8. Réunions / Agenda (nécessite commissions + parlementaires)
@@ -3806,6 +3814,7 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
       ...(options.includeDossiers ? ['assemblee_nationale:dossiers', 'senat:dossiers'] : []),
       ...(options.includeInterventions ? ['assemblee_nationale:interventions', 'senat:interventions'] : []),
       ...(options.includeBilanGouvernement ? ['clair:bilan_gouvernement'] : []),
+      ...(options.includeQuestions ? ['assemblee_nationale:questions', 'senat:questions', 'clair:questions_liaison'] : []),
       ...(options.includeLobbying ? ['hatvp:lobbyistes'] : []),
       ...(options.includeReunions ? ['assemblee_nationale:reunions'] : []),
       ...(options.includeSeancesODJ ? ['assemblee_nationale:seances_odj'] : []),
@@ -4073,6 +4082,57 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
             await prisma.syncLog.update({
               where: { id: syncLog.id },
               data: { metadata: bilan as unknown as Prisma.InputJsonValue },
+            });
+            break;
+          }
+
+          case 'assemblee_nationale:questions': {
+            const archives = await syncQuestionsAN();
+            const somme = (k: 'creees' | 'modifiees') => archives.reduce((n, a) => n + a[k], 0);
+            syncResult = { created: somme('creees'), updated: somme('modifiees') };
+            await prisma.syncLog.update({
+              where: { id: syncLog.id },
+              data: {
+                metadata: {
+                  disparues: archives.reduce((n, a) => n + a.disparues.length, 0),
+                  illisibles: archives.reduce((n, a) => n + a.illisibles.length, 0),
+                  archives: archives.map((a) => ({
+                    ...a, disparues: a.disparues.slice(0, 50), illisibles: a.illisibles.slice(0, 50),
+                    nbDisparues: a.disparues.length, nbIllisibles: a.illisibles.length,
+                  })),
+                } as unknown as Prisma.InputJsonValue,
+              },
+            });
+            break;
+          }
+
+          case 'senat:questions': {
+            const senat = await syncQuestionsSenat();
+            syncResult = { created: senat.creees, updated: senat.modifiees };
+            await prisma.syncLog.update({
+              where: { id: syncLog.id },
+              data: {
+                metadata: {
+                  ...senat,
+                  disparues: senat.disparues.length,
+                  illisibles: senat.illisibles.length,
+                  exemplesDisparues: senat.disparues.slice(0, 50),
+                  exemplesIllisibles: senat.illisibles.slice(0, 50),
+                } as unknown as Prisma.InputJsonValue,
+              },
+            });
+            break;
+          }
+
+          case 'clair:questions_liaison': {
+            const liaison = await lierQuestions();
+            syncResult = {
+              created: liaison.qg.liensCrees,
+              updated: liaison.fiches.modifiees + liaison.postes.modifiees + liaison.attributions.modifiees + liaison.qg.liensModifies + liaison.qg.liensSupprimes,
+            };
+            await prisma.syncLog.update({
+              where: { id: syncLog.id },
+              data: { metadata: liaison as unknown as Prisma.InputJsonValue },
             });
             break;
           }

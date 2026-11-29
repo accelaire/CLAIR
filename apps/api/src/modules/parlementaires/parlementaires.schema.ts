@@ -199,7 +199,15 @@ export const parlementaireStatsSchema = z.object({
     proposes: z.number(),
     adoptes: z.number(),
   }),
-  questions: z.number().describe('Nombre de questions posées'),
+  questions: z
+    .number()
+    .describe(
+      "Questions au Gouvernement déposées : écrites, orales sans débat et au Gouvernement, quel que soit leur sort (Assemblée : 15e législature et suivantes ; Sénat : depuis le 21 juin 2017).",
+    ),
+  questionsParNature: z
+    .object({ ecrite: z.number(), orale: z.number(), gouvernement: z.number() })
+    .optional()
+    .describe('Détail de questions par nature ; liste : /:slug/questions'),
   scrutins: z.number().nullable().optional().describe('Scrutins sur lesquels porte la présence ; sous 50, la personne ne figure pas dans les classements de loyauté, ni dans celui de la présence des députés'),
 });
 
@@ -211,6 +219,7 @@ export const parlementaireDetailSchema = parlementaireSchema.extend({
       interventions: z.number().describe('Interventions de la liste, au banc du Gouvernement comprises'),
       amendements: z.number().describe('Amendements déposés ou cosignés'),
       amendementsDeposes: z.number().describe('Amendements dont il est l’auteur : l’onglet s’ouvre sur eux quand il y en a'),
+      questions: z.number().optional().describe('Questions au Gouvernement déposées, toutes natures (liste : /:slug/questions)'),
     })
     .optional()
     .describe('Taille des listes de la fiche, avec leurs filtres par défaut : une liste vide n’a pas d’onglet'),

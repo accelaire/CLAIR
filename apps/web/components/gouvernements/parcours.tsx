@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { Motion } from './bilan-gouvernement';
+import { LigneQuestionsPoste } from '@/components/questions/questions-postes';
+import { totalRecues, type StatsQuestions } from '@/lib/questions';
 import {
   LIBELLES_STADE,
   dateLongue,
@@ -170,7 +172,14 @@ export function EntreeParcours({ entree, children }: { entree: EntreeGouvernemen
  * même résumé et le même « Voir le détail » que sur une fiche, mais le détail
  * est dans le HTML servi, déplié sans script.
  */
-export function BilanEntreeDeplie({ entree }: { entree: EntreeGouvernementale }) {
+export function BilanEntreeDeplie({
+  entree,
+  questions = null,
+}: {
+  entree: EntreeGouvernementale;
+  /** Questions reçues par les postes de l'entrée (`/gouvernements/membres/:slug/questions`). */
+  questions?: StatsQuestions | null;
+}) {
   const f = entree.postes[0]!;
   if (!entree.bilan) {
     return f.type === 'poste_ministeriel' ? (
@@ -182,10 +191,11 @@ export function BilanEntreeDeplie({ entree }: { entree: EntreeGouvernementale })
     (entree.bilan.textes?.liste?.length ?? 0) +
     (entree.bilan.premierMinistre?.listeEngagements?.length ?? 0) +
     (entree.bilan.premierMinistre?.listeMotions?.length ?? 0);
-  if (morceaux.length === 0 && listes === 0) return null;
+  if (morceaux.length === 0 && listes === 0 && totalRecues(questions) === 0) return null;
   return (
     <div className="mt-1 text-sm text-muted-foreground">
       {morceaux.length > 0 && <p>{morceaux.join(' · ')}</p>}
+      <LigneQuestionsPoste stats={questions} termine={entree.dateFin !== null} />
       {listes > 0 && (
         <details className="group">
           <summary className="mt-0.5 w-fit cursor-pointer list-none text-xs text-primary hover:underline [&::-webkit-details-marker]:hidden">

@@ -316,8 +316,7 @@ export async function calculateAllStats(
       interventions_mandat AS (
         -- Interventions de fond : cf. intervention_stats plus haut, même raison.
         SELECT m.id as mandat_id,
-               COUNT(i.id) as total_interventions,
-               COUNT(i.id) FILTER (WHERE i.type = 'question') as total_questions
+               COUNT(i.id) as total_interventions
         FROM mandats_cibles m
         JOIN interventions i
           ON i.parlementaire_id = m.personne_id
@@ -330,6 +329,30 @@ export async function calculateAllStats(
           AND i.reunion_id IS NULL
           AND ${PRISE_DE_PAROLE_PARLEMENTAIRE}
         GROUP BY m.id
+      ),
+      -- Questions au Gouvernement déposées pendant le mandat (G2, #125) : écrites,
+      -- orales et au Gouvernement, quel que soit leur sort. Chaque question va à
+      -- un seul mandat. AN : la législature, et la période de sa date de JO
+      -- (fenêtres, comme les votes et les amendements) : un député parti au
+      -- Gouvernement puis revenu ne la compte pas deux fois, et une question
+      -- publiée au JO quelques jours après la fin d'une période reste à celle-ci.
+      -- Sénat : le dernier mandat ouvert à sa date de JO.
+      questions_mandat AS (
+        SELECT qm.mandat_id, COUNT(*) as total_questions
+        FROM (
+          SELECT DISTINCT ON (q.id) m.id as mandat_id
+          FROM questions q
+          JOIN mandats_cibles m
+            ON m.personne_id = q.parlementaire_id
+            AND m.chambre = q.chambre
+            AND (
+                  (m.chambre = 'assemblee' AND m.legislature = q.legislature
+                   AND q.date_depot >= m.fenetre_debut AND q.date_depot < m.fenetre_fin)
+               OR (m.chambre = 'senat' AND m.date_debut::date <= q.date_depot)
+                )
+          ORDER BY q.id, m.date_debut DESC, m.id
+        ) qm
+        GROUP BY qm.mandat_id
       ),
       -- Amendements du mandat : AN par législature (plus fiable que la date de dépôt) ;
       -- Sénat par fenêtre de dates sur la date de dépôt.
@@ -391,7 +414,7 @@ export async function calculateAllStats(
           WHEN l.total_votes > 0 THEN ROUND((l.loyal_votes::float / l.total_votes) * 100)
           ELSE NULL END,
         stats_interventions = COALESCE(im.total_interventions, 0),
-        stats_questions = COALESCE(im.total_questions, 0),
+        stats_questions = COALESCE(qm.total_questions, 0),
         stats_scrutins = d.total,
         stats_amendements = COALESCE(am.total_amendements, 0),
         stats_amendements_adoptes = COALESCE(am.total_adoptes, 0),
@@ -400,6 +423,7 @@ export async function calculateAllStats(
       LEFT JOIN num n ON n.mandat_id = d.mandat_id
       LEFT JOIN loyaute l ON l.mandat_id = d.mandat_id
       LEFT JOIN interventions_mandat im ON im.mandat_id = d.mandat_id
+      LEFT JOIN questions_mandat qm ON qm.mandat_id = d.mandat_id
       LEFT JOIN amendements_mandat am ON am.mandat_id = d.mandat_id
       WHERE mp.id = d.mandat_id
     `;
@@ -506,8 +530,7 @@ export async function calculateAllStats(
         -- ni l'autre n'est une prise de parole à porter au crédit d'un élu.
         SELECT
           i.parlementaire_id,
-          COUNT(*) as total_interventions,
-          COUNT(*) FILTER (WHERE i.type = 'question') as total_questions
+          COUNT(*) as total_interventions
         FROM interventions i
         WHERE i.chambre LIKE ${chambreFilter}
           AND i.est_presidence = false
@@ -519,6 +542,17 @@ export async function calculateAllStats(
           -- Pas au banc du Gouvernement (cf. PRISE_DE_PAROLE_PARLEMENTAIRE).
           AND ${PRISE_DE_PAROLE_PARLEMENTAIRE}
         GROUP BY i.parlementaire_id
+      ),
+      -- Questions au Gouvernement déposées (G2, #125, définition D4) : écrites,
+      -- orales et au Gouvernement, quel que soit leur sort. Elles remplacent le
+      -- compte des prises de parole typées « question » en séance, qui comptait
+      -- des paragraphes et ignorait les questions écrites.
+      question_stats AS (
+        SELECT q.parlementaire_id, COUNT(*) as total_questions
+        FROM questions q
+        WHERE q.parlementaire_id IS NOT NULL
+          AND q.chambre LIKE ${chambreFilter}
+        GROUP BY q.parlementaire_id
       ),
       amendement_stats AS (
         SELECT
@@ -567,13 +601,14 @@ export async function calculateAllStats(
           COALESCE(vs.votes_non_absent, 0) as new_participation,
           COALESCE(sc.total, 0) as new_scrutins,
           COALESCE(ist.total_interventions, 0) as new_interventions,
-          COALESCE(ist.total_questions, 0) as new_questions,
+          COALESCE(qst.total_questions, 0) as new_questions,
           COALESCE(ast.total_amendements, 0) as new_amendements,
           COALESCE(ast.total_adoptes, 0) as new_adoptes
         FROM parlementaires p
         LEFT JOIN scrutin_counts sc ON sc.personne_id = p.id
         LEFT JOIN vote_stats vs ON vs.parlementaire_id = p.id
         LEFT JOIN intervention_stats ist ON ist.parlementaire_id = p.id
+        LEFT JOIN question_stats qst ON qst.parlementaire_id = p.id
         LEFT JOIN amendement_stats ast ON ast.parlementaire_id = p.id
         -- Carrière calculée pour TOUTE personne ayant au moins un mandat, anciens
         -- inclus (actif=false) : leur fiche affiche toujours la carrière (règle produit).
@@ -928,7 +963,7 @@ async function calculateAndStoreStats(
   const { id, chambre, groupeId } = parlementaire;
 
   // Utiliser une seule requête SQL optimisée pour récupérer les counts
-  const [voteCounts, voteSolennelCounts, interventionCounts, amendementCounts] = await Promise.all([
+  const [voteCounts, voteSolennelCounts, interventionCounts, amendementCounts, statsQuestions] = await Promise.all([
     // Votes: présence et participation (tous scrutins)
     prisma.vote.groupBy({
       by: ['position'],
@@ -970,6 +1005,9 @@ async function calculateAndStoreStats(
       where: { parlementaireId: id },
       _count: { id: true },
     }),
+
+    // Questions au Gouvernement déposées, toutes natures (cf. question_stats).
+    prisma.question.count({ where: { parlementaireId: id } }),
   ]);
 
   // Calculer présence (tous scrutins)
@@ -991,11 +1029,8 @@ async function calculateAndStoreStats(
   // Participation (nombre de votes effectifs)
   const statsParticipation = votesNonAbsent;
 
-  // Interventions et questions
+  // Interventions
   const statsInterventions = interventionCounts.reduce((sum, i) => sum + i._count.id, 0);
-  const statsQuestions = interventionCounts
-    .filter((i) => i.type === 'question')
-    .reduce((sum, i) => sum + i._count.id, 0);
 
   // Amendements
   const statsAmendements = amendementCounts.reduce((sum, a) => sum + a._count.id, 0);

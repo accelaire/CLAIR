@@ -2,6 +2,8 @@ import { Prisma, PrismaClient } from '@prisma/client';
 import { Redis } from 'ioredis';
 import { BilanGouvernements, SOURCE_BILAN, couvertureBilan } from './gouvernements-bilan';
 import { photoMembre, selectionPhotoMembre, type PhotoMembreLue } from './photo-membre';
+import { QuestionsStats, SOURCE_QUESTIONS } from '../questions/questions-stats';
+import { jourAParis } from '../../utils/jour-paris';
 
 // =============================================================================
 // Gouvernements depuis 2007, postes ministériels et présidences de la
@@ -160,12 +162,14 @@ export class GouvernementsService {
   // Données relues une fois par nuit.
   private readonly CACHE_TTL = 3600;
   private readonly bilan: BilanGouvernements;
+  private readonly questions: QuestionsStats;
 
   constructor(
     private prisma: PrismaClient,
     private redis: Redis,
   ) {
     this.bilan = new BilanGouvernements(prisma);
+    this.questions = new QuestionsStats(prisma);
   }
 
   /** Les 17 gouvernements nommés, du plus ancien au plus récent : base de toutes les réponses. */
@@ -465,6 +469,151 @@ export class GouvernementsService {
     return result;
   }
 
+  /**
+   * Les questions écrites, orales et au Gouvernement reçues par un
+   * gouvernement et par chacun de ses postes (cf. questions-stats.ts). Un
+   * gouvernement fini avant juin 2017 n'a pas de données : `total` et les
+   * `questions` de ses postes valent null.
+   */
+  async getQuestionsDuGouvernement(slug: string) {
+    // Le jour compte : il fait passer une question en attente « hors délai »,
+    // comme dans la liste (`QuestionsService.recues`), qui doit dire la même chose.
+    const dateCalcul = jourAParis(new Date());
+    const cacheKey = `gouvernement:${slug}:questions:${dateCalcul}`;
+    const cached = await this.redis.get(cacheKey);
+    if (cached) return JSON.parse(cached);
+
+    const g = (await this.gouvernementsNommes()).find((x) => x.slug === slug);
+    if (!g) return null;
+    const postes = await this.prisma.posteMinisteriel.findMany({
+      where: { gouvernementId: g.id },
+      orderBy: [{ rangProtocolaire: 'asc' }, { dateDebut: 'asc' }, { uid: 'asc' }],
+      select: {
+        id: true,
+        uid: true,
+        qualite: true,
+        qualiteAccordee: true,
+        rangProtocolaire: true,
+        intitule: true,
+        intituleCourt: true,
+        domaine: true,
+        dateDebut: true,
+        dateFin: true,
+        membre: { select: selectionPersonne },
+      },
+    });
+    const couverture = couvertureBilan(g.dateFin);
+    // Rangés par domaine, comme les textes portés : un domaine connu, sinon
+    // « autres ». Chaque domaine a ses statistiques (sa médiane comprise).
+    const connus = new Set<string>(DOMAINES.map((d) => d.cle));
+    const domaineDe = (d: string | null) => (d && connus.has(d) ? d : 'autres');
+    const stats =
+      couverture === 'avant_2017'
+        ? null
+        : await this.questions.desGroupes(
+            postes.map((p) => ({ posteId: p.id, groupe: domaineDe(p.domaine) })),
+            dateCalcul,
+            { parPoste: true },
+          );
+    const presents = new Set(postes.map((p) => domaineDe(p.domaine)));
+    const result = {
+      data: {
+        gouvernement: { uid: g.uid, slug: g.slug, nom: g.nom, dateDebut: g.dateDebut, dateFin: g.dateFin, enCours: g.enCours },
+        couverture,
+        total: stats?.total ?? null,
+        // Dans l'ordre de présentation d'un gouvernement ; postes : leurs `uid`.
+        domaines: [...DOMAINES, { cle: 'autres', libelle: 'Autres portefeuilles' }]
+          .filter((d) => presents.has(d.cle))
+          .map((d) => ({
+            cle: d.cle,
+            libelle: d.libelle,
+            questions: stats?.parGroupe.get(d.cle) ?? null,
+            postes: postes.filter((p) => domaineDe(p.domaine) === d.cle).map((p) => p.uid),
+          })),
+        postes: postes.map((p) => ({
+          uid: p.uid,
+          qualite: p.qualiteAccordee ?? p.qualite,
+          rangProtocolaire: p.rangProtocolaire,
+          intitule: p.intitule,
+          intituleCourt: p.intituleCourt,
+          domaine: p.domaine,
+          dateDebut: jour(p.dateDebut),
+          dateFin: jourOuNull(p.dateFin),
+          membre: personne(p.membre),
+          questions: stats?.parPoste.get(p.id) ?? null,
+        })),
+      },
+      // Le jour qui fait passer une question en attente « hors délai ».
+      dateCalcul,
+      source: SOURCE_QUESTIONS,
+    };
+    await this.redis.setex(cacheKey, this.CACHE_TTL, JSON.stringify(result));
+    return result;
+  }
+
+  /**
+   * Les questions reçues par un membre du Gouvernement, poste par poste, et
+   * sur l'ensemble de ses postes (`total`). Postes finis avant juin 2017 :
+   * `questions` null, hors du total.
+   */
+  async getQuestionsDuMembre(slug: string) {
+    const dateCalcul = jourAParis(new Date());
+    const cacheKey = `gouvernement:membre:${slug}:questions:${dateCalcul}`;
+    const cached = await this.redis.get(cacheKey);
+    if (cached) return JSON.parse(cached);
+
+    const membre = await this.prisma.membreGouvernement.findUnique({
+      where: { slug },
+      select: {
+        ...selectionPersonne,
+        postes: {
+          orderBy: [{ dateDebut: 'desc' }, { uid: 'asc' }],
+          select: {
+            id: true,
+            uid: true,
+            qualite: true,
+            qualiteAccordee: true,
+            intitule: true,
+            intituleCourt: true,
+            domaine: true,
+            dateDebut: true,
+            dateFin: true,
+            gouvernementId: true,
+          },
+        },
+      },
+    });
+    if (!membre) return null;
+
+    const { postes, ...identite } = membre;
+    const couverts = postes.filter((p) => couvertureBilan(jourOuNull(p.dateFin)) === 'depuis_2017');
+    const [reperes, stats] = await Promise.all([
+      this.reperesGouvernements(),
+      couverts.length > 0 ? this.questions.desPostes(couverts.map((p) => p.id), dateCalcul) : Promise.resolve(null),
+    ]);
+    const result = {
+      data: {
+        membre: personne(identite),
+        total: stats?.total ?? null,
+        postes: postes.map((p) => ({
+          uid: p.uid,
+          qualite: p.qualiteAccordee ?? p.qualite,
+          intitule: p.intitule,
+          intituleCourt: p.intituleCourt,
+          domaine: p.domaine,
+          dateDebut: jour(p.dateDebut),
+          dateFin: jourOuNull(p.dateFin),
+          gouvernement: reperes.get(p.gouvernementId) ?? null,
+          questions: stats?.parPoste.get(p.id) ?? null,
+        })),
+      },
+      dateCalcul,
+      source: SOURCE_QUESTIONS,
+    };
+    await this.redis.setex(cacheKey, this.CACHE_TTL, JSON.stringify(result));
+    return result;
+  }
+
   /** Les gouvernements qui répondent à la recherche (cf. `gouvernementsRecherches`), le plus récent d'abord. */
   async rechercherGouvernements(terme: string) {
     return gouvernementsRecherches(await this.gouvernementsNommes(), terme)
@@ -593,9 +742,11 @@ export class GouvernementsService {
     ]);
     if (postes.length === 0 && presidences.length === 0) return [];
 
-    const [gouvernementsNommes, bilans] = await Promise.all([
+    const couverts = postes.filter((p) => couvertureBilan(jourOuNull(p.dateFin)) === 'depuis_2017').map((p) => p.id);
+    const [gouvernementsNommes, bilans, questions] = await Promise.all([
       postes.length > 0 ? this.gouvernementsNommes() : Promise.resolve([]),
       this.bilan.desPostes(postes.map((p) => p.id), false),
+      couverts.length > 0 ? this.questions.desPostes(couverts) : Promise.resolve(null),
     ]);
     const gouvernements = new Map(gouvernementsNommes.map((g) => [g.id, g]));
     return [
@@ -612,6 +763,7 @@ export class GouvernementsService {
         gouvernement: null,
         membreSlug: null,
         bilan: null,
+        questions: null,
       })),
       ...postes.map((p) => {
         const g = gouvernements.get(p.gouvernementId);
@@ -632,6 +784,8 @@ export class GouvernementsService {
           membreSlug: p.membre.slug,
           // Comptes seulement ; null pour un poste fini avant juin 2017.
           bilan: bilans.get(p.id) ?? null,
+          // Questions reçues (cf. questions-stats.ts) ; null pour un poste fini avant juin 2017.
+          questions: questions?.parPoste.get(p.id) ?? null,
         };
       }),
     ].sort((a, b) => b.dateDebut.localeCompare(a.dateDebut) || a.uid.localeCompare(b.uid));

@@ -28,6 +28,7 @@ import { FAMILLES_SORT, familleSort, type FamilleSort } from '../../utils/amende
 import { RENVOIS_SELECT, avecRenvois } from '../../utils/renvois-legi';
 import { perimetreAmendements, type RoleAmendement } from '../../utils/amendements-role';
 import { GouvernementsService } from '../gouvernements/gouvernements.service';
+import { QuestionsService } from '../questions/questions.service';
 
 // =============================================================================
 // SESSIONS SÉNAT — l'axe temporel de la chambre haute
@@ -797,7 +798,9 @@ export class ParlementairesService {
           proposes: parlementaire.statsAmendements ?? 0,
           adoptes: parlementaire.statsAmendementsAdoptes ?? 0,
         },
-        questions: parlementaire.statsQuestions ?? 0,
+        // Comptées à la demande (index par auteur), comme la liste de l'onglet :
+        // la carte et l'onglet donnent le même nombre, même entre deux batchs.
+        ...(await this.questionsDeposees(parlementaireId)),
         // Scrutins sur lesquels porte la présence de carrière.
         scrutins: parlementaire.statsCarriereScrutins ?? parlementaire.statsScrutins ?? null,
       };
@@ -810,6 +813,19 @@ export class ParlementairesService {
 
     // Fallback: calcul à la volée si les stats n'ont pas encore été calculées
     return this.calculateStatsOnTheFly(parlementaireId, chambre);
+  }
+
+  /**
+   * Questions au Gouvernement déposées (définition D4 de G2, #125) : toutes
+   * natures et tous sorts, et leur détail par nature. Même définition que
+   * `stats_questions` (stats-calculator), qui sert aux listes et aux groupes.
+   */
+  private async questionsDeposees(parlementaireId: string) {
+    const questionsParNature = await new QuestionsService(this.prisma, this.redis).compterParNature(parlementaireId);
+    return {
+      questions: questionsParNature.ecrite + questionsParNature.orale + questionsParNature.gouvernement,
+      questionsParNature,
+    };
   }
 
   /**
@@ -840,7 +856,7 @@ export class ParlementairesService {
    * scrutins où il ne pouvait pas voter : sans eux, il ne reste rien.
    */
   private async taillesDesListes(parlementaireId: string) {
-    const [votes, interventions, amendements, amendementsDeposes] = await Promise.all([
+    const [votes, interventions, amendements, amendementsDeposes, questions] = await Promise.all([
       this.prisma.$queryRawUnsafe<{ n: number }[]>(
         `SELECT COUNT(*)::int AS n
          FROM votes v
@@ -864,12 +880,15 @@ export class ParlementairesService {
       // Déposés seulement : l'onglet s'ouvre sur eux, sauf pour qui n'a fait
       // que cosigner.
       this.prisma.amendement.count({ where: { parlementaireId } }),
+      // Questions au Gouvernement déposées, toutes natures (G2, #125).
+      this.prisma.question.count({ where: { parlementaireId } }),
     ]);
     return {
       votes: votes[0]?.n ?? 0,
       interventions,
       amendements: amendements[0]?.n ?? 0,
       amendementsDeposes,
+      questions,
     };
   }
 
@@ -880,7 +899,7 @@ export class ParlementairesService {
     const cacheKey = `parlementaire:stats:${parlementaireId}`;
     const since = await this.getOldestScrutinDate(chambre);
 
-    const [presence, loyaute, votesCount, interventionsCount, amendementsStats, questionsCount, interventionsGouvernement] =
+    const [presence, loyaute, votesCount, interventionsCount, amendementsStats, questions, interventionsGouvernement] =
       await Promise.all([
         this.calculatePresence(parlementaireId, chambre, since),
         this.calculateLoyaute(parlementaireId, chambre, since),
@@ -894,11 +913,7 @@ export class ParlementairesService {
           where: { parlementaireId, ...INTERVENTIONS_DE_FOND },
         }),
         this.getAmendementsStats(parlementaireId),
-        this.prisma.intervention.count({
-          // `type: 'question'` exclut déjà les interruptions : pas de
-          // INTERVENTIONS_DE_FOND ici, il écraserait le type demandé.
-          where: { parlementaireId, type: 'question', estPresidence: false },
-        }),
+        this.questionsDeposees(parlementaireId),
         this.compterInterventionsGouvernement(parlementaireId),
       ]);
 
@@ -911,7 +926,7 @@ export class ParlementairesService {
       interventions: interventionsCount - interventionsGouvernement,
       interventionsGouvernement,
       amendements: amendementsStats,
-      questions: questionsCount,
+      ...questions,
     };
 
     await this.redis.setex(cacheKey, this.CACHE_TTL_LONG, JSON.stringify(stats));

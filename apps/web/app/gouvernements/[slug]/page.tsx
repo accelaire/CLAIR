@@ -2,12 +2,14 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
-import { fetchRessource } from '@/lib/api-server';
+import { fetchFromApi, fetchRessource } from '@/lib/api-server';
 import { BreadcrumbJsonLd } from '@/components/seo/JsonLd';
 import { Portrait } from '@/components/gouvernements/portrait';
 import { CompositionGouvernement } from '@/components/gouvernements/composition-gouvernement';
 import { BilanCensure, BilanTextes } from '@/components/gouvernements/bilan-gouvernement';
 import { Onglets, type Onglet } from '@/components/gouvernements/onglets';
+import { QuestionsGouvernement } from '@/components/questions/questions-gouvernement';
+import { totalRecues, type QuestionsDuGouvernement } from '@/lib/questions';
 import {
   RANGS,
   aujourdhui,
@@ -38,6 +40,14 @@ async function getGouvernement(slug: string) {
   // `fetchRessource` : `null` sur un vrai 404 seulement, une panne de l'API lève
   // (et la version précédente de la page reste servie).
   return fetchRessource<Reponse>(`/gouvernements/${slug}`);
+}
+
+/**
+ * Les questions reçues par le gouvernement. `fetchFromApi` : une panne de ce
+ * calcul ne doit pas faire tomber la page, qui perd alors son onglet.
+ */
+async function getQuestions(slug: string) {
+  return fetchFromApi<QuestionsDuGouvernement>(`/gouvernements/${slug}/questions`);
 }
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
@@ -141,9 +151,10 @@ function Fait({ libelle, children }: { libelle: string; children: React.ReactNod
 }
 
 export default async function GouvernementPage({ params }: { params: { slug: string } }) {
-  const reponse = await getGouvernement(params.slug);
+  const [reponse, questions] = await Promise.all([getGouvernement(params.slug), getQuestions(params.slug)]);
   if (!reponse) notFound();
   const g = reponse.data;
+  const totalQuestions = questions?.data.total ? totalRecues(questions.data.total) : 0;
   const pm = g.premierMinistre;
   const bilan = g.bilan ?? null;
 
@@ -178,6 +189,10 @@ export default async function GouvernementPage({ params }: { params: { slug: str
             contenu: <BilanCensure bilan={bilan} />,
           },
         ]
+      : []),
+    // Comme le bilan : depuis juin 2017 seulement (`total` null avant).
+    ...(questions && totalQuestions > 0
+      ? [{ cle: 'questions', libelle: 'Questions reçues', compte: totalQuestions.toLocaleString('fr-FR'), contenu: <QuestionsGouvernement reponse={questions} /> }]
       : []),
     { cle: 'postes', libelle: 'Tous les postes', compte: g.nbPostes, contenu: <TousLesPostes postes={g.postes} /> },
   ];
@@ -267,6 +282,13 @@ export default async function GouvernementPage({ params }: { params: { slug: str
                       </span>
                     )}
                   </Fait>
+                  {totalQuestions > 0 && (
+                    <Fait libelle="Questions reçues">
+                      <a href="#questions" className="hover:text-primary hover:underline">
+                        {totalQuestions.toLocaleString('fr-FR')}
+                      </a>
+                    </Fait>
+                  )}
                 </dl>
               </>
             )}

@@ -52,6 +52,10 @@ const SECTIONS = [
     ],
   },
   {
+    titre: "Questions au Gouvernement : questions écrites, orales et en séance, attributions, échanges en séance",
+    tables: ["questions", "questions_attributions", "questions_interventions"],
+  },
+  {
     titre: "Travail législatif : dossiers, scrutins, amendements, débats, sujets",
     tables: [
       "dossiers_legislatifs",

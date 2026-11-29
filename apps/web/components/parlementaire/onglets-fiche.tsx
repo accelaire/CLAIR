@@ -1,21 +1,26 @@
 import type { RefObject } from 'react';
 
 // Les onglets des fiches de députés et de sénateurs : votes, interventions,
-// amendements. Une liste vide n'a pas d'onglet (#129) : la fiche de Sébastien
+// amendements, questions au Gouvernement posées et, pour un ministre, reçues.
+// Une liste vide n'a pas d'onglet (#129) : la fiche de Sébastien
 // Lecornu ouvrait sur « Aucun vote trouvé », ses onze votes étant des scrutins
 // où, ministre, il ne pouvait pas voter.
 
-export const ONGLETS_FICHE = ['votes', 'interventions', 'amendements'] as const;
+export const ONGLETS_FICHE = ['votes', 'interventions', 'amendements', 'questions', 'questions-recues'] as const;
 export type OngletFiche = (typeof ONGLETS_FICHE)[number];
 
 const LIBELLES: Record<OngletFiche, string> = {
   votes: 'Votes récents',
   interventions: 'Interventions',
   amendements: 'Amendements',
+  questions: 'Questions posées',
+  'questions-recues': 'Questions reçues',
 };
 
 /** Taille des listes de la fiche (`listes` de l'API). */
-export type ListesFiche = Record<OngletFiche, number> & {
+export type ListesFiche = Record<Exclude<OngletFiche, 'questions' | 'questions-recues'>, number> & {
+  /** Questions au Gouvernement déposées ; absent d'une réponse mise en cache avant leur ajout. */
+  questions?: number;
   /** Amendements dont il est l’auteur, sur les `amendements` déposés ou cosignés. */
   amendementsDeposes?: number;
 };
@@ -24,9 +29,14 @@ export type ListesFiche = Record<OngletFiche, number> & {
  * Les onglets à montrer, dans l'ordre. Sans `listes` (réponse mise en cache
  * avant leur ajout), tous : mieux vaut un onglet vide qu'une liste cachée.
  */
-export function ongletsVisibles(listes: ListesFiche | null | undefined): OngletFiche[] {
-  if (!listes) return [...ONGLETS_FICHE];
-  return ONGLETS_FICHE.filter((o) => listes[o] > 0);
+export function ongletsVisibles(listes: ListesFiche | null | undefined, questionsRecues = 0): OngletFiche[] {
+  // Questions reçues au Gouvernement : un ministre depuis juin 2017, compté à part (`/gouvernements/membres/:slug/questions`).
+  const recues = questionsRecues > 0;
+  // Une taille absente (réponse mise en cache avant l'ajout de la liste) garde
+  // l'onglet : mieux vaut un onglet vide qu'une liste cachée.
+  return ONGLETS_FICHE.filter((o) =>
+    o === 'questions-recues' ? recues : !listes || listes[o] === undefined || listes[o] > 0,
+  );
 }
 
 export function BarreOngletsFiche({

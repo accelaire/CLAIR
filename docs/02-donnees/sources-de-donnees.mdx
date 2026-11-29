@@ -11,7 +11,7 @@ Toutes les données de CLAIR viennent de sources publiques. Aucune n'exige de cl
 
 ## 📊 Sources suivies (`source_states`)
 
-Chaque source est identifiée par une clé `organisme:type`, définie dans `services/ingestion/src/utils/source-freshness.ts` et reprise comme clé dans la table `source_states`. Les 27 premières lignes du tableau sont lues par le batch nocturne, dans l'ordre donné sur la page [Orchestrateur d'ingestion](/donnees/orchestrateur-ingestion).
+Chaque source est identifiée par une clé `organisme:type`, définie dans `services/ingestion/src/utils/source-freshness.ts` et reprise comme clé dans la table `source_states`. Les 30 premières lignes du tableau sont lues par le batch nocturne, dans l'ordre donné sur la page [Orchestrateur d'ingestion](/donnees/orchestrateur-ingestion).
 
 « Toujours » signifie que la source n'expose aucun en-tête exploitable (`ETag`, `Last-Modified`) : elle est relue à chaque passage.
 
@@ -35,6 +35,9 @@ Chaque source est identifiée par une clé `organisme:type`, définie dans `serv
 | `senat:dossiers` | `dosleg.zip` de data.senat.fr | ZIP (dump SQL) | Dossiers législatifs |
 | `senat:interventions` | `cri.zip` de data.senat.fr et comptes rendus HTML de senat.fr | ZIP + HTML | Prises de parole en séance |
 | `clair:bilan_gouvernement` | la base (dossiers, scrutins, débats, postes ministériels) et `dosleg.zip` de data.senat.fr | calcul + dump SQL (toujours) | Bilan des gouvernements depuis juin 2017 : projets de loi et leurs signataires (les ministres d'un projet déposé au Sénat viennent des auteurs de son texte de dépôt dans DOSLEG), recours au 49.3, motions de censure, réponses en séance rattachées au poste |
+| `assemblee_nationale:questions` | [data.assemblee-nationale.fr](https://data.assemblee-nationale.fr/travaux-parlementaires/questions), archives `Questions_ecrites.json.zip`, `Questions_gouvernement.json.zip` et `Questions_orales_sans_debat.json.zip` de la législature en cours (un fichier JSON par question). Les 15e et 16e législatures, figées, se lisent une fois à la main (`sync-questions`) | ZIP / JSON | Questions écrites, orales sans débat et au Gouvernement de l'Assemblée : auteur et groupe au dépôt, ministères attributaires successifs, texte, réponse, clôture, signalement, renouvellements. Pour une question au Gouvernement, la réponse publiée est le compte rendu de l'échange en séance |
+| `senat:questions` | [data.senat.fr](https://data.senat.fr/data/questions/questions.zip), `questions.zip` (dump PostgreSQL de la base des questions), lu en flux | ZIP / SQL | Questions du Sénat depuis le 21 juin 2017 (tables `tam_questions`, `tam_reponses`, `tam_ministeres`) : mêmes champs, plus le nom du ministre interrogé, les questions de rappel et les transformations en question orale |
+| `clair:questions_liaison` | la base (questions, fiches, postes ministériels, débats) | calcul (toujours) | Rattachements des questions, recalculés en entier à chaque passage et écrits par différence : fiche de l'auteur, poste ministériel de la question et de chaque attribution, échange en séance d'une question au Gouvernement de l'Assemblée |
 | `senat:agenda` | API agenda de senat.fr (`/api/v1/agenda/events`) | JSON | Séances publiques et réunions de commission |
 | `senat:reunions` | comptes rendus de commission sur senat.fr | HTML (toujours) | Comptes rendus rattachés aux réunions, sénateurs cités |
 | `senat:dossier_commissions` | pages dossier législatif de senat.fr | HTML (toujours) | Commissions saisies des dossiers du Sénat |
@@ -109,6 +112,7 @@ Les identifiants des sources sont conservés pour permettre de remonter à l'ori
 | Présidence d'une chambre (mandat au bureau) | `presidences_chambre.uid` | `PM845400` (Assemblée), `SENBUR-3122` (Sénat) |
 | Poste ministériel (mandat MINISTERE de l'AN) | `postes_ministeriels.uid` | `PM873637` |
 | Membre du gouvernement | `membres_gouvernement.acteur_uid` | `PA643210` |
+| Question au Gouvernement | `questions.uid` | `QANR5L17QE4224` (Assemblée), `SEQ250303984` (Sénat) |
 | Intervention AN | `interventions.source_uid` (`id_syceron` du paragraphe) | |
 | Lobbyiste | `lobbyistes.identifiant_national` (SIREN, RNA…) | |
 
