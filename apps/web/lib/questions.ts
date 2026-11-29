@@ -161,8 +161,13 @@ export interface QuestionDetail {
   rappels: Array<{ uid: string; dateDepot: string; statut: StatutQuestion }>;
   transformeeEn: RenvoiQuestion | null;
   issueDe: { uid: string; dateDepot: string } | null;
-  /** QG de l'Assemblée : la séance à l'agenda (`/reunions/:reunionUid`) et son compte rendu. */
-  seance: { reunionUid: string | null; uid: string | null; date: string } | null;
+  /**
+   * QG : l'échange en séance. Assemblée : la séance à l'agenda
+   * (`/reunions/:reunionUid`) et son compte rendu ; Sénat : ni l'un ni l'autre,
+   * mais `url`, l'échange dans le compte rendu publié par senat.fr. `url` est
+   * absent d'une réponse mise en cache avant son ajout.
+   */
+  seance: { reunionUid: string | null; uid: string | null; date: string; url?: string | null } | null;
   interventions: Array<{ id: string; role: string }>;
   urlSource: string | null;
 }

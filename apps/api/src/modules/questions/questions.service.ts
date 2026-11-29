@@ -319,8 +319,12 @@ export class QuestionsService {
           select: { rang: true, libelle: true, libelleCourt: true, nomMinistre: true, dateJo: true, poste: { select: selectionPoste } },
         },
         interventions: {
-          orderBy: [{ intervention: { ordreAbsolu: 'asc' } }, { interventionId: 'asc' }],
-          select: { role: true, intervention: { select: { id: true, seanceId: true, seanceUid: true, date: true } } },
+          // Assemblée : rang dans la séance ; Sénat (sans `ordre_absolu`) : rang dans la journée.
+          orderBy: [{ intervention: { ordreAbsolu: 'asc' } }, { intervention: { ordre: 'asc' } }, { interventionId: 'asc' }],
+          select: {
+            role: true,
+            intervention: { select: { id: true, chambre: true, seanceId: true, seanceUid: true, date: true, sourceUrl: true } },
+          },
         },
       },
     });
@@ -391,12 +395,21 @@ export class QuestionsService {
         rappels: rappels.map((r) => ({ uid: r.uid, dateDepot: jour(r.dateDepot), statut: r.statut })),
         transformeeEn: renvoi(q.transformeeEnUid, transformeeEn),
         issueDe: issueDe ? { uid: issueDe.uid, dateDepot: jour(issueDe.dateDepot) } : null,
-        // QG de l'Assemblée : l'échange dans le compte rendu de la séance.
-        // `reunionUid` : la séance à l'agenda (/agenda/:uid) ; `uid` : son compte rendu.
-        // Les débats datent leurs prises de parole à l'heure de Paris écrite en
-        // UTC (`dateDeSeance`) : le jour est celui de la date telle quelle, comme
-        // la liaison (`veille`) et le site (`jourDeSeance`, fuseau UTC).
-        seance: premiere ? { reunionUid: premiere.seanceId, uid: premiere.seanceUid, date: jour(premiere.date) } : null,
+        // QG : l'échange dans le compte rendu de la séance.
+        // `reunionUid` : la séance de l'Assemblée à l'agenda (/agenda/:uid), `uid` :
+        // son compte rendu ; au Sénat, ni l'un ni l'autre (`seance_id` y est le jour,
+        // « d20250122 », pas une réunion). `url` : la première prise de l'échange
+        // dans le compte rendu publié. Les débats datent leurs prises de parole à
+        // l'heure de Paris écrite en UTC (`dateDeSeance`) : le jour est celui de la
+        // date telle quelle, comme la liaison (`veille`) et le site (`jourDeSeance`).
+        seance: premiere
+          ? {
+              reunionUid: premiere.chambre === 'assemblee' ? premiere.seanceId : null,
+              uid: premiere.chambre === 'assemblee' ? premiere.seanceUid : null,
+              date: jour(premiere.date),
+              url: premiere.sourceUrl,
+            }
+          : null,
         interventions: q.interventions.map((i) => ({ id: i.intervention.id, role: i.role })),
         urlSource: q.urlSource,
       },

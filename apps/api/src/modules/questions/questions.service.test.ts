@@ -200,7 +200,7 @@ describe('QuestionsService', () => {
             poste: null,
             attributions: [],
             interventions: [
-              { role: 'question', intervention: { id: 'i1', seanceId: 'RUANR1', seanceUid: 'CRS1', date: new Date('2025-04-09T22:30:00Z') } },
+              { role: 'question', intervention: { id: 'i1', chambre: 'assemblee', seanceId: 'RUANR1', seanceUid: 'CRS1', date: new Date('2025-04-09T22:30:00Z'), sourceUrl: 'https://www.assemblee-nationale.fr/dyn/17/comptes-rendus/seance/CRS1' } },
             ],
           }
         : where.uid === 'SEQ250401111'
@@ -218,6 +218,36 @@ describe('QuestionsService', () => {
     expect(data.transformeeEn).toEqual({ uid: 'SEQ250401111', dateDepot: '2025-04-10', enBase: true });
     expect(data.rappels).toEqual([{ uid: 'SEQ250505555', dateDepot: '2025-05-15', statut: 'en_attente' }]);
     // Séance du soir : 22 h 30 à Paris, stocké tel quel en UTC ; le jour reste le 9.
-    expect(data.seance).toEqual({ reunionUid: 'RUANR1', uid: 'CRS1', date: '2025-04-09' });
+    expect(data.seance).toEqual({ reunionUid: 'RUANR1', uid: 'CRS1', date: '2025-04-09', url: 'https://www.assemblee-nationale.fr/dyn/17/comptes-rendus/seance/CRS1' });
+  });
+
+  it('parUid : QG du Sénat, échange au compte rendu sans réunion à l’agenda, prises dans l’ordre de la journée', async () => {
+    prisma.question.findUnique.mockImplementation(async ({ where }: { where: { uid: string } }) =>
+      where.uid === 'SEQ25010145G'
+        ? {
+            uid: 'SEQ25010145G', chambre: 'senat', nature: 'gouvernement', legislature: 17, numero: '0145G', auteurRef: '21077M',
+            groupeSource: 'UC', titre: 'Titre', rubrique: null, texte: 'Texte', dateDepot: d('2025-01-23'), statut: 'repondue',
+            codeCloture: null, dateCloture: null, reponseTexte: 'Réponse', dateReponse: d('2025-01-23'), ministereReponse: null,
+            liaison: 'nom_intitule', dateSignalement: null, renouvellements: [], questionRappeleeUid: null, transformeeEnUid: null,
+            urlSource: 'https://www.senat.fr/questions/base/2025/qSEQ25010145G.html', parlementaire: null, poste: null, attributions: [],
+            interventions: [
+              { role: 'question', intervention: { id: 'p95', chambre: 'senat', seanceId: 'd20250122', seanceUid: null, date: new Date('2025-01-22T00:00:00Z'), sourceUrl: 'https://www.senat.fr/seances/s202501/s20250122/s20250122_mono.html#par_1477' } },
+              { role: 'reponse', intervention: { id: 'p96', chambre: 'senat', seanceId: 'd20250122', seanceUid: null, date: new Date('2025-01-22T00:00:00Z'), sourceUrl: 'https://www.senat.fr/seances/s202501/s20250122/s20250122_mono.html#par_1485' } },
+            ],
+          }
+        : null,
+    );
+    prisma.question.findMany.mockResolvedValue([]);
+    prisma.question.findFirst.mockResolvedValue(null);
+
+    const { data } = await service.parUid('SEQ25010145G');
+
+    expect(data.seance).toEqual({ reunionUid: null, uid: null, date: '2025-01-22', url: 'https://www.senat.fr/seances/s202501/s20250122/s20250122_mono.html#par_1477' });
+    expect(data.interventions).toEqual([{ id: 'p95', role: 'question' }, { id: 'p96', role: 'reponse' }]);
+    expect(prisma.question.findUnique.mock.calls[0]![0].select.interventions.orderBy).toEqual([
+      { intervention: { ordreAbsolu: 'asc' } },
+      { intervention: { ordre: 'asc' } },
+      { interventionId: 'asc' },
+    ]);
   });
 });
