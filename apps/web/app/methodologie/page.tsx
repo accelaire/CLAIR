@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Database, RefreshCw, Server, FileJson, ExternalLink, Sparkles } from 'lucide-react';
+import { Database, RefreshCw, Server, FileJson, ExternalLink, Sparkles, HelpCircle } from 'lucide-react';
 
 export const metadata: Metadata = {
   title: 'Méthodologie',
@@ -246,6 +246,9 @@ export default function MethodologiePage() {
               </li>
               <li>
                 <strong>Amendements</strong> : Synchronisation quotidienne
+              </li>
+              <li>
+                <strong>Questions au Gouvernement</strong> : Synchronisation quotidienne
               </li>
               <li>
                 <strong>Lobbying (HATVP)</strong> : Synchronisation hebdomadaire
@@ -523,6 +526,65 @@ export default function MethodologiePage() {
             <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
               <li>Mistral AI (résumés + embeddings)</li>
               <li>Connecteurs sources (open data + scraping)</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      {/* Questions au Gouvernement (G2, #125) : les définitions de l'API (questions-stats.ts). */}
+      <div id="questions" className="mx-auto mt-16 max-w-4xl scroll-mt-20">
+        <h2 className="flex items-center gap-2 text-2xl font-bold">
+          <HelpCircle className="h-6 w-6" />
+          Questions au Gouvernement
+        </h2>
+        <p className="mt-4 text-muted-foreground">
+          Les questions écrites, les questions orales sans débat et les questions au Gouvernement posées en séance, publiées au
+          Journal officiel : à l&apos;Assemblée nationale depuis la XVe législature (juin 2017), au Sénat depuis le 21 juin 2017.
+          Leur texte et celui de la réponse viennent de l&apos;open data des deux chambres.
+        </p>
+
+        <div className="mt-8 space-y-6">
+          <div className="rounded-lg border p-6">
+            <h3 className="font-semibold">Sur la fiche d&apos;un parlementaire</h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              « Questions posées » compte les questions qu&apos;il a déposées, de toutes natures et quel que soit leur sort, sur
+              toute sa carrière. Auparavant, cette carte comptait les prises de parole en séance de questions : des paragraphes
+              du compte rendu plutôt que des questions, et aucune question écrite.
+            </p>
+          </div>
+
+          <div className="rounded-lg border p-6">
+            <h3 className="font-semibold">Pour un ministre ou un gouvernement</h3>
+            <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
+              <li>
+                <strong>Rattachement</strong> : une question compte pour le poste ministériel qui y a répondu ; en attente, pour
+                celui de son dernier attributaire ; close sans réponse, pour celui en fonction à sa clôture.
+              </li>
+              <li>
+                <strong>Délai de réponse</strong> : de la publication de la question au Journal officiel à celle de la réponse, en
+                jours. Le règlement des deux chambres donne au ministre un mois, renouvelable une fois : une réponse est « dans le
+                délai » si elle paraît au plus tard deux mois après la question.
+              </li>
+              <li>
+                <strong>Taux de réponse</strong> : répondues sur répondues et en attente depuis plus de deux mois. Une question
+                en attente depuis moins longtemps ne pèse pas sur le taux. Les questions retirées, transformées, closes par la
+                fin du mandat de leur auteur ou dont la séance a été annulée en sont exclues.
+              </li>
+              <li>
+                <strong>Questions caduques</strong> : closes sans réponse par la fin de la législature ou par un changement de
+                gouvernement. Elles sont hors du taux de réponse, mais leur nombre est toujours affiché à côté. Pour un poste ou
+                un gouvernement terminé, le taux de réponse vaudrait presque toujours 100 % : ce qui n&apos;a pas eu de réponse
+                est devenu caduc ou a suivi le ministère au gouvernement suivant. CLAIR y affiche donc le taux caduques
+                comprises, qui les compte en non-réponses.
+              </li>
+              <li>
+                <strong>Signalement</strong> (Assemblée) : un président de groupe peut signaler une question restée sans
+                réponse ; le ministre doit alors répondre dans les dix jours.
+              </li>
+              <li>
+                <strong>Questions au Gouvernement en séance</strong> : posées et répondues le même jour, elles sont comptées,
+                sans taux ni délai.
+              </li>
             </ul>
           </div>
         </div>

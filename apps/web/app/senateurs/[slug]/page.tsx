@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { fetchRessource, fetchFromApi } from '@/lib/api-server';
+import { membreAvecQuestions, type QuestionsDuMembre } from '@/lib/questions';
 import { chambreDeLaFiche } from '@/lib/chambre-de-la-fiche';
 import { REVALIDATE_LISTE_S } from '@/lib/liste-ssr';
 import { PersonJsonLd, BreadcrumbJsonLd } from '@/components/seo/JsonLd';
@@ -71,6 +72,17 @@ async function getSenateurVotes(slug: string) {
     `/senateurs/${slug}/votes/dossiers?page=1&limit=20`,
     REVALIDATE_LISTE_S,
   );
+}
+
+/**
+ * Les questions reçues au Gouvernement, pour un parlementaire qui est ou a été
+ * ministre depuis juin 2017 (le bloc de sa page de membre, qui redirige vers
+ * la fiche). `fetchFromApi` : une panne retire le bloc, pas la fiche.
+ */
+async function getQuestionsRecues(fonctions: Parameters<typeof membreAvecQuestions>[0]) {
+  const membre = membreAvecQuestions(fonctions);
+  if (!membre) return null;
+  return fetchFromApi<QuestionsDuMembre>(`/gouvernements/membres/${encodeURIComponent(membre)}/questions`);
 }
 
 export async function generateMetadata({
@@ -170,6 +182,8 @@ export default async function SenateurDetailPage({
     );
   }
 
+  const questionsRecues = await getQuestionsRecues(data.fonctionsGouvernementales);
+
   // Pour un ancien parlementaire, pas de `jobTitle` ni de `worksFor` : dans
   // schema.org ils décrivent l'emploi actuel, et le groupe d'un mandat terminé
   // n'emploie plus personne. Le mandat passé reste dit dans `description`.
@@ -228,7 +242,7 @@ export default async function SenateurDetailPage({
           />
         </>
       )}
-      <PageClient initialData={data ?? undefined} initialVotes={votes ?? undefined} />
+      <PageClient initialData={data ?? undefined} initialVotes={votes ?? undefined} questionsRecues={questionsRecues ?? undefined} />
     </>
   );
 }

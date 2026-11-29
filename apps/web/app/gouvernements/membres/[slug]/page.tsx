@@ -2,12 +2,15 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { ArrowLeft, Calendar, Landmark, ScrollText } from 'lucide-react';
-import { fetchRessource } from '@/lib/api-server';
+import { fetchFromApi, fetchRessource } from '@/lib/api-server';
 import { BreadcrumbJsonLd, PersonJsonLd } from '@/components/seo/JsonLd';
 import { Portrait } from '@/components/gouvernements/portrait';
 import { BilanEntreeDeplie, EntreeParcours } from '@/components/gouvernements/parcours';
 import { StatsGouvernement } from '@/components/parlementaire/stats-parlementaire';
 import { TitresFiche, titresDeLaFiche } from '@/components/parlementaire/titres-fiche';
+import { QuestionsMembre } from '@/components/questions/questions-membre';
+import { cumulerStatsQuestions, totalRecues, type QuestionsDuMembre } from '@/lib/questions';
+import { QuestionsRecuesListe } from '@/components/questions/questions-recues';
 import {
   dateLongue,
   fonctionEnCours,
@@ -32,6 +35,11 @@ async function getMembre(slug: string) {
   // `null` sur un vrai 404 seulement : une panne de l'API lève, et la version
   // précédente de la page reste servie.
   return fetchRessource<Reponse>(`/gouvernements/membres/${encodeURIComponent(slug)}`);
+}
+
+/** Ses questions reçues ; une panne de ce calcul ne fait pas tomber la page, qui perd seulement le bloc. */
+async function getQuestions(slug: string) {
+  return fetchFromApi<QuestionsDuMembre>(`/gouvernements/membres/${encodeURIComponent(slug)}/questions`);
 }
 
 /** Ce que la page dit de la personne, en tête et dans ses métadonnées. */
@@ -73,6 +81,8 @@ export default async function MembrePage({ params }: { params: { slug: string } 
   const m = reponse.data;
   const fiche = lienFiche(m);
   if (fiche) permanentRedirect(fiche);
+  const questions = await getQuestions(m.slug);
+  const questionsParPoste = new Map((questions?.data.postes ?? []).map((p) => [p.uid, p.questions]));
 
   const { fonctions, entrees, enCours, ancien, nbGouvernements } = lecture(m);
   const nom = nomComplet(m);
@@ -163,6 +173,8 @@ export default async function MembrePage({ params }: { params: { slug: string } 
 
       <StatsGouvernement fonctions={fonctions} />
 
+      {questions && <QuestionsMembre reponse={questions} />}
+
       {/* Parcours, titré et dessiné comme le bloc « Mandats » d'une fiche */}
       <section aria-labelledby="parcours">
         <div className="mb-4 flex items-center gap-2">
@@ -174,11 +186,32 @@ export default async function MembrePage({ params }: { params: { slug: string } 
         <ol className="relative space-y-5 border-l-2 border-muted pl-6">
           {entrees.map((e) => (
             <EntreeParcours key={e.postes[0]!.uid} entree={e}>
-              <BilanEntreeDeplie entree={e} />
+              <BilanEntreeDeplie
+                entree={e}
+                questions={cumulerStatsQuestions(e.postes.map((f) => questionsParPoste.get(f.uid)))}
+              />
             </EntreeParcours>
           ))}
         </ol>
       </section>
+
+      {/* La liste des questions reçues, en bas de page comme les listes d'une
+          fiche : les liens du bloc « Questions reçues » y mènent. */}
+      {questions?.data.total && totalRecues(questions.data.total) > 0 && (
+        <section id="questions-recues" aria-labelledby="titre-liste-questions-recues" className="mt-10 scroll-mt-20">
+          <h2 id="titre-liste-questions-recues" className="mb-4 text-xl font-semibold">
+            Les questions reçues
+          </h2>
+          <QuestionsRecuesListe
+            portee={{ membre: m.slug }}
+            parNature={{
+              ecrite: questions.data.total.ecrites.recues,
+              orale: questions.data.total.orales.recues,
+              gouvernement: questions.data.total.gouvernement.recues,
+            }}
+          />
+        </section>
+      )}
 
       <div className="mt-10 space-y-2 text-xs text-muted-foreground">
         <p>
