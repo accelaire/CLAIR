@@ -10,6 +10,8 @@ interface ExpandableTextProps {
   interventionId: string;
   sourceUrl: string | null;
   maxLines?: number;
+  /** Taille et couleur du texte, quand la place dans la page en demande d'autres. */
+  textClassName?: string;
 }
 
 export function ExpandableText({
@@ -18,6 +20,7 @@ export function ExpandableText({
   interventionId,
   sourceUrl,
   maxLines = 5,
+  textClassName = 'text-sm text-muted-foreground',
 }: ExpandableTextProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [fullText, setFullText] = useState<string | null>(null);
@@ -62,20 +65,27 @@ export function ExpandableText({
   const displayText = isExpanded && fullText ? fullText : text;
   const showButton = hasMore || isTruncated || isExpanded;
 
-  // Dynamic line-clamp class
-  const lineClampClass = isExpanded ? '' : `line-clamp-${maxLines}`;
+  // LA COUPE EST EN STYLE, PAS EN CLASSE. Une classe construite à la volée
+  // (`line-clamp-${maxLines}`) n'existe pas pour Tailwind, qui ne génère que
+  // ce qu'il lit en toutes lettres dans le code : ni `line-clamp-5` ni
+  // `line-clamp-6` n'étaient produites, et aucun texte n'était jamais coupé.
+  // Seule la troncature à 500 caractères de l'API bornait la bulle — une
+  // dizaine de lignes sur un téléphone.
+  const coupe = isExpanded
+    ? undefined
+    : {
+        display: '-webkit-box',
+        WebkitLineClamp: maxLines,
+        WebkitBoxOrient: 'vertical' as const,
+        overflow: 'hidden',
+      };
 
   return (
     <div>
       <p
         ref={textRef}
-        className={`text-sm text-muted-foreground leading-relaxed whitespace-pre-line ${lineClampClass}`}
-        style={!isExpanded && ![3, 4, 5, 6].includes(maxLines) ? {
-          display: '-webkit-box',
-          WebkitLineClamp: maxLines,
-          WebkitBoxOrient: 'vertical',
-          overflow: 'hidden',
-        } : undefined}
+        className={`${textClassName} leading-relaxed whitespace-pre-line`}
+        style={coupe}
       >
         {displayText}
         {!isExpanded && hasMore && '\u2026'}
