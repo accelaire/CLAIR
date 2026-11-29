@@ -3,7 +3,7 @@
 // =============================================================================
 
 import { describe, it, expect } from 'vitest';
-import { CTE_GROUP_MAJORITY_EPOQUE, joinMandatEpoque, periodeALaDate } from './groupe-epoque';
+import { CTE_GROUP_MAJORITY_EPOQUE, avecGroupeDuJour, joinMandatEpoque, mandatDuJour, periodeALaDate } from './groupe-epoque';
 
 const PARLEMENTAIRE = 'ac08f258-d040-4a0b-93c0-ebbe55dc9aec';
 const GROUPE = '4a306451-bd1f-4879-b9d1-56cc19bdd862';
@@ -134,5 +134,78 @@ describe('periodeALaDate', () => {
   it('avant toute période : la première ; sans période : null', () => {
     expect(periodeALaDate(periodes, d('2024-07-01'))!.groupe).toBe('g1');
     expect(periodeALaDate([], d('2024-07-01'))).toBeNull();
+  });
+});
+
+describe('mandatDuJour', () => {
+  const m = (id: string, debut: string, fin: string | null) => ({
+    id,
+    dateDebut: new Date(`${debut}T00:00:00.000Z`),
+    dateFin: fin ? new Date(`${fin}T00:00:00.000Z`) : null,
+  });
+
+  it('retient le mandat qui couvre le jour, bornes comprises', () => {
+    const mandats = [m('16e', '2022-06-22', '2024-06-09'), m('17e', '2024-07-08', null)];
+    expect(mandatDuJour(mandats, new Date('2024-06-09T21:30:00Z'))?.id).toBe('16e');
+    expect(mandatDuJour(mandats, new Date('2026-10-16T13:00:00Z'))?.id).toBe('17e');
+  });
+
+  it('ne retient rien entre deux mandats : un ministre parle pour le Gouvernement', () => {
+    const mandats = [m('avant', '2024-07-08', '2025-01-23')];
+    expect(mandatDuJour(mandats, new Date('2025-02-06T15:00:00Z'))).toBeNull();
+    expect(mandatDuJour([], new Date('2025-02-06T15:00:00Z'))).toBeNull();
+  });
+
+  it('le jour d’une transition, le dernier mandat commencé', () => {
+    const mandats = [m('depute', '2017-06-21', '2023-10-01'), m('senateur', '2023-10-01', null)];
+    expect(mandatDuJour(mandats, new Date('2023-10-01T10:00:00Z'))?.id).toBe('senateur');
+  });
+});
+
+describe('avecGroupeDuJour', () => {
+  const LR = { nom: 'LR', couleur: '#0066CC' };
+  const DR = { nom: 'DR', couleur: '#8CB0DC' };
+  const prismaAvec = (mandats: unknown[]) => {
+    const appels: unknown[] = [];
+    const prisma = {
+      mandatParlementaire: {
+        findMany: async (args: unknown) => {
+          appels.push(args);
+          return mandats;
+        },
+      },
+    } as never;
+    return { prisma, appels };
+  };
+
+  it('rend à chaque orateur le groupe de son mandat du jour, et aucun hors mandat', async () => {
+    const { prisma, appels } = prismaAvec([
+      { id: 'm16', personneId: 'p1', dateDebut: new Date('2022-06-22'), dateFin: new Date('2024-06-09'), groupe: LR },
+      { id: 'm17', personneId: 'p1', dateDebut: new Date('2024-07-08'), dateFin: null, groupe: DR },
+    ]);
+    const prises = [
+      { id: 'a', date: new Date('2023-03-01T15:00:00Z'), parlementaire: { id: 'p1', groupe: DR } },
+      { id: 'b', date: new Date('2026-10-16T13:00:00Z'), parlementaire: { id: 'p1', groupe: DR } },
+      { id: 'c', date: new Date('2024-06-30T15:00:00Z'), parlementaire: { id: 'p1', groupe: DR } },
+      { id: 'd', date: new Date('2026-10-16T13:00:00Z'), parlementaire: null },
+    ];
+    const rendues = await avecGroupeDuJour(prisma, prises);
+    expect(rendues.map((p) => p.parlementaire?.groupe ?? null)).toEqual([LR, DR, null, null]);
+    // Une seule requête, bornée aux orateurs et aux jours de la liste.
+    expect(appels).toHaveLength(1);
+    expect(appels[0]).toMatchObject({
+      where: {
+        personneId: { in: ['p1'] },
+        dateDebut: { lt: new Date('2026-10-17T00:00:00.000Z') },
+        OR: [{ dateFin: null }, { dateFin: { gte: new Date('2023-03-01T00:00:00.000Z') } }],
+      },
+    });
+  });
+
+  it('ne consulte pas la base quand aucun orateur n’est relié à une fiche', async () => {
+    const { prisma, appels } = prismaAvec([]);
+    const prises = [{ date: new Date(), parlementaire: null }];
+    expect(await avecGroupeDuJour(prisma, prises)).toBe(prises);
+    expect(appels).toHaveLength(0);
   });
 });

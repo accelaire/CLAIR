@@ -8,6 +8,7 @@ import {
   titreDOrdreDuJour,
 } from '../../utils/interventions';
 import { sommaireDeSeance, type DossierBref } from './sommaire-de-seance';
+import { avecGroupeDuJour } from '../../utils/groupe-epoque';
 
 
 /**
@@ -783,8 +784,12 @@ export class AgendaService {
 
     if (total === 0 && !reunion) return null;
 
+    // Chaque orateur sous le groupe de son mandat au jour de la séance, pas
+    // sous celui d'aujourd'hui : voir `avecGroupeDuJour`.
+    const prises = await avecGroupeDuJour(this.prisma, lignes);
+
     return {
-      data: lignes.map(({ contenu, ...reste }) => ({
+      data: prises.map(({ contenu, ...reste }) => ({
         ...reste,
         // Tronqué comme sur la page d'un scrutin et sur la fiche d'un député :
         // une séance pèse jusqu'à 1,1 Mo de texte. Le lecteur déplie ce qu'il

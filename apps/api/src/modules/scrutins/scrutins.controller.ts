@@ -13,6 +13,7 @@ import { defensesDesAmendements, numeroCite } from './defense-amendement';
 import { METADONNEES_AMENDEMENT_SELECT, avecNombreDeSousAmendements } from '../../utils/amendements';
 import { RENVOIS_SELECT, avecRenvois } from '../../utils/renvois-legi';
 import {
+  avecGroupeDuJour,
   joinMandatEpoque,
   chargerGroupesEpoque,
   votantsDuGroupeAuScrutin,
@@ -683,7 +684,13 @@ export const scrutinsRoutes: FastifyPluginAsync = async (fastify) => {
             })
           : Promise.resolve([]),
       ]);
-      const defenses = defensesDesAmendements(scrutin.amendements, prisesQuiNommentLAmendement);
+      // Les orateurs sous le groupe de leur mandat AU JOUR de la prise, pas
+      // sous celui d'aujourd'hui : voir `avecGroupeDuJour`.
+      const [prisesDeLaSeance, prisesDeDefense] = await Promise.all([
+        avecGroupeDuJour(fastify.prisma, seanceInterventions),
+        avecGroupeDuJour(fastify.prisma, prisesQuiNommentLAmendement),
+      ]);
+      const defenses = defensesDesAmendements(scrutin.amendements, prisesDeDefense);
 
       // Sélection des champs votes communs
       const voteSelect = {
@@ -789,7 +796,7 @@ export const scrutinsRoutes: FastifyPluginAsync = async (fastify) => {
             const defense = defenses.get(a.id);
             return { ...a, defense: defense ? truncateContenu(defense) : null };
           }),
-          interventions: seanceInterventions.map(truncateContenu),
+          interventions: prisesDeLaSeance.map(truncateContenu),
           sourceUrl: fixSourceUrl(scrutin.sourceUrl, scrutin.chambre, scrutin.numero),
           votesByPosition,
           votesByGroupe,
@@ -957,7 +964,7 @@ export const scrutinsRoutes: FastifyPluginAsync = async (fastify) => {
       const totalPages = Math.ceil(total / limit);
 
       return {
-        data: interventions.map(truncateContenu),
+        data: (await avecGroupeDuJour(fastify.prisma, interventions)).map(truncateContenu),
         meta: {
           total,
           page,
