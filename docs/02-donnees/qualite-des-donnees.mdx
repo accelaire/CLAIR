@@ -104,6 +104,20 @@ Code : `services/ingestion/src/checks/data-quality.ts`. Le contrôle réussit si
 | Étapes d'agenda rattachées à une pétition d'une autre commission que la réunion |
 | Pétitions dont le compteur diffère de leur dernier relevé de signatures |
 | Fichiers de pétitions de data.gouv.fr inchangés depuis plus de 15 jours |
+| Questions au Gouvernement de chambre, nature ou statut hors des valeurs prévues |
+| Questions datées avant juin 2017 ou plus de 14 jours dans le futur (date mal lue ; les chambres publient d'avance le prochain Journal officiel) |
+| Questions répondues sans date de réponse, ou porteuses d'une réponse sans être répondues |
+| Questions dont la réponse est publiée avant la question |
+| Questions sans ministère attributaire |
+| Chambres dont plus de 0,5 % des questions répondues n'ont pas de poste ministériel |
+| Questions répondues rattachées à un poste qui ne couvre pas la date de réponse (hors réponse publiée après le départ du ministre, et poste lu sur la réponse en séance) |
+| Questions répondues plus de 31 jours après la fin du poste auquel elles sont rattachées |
+| Lots de questions (chambre, législature, nature) dont plus de 1 % n'ont pas de titre |
+| Chambres dont plus de 1 % des questions n'ont pas la fiche de leur auteur |
+| Plus de 5 % des questions au Gouvernement de l'Assemblée sans leur échange en séance, la séance de la veille étant en base |
+| Chambres sans question écrite publiée depuis plus de 21 jours |
+| Jours où plus de 1 000 questions de l'Assemblée sont closes « fin de mandat » (une fin de législature non déclarée dans `FIN_LEGISLATURE_AN`) |
+| Questions illisibles ou absentes de la source à la dernière synchronisation de chaque chambre |
 
 **Le nom de l'orateur fait foi.** Le compte rendu de l'Assemblée donne pour chaque paragraphe le nom de l'orateur et un identifiant d'acteur, qui se trompe parfois : la réponse d'une ministre portait l'identifiant d'un député au nom proche, une audition de syndicalistes ceux des députés présents, « Un député du groupe LR » celui d'un député nommé. Une fiche n'est retenue que si le nom écrit concorde avec elle : même nom de famille, et même prénom quand le compte rendu en donne un (Maud Petit n'est pas Frédéric Petit). Sont tolérés un nom d'usage changé avec le même prénom et une fonction sans nom (« le rapporteur général »). Une prise ainsi écartée est rendue à la fiche que le même orateur, écrit à l'identique, porte ailleurs dans la séance, si cette fiche est unique et concorde avec son nom ; sinon elle reste sans fiche (ministres, intervenants extérieurs, collectifs). Les interventions déjà en base se corrigent avec `corriger-orateurs-an`. Le 21 novembre 2026, sur les 993 648 prises de séance rattachées à une fiche, 151 étaient sur la fiche de quelqu'un d'autre : 54 ont été rendues à leur orateur, les 97 autres détachées.
 
@@ -162,6 +176,10 @@ Code : `services/ingestion/src/checks/data-quality.ts`. Le contrôle réussit si
 | Signataires de projets lus dans DOSLEG (projets déposés au Sénat) | 450 |
 | Recours au 49.3 depuis juin 2017 | 32 |
 | Motions de censure votées depuis juin 2017 | 56 |
+| Questions de l'Assemblée (15e législature et suivantes) | 96 000 |
+| Questions du Sénat depuis le 21 juin 2017 | 61 000 |
+
+**Une question caduque n'est pas une question sans réponse ordinaire.** L'Assemblée n'a pas de code « caduque » : les questions laissées sans réponse à la fin d'une législature y sont closes « fin de mandat » (`FM`) le dernier jour, plus de 10 000 d'un coup en 2022. Une question close `FM` à la date de fin de la législature ou après prend donc le statut `caduque`, comme au Sénat ; les autres restent `fin_mandat` (départ de leur auteur). Les dates de fin de législature sont figées dans le code (`FIN_LEGISLATURE_AN`), et l'invariant des « fin de mandat » en masse signale une législature qui s'achève sans y avoir été ajoutée. Le code brut reste dans `code_cloture`.
 
 Le périmètre des taux de liaison au Sénat commence à la session 2024, parce que les amendements des sessions antérieures ne sont pas ingérés : les compter mesurerait le périmètre de l'ingestion, pas la qualité du rattachement.
 

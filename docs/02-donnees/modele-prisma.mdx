@@ -68,11 +68,29 @@ Depuis juin 2017 (15e législature), cinq tables calculées chaque nuit par diff
 - `motions_censure` : chaque motion de censure mise aux voix à l'Assemblée, avec le gouvernement en fonction le jour du vote, l'alinéa (2 : motion spontanée ; 3 : réponse à un 49.3), l'engagement auquel elle répond et son premier signataire. En 16e législature, la source ne publie pas le lien entre le vote d'une motion et son engagement : il est déduit du jour du vote, et laissé vide quand deux engagements sont votés le même jour (le 24 octobre 2022).
 - `reponses_gouvernement` : chaque réponse en séance d'un membre du Gouvernement (`interventions.type` = `reponse_gouvernement`), rattachée au poste qu'il occupait ce jour-là. Une réponse donnée après la fin publiée d'un poste (affaires courantes) n'est pas rattachée.
 
+### 6 ter. Questions au Gouvernement
+
+Les questions écrites, orales sans débat et au Gouvernement des deux chambres : à l'Assemblée depuis la 15e législature, au Sénat depuis le 21 juin 2017. Trois tables :
+
+- `questions` : une question, identifiée par l'`uid` de sa chambre (`QANR5L17QE4224`, `SEQ250303984`). `nature` vaut `ecrite`, `orale` (sans débat) ou `gouvernement` (posée en séance) ; `statut` vaut `en_attente`, `repondue`, `retiree`, `caduque`, `fin_mandat`, `transformee` ou `annulee`, le code brut de la source restant dans `code_cloture`. Texte et réponse sont stockés en texte brut, le HTML de la source réduit à l'ingestion. Les dates sont celles du Journal officiel : le délai de réponse se calcule (`date_reponse - date_depot`) et n'est jamais lu dans la source. Pour une question au Gouvernement, les deux dates sont celles du JO des débats, et la réponse publiée par l'Assemblée est le compte rendu de l'échange.
+- `questions_attributions` : les ministères attributaires successifs, dans l'ordre de la source (`rang`), avec leur date de JO et leur poste ministériel quand il est trouvé. Elles gardent ce qu'il faut pour recalculer les rattachements sans relire la source.
+- `questions_interventions` : l'échange en séance d'une question au Gouvernement de l'Assemblée (la question et les réponses, `role`), relié aux prises de parole de `interventions`.
+
+Trois rattachements sont recalculés chaque nuit, en entier et par différence :
+
+- **la fiche de l'auteur** (`parlementaire_id`), par son identifiant dans la chambre (`source_id`, puis `parlementaires_identifiants`). Le groupe imprimé avec la question (`groupe_source`) ne sert qu'à l'affichage : le groupe d'une personne reste un attribut de son mandat ;
+- **le poste ministériel** (`poste_id`) : celui qui a répondu ; pour une question en attente, celui du dernier attributaire à ce jour ; pour une question close sans réponse, celui en fonction à sa clôture. `liaison` dit comment il a été trouvé : par l'organe de l'Assemblée (16e législature et suivantes), par le libellé du ministère et la date (15e, dont la source ne publie pas l'organe), par le nom du ministre et l'intitulé (Sénat), par la réponse en séance (questions au Gouvernement de l'Assemblée), ou `apres_depart` pour une réponse publiée au plus 31 jours après le départ du ministre ;
+- **l'échange en séance** d'une question au Gouvernement de l'Assemblée : la question de son auteur dans une séance de la veille de sa publication, départagée par le texte publié quand plusieurs échanges conviennent.
+
+**Caduques.** Le Sénat déclare caduques les questions restées sans réponse au changement de gouvernement ou au renouvellement. L'Assemblée n'a pas de code « caduque » : elle clôt ses questions sans réponse « fin de mandat » (`FM`) le dernier jour de la législature. Une question close `FM` à cette date ou après prend le statut `caduque` ; les autres, closes par le départ de leur auteur, restent `fin_mandat`.
+
+Une question rappelée (Sénat) ou transformée en question orale est désignée par son `uid` (`question_rappelee_uid`, `transformee_en_uid`), sans clé étrangère : la question rappelée peut dater d'avant 2017.
+
 ### 7. Statistiques pré-calculées
 
 Elles sont calculées par le batch nocturne, jamais par l'API. La position majoritaire d'un groupe sur un scrutin n'existe que si une seule position est en tête : en cas d'égalité, le scrutin ne compte ni pour la loyauté (il sort du dénominateur), ni pour les alliances, ni pour les thématiques.
 
-- `parlementaires.stats_*` : mandat en cours (sert aux listes et classements) ;
+- `parlementaires.stats_*` : mandat en cours (sert aux listes et classements). Exception : `stats_questions` compte les questions au Gouvernement déposées sur toute la carrière, de toutes natures et quel que soit leur sort ; par mandat (`mandats_parlementaires.stats_questions`), chaque question va à un seul mandat ;
 - `parlementaires.stats_carriere_*` : tous mandats cumulés ;
 - `mandats_parlementaires.stats_*` : par mandat ;
 - `groupes_politiques.stats_*`, `groupes_alliances`, `groupes_thematiques` : par groupe.
@@ -165,6 +183,16 @@ Volumétrie de la prod au 11 novembre 2026 (projets déposés depuis le 21 juin 
 | `MotionCensure` | `motions_censure` | 61 | Motions de censure votées à l'Assemblée |
 | `ReponseGouvernement` | `reponses_gouvernement` | 25 431 | Réponses en séance rattachées à un poste |
 
+### Questions au Gouvernement
+
+Volumétrie de la prod au 29 novembre 2026.
+
+| Modèle | Table | Lignes | Contenu |
+| :--- | :--- | ---: | :--- |
+| `Question` | `questions` | 157 909 | Assemblée, 15e législature et suivantes : 84 342 écrites, 3 412 orales sans débat, 8 751 au Gouvernement. Sénat depuis le 21 juin 2017 : 52 023 écrites, 4 977 orales sans débat, 4 404 au Gouvernement |
+| `QuestionAttribution` | `questions_attributions` | 260 079 | Ministères attributaires successifs, rattachés à leur poste |
+| `QuestionIntervention` | `questions_interventions` | 19 235 | Échanges en séance des questions au Gouvernement de l'Assemblée (8 174 questions reliées) |
+
 ### Travail législatif
 
 | Modèle | Table | Lignes | Contenu |
@@ -245,6 +273,7 @@ Volumétrie de la prod au 11 novembre 2026 (projets déposés depuis le 21 juin 
 | Interventions en séance | Assemblée : 1 015 970 depuis juin 2017 ; Sénat : 307 271 depuis janvier 2017 |
 | Interventions en commission | Assemblée : 112 714 depuis juillet 2024 |
 | Amendements | Assemblée : 15e, 16e et 17e législatures (déposés depuis juin 2017) ; Sénat : déposés depuis janvier 2023 |
+| Questions au Gouvernement | Assemblée : depuis la 15e législature (juin 2017) ; Sénat : depuis le 21 juin 2017 |
 | Élections | Sénatoriales du 27 septembre 2026 (série 2, 64 circonscriptions) : candidatures et résultats |
 
 ---
@@ -292,6 +321,8 @@ L'API renvoie l'essentiel de la base, souvent la ligne entière sur les routes d
 | `presidences_chambre` | toutes | Sert au calcul de la présence ; la fiche affiche la présidence parmi les fonctions du mandat |
 | `projets_loi_signataires` | `rang`, `source` | L'API donne le chef de file et les cosignataires, pas l'ordre brut |
 | `reponses_gouvernement` | toutes | L'API en donne le nombre par poste et par chambre |
+| `questions` | `empreinte`, `parlementaire_id`, `poste_id` | La fiche de l'auteur et le poste sont imbriqués (`auteur.parlementaire`, `poste`). Les listes ne donnent ni le texte ni la réponse : `/questions/:uid` les donne |
+| `questions_attributions` | `ministere_ref` | Identifiant de ministère propre à chaque chambre (organe de l'Assemblée, ministère du Sénat) ; l'API donne le libellé et le poste |
 
 Méthode : liste relevée le 1er octobre 2026 en interrogeant toutes les routes GET documentées avec des paramètres réels (plus de 500 appels), puis revue dans le code le 21 octobre 2026, après l'ajout des métadonnées de séance des amendements. Les colonnes renvoyées sous un autre nom (par exemple `cible_types.label` en `cibleNom`, `groupes_thematiques.position_moyenne` en `position`) comptent comme exposées.
 

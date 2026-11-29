@@ -16,12 +16,13 @@ Les trois préfixes servent les mêmes routes sur la même table : `/parlementai
 | `GET` | `/api/v1/parlementaires` | Liste paginée des parlementaires (Assemblée et Sénat) |
 | `GET` | `/api/v1/deputes` | Même liste, restreinte aux députés |
 | `GET` | `/api/v1/senateurs` | Même liste, restreinte aux sénateurs |
-| `GET` | `/api/v1/parlementaires/:slug` | Fiche d'un parlementaire : identité, mandats, statistiques, fiche IA. `fonctionsGouvernementales` liste ses postes ministériels et sa présidence de la République, s'il en a (voir `/gouvernements`) ; ils ne figurent pas dans `mandats`. Chaque poste depuis juin 2017 porte `bilan` (projets signés comme chef de file ou cosignataire, réponses en séance par chambre, et pour un Premier ministre ses 49.3 et motions), `membreSlug`, qui donne le détail à `/gouvernements/membres/:slug`, et le `rangProtocolaire` et le `domaine` du poste. `listes` donne la taille des listes de la fiche avec leurs filtres par défaut (`votes`, `interventions`, `amendements` déposés ou cosignés, dont `amendementsDeposes`) |
+| `GET` | `/api/v1/parlementaires/:slug` | Fiche d'un parlementaire : identité, mandats, statistiques, fiche IA. `fonctionsGouvernementales` liste ses postes ministériels et sa présidence de la République, s'il en a (voir `/gouvernements`) ; ils ne figurent pas dans `mandats`. Chaque poste depuis juin 2017 porte `bilan` (projets signés comme chef de file ou cosignataire, réponses en séance par chambre, et pour un Premier ministre ses 49.3 et motions), `membreSlug`, qui donne le détail à `/gouvernements/membres/:slug`, et le `rangProtocolaire` et le `domaine` du poste. Chaque poste depuis juin 2017 porte aussi `questions`, les statistiques des questions reçues par le poste (voir `/gouvernements/:slug/questions`). `listes` donne la taille des listes de la fiche avec leurs filtres par défaut (`votes`, `interventions`, `amendements` déposés ou cosignés, dont `amendementsDeposes`, et `questions` déposées) |
 | `GET` | `/api/v1/parlementaires/:slug/votes` | Votes du parlementaire, filtrables |
 | `GET` | `/api/v1/parlementaires/:slug/votes/dossiers` | Ses votes résumés dossier par dossier |
 | `GET` | `/api/v1/parlementaires/:slug/amendements` | Amendements déposés et cosignés, ou les uns ou les autres (`role`) |
 | `GET` | `/api/v1/parlementaires/:slug/amendements/dossiers` | Ses amendements résumés dossier par dossier |
 | `GET` | `/api/v1/parlementaires/:slug/interventions` | Prises de parole en séance et en commission |
+| `GET` | `/api/v1/parlementaires/:slug/questions` | Ses questions écrites, orales sans débat et au Gouvernement, de la plus récente à la plus ancienne |
 | `GET` | `/api/v1/parlementaires/compare?slugs=a,b` | Comparaison de 2 à 4 parlementaires par leurs statistiques |
 
 Toutes les routes, avec leurs schémas de réponse : [explorateur de l'API](/api).
@@ -51,6 +52,14 @@ Dans `stats`, `presence` et `loyaute` valent `null` quand il n'y a rien à éval
 Les statistiques d'une fiche portent sur toute la carrière parlementaire, les deux chambres et tous les mandats cumulés, `presenceSolennel` comprise.
 
 `stats.interventions` compte les prises de parole de fond en séance publique comme parlementaire. Ce qu'un élu dit pendant un poste ministériel (réponses aux questions, défense de ses textes au banc du Gouvernement) n'y entre pas, ni dans les classements et les moyennes de groupe : la fiche le donne à part, dans `stats.interventionsGouvernement`. Les deux s'additionnent pour faire la liste des interventions de la fiche, qui les montre toutes. Celles des listes et des classements portent sur le mandat en cours (`periode=mandat`). Pour un président d'assemblée en exercice, la présence solennelle de la fiche exclut ses présidences : c'est sa présence sur le reste de sa carrière.
+
+---
+
+## ❓ Questions au Gouvernement d'un parlementaire
+
+`stats.questions` compte les questions au Gouvernement qu'il a déposées, de toutes natures et quel que soit leur sort, à l'Assemblée depuis la 15e législature et au Sénat depuis le 21 juin 2017 ; `stats.questionsParNature` les détaille (`ecrite`, `orale` sans débat, `gouvernement` posée en séance). Auparavant, `stats.questions` comptait ses prises de parole de séance typées « question » : des paragraphes du compte rendu, sans les questions écrites. Il porte sur toute la carrière, sur la fiche comme dans le comparateur (`/compare`).
+
+`GET /api/v1/parlementaires/:slug/questions` (aussi sous `/deputes` et `/senateurs`) donne la liste, de la publication au Journal officiel la plus récente à la plus ancienne. Filtres : `nature`, `statut` (`en_attente`, `repondue`, `retiree`, `caduque`, `fin_mandat`, `transformee`, `annulee`), `chambre` (pour une personne passée par les deux), `page`, `limit` (jusqu'à 50). Chaque ligne donne son statut, le ministère qui a répondu (à défaut, le dernier attributaire), le poste ministériel, le délai de réponse en jours entre les deux dates de publication au Journal officiel (`delaiJours`) et `dansLesDelais` (réponse publiée au plus tard deux mois après la question, le délai que donne le règlement des deux chambres), mais ni le texte ni la réponse : `GET /api/v1/questions/:uid` les donne. `parNature` compte toutes ses questions, sans les filtres. Une question caduque a été close sans réponse par la fin de la législature ou par un changement de gouvernement.
 
 ---
 
