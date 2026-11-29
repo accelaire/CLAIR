@@ -1042,7 +1042,7 @@ program
 function afficherLiaison(r: Awaited<ReturnType<typeof lierQuestions>>) {
   console.log(`\n🔗 Rattachements (au ${r.aujourdhui}) :`);
   console.log(`   fiches        : ${r.fiches.modifiees} modifiées, ${r.fiches.sansFiche} questions sans fiche`);
-  console.log(`   QG ↔ séance   : ${r.qg.reliees} reliées, ${r.qg.sansEchange} sans échange, ${r.qg.ambigues} ambiguës ; liens ${r.qg.liensCrees} créés, ${r.qg.liensModifies} modifiés, ${r.qg.liensSupprimes} supprimés`);
+  console.log(`   QG ↔ séance   : AN ${r.qg.reliees} reliées, ${r.qg.sansEchange} sans échange, ${r.qg.ambigues} ambiguës ; Sénat ${r.qg.senat.reliees} reliées, ${r.qg.senat.sansEchange} sans échange, ${r.qg.senat.ambigues} ambiguës ; liens ${r.qg.liensCrees} créés, ${r.qg.liensModifies} modifiés, ${r.qg.liensSupprimes} supprimés`);
   console.log(`   postes        : ${r.postes.modifiees} questions modifiées ; ${Object.entries(r.postes.parLiaison).map(([k, v]) => `${k} ${v}`).join(', ')}`);
   console.log(`   sans poste    : ${Object.entries(r.postes.sansPoste).sort().map(([k, v]) => `${k} ${v}`).join(', ') || 'aucune'}`);
   console.log(`   attributions  : ${r.attributions.modifiees} modifiées, ${r.attributions.sansPoste} sans poste`);
@@ -1945,7 +1945,12 @@ program
   .option('--max-seances <n>', 'Borne de sécurité pour les essais', (v: string) => parseInt(v, 10))
   .option('--repertoire <chemin>', 'Archive déjà décompressée, au lieu de la retélécharger')
   .option('--reingerer', 'Relire les séances déjà en base et y remplacer les interventions')
-  .action(async (options: { legislature: number; maxSeances?: number; repertoire?: string; reingerer?: boolean }) => {
+  .option('--desordonnees', "Avec --reingerer : seulement les séances dont l'ordre_absolu_seance ne suit pas le document")
+  .action(async (options: { legislature: number; maxSeances?: number; repertoire?: string; reingerer?: boolean; desordonnees?: boolean }) => {
+    if (options.desordonnees && !options.reingerer) {
+      console.error('--desordonnees ne va pas sans --reingerer');
+      process.exit(1);
+    }
     try {
       // Chargé à l'exécution : le module instancie son client Prisma, et le
       // conteneur d'ingestion tourne déjà au bord de l'OOM.
@@ -1955,6 +1960,7 @@ program
         maxSeances: options.maxSeances,
         repertoireLocal: options.repertoire,
         reingerer: options.reingerer,
+        desordonnees: options.desordonnees,
       });
       console.log(`\nSéances lues          : ${result.seances}`);
       console.log(`Séances déjà en base  : ${result.seancesIgnorees}`);

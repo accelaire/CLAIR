@@ -115,7 +115,7 @@ function DetailQuestion({ uid }: { uid: string }) {
         {q.issueDe && <li>Issue d’une question écrite publiée le {dateLongue(q.issueDe.dateDepot)}.</li>}
       </ul>
 
-      {q.seance?.reunionUid && (
+      {q.seance?.reunionUid ? (
         <Link
           href={`/reunions/${encodeURIComponent(q.seance.reunionUid)}`}
           className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
@@ -123,6 +123,19 @@ function DetailQuestion({ uid }: { uid: string }) {
           Voir la séance du {dateLongue(q.seance.date)}
           <ArrowRight className="h-3.5 w-3.5" />
         </Link>
+      ) : (
+        // Sénat : pas de page de séance sur CLAIR, l'échange au compte rendu du Sénat.
+        q.seance?.url && (
+          <a
+            href={q.seance.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+          >
+            L’échange au compte rendu de la séance du {dateLongue(q.seance.date)}
+            <ExternalLink className="h-3.5 w-3.5" />
+          </a>
+        )
       )}
     </div>
   );

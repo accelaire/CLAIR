@@ -204,6 +204,31 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
     // une copie de plus à chaque nuit de relecture.
     query: `SELECT COUNT(*)::int AS value FROM (SELECT seance_id, ordre FROM interventions WHERE chambre = 'senat' AND seance_id IS NOT NULL GROUP BY seance_id, ordre HAVING COUNT(*) > 1) sub`,
   },
+  interventions_senat_lien_analytique: {
+    type: 'invariant',
+    label: 'Prises du Sénat liées au compte rendu analytique au lieu de l’intégral',
+    min: 0,
+    max: 0,
+    // L'ancre `par_N` d'une prise est celle du compte rendu intégral, d'où elle
+    // est lue. Le compte rendu analytique (`/cra/`) numérote d'autres
+    // paragraphes : le lien y ouvrait un autre débat. Les 318 661 prises en
+    // base pointaient l'analytique jusqu'à la migration 20261130000000. ~14 s.
+    query: `SELECT COUNT(*)::int AS value FROM interventions WHERE chambre = 'senat' AND source_url LIKE 'https://www.senat.fr/cra/%'`,
+  },
+  interventions_an_rang_en_double: {
+    type: 'invariant',
+    label: 'Séances de l’Assemblée où deux prises de parole partagent un rang',
+    min: 0,
+    max: 0,
+    // Le rang d'une prise (`ordre_absolu`) donne l'ordre de lecture de la
+    // séance : page de la séance, échange d'une question au Gouvernement,
+    // débat d'un scrutin. Dans au moins 613 comptes rendus de la 15e législature,
+    // `ordre_absolu_seance` ne suivait pas le document et se répétait ; la
+    // lecture prend alors le rang dans le document (`ordreDeLecture`). Un rang
+    // répété dit qu'une séance a échappé à la correction.
+    // 24 s en prod (29/11/2026), deux fois moins qu'un COUNT(DISTINCT) par séance.
+    query: `SELECT COUNT(DISTINCT seance_uid)::int AS value FROM (SELECT seance_uid FROM interventions WHERE chambre = 'assemblee' AND seance_uid IS NOT NULL AND ordre_absolu IS NOT NULL GROUP BY seance_uid, ordre_absolu HAVING COUNT(*) > 1) sub`,
+  },
   tables_sans_horodatage: {
     type: 'invariant',
     label: 'Tables sans updated_at tenu par la base',
@@ -1188,9 +1213,10 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
     label: 'Plus de 5 % des QG de l’Assemblée sans leur échange en séance, la séance de la veille étant en base',
     min: 0,
     max: 0,
-    // Mesuré le 22/11/2026 (base locale, 17e) : 2,95 %, dont 35 QG de séances
-    // de session extraordinaire où toutes les prises de parole sont typées
-    // `intervention` (défaut du typage des débats, pas du rattachement).
+    // Mesuré en prod le 29/11/2026 : 6,6 % avant la fenêtre de dates du JO
+    // (`candidatsQG`) et l'ordre de lecture des séances de la 15e
+    // (`ordreDeLecture`), 4,0 % après la seule fenêtre. Restent surtout des
+    // séances absentes de l'open data (11 et 18 mars 2026 : 22 QG).
     query: `SELECT COUNT(*)::int AS value FROM (
       SELECT 1 FROM questions q
       WHERE q.chambre = 'assemblee' AND q.nature = 'gouvernement'
@@ -1199,6 +1225,24 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
                       AND i.date >= q.date_depot - 1 AND i.date < q.date_depot)
       HAVING COUNT(*) FILTER (WHERE NOT EXISTS (
         SELECT 1 FROM questions_interventions qi WHERE qi.question_id = q.id)) > 0.05 * COUNT(*)) x`,
+  },
+  questions_qg_senat_non_reliees: {
+    type: 'invariant',
+    label: 'Plus de 2 % des QG du Sénat sans leur échange en séance, leur texte publié et la séance de la veille étant en base',
+    min: 0,
+    max: 0,
+    // L'échange se retrouve par le texte publié (`relierQGSenat`). Mesuré en
+    // prod le 29/11/2026 : 4 368 QG reliées sur 4 404 ; sur les 36 autres, 18
+    // n'ont pas encore de texte (séance de la veille) et 18 n'ont aucune prise
+    // de leur auteur ce jour-là dans le compte rendu.
+    query: `SELECT COUNT(*)::int AS value FROM (
+      SELECT 1 FROM questions q
+      WHERE q.chambre = 'senat' AND q.nature = 'gouvernement' AND coalesce(q.texte, '') <> ''
+        AND EXISTS (SELECT 1 FROM interventions i
+                    WHERE i.chambre = 'senat'
+                      AND i.date >= q.date_depot - 1 AND i.date < q.date_depot)
+      HAVING COUNT(*) FILTER (WHERE NOT EXISTS (
+        SELECT 1 FROM questions_interventions qi WHERE qi.question_id = q.id)) > 0.02 * COUNT(*)) x`,
   },
   questions_fraicheur: {
     type: 'invariant',

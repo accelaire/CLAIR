@@ -28,8 +28,10 @@
  * - `CRSANR…` — séance de l'Assemblée, qui a son propre chemin.
  * - `https://…` — le Sénat range directement l'URL dans le champ.
  * - `CRSSNR…20260721` — séance du Sénat, dont la date termine la référence.
- *   La forme `_mono` donne la séance entière sur une page, et c'est celle dont
- *   nos propres prises de parole tirent leur `sourceUrl`.
+ *   On ouvre son compte rendu intégral, en une page (`_mono`) : c'est le texte
+ *   d'où viennent les prises affichées, et celui où pointe leur `sourceUrl`.
+ *   Le compte rendu analytique (`/cra/`) est un résumé dont les ancres `par_N`
+ *   désignent d'autres paragraphes.
  *
  * La législature se lit dans la référence plutôt que d'être figée à 17 : une
  * réunion de la 16e est déjà en base.
@@ -49,7 +51,7 @@ export function urlDuCompteRendu(ref: string | null | undefined): string | null 
 
   if (ref.startsWith('CRSSNR')) {
     const jour = /(\d{8})$/.exec(ref)?.[1];
-    return jour ? `https://www.senat.fr/cra/s${jour}/s${jour}_mono.html` : null;
+    return jour ? `https://www.senat.fr/seances/s${jour.slice(0, 6)}/s${jour}/s${jour}_mono.html` : null;
   }
 
   return null;

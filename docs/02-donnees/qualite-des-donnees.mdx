@@ -31,6 +31,8 @@ Code : `services/ingestion/src/checks/data-quality.ts`. Le contrôle réussit si
 | Doublons d'amendements (uid) |
 | Amendements en double sous une même clé canonique |
 | Prises de parole du Sénat empilées sur un même rang de séance |
+| Prises de parole du Sénat liées au compte rendu analytique : leur ancre est celle du compte rendu intégral, d'où elles sont lues |
+| Séances de l'Assemblée où deux prises de parole partagent un rang (le rang donne l'ordre de lecture de la séance) |
 | Prises de parole de l'Assemblée rattachées à une fiche que le nom de l'orateur contredit (identifiant d'acteur faux dans le compte rendu, voir plus bas) |
 | Tables sans `updated_at` tenu par la base (colonne ou trigger manquant, voir [Suivi des modifications](/donnees/suivi-des-modifications)) |
 | Liaisons qui ne datent pas leur parent (cosignataires, amendement ↔ scrutin, secteurs, participants) |
@@ -115,6 +117,7 @@ Code : `services/ingestion/src/checks/data-quality.ts`. Le contrôle réussit si
 | Lots de questions (chambre, législature, nature) dont plus de 1 % n'ont pas de titre |
 | Chambres dont plus de 1 % des questions n'ont pas la fiche de leur auteur |
 | Plus de 5 % des questions au Gouvernement de l'Assemblée sans leur échange en séance, la séance de la veille étant en base |
+| Plus de 2 % des questions au Gouvernement du Sénat sans leur échange en séance, leur texte publié et la séance de la veille étant en base |
 | Chambres sans question écrite publiée depuis plus de 21 jours |
 | Jours où plus de 1 000 questions de l'Assemblée sont closes « fin de mandat » (une fin de législature non déclarée dans `FIN_LEGISLATURE_AN`) |
 | Questions illisibles ou absentes de la source à la dernière synchronisation de chaque chambre |

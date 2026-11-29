@@ -583,7 +583,10 @@ export default function MethodologiePage() {
               </li>
               <li>
                 <strong>Questions au Gouvernement en séance</strong> : posées et répondues le même jour, elles sont comptées,
-                sans taux ni délai.
+                sans taux ni délai. Chacune est reliée à son échange dans le compte rendu de la séance : à
+                l&apos;Assemblée par la prise de parole de son auteur, au Sénat par le texte publié, retrouvé dans le
+                compte rendu. Quelques-unes n&apos;ont pas d&apos;échange, faute de compte rendu dans l&apos;open data
+                (Assemblée, séances du 11 et du 18 mars 2026).
               </li>
             </ul>
           </div>

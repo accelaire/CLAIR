@@ -33,7 +33,11 @@ import { errorMessage } from '../../utils/errors';
 export interface PriseDeParoleSyceron {
   /** `id_syceron` du paragraphe : clé d'idempotence entre deux ingestions. */
   sourceUid: string;
-  /** `ordre_absolu_seance` : ordre total et stable dans la séance. */
+  /**
+   * `ordre_absolu_seance`, ou le rang dans le document quand cet attribut ne
+   * suit pas l'ordre de lecture (`ordreDeLecture`) : ordre total et stable dans
+   * la séance.
+   */
   ordreAbsolu: number;
   codeGrammaire: string;
   /** `PA123456`, tiré de `id_acteur` — plus aucun rapprochement par le nom. */
@@ -129,6 +133,11 @@ export interface SeanceSyceron {
    * octobre 2026, 43 prises de parole sur 332).
    */
   etat: string | null;
+  /**
+   * `ordre_absolu_seance` ne suivait pas le document : les rangs sont ceux du
+   * document (`ordreDeLecture`).
+   */
+  ordreDuDocument: boolean;
   prises: PriseDeParoleSyceron[];
   votes: VoteAnnonceSyceron[];
   /**
@@ -425,6 +434,7 @@ export function parseCompteRendu(xml: string): SeanceSyceron | null {
   };
 
   parcourir(contenu.get(0) as Element, { articleVise: null, texteNumero: null, codeRubrique: null });
+  const ordreDuDocument = ordreDeLecture(paragraphes);
 
   return {
     uid,
@@ -432,6 +442,7 @@ export function parseCompteRendu(xml: string): SeanceSyceron | null {
     legislature,
     date,
     etat: $('metadonnees > etat').first().text().trim() || null,
+    ordreDuDocument,
     prises: prisesDeParole(paragraphes),
     votes: releverVotes(paragraphes),
     sortsDAmendements: paragraphes
@@ -455,6 +466,36 @@ export function parseCompteRendu(xml: string): SeanceSyceron | null {
  */
 export function estSortDAmendement(texte: string): boolean {
   return /^\(\s*(?:Après[^()]*?,\s*)?(?:l[’']|les?\s+)(?:sous-)?amendements?\b/i.test(texte.trim());
+}
+
+/**
+ * Rend `ordreAbsolu` conforme à l'ordre de lecture du compte rendu.
+ *
+ * D'ordinaire, `ordre_absolu_seance` croît d'un paragraphe au suivant et on le
+ * garde tel quel. Mais dans au moins 613 comptes rendus de la 15e législature
+ * (mai 2018 à juin 2020) et 2 de la 17e (relevé du 29/11/2026), il ne suit pas
+ * le document : il repart de 1 au milieu de la séance ou saute en avant puis
+ * revient (CRSANR5L15S2020O1N002 : la réponse d'Élisabeth Borne à Matthieu
+ * Orphelin porte 303 et 305, l'interruption qui la suit 432, la réplique 434,
+ * alors que d'autres questions portent 306 à 431). Le texte, lui, est dans le
+ * bon ordre : c'est celui que publie le Journal officiel. Trié sur l'attribut,
+ * le débat se lisait dans le désordre, l'échange d'une question au
+ * Gouvernement se coupait en deux et la fenêtre du débat d'un scrutin prenait
+ * des paragraphes d'ailleurs.
+ *
+ * Dans ces séances seulement, chaque paragraphe numéroté reçoit son rang dans
+ * le document (1, 2, 3…) : le reste du corpus garde ses rangs, et une séance
+ * ne change que si elle était fausse. Un élément sans rang (`<vote>` de la
+ * 15e) reste sans rang.
+ */
+export function ordreDeLecture(paragraphes: Array<{ ordreAbsolu: number }>): boolean {
+  const numerotes = paragraphes.filter((p) => Number.isFinite(p.ordreAbsolu));
+  const enOrdre = numerotes.every((p, i) => i === 0 || p.ordreAbsolu > numerotes[i - 1]!.ordreAbsolu);
+  if (enOrdre) return false;
+  numerotes.forEach((p, i) => {
+    p.ordreAbsolu = i + 1;
+  });
+  return true;
 }
 
 /** Prises de parole du compte rendu, chacune sachant si elle explique un vote. */

@@ -61,6 +61,12 @@ export interface OptionsSyceron {
    * et une interruption ne coûte que la séance en cours.
    */
   reingerer?: boolean;
+  /**
+   * Ne relire que les séances dont `ordre_absolu_seance` ne suit pas le
+   * document (`ordreDuDocument`), avec `reingerer` : la correction de leur
+   * ordre, sans toucher aux autres (29/11/2026).
+   */
+  desordonnees?: boolean;
   /** Date de référence de la fenêtre de relecture ; maintenant par défaut. */
   maintenant?: Date;
 }
@@ -319,6 +325,10 @@ export async function syncInterventionsSyceron(options: OptionsSyceron): Promise
     repertoireLocal: options.repertoireLocal,
   })) {
     try {
+      if (options.desordonnees && !seance.ordreDuDocument) {
+        resultat.seancesIgnorees++;
+        continue;
+      }
       if (seance.etat === 'provisoire') resultat.provisoires++;
       const relue = aRelire.has(seance.uid);
       const mode: ModeEcriture = options.reingerer ? 'remplacer' : relue ? 'siChangee' : 'ajouter';
