@@ -32,6 +32,7 @@ export const OPENAPI_TAGS = [
   { name: 'Pétitions', description: 'Pétitions citoyennes de l\'AN et du Sénat, et leur parcours en commission' },
   { name: 'Commissions', description: 'Commissions et autres organes, AN et Sénat' },
   { name: 'Gouvernements', description: 'Gouvernements depuis 2007, postes ministériels et présidences de la République' },
+  { name: 'Questions', description: 'Questions écrites, orales et au Gouvernement des parlementaires, et leurs réponses' },
   { name: 'Agenda', description: 'Agenda parlementaire : séances publiques, réunions, événements institutionnels' },
   { name: 'Lobbying', description: 'Données HATVP sur le lobbying' },
   { name: 'Senatoriales', description: 'Élections sénatoriales 2026 : sortants, candidats, résultats, élus' },

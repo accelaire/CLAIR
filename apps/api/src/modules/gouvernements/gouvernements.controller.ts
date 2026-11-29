@@ -3,6 +3,21 @@ import { GouvernementsService } from './gouvernements.service';
 import { gouvernementDetailSchema } from './gouvernements.schema';
 import { ApiError } from '../../utils/errors';
 
+const DEFINITIONS_QUESTIONS =
+  'Une question compte pour le poste qui y a répondu ; en attente, pour celui de son dernier attributaire à ce jour ; ' +
+  'close sans réponse, pour celui de sa date de clôture. Par nature (`ecrites`, `orales` sans débat, `gouvernement` ' +
+  'en séance) : `tauxReponse` = répondues / (répondues + en attente depuis plus de deux mois, le délai réglementaire), ' +
+  'en %, null sans question comptée ; hors du taux, les questions retirées, transformées, closes par la fin du ' +
+  'mandat de leur auteur, les séances annulées et les `caduques` (closes sans réponse par la fin de la législature ou ' +
+  'un changement de gouvernement), dont le nombre accompagne toujours le taux. `tauxReponseCaduquesComprises` les ' +
+  'compte en non-réponses : pour un poste terminé, `tauxReponse` vaut presque toujours 100 %, ce qui n’a pas eu de ' +
+  'réponse étant devenu caduc ou passé au gouvernement suivant. Une caduque compte pour le poste en fonction à sa ' +
+  'clôture. `delaiMedianJours` : médiane des ' +
+  'délais des répondues (dates de JO). `reponduesDansLesDelais` : au plus tard deux mois après la question. ' +
+  '`signalement` (Assemblée) : questions signalées, réponse attendue sous dix jours. `dateCalcul` : le jour qui fait ' +
+  'passer une question en attente hors délai. Les questions au Gouvernement, posées et répondues en séance, ne sont ' +
+  'que comptées.';
+
 export const gouvernementsRoutes: FastifyPluginAsync = async (fastify) => {
   const service = new GouvernementsService(fastify.prisma, fastify.redis);
 
@@ -52,6 +67,52 @@ export const gouvernementsRoutes: FastifyPluginAsync = async (fastify) => {
       const membre = await service.getMembreBySlug(slug);
       if (!membre) throw new ApiError(404, 'Membre du Gouvernement non trouvé');
       return membre;
+    },
+  });
+
+  fastify.get('/membres/:slug/questions', {
+    schema: {
+      tags: ['Gouvernements', 'Questions'],
+      summary: 'Questions reçues par un membre du Gouvernement',
+      description:
+        'Les questions écrites, orales et au Gouvernement des parlementaires reçues par un membre, poste par poste ' +
+        '(depuis juin 2017 : `questions` null pour un poste fini avant), et sur l’ensemble de ses postes (`total`). ' +
+        DEFINITIONS_QUESTIONS,
+      params: {
+        type: 'object',
+        required: ['slug'],
+        properties: { slug: { type: 'string' } },
+      },
+    },
+    handler: async (request) => {
+      const { slug } = gouvernementDetailSchema.parse(request.params);
+      const questions = await service.getQuestionsDuMembre(slug);
+      if (!questions) throw new ApiError(404, 'Membre du Gouvernement non trouvé');
+      return questions;
+    },
+  });
+
+  fastify.get('/:slug/questions', {
+    schema: {
+      tags: ['Gouvernements', 'Questions'],
+      summary: 'Questions reçues par un gouvernement et par chacun de ses postes',
+      description:
+        'Les questions écrites, orales et au Gouvernement des parlementaires reçues par le gouvernement (`total`), ' +
+        'par domaine de portefeuille (`domaines`, dans l’ordre de présentation d’un gouvernement, avec les `uid` de ' +
+        'leurs postes) et par chacun de ses postes, dans l’ordre protocolaire. Pour un gouvernement fini avant juin 2017, `couverture` ' +
+        'vaut « avant_2017 » et les statistiques null : pas de données, et non zéro. ' +
+        DEFINITIONS_QUESTIONS,
+      params: {
+        type: 'object',
+        required: ['slug'],
+        properties: { slug: { type: 'string' } },
+      },
+    },
+    handler: async (request) => {
+      const { slug } = gouvernementDetailSchema.parse(request.params);
+      const questions = await service.getQuestionsDuGouvernement(slug);
+      if (!questions) throw new ApiError(404, 'Gouvernement non trouvé');
+      return questions;
     },
   });
 

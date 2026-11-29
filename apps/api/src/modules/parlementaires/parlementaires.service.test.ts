@@ -332,6 +332,7 @@ describe('ParlementairesService', () => {
       mockPrisma.parlementaire.findUnique.mockResolvedValue(mockParlementaireWithRelations);
       mockPrisma.intervention.count.mockResolvedValue(167);
       mockPrisma.amendement.count.mockResolvedValue(3);
+      mockPrisma.question.count.mockResolvedValue(9);
       const sql: string[] = [];
       mockPrisma.$queryRawUnsafe.mockImplementation((q: string) => {
         sql.push(q);
@@ -340,7 +341,8 @@ describe('ParlementairesService', () => {
 
       const result = await service.getParlementaireBySlug(mockParlementaireWithRelations.slug);
 
-      expect(result.listes).toEqual({ votes: 0, interventions: 167, amendements: 12, amendementsDeposes: 3 });
+      expect(result.listes).toEqual({ votes: 0, interventions: 167, amendements: 12, amendementsDeposes: 3, questions: 9 });
+      expect(mockPrisma.question.count).toHaveBeenCalledWith({ where: { parlementaireId: mockParlementaireWithRelations.id } });
       expect(mockPrisma.amendement.count).toHaveBeenCalledWith({ where: { parlementaireId: mockParlementaireWithRelations.id } });
       const votes = sql.find((q) => q.includes('FROM votes v'))!;
       expect(votes).toContain("v.position = 'absent'");
@@ -451,6 +453,10 @@ describe('ParlementairesService', () => {
         statsQuestions: 15,
         statsCalculatedAt: new Date(),
       });
+      mockPrisma.question.groupBy.mockResolvedValue([
+        { nature: 'ecrite', _count: { _all: 9 } },
+        { nature: 'gouvernement', _count: { _all: 4 } },
+      ]);
 
       const result = await service.getParlementaireStats('parl-1', 'assemblee');
 
@@ -461,7 +467,13 @@ describe('ParlementairesService', () => {
       expect(result.interventions).toBe(42);
       expect(result.amendements.proposes).toBe(25);
       expect(result.amendements.adoptes).toBe(10);
-      expect(result.questions).toBe(15);
+      // Questions au Gouvernement déposées (D4), comptées comme la liste de
+      // l'onglet, et non la colonne du batch.
+      expect(result.questions).toBe(13);
+      expect(result.questionsParNature).toEqual({ ecrite: 9, orale: 0, gouvernement: 4 });
+      expect(mockPrisma.question.groupBy).toHaveBeenCalledWith(
+        expect.objectContaining({ by: ['nature'], where: { parlementaireId: 'parl-1' } }),
+      );
     });
 
     it('donne à part les prises de parole au banc du Gouvernement (#129)', async () => {

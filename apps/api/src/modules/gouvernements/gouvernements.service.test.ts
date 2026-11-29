@@ -212,4 +212,67 @@ describe('GouvernementsService, membres', () => {
       postes: [],
     });
   });
+
+  it('questions d’un membre : chaque poste depuis juin 2017, et le total ; rien d’inventé avant', async () => {
+    const poste = (id: string, debut: string, fin: string | null) => ({
+      id,
+      uid: id,
+      qualite: 'Ministre',
+      qualiteAccordee: null,
+      intitule: `Ministère ${id}`,
+      intituleCourt: id,
+      domaine: 'justice',
+      dateDebut: d(debut),
+      dateFin: fin ? d(fin) : null,
+      gouvernementId: 'G',
+    });
+    prisma.membreGouvernement.findUnique.mockResolvedValueOnce({
+      ...identite('jean-dupont', 'Jean', 'Dupont', null),
+      postes: [poste('PM2', '2024-12-24', null), poste('PM1', '2012-05-16', '2014-03-31')],
+    });
+    // Une ligne par groupe (ici, un poste chacun) et le total (`horsGroupe` = 1).
+    const ligne = (groupe: string | null, horsGroupe: number, recues: number, repondues: number) => ({
+      posteId: null, groupe, horsPoste: 1, horsGroupe, nature: 'ecrite', recues, repondues, enAttenteEchues: recues - repondues,
+    });
+    prisma.$queryRaw.mockResolvedValueOnce([ligne('PM2', 0, 10, 8), ligne(null, 1, 10, 8)]);
+
+    const { data } = await service.getQuestionsDuMembre('jean-dupont');
+
+    expect(data.postes.map((p: { uid: string; questions: unknown }) => [p.uid, p.questions === null])).toEqual([
+      ['PM2', false],
+      ['PM1', true],
+    ]);
+    expect(data.postes[0].questions.ecrites).toMatchObject({ recues: 10, repondues: 8, tauxReponse: 80 });
+    expect(data.total.ecrites.recues).toBe(10);
+    // Le poste de 2012 n'est pas interrogé : pas de données, et non zéro.
+    expect(prisma.$queryRaw.mock.calls[0]).toContainEqual(['PM2']);
+  });
+
+  it('questions d’un gouvernement : rangées par domaine, dans l’ordre de présentation, avec leurs postes', async () => {
+    prisma.gouvernement.findMany.mockResolvedValue([
+      { id: 'G', uid: 'PO1', slug: 'lecornu-2', numero: 2, dateDebut: d('2025-10-11'), dateFin: null, postes: [] },
+    ]);
+    const poste = (uid: string, domaine: string | null, rang: number) => ({
+      id: uid, uid, qualite: 'Ministre', qualiteAccordee: null, rangProtocolaire: rang, intitule: uid, intituleCourt: uid,
+      domaine, dateDebut: d('2025-10-12'), dateFin: null, membre: identite(`m-${uid}`, 'A', uid, null),
+    });
+    prisma.posteMinisteriel.findMany.mockResolvedValue([
+      poste('PM-eco', 'economie', 30),
+      poste('PM-jus', 'justice', 20),
+      poste('PM-x', 'domaine-inconnu', 40),
+    ]);
+    prisma.$queryRaw.mockResolvedValueOnce([]);
+
+    const { data } = await service.getQuestionsDuGouvernement('lecornu-2');
+
+    // Justice avant Économie (ordre de DOMAINES), un domaine inconnu en « autres ».
+    expect(data.domaines.map((x: { cle: string; postes: string[] }) => [x.cle, x.postes])).toEqual([
+      ['justice', ['PM-jus']],
+      ['economie', ['PM-eco']],
+      ['autres', ['PM-x']],
+    ]);
+    const sql = prisma.$queryRaw.mock.calls[0] as unknown[];
+    expect(sql).toContainEqual(['PM-eco', 'PM-jus', 'PM-x']);
+    expect(sql).toContainEqual(['economie', 'justice', 'autres']);
+  });
 });
