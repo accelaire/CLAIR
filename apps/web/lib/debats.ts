@@ -290,3 +290,87 @@ export function annoterOrdreDuJour<T extends InterventionSituee & { ordre?: numb
     return { groupe, ouverture: courant };
   });
 }
+
+// =============================================================================
+// Où poser un vote dans le fil d'une séance
+// =============================================================================
+
+/** Ce qu'il faut d'une prise de parole pour y accrocher un vote. */
+export interface PriseQuiPrecedeUnVote {
+  id: string;
+  type: string;
+  contenu: string;
+  estPresidence?: boolean;
+  scrutinIds: string[];
+}
+
+/** « Voici le résultat du scrutin », au Sénat précédé des délégations de vote. */
+const ANNONCE_DU_RESULTAT = /r[ée]sultat du scrutin/i;
+
+/**
+ * Après quelle prise de parole afficher chaque vote.
+ *
+ * LA DERNIÈRE PRISE QUI LE PORTE. Une dizaine de prises peuvent précéder le
+ * même scrutin, tout le débat sur un amendement. Le vote n'apparaît qu'une
+ * fois, après la dernière d'entre elles : c'est là qu'il est tombé. Tant que
+ * les pages suivantes ne sont pas chargées, « la dernière connue » suffit, et
+ * la position se corrige d'elle-même quand la suite arrive.
+ *
+ * PUIS L'ANNONCE DU RÉSULTAT. La dernière prise rattachée est celle du dernier
+ * orateur ; viennent ensuite, dans la bouche de la présidence, « Je mets aux
+ * voix l'amendement n° 113 » puis « Voici le résultat du scrutin ». Poser le
+ * vote avant elles le faisait tomber avant qu'on l'ait mis aux voix. On avance
+ * donc sur la seule mécanique qui suit — présidence et interruptions — jusqu'à
+ * l'annonce, sans jamais franchir une prise de fond ni une prise qui porte un
+ * autre vote. Faute d'annonce, le vote reste où il était.
+ *
+ * Quand plusieurs votes tombent après la même prise (amendements en
+ * discussion commune), le premier va à la première annonce, le deuxième à la
+ * deuxième, dans l'ordre de leurs numéros.
+ */
+export function placerLesVotes<P extends PriseQuiPrecedeUnVote, S extends { id: string; numero: number }>(
+  prises: readonly P[],
+  scrutins: ReadonlyMap<string, S>,
+): Map<string, S[]> {
+  const rangDe = new Map(prises.map((p, i) => [p.id, i]));
+
+  const derniere = new Map<string, string>();
+  for (const prise of prises) {
+    for (const id of prise.scrutinIds) derniere.set(id, prise.id);
+  }
+
+  const parPriseAttachee = new Map<string, S[]>();
+  for (const [scrutinId, priseId] of derniere) {
+    const scrutin = scrutins.get(scrutinId);
+    if (!scrutin) continue;
+    parPriseAttachee.set(priseId, [...(parPriseAttachee.get(priseId) ?? []), scrutin]);
+  }
+
+  const resultat = new Map<string, S[]>();
+  const poser = (priseId: string, scrutin: S) =>
+    resultat.set(priseId, [...(resultat.get(priseId) ?? []), scrutin]);
+
+  for (const [priseId, votes] of parPriseAttachee) {
+    votes.sort((a, b) => a.numero - b.numero);
+    const ids = new Set(votes.map((v) => v.id));
+
+    const annonces: string[] = [];
+    for (let i = rangDe.get(priseId)! + 1; i < prises.length; i++) {
+      const suivante = prises[i];
+      const mecanique = suivante.estPresidence || suivante.type === 'interruption';
+      if (!mecanique) break;
+      if (suivante.scrutinIds.some((id) => !ids.has(id))) break;
+      if (suivante.estPresidence && ANNONCE_DU_RESULTAT.test(suivante.contenu)) {
+        annonces.push(suivante.id);
+        if (annonces.length === votes.length) break;
+      }
+    }
+
+    votes.forEach((vote, k) => {
+      const cible = annonces.length > 0 ? annonces[Math.min(k, annonces.length - 1)] : priseId;
+      poser(cible, vote);
+    });
+  }
+
+  return resultat;
+}

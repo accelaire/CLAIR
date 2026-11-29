@@ -22,8 +22,8 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { Loader2, Vote } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
-import { ExpandableText } from '@/components/ui/expandable-text';
-import { grouperParSujet } from '@/lib/debats';
+import { PriseDeParole } from '@/components/debat/PriseDeParole';
+import { grouperParSujet, placerLesVotes } from '@/lib/debats';
 import { scrutinHref } from '@/lib/scrutin-url';
 
 /** Un vote de la séance, tel que le détail de la réunion le sert. */
@@ -40,7 +40,7 @@ export interface ScrutinDeSeance {
   nombreAbstention: number;
 }
 
-interface PriseDeParole {
+interface PriseDuDebat {
   id: string;
   type: string;
   contenu: string;
@@ -70,7 +70,7 @@ interface PriseDeParole {
 }
 
 interface PageDeDebat {
-  data: PriseDeParole[];
+  data: PriseDuDebat[];
   meta: { total: number; hasNext: boolean };
 }
 
@@ -125,6 +125,9 @@ export function DebatDeReunion({
   // jusqu'à ce que la prise existe, puis on y va — et on oublie la consigne,
   // pour ne pas ramener le lecteur en arrière à chaque page suivante.
   const [rangAAtteindre, setRangAAtteindre] = useState<number | null>(null);
+  // La prise atteinte, tenue en haut de l'écran (voir plus bas). Le compteur
+  // réarme l'ancre quand on rejoint deux fois la même prise.
+  const [ancre, setAncre] = useState<{ prise: string; fois: number } | null>(null);
   const conteneur = useRef<HTMLElement | null>(null);
   useEffect(() => {
     if (cible) setRangAAtteindre(cible.rang);
@@ -137,28 +140,25 @@ export function DebatDeReunion({
   // champ. Un vote manquant vaut mieux qu'une page blanche.
   const parId = useMemo(() => new Map((scrutins ?? []).map((s) => [s.id, s])), [scrutins]);
 
+  /** Quel vote s'affiche après quelle prise de parole : voir `placerLesVotes`. */
+  const votesApres = useMemo(() => placerLesVotes(prises, parId), [prises, parId]);
+
   /**
-   * Quel vote s'affiche après quelle prise de parole.
-   *
-   * Une dizaine de prises peuvent précéder le même scrutin — tout le débat sur
-   * un amendement. Le vote ne doit apparaître qu'une fois, après la dernière
-   * d'entre elles : c'est là qu'il est tombé. Tant que les pages suivantes ne
-   * sont pas chargées, « la dernière connue » suffit, et la position se corrige
-   * d'elle-même quand la suite arrive.
+   * Les lignes de présidence qui nomment la personne au fauteuil : la
+   * première, puis chaque relève. Les autres ne portent que le marteau.
    */
-  const votesApres = useMemo(() => {
-    const derniere = new Map<string, string>();
+  const presidencesNommees = useMemo(() => {
+    const nommees = new Set<string>();
+    let precedente: string | null = null;
     for (const prise of prises) {
-      for (const id of prise.scrutinIds) derniere.set(id, prise.id);
+      if (!prise.estPresidence) continue;
+      const qui =
+        prise.parlementaire?.id ?? `${prise.orateurPrenom ?? ''} ${prise.orateurNom ?? ''}`;
+      if (qui !== precedente) nommees.add(prise.id);
+      precedente = qui;
     }
-    const parPrise = new Map<string, ScrutinDeSeance[]>();
-    for (const [scrutinId, priseId] of derniere) {
-      const scrutin = parId.get(scrutinId);
-      if (!scrutin) continue;
-      parPrise.set(priseId, [...(parPrise.get(priseId) ?? []), scrutin]);
-    }
-    return parPrise;
-  }, [prises, parId]);
+    return nommees;
+  }, [prises]);
 
   useEffect(() => {
     if (rangAAtteindre === null) return;
@@ -181,7 +181,13 @@ export function DebatDeReunion({
       else if (!isFetchingNextPage) fetchNextPage();
       return;
     }
-    const noeud = conteneur.current?.querySelector(`[data-prise="${cible.id}"]`);
+    // La présidence annonce l'orateur juste avant qu'il parle (« La parole est
+    // à M. Sansu, pour soutenir l'amendement no 3898 ») : c'est la meilleure
+    // entrée dans le passage, et elle restait cachée sous l'en-tête.
+    const rang = prises.indexOf(cible);
+    const annonce = rang > 0 && prises[rang - 1].estPresidence ? prises[rang - 1] : null;
+    const arrivee = annonce ?? cible;
+    const noeud = conteneur.current?.querySelector(`[data-prise="${arrivee.id}"]`);
     // Le défilement animé vaut pour un saut court, qu'il rend lisible. Pour le
     // dernier point d'une longue séance — trente mille pixels plus bas — il
     // devient une animation interminable qu'un rien interrompt : on y va
@@ -191,8 +197,53 @@ export function DebatDeReunion({
       behavior: distance > 3 * window.innerHeight ? 'auto' : 'smooth',
       block: 'start',
     });
+    setAncre((a) => ({ prise: arrivee.id, fois: (a?.fois ?? 0) + 1 }));
     setRangAAtteindre(null);
   }, [rangAAtteindre, data, isError, prises, hasNextPage, isFetchingNextPage, fetchNextPage]);
+
+  /**
+   * LE PASSAGE ATTEINT RESTE EN HAUT DE L'ÉCRAN LE TEMPS QUE LA PAGE SE POSE.
+   *
+   * Le saut a lieu dès que la prise existe, mais tout ce qui la précède n'a
+   * pas fini de prendre sa hauteur : chaque bulle mesure après coup si son
+   * texte déborde et ajoute alors son « Voir plus ». Quatre-vingt-dix prises
+   * au-dessus du passage, vingt pixels chacune, et le lecteur arrivé depuis un
+   * vote se retrouvait dix-huit cents pixels trop haut, au milieu du débat
+   * précédent. Le navigateur ne compense pas : son ancrage de défilement
+   * s'efface pendant un défilement animé.
+   *
+   * On réaligne donc le passage à chaque changement de taille du débat, et on
+   * le lâche au premier geste du lecteur — molette, doigt, clavier, clic —
+   * ou passé un court délai : le ramener de force ensuite serait pire.
+   */
+  useEffect(() => {
+    if (ancre === null || !conteneur.current) return;
+    const noeud = conteneur.current.querySelector(`[data-prise="${ancre.prise}"]`);
+    if (!noeud) return;
+
+    // Le premier appel est celui que tout observateur reçoit en s'abonnant :
+    // il n'annonce aucun changement et couperait le défilement animé.
+    let abonne = false;
+    const observateur = new ResizeObserver(() => {
+      if (!abonne) {
+        abonne = true;
+        return;
+      }
+      noeud.scrollIntoView({ block: 'start' });
+    });
+    observateur.observe(conteneur.current);
+
+    const lacher = () => setAncre(null);
+    const gestes = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
+    for (const geste of gestes) window.addEventListener(geste, lacher, { passive: true });
+    const delai = window.setTimeout(lacher, 1500);
+
+    return () => {
+      observateur.disconnect();
+      for (const geste of gestes) window.removeEventListener(geste, lacher);
+      window.clearTimeout(delai);
+    };
+  }, [ancre]);
 
   if (total === 0) return null;
 
@@ -224,17 +275,20 @@ export function DebatDeReunion({
       )}
 
       {prises.length > 0 && (
-        <div className="divide-y rounded-lg border bg-card">
+        <div className="space-y-6">
           {groupes.map((groupe) => (
             <div key={groupe.cle}>
+              {/* L'intertitre reste collé sous l'en-tête du site pendant qu'on
+                  lit le passage : dans une discussion de trois cents prises
+                  sur un même texte, c'est lui qui dit où l'on en est. */}
               {groupe.titre && (
-                <p className="bg-muted/40 px-4 py-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                <h3 className="sticky top-16 z-10 -mx-1 mb-3 bg-background/95 px-1 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground backdrop-blur supports-[backdrop-filter]:bg-background/80">
                   {groupe.dossier ? (
                     <>
                       <Link
                         href={`/dossiers/${groupe.dossier.uid}`}
                         title={groupe.dossier.titre}
-                        className="align-bottom text-primary hover:underline"
+                        className="text-primary hover:underline"
                       >
                         {groupe.dossier.titre}
                       </Link>
@@ -243,21 +297,26 @@ export function DebatDeReunion({
                   ) : (
                     groupe.titre
                   )}
-                </p>
+                </h3>
               )}
 
-              <div className="divide-y">
+              <div className="space-y-4">
                 {groupe.interventions.map((prise) => (
                   <div
                     key={prise.id}
                     data-prise={prise.id}
-                    className={`scroll-mt-20 ${
+                    // Sous l'en-tête du site (64 px) et l'intertitre collé.
+                    className={`scroll-mt-28 ${
                       voteSuivi && prise.scrutinIds.includes(voteSuivi)
-                        ? 'bg-indigo-50/50 dark:bg-indigo-950/20'
+                        ? '-mx-2 rounded-lg bg-indigo-50/60 px-2 py-2 dark:bg-indigo-950/20'
                         : ''
                     }`}
                   >
-                    <PriseDeParoleItem prise={prise} />
+                    <PriseDeParole
+                      prise={prise}
+                      maxLines={6}
+                      nommerLaPresidence={presidencesNommees.has(prise.id)}
+                    />
                     {/* Le vote tombe juste après la DERNIÈRE prise qui le
                         porte : c'est l'instant où il a eu lieu. Le mettre en
                         fin de passage l'aurait rejeté très loin — les
@@ -289,45 +348,6 @@ export function DebatDeReunion({
   );
 }
 
-function PriseDeParoleItem({ prise }: { prise: PriseDeParole }) {
-  // Le groupe de la fiche quand la personne est résolue ; sinon celui que le
-  // compte rendu annonce, seul repère pour une personne auditionnée.
-  const groupe = prise.parlementaire?.groupe?.nom ?? prise.orateurGroupe;
-  const nom = prise.parlementaire
-    ? `${prise.parlementaire.prenom} ${prise.parlementaire.nom}`
-    : [prise.orateurPrenom, prise.orateurNom].filter(Boolean).join(' ') || 'Orateur non identifié';
-  const href = prise.parlementaire
-    ? prise.parlementaire.chambre === 'senat'
-      ? `/senateurs/${prise.parlementaire.slug}`
-      : `/deputes/${prise.parlementaire.slug}`
-    : null;
-
-  return (
-    <article className="px-4 py-3">
-      <div className="mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-        {href ? (
-          <Link href={href} className="text-sm font-semibold text-primary hover:underline">
-            {nom}
-          </Link>
-        ) : (
-          <span className="text-sm font-semibold">{nom}</span>
-        )}
-        {groupe && <span className="text-xs text-muted-foreground">{groupe}</span>}
-        {prise.orateurQualite && (
-          <span className="text-xs italic text-muted-foreground">{prise.orateurQualite}</span>
-        )}
-      </div>
-      <ExpandableText
-        text={prise.contenu}
-        hasMore={prise.hasMore}
-        interventionId={prise.id}
-        sourceUrl={prise.sourceUrl}
-        maxLines={6}
-      />
-    </article>
-  );
-}
-
 /**
  * Le résultat d'un vote, posé dans le fil du débat.
  *
@@ -337,37 +357,61 @@ function PriseDeParoleItem({ prise }: { prise: PriseDeParole }) {
  */
 function ResultatDuVote({ scrutin, suivi = false }: { scrutin: ScrutinDeSeance; suivi?: boolean }) {
   const adopte = scrutin.sort === 'adopte';
+  const total = scrutin.nombrePour + scrutin.nombreContre + scrutin.nombreAbstention;
+  const part = (n: number) => (total > 0 ? `${(n / total) * 100}%` : '0%');
   return (
     <Link
       href={scrutinHref(scrutin)}
       aria-current={suivi ? 'true' : undefined}
-      className={`flex flex-wrap items-center gap-x-3 gap-y-1 border-l-2 border-indigo-400 bg-indigo-50/60 px-4 py-2.5 transition-colors hover:bg-indigo-100/60 dark:border-indigo-500 dark:bg-indigo-950/30 dark:hover:bg-indigo-950/50 ${
-        suivi ? 'border-l-4 ring-2 ring-inset ring-indigo-400 dark:ring-indigo-500' : ''
+      className={`mt-4 block rounded-lg border px-4 py-3 transition-colors ${
+        suivi
+          ? 'border-indigo-400 bg-indigo-50 ring-1 ring-indigo-400 hover:bg-indigo-100/70 dark:border-indigo-500 dark:bg-indigo-950/40 dark:ring-indigo-500 dark:hover:bg-indigo-950/60'
+          : 'border-indigo-200 bg-indigo-50/60 hover:bg-indigo-100/60 dark:border-indigo-900 dark:bg-indigo-950/30 dark:hover:bg-indigo-950/50'
       }`}
     >
-      <Vote className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-300" />
-      <span className="text-sm font-semibold text-indigo-900 dark:text-indigo-200">
-        Vote n&deg;{scrutin.numero}
-      </span>
-      {suivi && (
-        <span className="rounded bg-indigo-600 px-1.5 py-0.5 text-xs font-medium text-white dark:bg-indigo-500">
-          Le vote que vous consultiez
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <Vote className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-300" />
+        <span className="text-sm font-semibold text-indigo-900 dark:text-indigo-200">
+          Vote n&deg;{scrutin.numero}
         </span>
-      )}
-      <span
-        className={`rounded px-1.5 py-0.5 text-xs font-medium ${
-          adopte ? 'badge-adopte' : 'badge-rejete'
-        }`}
-      >
-        {adopte ? 'Adopté' : 'Rejeté'}
-      </span>
-      <span className="text-xs tabular-nums text-muted-foreground">
-        {scrutin.nombrePour} pour · {scrutin.nombreContre} contre ·{' '}
-        {scrutin.nombreAbstention} abstention{scrutin.nombreAbstention > 1 ? 's' : ''}
-      </span>
-      <span className="w-full truncate text-xs text-muted-foreground sm:w-auto sm:flex-1">
+        <span
+          className={`rounded px-1.5 py-0.5 text-xs font-medium ${
+            adopte ? 'badge-adopte' : 'badge-rejete'
+          }`}
+        >
+          {adopte ? 'Adopté' : 'Rejeté'}
+        </span>
+        {suivi && (
+          <span className="rounded bg-indigo-600 px-1.5 py-0.5 text-xs font-medium text-white dark:bg-indigo-500">
+            Le vote que vous consultiez
+          </span>
+        )}
+      </div>
+      <p className="mt-1 line-clamp-2 text-xs text-muted-foreground first-letter:uppercase">
         {scrutin.titre}
-      </span>
+      </p>
+      {/* La barre se lit avant les chiffres : un vote serré et un vote
+          massif ne se ressemblent pas, même à verdict égal. Même ordre et
+          mêmes couleurs que sur la page du vote. */}
+      {total > 0 && (
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <div
+            className="flex h-1.5 w-full overflow-hidden rounded-full bg-muted sm:w-auto sm:min-w-0 sm:flex-1"
+            aria-hidden="true"
+          >
+            <div className="bg-green-500" style={{ width: part(scrutin.nombrePour) }} />
+            <div className="bg-amber-400" style={{ width: part(scrutin.nombreAbstention) }} />
+            <div className="bg-red-500" style={{ width: part(scrutin.nombreContre) }} />
+          </div>
+          <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+            <span className="text-adopte">{scrutin.nombrePour} pour</span>
+            {' · '}
+            <span className="text-rejete">{scrutin.nombreContre} contre</span>
+            {' · '}
+            {scrutin.nombreAbstention} abst.
+          </span>
+        </div>
+      )}
     </Link>
   );
 }
