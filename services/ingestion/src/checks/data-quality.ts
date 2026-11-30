@@ -222,10 +222,11 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
     max: 0,
     // Le rang d'une prise (`ordre_absolu`) donne l'ordre de lecture de la
     // séance : page de la séance, échange d'une question au Gouvernement,
-    // débat d'un scrutin. Dans au moins 613 comptes rendus de la 15e législature,
-    // `ordre_absolu_seance` ne suivait pas le document et se répétait ; la
-    // lecture prend alors le rang dans le document (`ordreDeLecture`). Un rang
-    // répété dit qu'une séance a échappé à la correction.
+    // débat d'un scrutin. Dans 980 comptes rendus de la 15e législature et 2 de
+    // la 17e, `ordre_absolu_seance` ne suivait pas le document, et dans 613
+    // d'entre eux il se répétait ; la lecture prend alors le rang dans le
+    // document (`ordreDeLecture`), relue en prod le 30/11/2026. Un rang répété
+    // dit qu'une séance a échappé à la correction.
     // 24 s en prod (29/11/2026), deux fois moins qu'un COUNT(DISTINCT) par séance.
     query: `SELECT COUNT(DISTINCT seance_uid)::int AS value FROM (SELECT seance_uid FROM interventions WHERE chambre = 'assemblee' AND seance_uid IS NOT NULL AND ordre_absolu IS NOT NULL GROUP BY seance_uid, ordre_absolu HAVING COUNT(*) > 1) sub`,
   },

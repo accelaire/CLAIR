@@ -472,8 +472,9 @@ export function estSortDAmendement(texte: string): boolean {
  * Rend `ordreAbsolu` conforme à l'ordre de lecture du compte rendu.
  *
  * D'ordinaire, `ordre_absolu_seance` croît d'un paragraphe au suivant et on le
- * garde tel quel. Mais dans au moins 613 comptes rendus de la 15e législature
- * (mai 2018 à juin 2020) et 2 de la 17e (relevé du 29/11/2026), il ne suit pas
+ * garde tel quel. Mais dans 980 comptes rendus de la 15e législature
+ * (juin 2017 à novembre 2021, surtout 2018 à 2020) et 2 de la 17e (relevé du
+ * 30/11/2026), il ne suit pas
  * le document : il repart de 1 au milieu de la séance ou saute en avant puis
  * revient (CRSANR5L15S2020O1N002 : la réponse d'Élisabeth Borne à Matthieu
  * Orphelin porte 303 et 305, l'interruption qui la suit 432, la réplique 434,
