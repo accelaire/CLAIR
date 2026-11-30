@@ -340,20 +340,25 @@ function decaler(jour: string, n: number): string {
  * proche au plus lointain. Hors de la veille, seul le texte peut désigner
  * l'échange : une QG publiée deux jours après sa séance ressemble trop à la
  * question du même député la semaine précédente.
+ *
+ * `voisins` : quand la veille a des échanges, ceux des autres jours de la
+ * fenêtre. Un échange unique la veille n'est pas forcément la QG : c'est
+ * parfois l'orale sans débat du matin, la QG étant publiée au JO du jour même
+ * de sa séance (QANR5L15QG2004, Agnès Firmin Le Bodo, 28 et 29/05/2019).
  */
 export function candidatsQG(
   q: QGPourLiaison,
   parAuteurJour: ReadonlyMap<string, readonly Echange[]>,
-): { echanges: readonly Echange[]; elargi: boolean } {
-  if (!q.parlementaireId) return { echanges: [], elargi: false };
+): { echanges: readonly Echange[]; elargi: boolean; voisins: readonly Echange[] } {
+  if (!q.parlementaireId) return { echanges: [], elargi: false, voisins: [] };
   const auteur = q.parlementaireId;
   const veilleDuJo = parAuteurJour.get(`${auteur}|${veille(q.dateDepot)}`) ?? [];
-  if (veilleDuJo.length > 0) return { echanges: veilleDuJo, elargi: false };
   const autres: Echange[] = [];
   for (const n of [0, ...Array.from({ length: ECART_JO_MAX_JOURS - 1 }, (_, i) => -(i + 2))]) {
     autres.push(...(parAuteurJour.get(`${auteur}|${decaler(q.dateDepot, n)}`) ?? []));
   }
-  return { echanges: autres, elargi: true };
+  if (veilleDuJo.length > 0) return { echanges: veilleDuJo, elargi: false, voisins: autres };
+  return { echanges: autres, elargi: true, voisins: [] };
 }
 
 export function echangesParAuteurJour(echanges: readonly Echange[]): Map<string, Echange[]> {
@@ -402,14 +407,26 @@ export function relierQG(
 
   const r: LiaisonsQG = { echanges: new Map(), sansEchange: [], ambigues: [] };
   for (const q of qgs) {
-    const { echanges: candidats, elargi } = candidatsQG(q, parAuteurJour);
+    const { echanges: candidats, elargi, voisins } = candidatsQG(q, parAuteurJour);
     if (candidats.length === 0) {
       r.sansEchange.push(q.id);
       continue;
     }
     const plusieurs = elargi || candidats.length > 1 || (qgParAuteurDate.get(`${q.parlementaireId}|${q.dateDepot}`) ?? 0) > 1;
-    if (plusieurs && !departager) {
+    // Échange unique la veille, l'auteur ayant aussi parlé un jour voisin : le
+    // texte vérifie que c'est bien la QG.
+    const aVerifier = !plusieurs && voisins.length > 0;
+    if ((plusieurs || aVerifier) && !departager) {
       r.ambigues.push(q.id);
+      continue;
+    }
+    if (aVerifier) {
+      // Un échange voisin ne le remplace que si son texte concorde, et lui
+      // seul : `texteCorrespond` manque des échanges justes (apostrophes,
+      // coupures « … … » du compte rendu), la veille reste le choix par défaut.
+      const unique = candidats[0]!;
+      const parTexte = departager!(q.id, unique) ? [] : voisins.filter((e) => departager!(q.id, e));
+      r.echanges.set(q.id, parTexte.length === 1 ? parTexte[0]! : unique);
       continue;
     }
     const retenus = plusieurs ? candidats.filter((e) => departager!(q.id, e)) : candidats;

@@ -241,6 +241,31 @@ describe('échanges des séances de questions', () => {
     expect(relierQG([{ ...qg[0]!, dateDepot: '2026-03-05' }], echanges, departager).sansEchange).toEqual(['q']);
   });
 
+  it('relierQG : échange unique la veille, mais la QG est celle du jour même du JO (QANR5L15QG2004)', () => {
+    // Mardi matin : orale sans débat ; QG le mercredi après-midi, publiée au JO du mercredi.
+    const echanges = echangesDesSeances([
+      i(32, 'question', 'firmin', { seanceUid: 'MARDI-MATIN', jour: '2019-05-28', id: 'osd' }),
+      i(34, 'reponse_gouvernement', 'nunez', { seanceUid: 'MARDI-MATIN', jour: '2019-05-28', id: 'osd-rep' }),
+      i(103, 'question', 'firmin', { seanceUid: 'MERCREDI', jour: '2019-05-29', id: 'qg' }),
+      i(104, 'reponse_gouvernement', 'buzyn', { seanceUid: 'MERCREDI', jour: '2019-05-29', id: 'qg-rep' }),
+    ]);
+    const premiere: Record<string, string> = {
+      osd: 'En février 2018 était officiellement lancée la police de sécurité du quotidien.',
+      qg: 'Madame la ministre des solidarités et de la santé, manquer parfois de médicaments est compréhensible.',
+    };
+    const texte = "PÉNURIE DE MÉDICAMENTS M. le président. La parole est à Mme Agnès Firmin Le Bodo. Madame la ministre des solidarités et de la santé, manquer parfois de médicaments est compréhensible, quoique.";
+    const departager = (_: string, e: { interventions: Array<{ id: string }> }) => texteCorrespond(texte, premiere[e.interventions[0]!.id] ?? '');
+    const qg = [{ id: 'q', parlementaireId: 'firmin', dateDepot: '2019-05-29' }];
+    // Sans les textes : à vérifier.
+    expect(relierQG(qg, echanges).ambigues).toEqual(['q']);
+    expect(relierQG(qg, echanges, departager).echanges.get('q')?.seanceUid).toBe('MERCREDI');
+    // La veille concorde : elle reste.
+    const texteVeille = 'M. le président. En février 2018 était officiellement lancée la police de sécurité du quotidien.';
+    expect(relierQG(qg, echanges, (_, e) => texteCorrespond(texteVeille, premiere[e.interventions[0]!.id] ?? '')).echanges.get('q')?.seanceUid).toBe('MARDI-MATIN');
+    // Aucun texte ne concorde (apostrophes, coupures) : la veille reste, la QG n'est pas perdue.
+    expect(relierQG(qg, echanges, () => false).echanges.get('q')?.seanceUid).toBe('MARDI-MATIN');
+  });
+
   it('texteCorrespond : sans casse, accents ni ponctuation ; un extrait trop court ne prouve rien', () => {
     expect(texteCorrespond('… Mme Blin . LE SALON DE L’AGRICULTURE, qui vient', 'Le Salon de l\'agriculture qui vient')).toBe(true);
     expect(texteCorrespond('Merci.', 'Merci.')).toBe(false);

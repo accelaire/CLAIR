@@ -453,7 +453,10 @@ export async function liaisonsDesQG(): Promise<{ an: LiaisonsQG; senat: Liaisons
     // Plusieurs échanges possibles : le texte de la QG (tout l'échange) départage.
     const parAuteurJour = echangesParAuteurJour(echanges);
     const ambigues = new Set(liaisonsQG.ambigues);
-    const premieres = [...new Set(qgs.filter((q) => ambigues.has(q.id)).flatMap((q) => candidatsQG(q, parAuteurJour).echanges.map((e) => e.interventions[0]!.id)))];
+    const premieres = [...new Set(qgs.filter((q) => ambigues.has(q.id)).flatMap((q) => {
+      const c = candidatsQG(q, parAuteurJour);
+      return [...c.echanges, ...c.voisins].map((e) => e.interventions[0]!.id);
+    }))];
     const textesQG = new Map(
       (await prisma.question.findMany({ where: { id: { in: [...ambigues] } }, select: { id: true, reponseTexte: true } }))
         .map((q) => [q.id, q.reponseTexte ?? '']),
