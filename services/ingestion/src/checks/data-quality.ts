@@ -1024,6 +1024,26 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
       + (SELECT COUNT(*) FROM projets_loi p JOIN gouvernements g ON g.id = p.gouvernement_id
         WHERE p.date_depot < g.date_debut OR (g.date_fin IS NOT NULL AND p.date_depot > g.date_fin)))::int AS value`,
   },
+  projets_loi_doublons_senat: {
+    type: 'invariant',
+    label: 'Projets déposés au Sénat comptés deux fois (dossier du Sénat et dossier AN)',
+    min: 0,
+    max: 0,
+    // Un dépôt au Sénat n'a son propre projet que si aucun dossier AN ne le
+    // cite, par son lien vers le Sénat ou par le texte de son acte SN1-DEPOT
+    // (même numéro, même date). Le 05/12/2026, trois projets l'étaient deux
+    // fois, dont la loi organique n° 2020-365.
+    query: `SELECT COUNT(*)::int AS value FROM projets_loi ps
+      JOIN dossiers_legislatifs s ON s.id = ps.dossier_id AND s.uid LIKE 'SENAT-%'
+      WHERE EXISTS (
+        SELECT 1 FROM projets_loi pa
+        JOIN dossiers_legislatifs a ON a.id = pa.dossier_id AND a.uid LIKE 'DL%'
+        WHERE pa.chambre_depot = 'senat'
+          AND (a.url_senat LIKE '%/' || substr(s.uid, 7) || '.html'
+            OR (pa.date_depot = ps.date_depot AND EXISTS (
+              SELECT 1 FROM jsonb_path_query(a.source_data, '$.**?(@.codeActe == "SN1-DEPOT").texteAssocie') t
+              WHERE t #>> '{}' ~ ('^PRJLSNR5S[0-9]+B0*' || substring(s.uid FROM '-([0-9]+)$') || '$')))))`,
+  },
   projets_ordonnance_mal_classes: {
     type: 'invariant',
     label: 'Projets dont le titre ratifie une ordonnance, classés comme textes ordinaires',

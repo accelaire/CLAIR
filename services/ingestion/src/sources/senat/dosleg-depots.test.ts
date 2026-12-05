@@ -17,7 +17,7 @@ function dump(textesSuivants: Array<{ texcod: string; oritxtcod: string }>, typl
     loi: [{ loicod: 'L1', typloicod, signet: 'pjl25-952', etaloicod: '01', loient: 'Réparation des dommages', loitit: null, loiint: 'Projet de loi relatif à la réparation des dommages' }],
     lecture: [{ lecidt: 'LE1', loicod: 'L1' }],
     lecass: [{ lecassidt: 'LA1', lecidt: 'LE1' }],
-    texte: [{ texcod: '100', lecassidt: 'LA1', oritxtcod: '1', txtoritxtdat: date }, ...textesSuivants.map((x) => ({ ...x, lecassidt: 'LA1', txtoritxtdat: '2026-10-01 00:00:00' }))],
+    texte: [{ texcod: '100', lecassidt: 'LA1', oritxtcod: '1', txtoritxtdat: date, texnum: '801' }, ...textesSuivants.map((x) => ({ ...x, lecassidt: 'LA1', txtoritxtdat: '2026-10-01 00:00:00' }))],
     oritxt: ORITXT,
     ecr: [
       { texcod: '100', autcod: 'A2', ecrnumtri: '2' },
@@ -35,7 +35,7 @@ function dump(textesSuivants: Array<{ texcod: string; oritxtcod: string }>, typl
 describe('depotsSenat', () => {
   it('lit les ministres auteurs du texte de dépôt, dans l’ordre, sans les autres auteurs', () => {
     const [d] = depotsSenat(dump([]), '2017-06-21');
-    expect(d).toMatchObject({ signet: 'pjl25-952', typloicod: 'pjl', dateDepot: '2026-09-16', examine: false, adopteDefinitivement: false, promulgue: false });
+    expect(d).toMatchObject({ signet: 'pjl25-952', typloicod: 'pjl', dateDepot: '2026-09-16', numeroTexte: 801, examine: false, adopteDefinitivement: false, promulgue: false });
     expect(d!.titreLong).toBe('Projet de loi relatif à la réparation des dommages');
     expect(d!.ministres.map((m) => [m.rang, m.nom])).toEqual([[1, 'NUNEZ'], [2, 'DARMANIN']]);
   });

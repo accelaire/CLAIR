@@ -54,6 +54,12 @@ export interface DepotSenat {
   titreLong: string;
   /** YYYY-MM-DD */
   dateDepot: string;
+  /**
+   * Numéro du texte de dépôt (`texte.texnum`), unique dans sa session
+   * seulement : avec la date, il retrouve le dépôt cité par l'acte `SN1-DEPOT`
+   * d'un dossier AN qui n'a pas de lien vers le Sénat.
+   */
+  numeroTexte: number | null;
   promulgue: boolean;
   /** Une décision de séance au Sénat (texte adopté, modifié ou rejeté) */
   examine: boolean;
@@ -124,6 +130,7 @@ export function depotsSenat(tables: ReadonlyMap<string, LigneDump[]>, depuis: st
       typloicod,
       titreLong: t(loi.loiint) || t(loi.loitit) || t(loi.loient),
       dateDepot,
+      numeroTexte: /^\d+$/.test(t(depot.texnum)) ? Number(t(depot.texnum)) : null,
       promulgue: t(loi.etaloicod) === ETAT_PROMULGUE,
       examine: seance.length > 0,
       adopteDefinitivement: seance.some((x) => t(origines.get(t(x.oritxtcod))?.oritxtado) === 'D'),

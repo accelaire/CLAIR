@@ -170,6 +170,22 @@ export function signetSenat(sourceData: unknown): string | null {
   return chemin ? /\/dossier-legislatif\/([a-z0-9-]+)\.html/i.exec(chemin)?.[1]?.toLowerCase() ?? null : null;
 }
 
+/**
+ * Le texte de dépôt au Sénat cité par l'acte `SN1-DEPOT` d'un dossier AN :
+ * son numéro (`PRJLSNR5S339B0377` → 377) et la date de l'acte. Un numéro de
+ * texte du Sénat n'est unique que dans sa session : la date le complète.
+ */
+export function texteDepotSenat(actes: readonly Acte[]): { numero: number; date: string } | null {
+  for (const a of actes) {
+    if (a.code !== 'SN1-DEPOT' || !a.date) continue;
+    for (const ref of a.textesAssocies) {
+      const m = /^PRJLSNR5S\d+B0*(\d+)$/.exec(ref);
+      if (m) return { numero: Number(m[1]), date: a.date };
+    }
+  }
+  return null;
+}
+
 const ADOPTE = /adopt|voté par les deux assemblées/i;
 const DEFINITIF_CONFORME = /sans modification|termes identiques/i;
 
@@ -350,6 +366,9 @@ export function calculerProjets(entree: {
   const posteParUid = new Map(entree.postes.map((p) => [p.uid, p]));
   const parPersonne = postesParPersonne(entree.postes);
   const depotParSignet = new Map(entree.depotsSenat.map((d) => [d.signet, d]));
+  const depotParTexte = new Map(
+    entree.depotsSenat.filter((d) => d.numeroTexte !== null).map((d) => [`${d.numeroTexte}|${d.dateDepot}`, d]),
+  );
   const anomalies: Anomalies = { auteursSenatNonRattaches: [], sansDepot: [], horsGouvernement: [] };
 
   const ministresSenat = (depot: DepotSenat): Array<{ poste: PosteRef; source: SourceSignataire }> =>
@@ -409,7 +428,15 @@ export function calculerProjets(entree: {
     }
     if (depot.date < DEBUT_COUVERTURE) continue;
 
-    const signet = signetSenat(d.sourceData);
+    // Le lien de l'AN vers le Sénat (`senatChemin`) manque parfois (loi
+    // organique n° 2020-365) : le texte cité par l'acte de dépôt au Sénat
+    // retrouve alors le dépôt, sans quoi il deviendrait un second projet, sur
+    // le dossier du Sénat, et le projet de l'AN perdrait ses ministres.
+    let signet = signetSenat(d.sourceData);
+    if (!signet) {
+      const texte = texteDepotSenat(actes);
+      signet = texte ? depotParTexte.get(`${texte.numero}|${texte.date}`)?.signet ?? null : null;
+    }
     const depotSenat = signet ? depotParSignet.get(signet) : undefined;
     if (signet) signetsPris.add(signet);
 

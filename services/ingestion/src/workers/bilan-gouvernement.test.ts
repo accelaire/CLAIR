@@ -4,6 +4,7 @@ import {
   alineaMotion,
   calculerMotions,
   calculerProjets,
+  texteDepotSenat,
   calculerReponses,
   clePersonne,
   depotDossierAN,
@@ -88,6 +89,12 @@ describe('actesDossier, mandats et signet', () => {
     expect(actes[1]).toMatchObject({ date: '2026-01-30', textesAssocies: ['DECLANR5L17B2410-N0'] });
     expect(actes[2]!.voteRefs).toEqual(['VTANR5L17V5284', 'VTANR5L17V5285']);
     expect(actes[3]!.textesAssocies).toEqual(['PRJL1']);
+  });
+  it('lit le texte de dépôt au Sénat cité par l’acte SN1-DEPOT', () => {
+    const a = (code: string, refs: string[], date: string | null = '2020-03-18'): Acte => ({ code, date, statut: null, textesAssocies: refs, voteRefs: [] });
+    expect(texteDepotSenat([a('AN1-DEPOT', ['PRJLANR5L15B2763']), a('SN1-DEPOT', ['PRJLSNR5S339B0377'])])).toEqual({ numero: 377, date: '2020-03-18' });
+    expect(texteDepotSenat([a('SN1-DEPOT', ['PRJLSNR5S339B0377'], null)])).toBeNull();
+    expect(texteDepotSenat([a('SN1-DEPOT', ['PPLSNR5S339B0377'])])).toBeNull();
   });
   it('lit le signet Sénat', () => {
     expect(signetSenat(sourceData)).toBe('pjl24-661');
@@ -265,7 +272,7 @@ describe('calculerProjets', () => {
   const ministre = poste({ id: 'min', uid: 'PM2', prenom: 'Bruno', nom: 'Le Maire', dateDebut: '2022-05-20' });
   const gouvernements = [{ id: 'g1', dateDebut: '2022-05-16', dateFin: null }];
   const depot = (signet: string, extra: Partial<DepotSenat> = {}): DepotSenat => ({
-    signet, typloicod: 'pjl', titreLong: 'Projet de loi relatif à X', dateDepot: '2022-06-15',
+    signet, typloicod: 'pjl', titreLong: 'Projet de loi relatif à X', dateDepot: '2022-06-15', numeroTexte: null,
     promulgue: false, examine: false, adopteDefinitivement: false,
     ministres: [{ rang: 1, prenom: 'Bruno', nom: 'LE MAIRE', fonction: 'ministre de l’économie' }], ...extra,
   });
@@ -290,6 +297,23 @@ describe('calculerProjets', () => {
     expect(projets[0]).toMatchObject({ dossierId: 'id-DL1', chambreDepot: 'senat', dateDepot: '2022-06-15', stade: 'depose' });
     expect(projets[0]!.signataires.map((s) => [s.posteId, s.role, s.source])).toEqual([
       ['pm', 'premier_ministre', 'assemblee'], ['min', 'chef_de_file', 'senat'],
+    ]);
+  });
+
+  it('sans lien vers le Sénat, retrouve le dépôt par le texte de l’acte SN1-DEPOT et sa date (loi organique n° 2020-365)', () => {
+    const sn1 = (date: string) => ({ codeActe: 'SN1-DEPOT', dateActe: date, texteAssocie: 'PRJLSNR5S339B0377' });
+    const { projets } = calculerProjets({
+      dossiersAN: [dossierAN('DL5', ['PM1'], [sn1('2022-06-15')]), dossierAN('DL6', ['PM1'], [sn1('2022-06-16')])],
+      // Même numéro, autre date : un texte d'une autre session.
+      depotsSenat: [depot('pjl21-377', { numeroTexte: 377 }), depot('pjl22-377', { numeroTexte: 377, dateDepot: '2022-10-01' })],
+      dossiersSenat: new Map([['pjl21-377', 'senat-377'], ['pjl22-377', 'senat-22-377']]),
+      postes: [pm, ministre],
+      gouvernements,
+    });
+    expect(projets.map((p) => [p.dossierId, p.signataires.map((s) => s.posteId)])).toEqual([
+      ['id-DL5', ['pm', 'min']],
+      ['id-DL6', ['pm']],
+      ['senat-22-377', ['min']],
     ]);
   });
 
