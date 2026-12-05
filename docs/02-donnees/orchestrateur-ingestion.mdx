@@ -48,7 +48,7 @@ La liste des repères de l'agenda (élections, bornes de session, suspensions, �
 
 ### 2. Les sources, dans cet ordre
 
-L'ordre suit les dépendances : les commissions avant les députés (dont les mandats pointent vers les commissions), les parlementaires avant les votes, les anciens sénateurs avant les scrutins (les votes historiques ont besoin de l'annuaire), les gouvernements après les parlementaires (un ministre est rattaché à sa fiche), le bilan des gouvernements après les dossiers, les scrutins et les débats qu'il lit, les questions au Gouvernement après le bilan (fiches, postes ministériels, et réponses en séance rattachées à leur poste), les pétitions après les commissions, les dossiers et l'agenda de l'Assemblée qui donnent leur parcours, les candidatures en dernier (le rattachement d'un candidat à sa fiche lit le corpus).
+L'ordre suit les dépendances : les commissions avant les députés (dont les mandats pointent vers les commissions), les parlementaires avant les votes, les anciens sénateurs avant les scrutins (les votes historiques ont besoin de l'annuaire), les gouvernements après les parlementaires (un ministre est rattaché à sa fiche), le bilan des gouvernements après les dossiers, les scrutins et les débats qu'il lit, les questions au Gouvernement après le bilan (fiches, postes ministériels, et réponses en séance rattachées à leur poste), l'application des lois après les dossiers et les gouvernements auxquels elle rattache chaque loi, les pétitions après les commissions, les dossiers et l'agenda de l'Assemblée qui donnent leur parcours, les candidatures en dernier (le rattachement d'un candidat à sa fiche lit le corpus).
 
 1. `assemblee_nationale:commissions`
 2. `assemblee_nationale:deputes`
@@ -68,18 +68,20 @@ L'ordre suit les dépendances : les commissions avant les députés (dont les ma
 16. `assemblee_nationale:questions`
 17. `senat:questions`
 18. `clair:questions_liaison`
-19. `hatvp:lobbyistes`
-20. `assemblee_nationale:reunions`
-21. `assemblee_nationale:seances_odj`
-22. `senat:agenda`
-23. `senat:reunions`
-24. `senat:dossier_commissions`
-25. `datagouv:petitions_an`
-26. `datagouv:petitions_senat`
-27. `clair:petitions_parcours`
-28. `senat:videos`
-29. `assemblee_nationale:videos`
-30. `interieur:candidatures`
+19. `leximpact:application_lois`
+20. `clair:application_lois_liaison`
+21. `hatvp:lobbyistes`
+22. `assemblee_nationale:reunions`
+23. `assemblee_nationale:seances_odj`
+24. `senat:agenda`
+25. `senat:reunions`
+26. `senat:dossier_commissions`
+27. `datagouv:petitions_an`
+28. `datagouv:petitions_senat`
+29. `clair:petitions_parcours`
+30. `senat:videos`
+31. `assemblee_nationale:videos`
+32. `interieur:candidatures`
 
 Le détail de chaque source est sur la page [Sources de données](/donnees/sources-de-donnees). Les résultats des élections et les mandats locaux des candidats ne sont dans aucun des deux batchs : ils se lancent à la main (voir [Commandes CLI](/donnees/commandes-cli)).
 

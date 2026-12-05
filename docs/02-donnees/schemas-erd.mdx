@@ -47,7 +47,7 @@ Diagrammes entité-relation de la base, générés depuis [`apps/api/prisma/sche
 
 ## 🗺️ Vue d'ensemble des relations
 
-Les 79 relations entre tables, sans les colonnes. Les 8 tables sans clé étrangère (`evenements_institutionnels`, `candidats_mandats_locaux`, `legi_textes`, `legi_articles`, `textes_senat`, `sync_logs`, `source_states`, `feedbacks`) n'y figurent pas ; elles sont détaillées plus bas.
+Les 83 relations entre tables, sans les colonnes. Les 8 tables sans clé étrangère (`evenements_institutionnels`, `candidats_mandats_locaux`, `legi_textes`, `legi_articles`, `textes_senat`, `sync_logs`, `source_states`, `feedbacks`) n'y figurent pas ; elles sont détaillées plus bas.
 
 <Mermaid
   title="Toutes les relations"
@@ -127,6 +127,10 @@ Les 79 relations entre tables, sans les colonnes. Les 8 tables sans clé étrang
     reunions |o--o{ petitions_etapes : "reunion_id"
     dossiers_legislatifs |o--o{ petitions_etapes : "dossier_id"
     petitions ||--o{ petitions_releves : "petition_id"
+    dossiers_legislatifs |o--o{ lois_application : "dossier_an_id"
+    dossiers_legislatifs |o--o{ lois_application : "dossier_senat_id"
+    gouvernements |o--o{ lois_application : "gouvernement_id"
+    lois_application ||--o{ mesures_application : "loi_id"
     amendements ||--o{ "_AmendementCosignataires" : "A"
     parlementaires ||--o{ "_AmendementCosignataires" : "B"
     amendements ||--o{ "_AmendementToScrutin" : "A"
@@ -873,6 +877,63 @@ Les 79 relations entre tables, sans les colonnes. Les 8 tables sans clé étrang
     commissions ||--o{ dossier_commissions : "commission_id"
     reunions ||--o{ avis_commission : "reunion_id"
     amendements |o--o{ avis_commission : "amendement_id"
+`}
+/>
+
+## Application des lois
+
+Une loi pointe vers son dossier de l'Assemblée et son dossier du Sénat (`dossiers_legislatifs`) et vers le gouvernement en fonction à sa date (`gouvernements`). Le texte d'application d'une mesure (`texte_cid`) se lit dans `legi_textes`, sans clé étrangère.
+
+<Mermaid
+  title="Application des lois"
+  chart={`erDiagram
+    lois_application {
+        text id PK
+        text jorftext UK
+        text numero  "nullable"
+        text titre
+        timestamp date_loi
+        int legislature
+        text dossier_legifrance  "nullable"
+        text an_dossier_uid  "nullable"
+        text senat_signet  "nullable"
+        text dossier_an_id FK  "nullable"
+        text dossier_senat_id FK  "nullable"
+        text gouvernement_id FK  "nullable"
+        text gouvernement_source  "nullable"
+        text commission_organe_uid  "nullable"
+        text commission_libelle  "nullable"
+        bool application_directe
+        bool sans_echeancier
+        bool ratification_accord
+        bool habilitation
+        bool ratification_ordonnances
+        int mesures_attendues
+        int mesures_appliquees
+        text[] mots_cles
+        timestamp created_at
+        timestamp updated_at
+    }
+    mesures_application {
+        text id PK
+        text loi_id FK
+        int ordre
+        text articles  "nullable"
+        text base_legale  "nullable"
+        text objet  "nullable"
+        text observation  "nullable"
+        text texte_cid  "nullable"
+        timestamp date_prevue  "nullable"
+        text date_prevue_source  "nullable"
+        text etat
+        int delai_jours  "nullable"
+        timestamp created_at
+        timestamp updated_at
+    }
+    dossiers_legislatifs |o--o{ lois_application : "dossier_an_id"
+    dossiers_legislatifs |o--o{ lois_application : "dossier_senat_id"
+    gouvernements |o--o{ lois_application : "gouvernement_id"
+    lois_application ||--o{ mesures_application : "loi_id"
 `}
 />
 

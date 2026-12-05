@@ -107,6 +107,12 @@ Code : `services/ingestion/src/checks/data-quality.ts`. Le contrôle réussit si
 | Étapes d'agenda rattachées à une pétition d'une autre commission que la réunion |
 | Pétitions dont le compteur diffère de leur dernier relevé de signatures |
 | Fichiers de pétitions de data.gouv.fr inchangés depuis plus de 15 jours |
+| Lois promulguées depuis juin 2017, parues depuis plus de 7 jours, sans aucun dossier |
+| Lois dont deux clés désignent deux dossiers différents de la même chambre |
+| Lois dont les comptes publiés diffèrent du recompte de leurs mesures |
+| Lois dont le gouvernement publié par la source diffère du gouvernement en fonction à leur date |
+| Mesures d'application dont l'état n'est pas appliqué, en attente ou sans objet |
+| Baromètre de l'application des lois inchangé depuis plus de 3 jours |
 | Questions au Gouvernement de chambre, nature ou statut hors des valeurs prévues |
 | Questions datées avant juin 2017 ou plus de 14 jours dans le futur (date mal lue ; les chambres publient d'avance le prochain Journal officiel) |
 | Questions répondues sans date de réponse, ou porteuses d'une réponse sans être répondues |
@@ -140,6 +146,8 @@ Code : `services/ingestion/src/checks/data-quality.ts`. Le contrôle réussit si
 | Amendements de commission du Sénat déposés depuis 90 jours | 1 |
 | Pétitions de l'Assemblée nationale | 5 000 |
 | Pétitions du Sénat | 850 |
+| Lois suivies par le baromètre de l'application des lois | 2 000 |
+| Textes d'application trouvés dans l'index LEGI (%) | 98 |
 | Interventions | 500 000 |
 | Liens débat → scrutin (Assemblée) | 130 000 |
 | Scrutins de l'Assemblée dont on montre le débat | 11 500 |

@@ -2,12 +2,12 @@
 title: "Modèle de Données Prisma"
 sidebar_label: "Modèle Prisma"
 sidebar_icon: "database"
-description: Les 53 modèles Prisma, leurs conventions, les points de modélisation à connaître, la volumétrie en production, ce que l'API n'expose pas, et les migrations.
+description: Les 61 modèles Prisma, leurs conventions, les points de modélisation à connaître, la volumétrie en production, ce que l'API n'expose pas, et les migrations.
 ---
 
 La base est une base **PostgreSQL 17** décrite par un seul fichier : [`apps/api/prisma/schema.prisma`](https://github.com/accelaire/CLAIR/blob/master/apps/api/prisma/schema.prisma). C'est la source de vérité ; cette page en donne une lecture d'ensemble. Les diagrammes sont sur la page [Schémas ERD](/donnees/schemas-erd).
 
-Le schéma compte **53 modèles**, soit 53 tables, plus 2 tables de jointure créées implicitement par Prisma. Il n'y a ni comptes utilisateurs, ni tables d'authentification. La base de production ne contient aucune autre table que celles-ci, hors la table `_prisma_migrations` de Prisma (vérifié le 13 novembre 2026).
+Le schéma compte **61 modèles**, soit 61 tables, plus 2 tables de jointure créées implicitement par Prisma. Il n'y a ni comptes utilisateurs, ni tables d'authentification. La base de production ne contient aucune autre table que celles-ci, hors la table `_prisma_migrations` de Prisma (vérifié le 13 novembre 2026).
 
 ---
 
@@ -85,6 +85,13 @@ Trois rattachements sont recalculés chaque nuit, en entier et par différence :
 **Caduques.** Le Sénat déclare caduques les questions restées sans réponse au changement de gouvernement ou au renouvellement. L'Assemblée n'a pas de code « caduque » : elle clôt ses questions sans réponse « fin de mandat » (`FM`) le dernier jour de la législature. Une question close `FM` à cette date ou après prend le statut `caduque` ; les autres, closes par le départ de leur auteur, restent `fin_mandat`.
 
 Une question rappelée (Sénat) ou transformée en question orale est désignée par son `uid` (`question_rappelee_uid`, `transformee_en_uid`), sans clé étrangère : la question rappelée peut dater d'avant 2017.
+
+### 6 quater. Application des lois
+
+Les lois promulguées depuis le 19 juillet 2002 et les mesures réglementaires qu'elles attendent, d'après le baromètre de l'application des lois de LexImpact (Assemblée nationale), qui reprend les échéanciers de Légifrance. Deux tables, écrites chaque nuit par différence :
+
+- `lois_application` : une loi, identifiée par son `jorftext` (Légifrance). Son numéro est lu dans son titre. Les identifiants de dossier publiés par la source sont gardés tels quels (`dossier_legifrance`, `an_dossier_uid`, `senat_signet`) ; `dossier_an_id` et `dossier_senat_id` sont nos dossiers, recalculés à chaque passage (uid AN ou signet Sénat, sinon numéro de la loi contre `loi_numero` ; aucun lien dans une chambre où deux clés désignent deux dossiers différents). `gouvernement_id` : le gouvernement en fonction à la date de la loi, le dernier nommé ce jour-là ou avant (`null` avant mai 2007). `mesures_attendues` (hors « sans objet ») et `mesures_appliquees` sont les comptes publiés ; le taux n'est pas stocké. Une loi d'application directe n'attend aucune mesure, une loi sans échéancier n'en dit rien : ni l'une ni l'autre n'a de taux.
+- `mesures_application` : une mesure, unique par loi et `ordre`. Article, base légale, objet et observation de la DILA tels que publiés ; `etat` vaut `appliquee`, `en_attente` ou `sans_objet` ; `texte_cid` est le texte d'application (`JORFTEXT…`, titre et date dans `legi_textes`) ; `delai_jours` va de la date de la loi à la parution de ce texte au Journal officiel. `date_prevue` n'est rempli que lorsque `date_prevue_source` est une date.
 
 ### 7. Statistiques pré-calculées
 
@@ -192,6 +199,15 @@ Volumétrie de la prod au 30 novembre 2026.
 | `Question` | `questions` | 157 909 | Assemblée, 15e législature et suivantes : 84 342 écrites, 3 412 orales sans débat, 8 751 au Gouvernement. Sénat depuis le 21 juin 2017 : 52 023 écrites, 4 977 orales sans débat, 4 404 au Gouvernement |
 | `QuestionAttribution` | `questions_attributions` | 260 079 | Ministères attributaires successifs, rattachés à leur poste |
 | `QuestionIntervention` | `questions_interventions` | 37 592 | Échanges en séance des questions au Gouvernement : Assemblée 20 462 lignes (8 593 questions reliées), Sénat 17 130 (4 368 questions reliées) |
+
+### Application des lois
+
+Volumétrie du fichier du 4 décembre 2026.
+
+| Modèle | Table | Lignes | Contenu |
+| :--- | :--- | ---: | :--- |
+| `LoiApplication` | `lois_application` | 2 072 | Lois promulguées depuis le 19 juillet 2002 : 788 attendent des mesures, 1 191 d'application directe, 93 sans échéancier |
+| `MesureApplication` | `mesures_application` | 15 278 | Mesures attendues : 12 817 appliquées, 1 755 en attente, 706 sans objet |
 
 ### Travail législatif
 
@@ -322,6 +338,7 @@ L'API renvoie l'essentiel de la base, souvent la ligne entière sur les routes d
 | `projets_loi_signataires` | `rang`, `source` | L'API donne le chef de file et les cosignataires, pas l'ordre brut |
 | `reponses_gouvernement` | toutes | L'API en donne le nombre par poste et par chambre |
 | `questions` | `empreinte`, `parlementaire_id`, `poste_id` | La fiche de l'auteur et le poste sont imbriqués (`auteur.parlementaire`, `poste`). Les listes ne donnent ni le texte ni la réponse : `/questions/:uid` les donne |
+| `lois_application` | `legislature`, `dossier_legifrance`, `an_dossier_uid`, `senat_signet`, `gouvernement_source`, `commission_organe_uid`, `commission_libelle`, `mots_cles` | L'API donne nos dossiers et notre gouvernement, pas les identifiants bruts de la source |
 | `questions_attributions` | `ministere_ref` | Identifiant de ministère propre à chaque chambre (organe de l'Assemblée, ministère du Sénat) ; l'API donne le libellé et le poste |
 
 Méthode : liste relevée le 1er octobre 2026 en interrogeant toutes les routes GET documentées avec des paramètres réels (plus de 500 appels), puis revue dans le code le 21 octobre 2026, après l'ajout des métadonnées de séance des amendements. Les colonnes renvoyées sous un autre nom (par exemple `cible_types.label` en `cibleNom`, `groupes_thematiques.position_moyenne` en `position`) comptent comme exposées.
