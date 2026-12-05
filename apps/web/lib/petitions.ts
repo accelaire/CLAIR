@@ -62,9 +62,25 @@ export interface PetitionDetail extends PetitionResume {
   decisionDate: string | null;
   updatedAt: string;
   etapes: EtapePetition[];
-  releves: { date: string; signatures: number }[];
+  /** Une ligne par changement du compteur, dans l'ordre des fichiers. */
+  releves: ReleveSignatures[];
+  /** Ce que les relevés couvrent ; `null` si la chambre n'a aucun fichier. Absent d'une réponse ancienne. */
+  fichiers?: CouvertureReleves | null;
   /** Personnes citées dans les libellés et la décision, reliées à leur fiche. Absent d'une réponse ancienne. */
   renvois?: RenvoiPersonne[];
+}
+
+export interface ReleveSignatures {
+  /** Date du fichier data.gouv.fr où le compteur a pris cette valeur. */
+  date: string;
+  signatures: number;
+}
+
+/** Dates `YYYY-MM-DD` (cf. `couverture-releves` de l'API). */
+export interface CouvertureReleves {
+  premierFichier: string;
+  dernierFichier: string;
+  sansCompteur: { du: string; au: string; fichiers: number } | null;
 }
 
 /** Une personne citée, et sa fiche sur CLAIR (cf. `utils/renvois-personnes` de l'API). */
@@ -220,4 +236,186 @@ export function morceauxDeTexte(texte: string, renvois: readonly RenvoiPersonne[
   }
   if (fin < texte.length) morceaux.push(...avecNoms(texte.slice(fin), noms));
   return morceaux;
+}
+
+// =============================================================================
+// Courbe des signatures
+// =============================================================================
+//
+// Un relevé n'est écrit que lorsque le compteur change d'un fichier au
+// suivant : la courbe est donc en marches (la valeur tient jusqu'au relevé
+// suivant), jamais une ligne tirée d'un point à l'autre, qui inventerait une
+// progression régulière entre deux fichiers.
+
+export interface PointCourbe {
+  /** Date du fichier, ou de la fin de la collecte, `YYYY-MM-DD`. */
+  date: string;
+  /** La même, en millisecondes : l'axe des temps. */
+  t: number;
+  signatures: number;
+  /**
+   * `releve` : le compteur a changé dans ce fichier ; `inchange` : dernier
+   * fichier lu, même compteur ; `fin_collecte` : la date limite, même compteur.
+   */
+  type: 'releve' | 'inchange' | 'fin_collecte';
+  /** Écart avec le relevé précédent, `null` pour le premier. */
+  ecart: number | null;
+}
+
+export interface CourbeSignatures {
+  points: PointCourbe[];
+  /**
+   * Pourquoi la courbe commence après la mise en ligne : `archives`, la
+   * pétition est plus ancienne que le premier fichier archivé (sa date) ;
+   * `sansCompteur`, des fichiers parus après sa mise en ligne ne lui donnaient
+   * aucun compteur.
+   */
+  debut: { archives: string | null; sansCompteur: { du: string; au: string; fichiers: number } | null };
+  /** Fin de la collecte, si elle est passée au dernier fichier lu : la courbe s'y arrête. */
+  finCollecte: string | null;
+  /**
+   * Relevés parus plus de `DELAI_FICHIER_CLOTURE` jours après la fin de la
+   * collecte : des corrections de la plateforme, hors de la courbe.
+   */
+  corrections: { nombre: number; ecart: number; derniere: string } | null;
+  /** Nombre de relevés tracés où le compteur a baissé. */
+  baisses: number;
+  /** Le dernier fichier lu ne donne plus de compteur : la courbe s'arrête au dernier relevé. */
+  compteurAbsent: boolean;
+  /**
+   * Rythme récent d'une collecte ouverte dont la courbe dépasse la fenêtre :
+   * une pétition ouverte jusqu'à la fin de la législature finit en plateau,
+   * qu'il faut dire en chiffres. `gain` : écart du compteur sur la fenêtre ;
+   * `inchange` : aucun relevé depuis le début de la fenêtre, le compteur n'a
+   * pas bougé depuis le fichier `depuis`.
+   */
+  rythme: { type: 'gain'; gain: number } | { type: 'inchange'; depuis: string } | null;
+}
+
+/** Fenêtre du rythme récent, en jours : trois mois. */
+export const FENETRE_RYTHME = 91;
+
+/**
+ * Délai, en jours, dans lequel un fichier paru après la fin de la collecte en
+ * donne encore le compteur final : les fichiers sont hebdomadaires, avec des
+ * semaines sautées. Mesuré le 5 décembre 2026 sur la base : 603 relevés après
+ * une date limite, dont 531 dans les 7 jours (les dernières signatures) ; les
+ * 72 suivants, tous au-delà de 14 jours, sont des corrections de 20
+ * signatures au plus, presque toutes du fichier du 22 décembre 2025.
+ */
+export const DELAI_FICHIER_CLOTURE = 14;
+
+const tJour = (date: string) => Date.parse(`${jourIso(date)}T00:00:00Z`);
+const plusJours = (date: string, jours: number) => new Date(tJour(date) + jours * 86_400_000).toISOString().slice(0, 10);
+
+/**
+ * La courbe d'une pétition, ou `null` si moins de deux relevés à tracer : une
+ * marche seule ne montre rien.
+ *
+ * Une collecte close s'arrête à sa date limite : la courbe aussi. Prolongée
+ * jusqu'au dernier fichier lu, elle s'aplatirait d'année en année sur une
+ * marche qui ne dit plus rien. Les corrections tardives du compteur sont
+ * signalées à part, et restent dans le tableau des relevés.
+ */
+export function courbeSignatures(
+  p: Pick<PetitionDetail, 'releves' | 'signatures' | 'datePublication' | 'dateLimite' | 'collecte' | 'fichiers'>,
+): CourbeSignatures | null {
+  const f = p.fichiers ?? null;
+  const releves = p.releves.map((r) => ({ date: jourIso(r.date), signatures: r.signatures }));
+  const finCollecte =
+    f && p.collecte === 'close' && p.dateLimite && jourIso(p.dateLimite) <= f.dernierFichier ? jourIso(p.dateLimite) : null;
+  const borne = finCollecte ? plusJours(finCollecte, DELAI_FICHIER_CLOTURE) : null;
+  const traces = borne ? releves.filter((r) => r.date <= borne) : releves;
+  const tardifs = borne ? releves.filter((r) => r.date > borne) : [];
+  if (traces.length < 2) return null;
+
+  const points: PointCourbe[] = traces.map((r, i) => ({
+    ...r,
+    t: tJour(r.date),
+    type: 'releve',
+    ecart: i === 0 ? null : r.signatures - traces[i - 1]!.signatures,
+  }));
+  const dernier = points[points.length - 1]!;
+  // Une marche n'est prolongée que si la pétition a encore un compteur : une
+  // fois disparu du fichier (`signatures` nul), il ne valait plus rien de connu.
+  if (finCollecte) {
+    if (finCollecte > dernier.date && p.signatures !== null) {
+      points.push({ date: finCollecte, t: tJour(finCollecte), signatures: dernier.signatures, type: 'fin_collecte', ecart: 0 });
+    }
+  } else if (f && f.dernierFichier > dernier.date && p.signatures === dernier.signatures) {
+    points.push({ date: f.dernierFichier, t: tJour(f.dernierFichier), signatures: dernier.signatures, type: 'inchange', ecart: 0 });
+  }
+
+  const derniereCorrection = tardifs[tardifs.length - 1];
+  return {
+    points,
+    debut: {
+      archives: f && jourIso(p.datePublication) < f.premierFichier ? f.premierFichier : null,
+      sansCompteur: f?.sansCompteur ?? null,
+    },
+    finCollecte,
+    corrections: derniereCorrection
+      ? { nombre: tardifs.length, ecart: derniereCorrection.signatures - dernier.signatures, derniere: derniereCorrection.date }
+      : null,
+    baisses: points.filter((pt) => pt.ecart !== null && pt.ecart < 0).length,
+    compteurAbsent: !!f && f.dernierFichier > dernier.date && p.signatures === null,
+    rythme: p.collecte === 'ouverte' && !finCollecte ? rythmeRecent(points) : null,
+  };
+}
+
+/** Écart du compteur sur les `FENETRE_RYTHME` derniers jours de la courbe, si elle est plus longue. */
+function rythmeRecent(points: readonly PointCourbe[]): CourbeSignatures['rythme'] {
+  const fin = points[points.length - 1]!;
+  const debutFenetre = fin.t - FENETRE_RYTHME * 86_400_000;
+  if (points[0]!.t > debutFenetre) return null;
+  // Le compteur en début de fenêtre : la marche alors en cours.
+  const avant = points.filter((pt) => pt.type === 'releve' && pt.t <= debutFenetre);
+  const reference = avant[avant.length - 1]!;
+  const dernierReleve = points.filter((pt) => pt.type === 'releve').pop()!;
+  if (dernierReleve.t <= debutFenetre) return { type: 'inchange', depuis: dernierReleve.date };
+  return { type: 'gain', gain: fin.signatures - reference.signatures };
+}
+
+const JOUR_MS = 86_400_000;
+
+/**
+ * Graduations de l'axe des temps, au plus `max` : le 1er du mois sur une
+ * longue période, les dates des points sur une courte.
+ */
+export function graduationsTemps(points: readonly PointCourbe[], max = 6): number[] {
+  if (points.length === 0) return [];
+  const debut = points[0]!.t;
+  const fin = points[points.length - 1]!.t;
+  if (fin - debut < 75 * JOUR_MS) {
+    const pas = Math.ceil(points.length / max);
+    return points.filter((_, i) => i % pas === 0).map((pt) => pt.t);
+  }
+  const mois: number[] = [];
+  const d = new Date(debut);
+  let m = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1);
+  while (m <= fin) {
+    mois.push(m);
+    const c = new Date(m);
+    m = Date.UTC(c.getUTCFullYear(), c.getUTCMonth() + 1, 1);
+  }
+  const pas = Math.ceil(mois.length / max);
+  return mois.filter((_, i) => i % pas === 0);
+}
+
+/**
+ * Graduations rondes de l'axe des signatures, de 0 au-dessus du maximum : le
+ * plus petit pas de 1, 2, 2,5 ou 5 × 10^n (entier) qui tienne en `intervalles`
+ * au plus, pour qu'une étiquette abrégée (« 1,5 M ») dise exactement la valeur
+ * de sa ligne.
+ */
+export function graduationsSignatures(max: number, intervalles = 5): number[] {
+  if (max <= 0) return [0, 1];
+  const ordre = Math.floor(Math.log10(max));
+  const pas = [ordre - 2, ordre - 1, ordre]
+    .flatMap((k) => [1, 2, 2.5, 5].map((m) => m * 10 ** k))
+    .filter((p) => Number.isInteger(p))
+    .find((p) => Math.ceil(max / p) <= intervalles) ?? 10 ** (ordre + 1);
+  const graduations: number[] = [];
+  for (let v = 0; v < max + pas; v += pas) graduations.push(v);
+  return graduations;
 }

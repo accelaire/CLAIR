@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, ArrowRight, BookOpen, Calendar, ExternalLink, FileText, PenLine, Users } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, Calendar, ExternalLink, FileText, PenLine, TrendingUp, Users } from 'lucide-react';
+import { CourbeSignatures } from '@/components/petitions/CourbeSignatures';
 import { TextePetition } from '@/components/petitions/TextePetition';
 import { TexteSource } from '@/components/petitions/TexteSource';
 import { fetchRessource } from '@/lib/api-server';
@@ -11,6 +12,7 @@ import {
   LIBELLE_CHAMBRE,
   aujourdhuiParis,
   cheminPetition,
+  courbeSignatures,
   dateLongue,
   estAVenir,
   libelleEtape,
@@ -63,6 +65,134 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
+const ENTIER = new Intl.NumberFormat('fr-FR');
+
+/** La courbe, ses réserves et le tableau des relevés, lisible sans graphique. */
+function EvolutionSignatures({
+  courbe,
+  releves,
+  dernierFichier,
+}: {
+  courbe: NonNullable<ReturnType<typeof courbeSignatures>>;
+  /** Tous les relevés, corrections tardives comprises : le tableau les donne tous. */
+  releves: PetitionDetail['releves'];
+  dernierFichier: string | null;
+}) {
+  const { points, debut, finCollecte, corrections, baisses, compteurAbsent, rythme } = courbe;
+  const premier = points[0]!;
+  const dernier = points[points.length - 1]!;
+  const resume =
+    `Courbe des signatures : ${ENTIER.format(premier.signatures)} au fichier du ${dateLongue(premier.date)}, ` +
+    `${ENTIER.format(dernier.signatures)} ${dernier.type === 'fin_collecte' ? 'à la fin de la collecte, le' : 'au fichier du'} ${dateLongue(dernier.date)}.`;
+
+  return (
+    <section className="mb-8 rounded-lg border bg-card p-5">
+      <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold">
+        <TrendingUp className="h-4 w-4" aria-hidden />
+        L&apos;évolution des signatures
+      </h2>
+      <p className="mb-4 text-xs text-muted-foreground">
+        Le compteur tel que le publient les fichiers de data.gouv.fr, en général une fois par semaine : un point à chaque
+        fichier où il a changé.
+        {finCollecte
+          ? ` La collecte a pris fin le ${dateLongue(finCollecte)} : la courbe s'arrête là, ou au premier fichier qui a suivi.`
+          : dernierFichier && ` Dernier fichier lu : ${dateLongue(dernierFichier)}.`}
+      </p>
+      {/* Une collecte ouverte jusqu'à la fin de la législature finit en plateau : le rythme récent le dit en chiffres. */}
+      {rythme && (
+        <p className="mb-3 text-sm">
+          {rythme.type === 'inchange' ? (
+            <>
+              <span className="font-semibold">Compteur inchangé</span>{' '}
+              <span className="text-muted-foreground">depuis le fichier du {dateLongue(rythme.depuis)}.</span>
+            </>
+          ) : rythme.gain === 0 ? (
+            <span className="text-muted-foreground">Aucun gain net sur les trois derniers mois.</span>
+          ) : (
+            <>
+              <span className="font-semibold tabular-nums">
+                {rythme.gain > 0 ? '+' : '−'}
+                {ENTIER.format(Math.abs(rythme.gain))} signature{Math.abs(rythme.gain) > 1 ? 's' : ''}
+              </span>{' '}
+              <span className="text-muted-foreground">sur les trois derniers mois.</span>
+            </>
+          )}
+        </p>
+      )}
+      <CourbeSignatures points={points} finCollecte={finCollecte} resume={resume} />
+      {(debut.archives || debut.sansCompteur || corrections || baisses > 0 || compteurAbsent) && (
+        <ul className="mt-3 space-y-1 text-xs text-muted-foreground">
+          {debut.archives && (
+            <li>
+              La pétition est plus ancienne que les archives de data.gouv.fr, qui commencent le {dateLongue(debut.archives)} :
+              la courbe part du compteur relevé ce jour-là.
+            </li>
+          )}
+          {debut.sansCompteur && (
+            <li>
+              {debut.sansCompteur.fichiers > 1
+                ? `Les ${debut.sansCompteur.fichiers} fichiers publiés du ${dateLongue(debut.sansCompteur.du)} au ${dateLongue(debut.sansCompteur.au)} ne donnaient`
+                : `Le fichier du ${dateLongue(debut.sansCompteur.du)} ne donnait`}{' '}
+              aucun compteur pour cette pétition, déjà en ligne : la courbe part de son premier relevé, le {dateLongue(premier.date)}.
+            </li>
+          )}
+          {corrections && (
+            <li>
+              Après la fin de la collecte, la plateforme a encore corrigé le compteur
+              {corrections.nombre > 1 ? ` ${corrections.nombre} fois` : ''} ({corrections.ecart > 0 ? '+' : ''}
+              {ENTIER.format(corrections.ecart)} signature{Math.abs(corrections.ecart) > 1 ? 's' : ''}
+              {corrections.nombre > 1 ? ' au total, la dernière fois' : ''} au fichier du {dateLongue(corrections.derniere)}) :
+              la correction figure dans le tableau des relevés, pas sur la courbe.
+            </li>
+          )}
+          {compteurAbsent && (
+            <li>
+              Le dernier fichier lu ne donne plus de compteur pour cette pétition : la courbe s&apos;arrête à son dernier
+              relevé, le {dateLongue(dernier.date)}.
+            </li>
+          )}
+          {baisses > 0 && (
+            <li>
+              Le compteur publié a baissé d&apos;un fichier à l&apos;autre {baisses > 1 ? `${baisses} fois` : 'une fois'} : la
+              courbe reprend les chiffres de la source, sans les corriger.
+            </li>
+          )}
+        </ul>
+      )}
+      <details className="mt-3 text-sm">
+        <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground">
+          Voir les {releves.length} relevés
+        </summary>
+        <div className="mt-2 max-h-72 overflow-y-auto rounded border">
+          <table className="w-full text-xs tabular-nums">
+            <thead className="sticky top-0 bg-muted text-muted-foreground">
+              <tr>
+                <th className="px-3 py-1.5 text-left font-medium">Fichier du</th>
+                <th className="px-3 py-1.5 text-right font-medium">Signatures</th>
+                <th className="px-3 py-1.5 text-right font-medium">Écart</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {releves
+                .map((r, i) => ({ ...r, ecart: i === 0 ? null : r.signatures - releves[i - 1]!.signatures }))
+                .reverse()
+                .map((r) => (
+                  <tr key={r.date}>
+                    <td className="px-3 py-1.5">{dateLongue(r.date)}</td>
+                    <td className="px-3 py-1.5 text-right">{ENTIER.format(r.signatures)}</td>
+                    <td className="px-3 py-1.5 text-right text-muted-foreground">
+                      {r.ecart === null ? 'premier relevé' : `${r.ecart > 0 ? '+' : ''}${ENTIER.format(r.ecart)}`}
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+  );
+}
+
 function Chiffre({ valeur, label, couleur = '' }: { valeur: string; label: string; couleur?: string }) {
   return (
     <div className="rounded-lg border bg-card p-4 text-center">
@@ -84,6 +214,7 @@ export default async function PetitionPage({ params }: { params: Params }) {
   const ouverte = p.collecte === 'ouverte';
   const nbEtapes = p.etapes.length;
   const dossiers = p.etapes.filter((e) => e.dossier);
+  const courbe = courbeSignatures(p);
 
   return (
     <>
@@ -183,6 +314,8 @@ export default async function PetitionPage({ params }: { params: Params }) {
             label={p.dateLimite ? `Collecte ${ouverte ? "jusqu'au" : 'close le'} ${dateLongue(p.dateLimite)}` : 'Collecte'}
           />
         </div>
+
+        {courbe && <EvolutionSignatures courbe={courbe} releves={p.releves} dernierFichier={p.fichiers?.dernierFichier ?? null} />}
 
         <div className="mb-8 rounded-lg border bg-card p-5">
           <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold">
