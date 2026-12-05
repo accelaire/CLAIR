@@ -25,6 +25,7 @@ import { completerPhotosSenateurs, verifierPhoto } from './photos-senat';
 import { syncPhotosGouvernement, type RapportPhotosGouvernement } from './photos-gouvernement';
 import { syncSenatFonctions } from './senat-fonctions';
 import { calculerParcoursPetitions, syncPetitions } from './petitions';
+import { lierApplicationLois, syncApplicationLois } from './application-lois';
 import { syncBilanGouvernement } from './bilan-gouvernement';
 import { lierQuestions, syncQuestionsAN, syncQuestionsSenat } from './questions';
 import { syncGouvernements } from './gouvernements';
@@ -3636,6 +3637,7 @@ export interface SmartSyncOptions {
   includeGouvernements?: boolean; // Gouvernements, postes ministériels, présidences de la République et de l'Assemblée (AMO30)
   includeBilanGouvernement?: boolean; // Bilan des gouvernements : projets de loi, 49.3, motions de censure, réponses en séance
   includeQuestions?: boolean; // Questions écrites, orales et au Gouvernement (AN, Sénat) et leurs rattachements
+  includeApplicationLois?: boolean; // Application des lois (baromètre LexImpact) et rattachement aux dossiers
   includeReunions?: boolean;
   includeSenatReunions?: boolean;
   includeSenatAgenda?: boolean;
@@ -3771,6 +3773,11 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
       'assemblee_nationale:questions',
       'senat:questions',
       'clair:questions_liaison',
+      // 6d. Application des lois (baromètre LexImpact, data.gouv.fr), puis son
+      //     rattachement : après les dossiers (5) et les gouvernements (2d).
+      //     Le fichier est régénéré vers 05:05 UTC : la nuit lit celui de la veille.
+      'leximpact:application_lois',
+      'clair:application_lois_liaison',
       // 7. Lobbying
       'hatvp:lobbyistes',
       // 8. Réunions / Agenda (nécessite commissions + parlementaires)
@@ -3815,6 +3822,7 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
       ...(options.includeInterventions ? ['assemblee_nationale:interventions', 'senat:interventions'] : []),
       ...(options.includeBilanGouvernement ? ['clair:bilan_gouvernement'] : []),
       ...(options.includeQuestions ? ['assemblee_nationale:questions', 'senat:questions', 'clair:questions_liaison'] : []),
+      ...(options.includeApplicationLois ? ['leximpact:application_lois', 'clair:application_lois_liaison'] : []),
       ...(options.includeLobbying ? ['hatvp:lobbyistes'] : []),
       ...(options.includeReunions ? ['assemblee_nationale:reunions'] : []),
       ...(options.includeSeancesODJ ? ['assemblee_nationale:seances_odj'] : []),
@@ -4082,6 +4090,30 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
             await prisma.syncLog.update({
               where: { id: syncLog.id },
               data: { metadata: bilan as unknown as Prisma.InputJsonValue },
+            });
+            break;
+          }
+
+          case 'leximpact:application_lois': {
+            const application = await syncApplicationLois();
+            syncResult = {
+              created: application.lois.crees + application.mesures.crees,
+              updated: application.lois.modifiees + application.lois.supprimees
+                + application.mesures.modifiees + application.mesures.supprimees,
+            };
+            await prisma.syncLog.update({
+              where: { id: syncLog.id },
+              data: { metadata: application as unknown as Prisma.InputJsonValue },
+            });
+            break;
+          }
+
+          case 'clair:application_lois_liaison': {
+            const liaison = await lierApplicationLois();
+            syncResult = { created: 0, updated: liaison.modifiees };
+            await prisma.syncLog.update({
+              where: { id: syncLog.id },
+              data: { metadata: liaison as unknown as Prisma.InputJsonValue },
             });
             break;
           }

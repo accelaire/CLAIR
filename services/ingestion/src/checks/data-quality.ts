@@ -1462,6 +1462,102 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
       WHERE source = 'datagouv' AND data_type LIKE 'petitions%'
         AND last_modified < now() - interval '15 days'`,
   },
+
+  // ---- Application des lois (G3, #126) ----
+  application_lois_count: {
+    type: 'threshold',
+    // 2 072 lois dans le fichier du 04/12/2026. La synchronisation refuse de
+    // supprimer plus de 2 % des lois d'un coup : une chute ici vient d'une base
+    // jamais remplie.
+    label: "Lois suivies par le baromètre de l'application des lois",
+    min: 2000,
+    query: `SELECT COUNT(*)::int AS value FROM lois_application`,
+  },
+  application_lois_sans_dossier: {
+    type: 'invariant',
+    label: 'Lois promulguées depuis juin 2017, parues depuis plus de 7 jours, sans aucun dossier',
+    min: 0,
+    max: 0,
+    // Trois clés (uid AN, signet Sénat, numéro de loi) retrouvaient 649 lois
+    // sur 650 le 05/12/2026 ; la dernière était parue l'avant-veille.
+    query: `SELECT COUNT(*)::int AS value FROM lois_application
+      WHERE legislature >= 15 AND date_loi < current_date - 7
+        AND dossier_an_id IS NULL AND dossier_senat_id IS NULL`,
+  },
+  application_lois_conflits: {
+    type: 'invariant',
+    label: 'Lois dont deux clés désignent deux dossiers différents de la même chambre',
+    min: 0,
+    max: 0,
+    // La loi n'est alors rattachée à aucun dossier de cette chambre
+    // (sources/application-lois/rattachement.ts) : mieux vaut le voir.
+    query: `WITH n AS (
+        SELECT loi_numero, uid LIKE 'SENAT-%' AS senat, array_agg(id) AS ids
+        FROM dossiers_legislatifs WHERE loi_numero IS NOT NULL GROUP BY 1, 2)
+      SELECT COUNT(*)::int AS value FROM lois_application l
+      LEFT JOIN dossiers_legislatifs ua ON ua.uid = l.an_dossier_uid AND ua.uid NOT LIKE 'SENAT-%'
+      LEFT JOIN dossiers_legislatifs us ON us.uid = 'SENAT-' || l.senat_signet
+      LEFT JOIN n na ON na.loi_numero = l.numero AND NOT na.senat
+      LEFT JOIN n ns ON ns.loi_numero = l.numero AND ns.senat
+      WHERE (ua.id IS NOT NULL AND na.ids IS NOT NULL AND NOT ua.id = ANY(na.ids))
+         OR (ua.id IS NULL AND cardinality(na.ids) > 1)
+         OR (us.id IS NOT NULL AND ns.ids IS NOT NULL AND NOT us.id = ANY(ns.ids))
+         OR (us.id IS NULL AND cardinality(ns.ids) > 1)`,
+  },
+  application_lois_comptes: {
+    type: 'invariant',
+    label: 'Lois dont les comptes publiés diffèrent du recompte de leurs mesures',
+    min: 0,
+    max: 0,
+    // Mesures attendues = mesures hors « sans objet » ; appliquées = « appliqué ».
+    // Vrai pour les 2 072 lois le 04/12/2026 : un écart dit qu'une mesure n'a
+    // pas été écrite, ou que la source a changé de définition.
+    query: `SELECT COUNT(*)::int AS value FROM lois_application l
+      LEFT JOIN (
+        SELECT loi_id, COUNT(*) FILTER (WHERE etat <> 'sans_objet') AS attendues,
+               COUNT(*) FILTER (WHERE etat = 'appliquee') AS appliquees
+        FROM mesures_application GROUP BY loi_id) m ON m.loi_id = l.id
+      WHERE l.mesures_attendues <> COALESCE(m.attendues, 0) OR l.mesures_appliquees <> COALESCE(m.appliquees, 0)`,
+  },
+  application_lois_gouvernement: {
+    type: 'invariant',
+    label: 'Lois dont le gouvernement publié par la source diffère du gouvernement en fonction à leur date',
+    min: 0,
+    max: 0,
+    query: `SELECT COUNT(*)::int AS value FROM lois_application l
+      LEFT JOIN gouvernements g ON g.id = l.gouvernement_id
+      WHERE l.gouvernement_source IS NOT NULL
+        AND upper(g.libelle_source) IS DISTINCT FROM upper(l.gouvernement_source)`,
+  },
+  application_lois_etats_inconnus: {
+    type: 'invariant',
+    label: "Mesures d'application dont l'état n'est pas appliqué, en attente ou sans objet",
+    min: 0,
+    max: 0,
+    query: `SELECT COUNT(*)::int AS value FROM mesures_application
+      WHERE etat NOT IN ('appliquee', 'en_attente', 'sans_objet')`,
+  },
+  application_lois_textes_legi: {
+    type: 'threshold',
+    label: "Textes d'application trouvés dans l'index LEGI (%)",
+    // 98,9 % le 05/12/2026 (7 573 textes sur 7 659). Le titre et la date d'un
+    // décret viennent de l'index : une chute dit que l'index ou le baromètre
+    // a changé d'identifiants.
+    min: 98,
+    query: `SELECT COALESCE(FLOOR(100.0 * COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM legi_textes t WHERE t.cid = c.cid))
+              / NULLIF(COUNT(*), 0)), 0)::int AS value
+      FROM (SELECT DISTINCT texte_cid AS cid FROM mesures_application WHERE texte_cid IS NOT NULL) c`,
+  },
+  application_lois_fichier_perime: {
+    type: 'invariant',
+    label: "Baromètre de l'application des lois inchangé depuis plus de 3 jours",
+    min: 0,
+    max: 0,
+    // Régénéré chaque jour vers 05:05 UTC.
+    query: `SELECT COUNT(*)::int AS value FROM source_states
+      WHERE source = 'leximpact' AND data_type = 'application_lois'
+        AND last_modified < now() - interval '3 days'`,
+  },
   interventions_count: {
     type: 'threshold',
     // Relevé de 70 000 au passage des débats AN à syceron. Ramené de 600 000
