@@ -137,6 +137,8 @@ Une pétition (`petitions`) est identifiée par sa chambre et son numéro de pla
 
 `suivie` marque les pétitions indexables : au moins 10 000 signatures, ou au moins une étape institutionnelle (un classement seul, sort de 1 700 pétitions classées d'office, ne compte pas). Les relevés de signatures (`petitions_releves`) ne gardent qu'une ligne par changement du compteur, qui peut baisser (signatures retirées).
 
+**Les textes visés** (`petitions_textes`, pétitions suivies) : aucune source ne dit quel texte une pétition vise. `relation = 'cite'` est un fait lu dans la pétition (numéro de loi ou de texte, lien officiel), recalculé chaque nuit. `relation = 'designe'` est un rapprochement automatique par Mistral, gardé seulement avec une phrase de la pétition (`extrait`) retrouvée mot pour mot ; il n'est refait que si la pétition ou les règles changent (`petitions.textes_empreinte`), parce que le modèle n'est pas déterministe. Le lien pointe le dossier principal du texte (celui de l'Assemblée quand il y en a un) ; le sujet se lit à travers lui.
+
 ### 13. Élections sénatoriales
 
 Chaque ingestion aligne les candidatures sur le fichier du ministère : une liste se reconnaît à son `source_uid`, une candidature à sa liste, son rôle et son rang, et toutes deux gardent leur `id` d'une ingestion à l'autre. Les tables de résultats ne s'y rattachent pourtant pas par clé étrangère, mais par des identifiants de la source, pour ne pas dépendre de la vie des lignes de candidature :
@@ -236,6 +238,7 @@ Volumétrie du fichier du 4 décembre 2026.
 | `Petition` | `petitions` | 6 122 | Pétitions des plateformes de l'Assemblée (5 235) et du Sénat (887), jeux data.gouv.fr du 18 novembre 2026 ; 74 suivies |
 | `PetitionEtape` | `petitions_etapes` | 2 080 | Étapes du parcours, avec leur source (`agenda_an`, `dossier_an`, `plateforme`), leur mode de rattachement et le texte source exact. Surtout des classements (2 043) ; 20 étapes d'agenda et 4 rapports à l'Assemblée, 7 décisions de la Conférence des Présidents du Sénat |
 | `PetitionReleve` | `petitions_releves` | 58 424 | Compteur de signatures relevé dans un fichier source, une ligne par changement ; rattrapé depuis les archives hebdomadaires (Assemblée depuis le 30 juillet 2025, Sénat depuis le 12 mars 2026) |
+| `PetitionTexte` | `petitions_textes` | 0 | Texte parlementaire qu'une pétition suivie cite (`cite`) ou désigne (`designe`, rapprochement automatique, phrase de la pétition à l'appui). Lot ajouté le 6 décembre 2026, compté après le premier calcul en production |
 
 ### Commissions et agenda
 

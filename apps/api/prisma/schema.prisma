@@ -1278,6 +1278,7 @@ model DossierLegislatif {
   amendements          Amendement[]
   dossierCommissions   DossierCommission[]
   petitionEtapes       PetitionEtape[]
+  petitionTextes       PetitionTexte[]
   articles             TexteArticle[]
   interventions        Intervention[]
   projetLoi            ProjetLoi?                 @relation("ProjetLoi")
@@ -2285,9 +2286,14 @@ model Petition {
   url              String
   /// Empreinte de la ligne source normalisée (traitement, pas contenu)
   empreinteSource  String      @map("empreinte_source")
+  /// Empreinte de ce qui a servi à rapprocher la pétition des textes (titre,
+  /// texte, version des règles) : `petitions_textes` n'est recalculé que si
+  /// elle change. Traitement, pas contenu. null : jamais calculé.
+  textesEmpreinte  String?     @map("textes_empreinte")
 
   etapes  PetitionEtape[]
   releves PetitionReleve[]
+  textes  PetitionTexte[]
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @default(now()) @map("updated_at")
@@ -2349,6 +2355,40 @@ model PetitionReleve {
 
   @@id([petitionId, date])
   @@map("petitions_releves")
+}
+
+/// Texte parlementaire qu'une pétition suivie cite ou désigne. Aucune source ne
+/// le dit : `cite` est un fait lu dans la pétition (numéro de loi ou de texte,
+/// lien officiel) ; `designe` est un rapprochement automatique (Mistral), gardé
+/// seulement avec une phrase de la pétition retrouvée mot pour mot. Jamais dans
+/// les statistiques.
+model PetitionTexte {
+  id         String            @id @default(uuid())
+  petitionId String            @map("petition_id")
+  petition   Petition          @relation(fields: [petitionId], references: [id], onDelete: Cascade)
+  /// 'cite' | 'designe'
+  relation   String
+  /// Dossier du texte (le dossier AN quand le texte en a un) ; le sujet se lit
+  /// à travers lui
+  dossierId  String            @map("dossier_id")
+  dossier    DossierLegislatif @relation(fields: [dossierId], references: [id], onDelete: Cascade)
+  /// 'designe' : comment le texte est devenu candidat, 'citation' (cité),
+  /// 'auteur' (nom de son premier auteur) ou 'similarite' ; null pour 'cite'
+  provenance String?
+  /// 'cite' : la référence telle qu'écrite (« loi n° 2025-794 ») ;
+  /// 'designe' : la phrase de la pétition qui désigne le texte, mot pour mot
+  extrait    String
+  /// 'designe' : la raison donnée par le modèle
+  raison     String?
+  /// 'designe' : le modèle qui a jugé
+  modele     String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@unique([petitionId, relation, dossierId])
+  @@index([dossierId])
+  @@map("petitions_textes")
 }
 
 // =============================================================================

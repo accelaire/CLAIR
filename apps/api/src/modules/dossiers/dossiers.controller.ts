@@ -14,7 +14,7 @@ import { METADONNEES_AMENDEMENT_SELECT, avecNombreDeSousAmendements } from '../.
 import { RENVOIS_SELECT, avecRenvois } from '../../utils/renvois-legi';
 import { GROUPE_DE_L_AMENDEMENT } from '../../utils/groupe-epoque';
 import { GouvernementsService } from '../gouvernements/gouvernements.service';
-import { petitionsDuDossier } from '../petitions/petitions.service';
+import { petitionsDesTextes, petitionsDuDossier } from '../petitions/petitions.service';
 import { ApplicationLoisService } from '../application-lois/application-lois.service';
 import { DEFINITIONS_APPLICATION } from '../application-lois/application-lois-stats';
 import { jourAParis } from '../../utils/jour-paris';
@@ -285,7 +285,7 @@ export const dossiersRoutes: FastifyPluginAsync = async (fastify) => {
     schema: {
       tags: ['Dossiers'],
       summary: 'Détail d\'un dossier législatif',
-      description: 'Retourne le détail d\'un dossier avec ses scrutins et statistiques',
+      description: 'Retourne le détail d\'un dossier avec ses scrutins et statistiques. `petitions` : pétitions dont ce dossier porte le rapport (procédure « Pétitions »). `petitionsVisant` : pétitions suivies qui citent ce texte (`relation: cite`) ou le désignent (`designe`, rapprochement automatique), le dossier ou un autre dossier de son sujet.',
     },
     handler: async (request, _reply) => {
       const { uid } = z.object({ uid: z.string() }).parse(request.params);
@@ -569,6 +569,14 @@ export const dossiersRoutes: FastifyPluginAsync = async (fastify) => {
         gouvernement: await new GouvernementsService(fastify.prisma, fastify.redis).contexteDesDossiers([dossier.id]),
         // Pétitions dont ce dossier porte le rapport (procédure « Pétitions »).
         petitions: await petitionsDuDossier(fastify.prisma, dossier.id),
+        // Pétitions suivies qui citent ou désignent ce texte (ce dossier ou un
+        // autre dossier de son sujet) : rapprochement automatique pour `designe`.
+        petitionsVisant: await petitionsDesTextes(
+          fastify.prisma,
+          dossier.sujetId
+            ? (await fastify.prisma.dossierLegislatif.findMany({ where: { sujetId: dossier.sujetId }, select: { id: true } })).map((d) => d.id)
+            : [dossier.id],
+        ),
         // La loi issue du dossier, suivie par le baromètre de l'application des
         // lois : ses comptes de mesures. null pour un dossier sans loi suivie.
         application: await new ApplicationLoisService(fastify.prisma).duDossier(dossier.id),

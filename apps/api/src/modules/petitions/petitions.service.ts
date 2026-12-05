@@ -16,6 +16,7 @@ import type { Redis } from 'ioredis';
 import type { PetitionParams, PetitionsQuery } from './petitions.schema';
 import { renvoisPersonnes } from '../../utils/renvois-personnes';
 import { couvertureReleves } from './couverture-releves';
+import { textesVises } from './textes-vises';
 
 const CACHE_TTL = 3600;
 
@@ -215,11 +216,19 @@ export class PetitionsService {
             },
           },
           releves: { select: { date: true, signatures: true }, orderBy: { date: 'asc' } },
+          textes: {
+            select: {
+              relation: true,
+              provenance: true,
+              extrait: true,
+              dossier: { select: { uid: true, titre: true, sujet: { select: { slug: true, label: true, actif: true } } } },
+            },
+          },
         },
       });
       if (!p) return null;
 
-      const { decisionSource, decisionPage, decisionPageDate, etapes, ...reste } = p;
+      const { decisionSource, decisionPage, decisionPageDate, etapes, textes, ...reste } = p;
       const decision = decisionPage ?? decisionSource;
       return {
         ...reste,
@@ -242,9 +251,37 @@ export class PetitionsService {
           jour(reste.datePublication),
           reste.releves[0] ? jour(reste.releves[0].date) : null,
         ),
+        // Textes parlementaires que la pétition cite (fait) ou désigne
+        // (rapprochement automatique, phrase à l'appui), cf. `textes-vises`.
+        textes: textesVises(textes),
       };
     });
   }
+}
+
+/**
+ * Pétitions suivies qui citent ou désignent l'un de ces dossiers (pages dossier
+ * et sujet). Une entrée par pétition ; `designe` l'emporte sur `cite`.
+ */
+export async function petitionsDesTextes(prisma: PrismaClient, dossierIds: string[]) {
+  if (dossierIds.length === 0) return [];
+  const lignes = await prisma.petitionTexte.findMany({
+    where: { dossierId: { in: dossierIds } },
+    select: {
+      relation: true,
+      petition: { select: { chambre: true, numero: true, titre: true, signatures: true, etape: true, etapeDate: true } },
+    },
+  });
+  const parPetition = new Map<string, (typeof lignes)[number]['petition'] & { relation: 'cite' | 'designe' }>();
+  for (const l of lignes) {
+    const cle = `${l.petition.chambre}:${l.petition.numero}`;
+    const deja = parPetition.get(cle);
+    if (!deja || (deja.relation === 'cite' && l.relation === 'designe')) {
+      parPetition.set(cle, { ...l.petition, relation: l.relation as 'cite' | 'designe' });
+    }
+  }
+  return [...parPetition.values()].sort((a, b) =>
+    (b.signatures ?? -1) - (a.signatures ?? -1) || a.chambre.localeCompare(b.chambre) || b.numero - a.numero);
 }
 
 /** Pétitions dont un dossier porte le rapport (encart de la page dossier). */

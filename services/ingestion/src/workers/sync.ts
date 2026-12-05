@@ -25,6 +25,7 @@ import { completerPhotosSenateurs, verifierPhoto } from './photos-senat';
 import { syncPhotosGouvernement, type RapportPhotosGouvernement } from './photos-gouvernement';
 import { syncSenatFonctions } from './senat-fonctions';
 import { calculerParcoursPetitions, syncPetitions } from './petitions';
+import { rapprocherPetitionsTextes } from './petitions-textes';
 import { lierApplicationLois, syncApplicationLois } from './application-lois';
 import { syncBilanGouvernement } from './bilan-gouvernement';
 import { lierQuestions, syncQuestionsAN, syncQuestionsSenat } from './questions';
@@ -3799,6 +3800,10 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
       'datagouv:petitions_an',
       'datagouv:petitions_senat',
       'clair:petitions_parcours',
+      // 11c. Textes que les pétitions suivies citent ou désignent : après le
+      //      parcours, qui dit quelles pétitions sont suivies, et après les
+      //      dossiers des deux chambres.
+      'clair:petitions_textes',
       // 12. Vidéos Sénat (scraping videos.senat.fr — lie les replays aux séances)
       'senat:videos',
       // 12. Vidéos AN (videos.assemblee-nationale.fr — séances + commissions)
@@ -3833,7 +3838,7 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
       ...(options.includeSenatVideos ? ['senat:videos'] : []),
       ...(options.includeAnVideos ? ['assemblee_nationale:videos'] : []),
       ...(options.includeCandidatures ? ['interieur:candidatures'] : []),
-      ...(options.includePetitions ? ['datagouv:petitions_an', 'datagouv:petitions_senat', 'clair:petitions_parcours'] : []),
+      ...(options.includePetitions ? ['datagouv:petitions_an', 'datagouv:petitions_senat', 'clair:petitions_parcours', 'clair:petitions_textes'] : []),
     ];
   }
 
@@ -4292,6 +4297,19 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
             await prisma.syncLog.update({
               where: { id: syncLog.id },
               data: { metadata: parcours as unknown as Prisma.InputJsonValue },
+            });
+            break;
+          }
+
+          case 'clair:petitions_textes': {
+            const { resultats: _detail, ...textes } = await rapprocherPetitionsTextes();
+            syncResult = {
+              created: textes.citations.crees + textes.designations.crees,
+              updated: textes.citations.modifies + textes.citations.supprimes + textes.designations.modifies + textes.designations.supprimes,
+            };
+            await prisma.syncLog.update({
+              where: { id: syncLog.id },
+              data: { metadata: textes as unknown as Prisma.InputJsonValue },
             });
             break;
           }

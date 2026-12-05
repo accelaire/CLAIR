@@ -8,6 +8,7 @@ import { groupeDuVote } from '../utils/groupe-epoque.js';
 import { voteSurLEnsemble } from '../utils/vote-ensemble.js';
 import { defautsBio } from '../llm/bio-parlementaire.js';
 import { predictionsSurLaMesure } from '../llm/sort-du-texte.js';
+import { citationRetrouvee } from '../workers/petitions-textes-regles.js';
 
 // =============================================================================
 // Types
@@ -73,6 +74,12 @@ export interface IAQualityReport {
    * `enrich-ia --only … --force`. Doit tendre vers 0.
    */
   predictionsMesure: { entite: 'scrutin' | 'dossier' | 'sujet'; id: string; phrase: string }[];
+  /**
+   * Rapprochements pétition → texte (`petitions_textes`, relation `designe`)
+   * dont la phrase n'est plus dans le texte de la pétition. La fiche la montre
+   * comme une citation de la pétition : bloquant dès le premier cas.
+   */
+  petitionsPhraseIntrouvable: { petition: string; dossier: string; extrait: string }[];
   passed: boolean;
   duration: string;
 }
@@ -880,6 +887,15 @@ export async function runIAQualityChecks(prisma: PrismaClient): Promise<IAQualit
   const predictionsMesure = lignesPrediction.flatMap((l) =>
     predictionsSurLaMesure(l.texte).map((phrase) => ({ entite: l.entite, id: l.id, phrase })));
 
+  // 5. Pétitions : la phrase qui justifie un rapprochement est dans la pétition.
+  const designations = await prisma.petitionTexte.findMany({
+    where: { relation: 'designe' },
+    select: { extrait: true, dossier: { select: { uid: true } }, petition: { select: { chambre: true, numero: true, titre: true, texte: true } } },
+  });
+  const petitionsPhraseIntrouvable = designations
+    .filter((d) => !citationRetrouvee(d.extrait, `${d.petition.titre}\n${d.petition.texte}`))
+    .map((d) => ({ petition: `${d.petition.chambre}:${d.petition.numero}`, dossier: d.dossier.uid, extrait: d.extrait }));
+
   const duration = `${((Date.now() - start) / 1000).toFixed(1)}s`;
   const count = (k: IAGroundingKind) => grounding.filter(g => g.kind === k).length;
 
@@ -892,12 +908,14 @@ export async function runIAQualityChecks(prisma: PrismaClient): Promise<IAQualit
     grounding,
     fichesParlementaires: { total: fiches.length, avecDefauts: fichesAvecDefauts },
     predictionsMesure,
+    petitionsPhraseIntrouvable,
     // `group_missing_from_text` est informatif : un résumé n'a pas à citer les
     // douze groupes. Les deux autres familles sont des affirmations fausses.
     passed:
       inversions.length <= IA_QUALITY_THRESHOLDS.maxInversions &&
       count('abstention_described_as_vote') <= IA_QUALITY_THRESHOLDS.maxAbstentionDescribedAsVote &&
-      count('group_not_in_data') <= IA_QUALITY_THRESHOLDS.maxGroupNotInData,
+      count('group_not_in_data') <= IA_QUALITY_THRESHOLDS.maxGroupNotInData &&
+      petitionsPhraseIntrouvable.length === 0,
     duration,
   };
 }
@@ -957,6 +975,10 @@ export function printIAQualityReport(report: IAQualityReport): void {
   for (const p of pm.filter((x) => x.entite !== 'scrutin').slice(0, 10)) {
     console.log(`      ${p.entite}:${p.id} — « ${p.phrase.slice(0, 160)} »`);
   }
+
+  const pi = report.petitionsPhraseIntrouvable;
+  console.log(`\n   ${pi.length > 0 ? '🔴' : '✅'} Pétitions rapprochées d'un texte par une phrase absente de la pétition: ${pi.length} (seuil 0)`);
+  for (const x of pi.slice(0, 10)) console.log(`      ${x.petition} → ${x.dossier} — « ${x.extrait.slice(0, 120)} »`);
 
   console.log(`\n   ${report.passed ? '✅ PASSED' : '❌ FAILED'} — durée: ${report.duration}`);
 }

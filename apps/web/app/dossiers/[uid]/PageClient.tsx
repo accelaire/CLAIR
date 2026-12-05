@@ -14,7 +14,8 @@ import { api } from '@/lib/api';
 import { useOngletAncre } from '@/lib/use-onglet-ancre';
 import { ContexteGouvernementalBandeau } from '@/components/gouvernements/contexte-gouvernemental';
 import type { ContexteGouvernemental } from '@/lib/gouvernements';
-import { cheminPetition, signaturesEnClair, type ChambrePetition } from '@/lib/petitions';
+import { cheminPetition, signaturesEnClair, type ChambrePetition, type PetitionVisant } from '@/lib/petitions';
+import { PetitionsVisant } from '@/components/petitions/PetitionsVisant';
 import type { ApplicationDuDossier } from '@/lib/application-lois';
 import { MesuresApplication } from '@/components/application-lois/application-dossier';
 import { scrutinHref } from '@/lib/scrutin-url';
@@ -103,6 +104,8 @@ export interface DossierDetail {
   gouvernement?: ContexteGouvernemental | null;
   /** Pétitions dont ce dossier porte le rapport (procédure « Pétitions ») ; absent d'une réponse antérieure. */
   petitions?: { chambre: ChambrePetition; numero: number; titre: string; signatures: number | null }[];
+  /** Pétitions suivies qui citent ou désignent ce texte ; absent d'une réponse antérieure. */
+  petitionsVisant?: PetitionVisant[];
   /** La loi issue du dossier et ses mesures d'application ; absent d'une réponse antérieure, null sans loi suivie. */
   application?: ApplicationDuDossier | null;
   sujet: {
@@ -631,6 +634,9 @@ export default function PageClient({ initialData }: { initialData?: DossierDetai
           </ul>
         </div>
       )}
+
+      {/* Pétitions suivies qui citent ou désignent ce texte. */}
+      <PetitionsVisant petitions={dossier.petitionsVisant} />
 
       {/* Le Gouvernement et ce texte : qui l'a porté, 49.3, motions de censure. */}
       <ContexteGouvernementalBandeau contexte={dossier.gouvernement} dossierUid={dossier.uid} />

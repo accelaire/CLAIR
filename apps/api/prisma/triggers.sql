@@ -224,12 +224,15 @@ CREATE OR REPLACE TRIGGER amendements_renvois_updated_at BEFORE INSERT OR UPDATE
 CREATE OR REPLACE TRIGGER textes_senat_updated_at BEFORE INSERT OR UPDATE ON textes_senat
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
 -- Pétitions citoyennes (#84). La dernière lecture de la page officielle et
--- l'empreinte de la ligne source décrivent notre traitement, pas la pétition.
+-- l'empreinte de la ligne source décrivent notre traitement, pas la pétition,
+-- tout comme l'empreinte du rapprochement avec les textes parlementaires.
 CREATE OR REPLACE TRIGGER petitions_updated_at BEFORE INSERT OR UPDATE ON petitions
-  FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at('page_lue_le', 'empreinte_source');
+  FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at('page_lue_le', 'empreinte_source', 'textes_empreinte');
 CREATE OR REPLACE TRIGGER petitions_etapes_updated_at BEFORE INSERT OR UPDATE ON petitions_etapes
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
 CREATE OR REPLACE TRIGGER petitions_releves_updated_at BEFORE INSERT OR UPDATE ON petitions_releves
+  FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
+CREATE OR REPLACE TRIGGER petitions_textes_updated_at BEFORE INSERT OR UPDATE ON petitions_textes
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
 -- Application des lois (G3, #126).
 CREATE OR REPLACE TRIGGER lois_application_updated_at BEFORE INSERT OR UPDATE ON lois_application

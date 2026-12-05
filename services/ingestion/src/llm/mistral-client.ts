@@ -15,8 +15,11 @@ interface MistralClientOptions {
   maxTokens?: number;
 }
 
+/** Les modèles qui raisonnent rendent des morceaux : raisonnement puis texte. */
+type MistralContent = string | { type: string; text?: string }[];
+
 interface MistralResponse {
-  choices: { message: { content: string } }[];
+  choices: { message: { content: MistralContent } }[];
   usage?: { prompt_tokens: number; completion_tokens: number };
 }
 
@@ -86,7 +89,10 @@ export class CLAIRMistralClient {
           this.totalTokensOut += data.usage.completion_tokens;
         }
 
-        const content = data.choices?.[0]?.message?.content;
+        const brut = data.choices?.[0]?.message?.content;
+        const content = Array.isArray(brut)
+          ? brut.filter((m) => m.type === 'text').map((m) => m.text ?? '').join('')
+          : brut;
         if (!content) {
           throw new Error('Empty response from Mistral');
         }

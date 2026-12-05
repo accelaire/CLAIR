@@ -68,6 +68,29 @@ export interface PetitionDetail extends PetitionResume {
   fichiers?: CouvertureReleves | null;
   /** Personnes citées dans les libellés et la décision, reliées à leur fiche. Absent d'une réponse ancienne. */
   renvois?: RenvoiPersonne[];
+  /** Textes parlementaires que la pétition cite ou désigne, un par dossier. Absent d'une réponse ancienne. */
+  textes?: TexteVise[];
+}
+
+/**
+ * Texte parlementaire d'une pétition (cf. `textes-vises` de l'API). `cite` est
+ * un fait lu dans la pétition ; `designe` un rapprochement automatique, phrase
+ * de la pétition à l'appui.
+ */
+export interface TexteVise {
+  dossier: { uid: string; titre: string };
+  sujet: { slug: string; label: string } | null;
+  cite: string | null;
+  designe: { extrait: string; provenance: 'citation' | 'auteur' | 'similarite' } | null;
+}
+
+/** Pétition suivie qui cite ou désigne un texte (pages dossier et sujet). */
+export interface PetitionVisant {
+  chambre: ChambrePetition;
+  numero: number;
+  titre: string;
+  signatures: number | null;
+  relation: 'cite' | 'designe';
 }
 
 export interface ReleveSignatures {
