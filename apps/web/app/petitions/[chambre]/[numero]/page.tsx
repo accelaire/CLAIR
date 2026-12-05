@@ -20,6 +20,7 @@ import {
   sourceEtape,
   type ChambrePetition,
   type PetitionDetail,
+  type TexteVise,
 } from '@/lib/petitions';
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://clair.vote';
@@ -193,6 +194,60 @@ function EvolutionSignatures({
   );
 }
 
+/**
+ * Les textes au Parlement que la pétition cite (un fait) ou désigne (un
+ * rapprochement automatique, que la page dit comme tel, phrase à l'appui).
+ */
+function TextesVises({ textes }: { textes: TexteVise[] }) {
+  const designes = textes.filter((t) => t.designe).length;
+  const titre = designes > 0
+    ? (textes.length > 1 ? 'Les textes visés au Parlement' : 'Le texte visé au Parlement')
+    : (textes.length > 1 ? 'Les textes cités' : 'Le texte cité');
+  return (
+    <section className="mb-8">
+      <h2 className="mb-3 text-xl font-semibold">{titre}</h2>
+      <ul className="space-y-3">
+        {textes.map((t) => (
+          <li key={t.dossier.uid} className="rounded-lg border bg-card p-4">
+            <Link
+              href={t.sujet ? `/sujets/${t.sujet.slug}` : `/dossiers/${t.dossier.uid}`}
+              className="flex items-start gap-3 font-medium hover:underline"
+            >
+              <FileText className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+              <span className="min-w-0">{t.sujet?.label ?? t.dossier.titre}</span>
+            </Link>
+            {t.sujet && t.sujet.label !== t.dossier.titre && (
+              <p className="mt-1 pl-8 text-xs text-muted-foreground">{t.dossier.titre}</p>
+            )}
+            <div className="mt-2 space-y-1.5 pl-8 text-sm">
+              {t.designe && (
+                <p>
+                  <span className="mr-2 rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+                    Rapprochement automatique
+                  </span>
+                  <span className="italic">«&nbsp;{t.designe.extrait}&nbsp;»</span>
+                </p>
+              )}
+              {t.cite && (
+                <p className="text-muted-foreground">
+                  La pétition cite ce texte : «&nbsp;{t.cite}&nbsp;»
+                </p>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+      {designes > 0 && (
+        <p className="mt-3 text-xs text-muted-foreground">
+          Aucune source officielle ne dit quel texte une pétition vise. Un rapprochement automatique est proposé par
+          un modèle de langue (Mistral), parmi les dossiers législatifs : il n&apos;est retenu qu&apos;avec une phrase de
+          la pétition qui désigne le texte, recopiée mot pour mot et vérifiée. Une erreur reste possible.
+        </p>
+      )}
+    </section>
+  );
+}
+
 function Chiffre({ valeur, label, couleur = '' }: { valeur: string; label: string; couleur?: string }) {
   return (
     <div className="rounded-lg border bg-card p-4 text-center">
@@ -336,6 +391,8 @@ export default async function PetitionPage({ params }: { params: Params }) {
             de sa recevabilité. Courriels et numéros de téléphone masqués par CLAIR.
           </p>
         </div>
+
+        {p.textes && p.textes.length > 0 && <TextesVises textes={p.textes} />}
 
         {/* Le parcours : la raison d'être de cette page. */}
         <section className="mb-8">

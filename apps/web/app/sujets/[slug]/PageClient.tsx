@@ -20,6 +20,8 @@ import { LoiPromulgueeCard } from '@/components/LoiPromulgueeCard';
 import type { ApplicationDuDossier } from '@/lib/application-lois';
 import { ContexteGouvernementalBandeau } from '@/components/gouvernements/contexte-gouvernemental';
 import type { ContexteGouvernemental } from '@/lib/gouvernements';
+import { PetitionsVisant } from '@/components/petitions/PetitionsVisant';
+import type { PetitionVisant } from '@/lib/petitions';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -55,6 +57,8 @@ export interface SujetDetail {
   gouvernement?: ContexteGouvernemental | null;
   /** La loi issue du sujet et ses mesures d'application ; absent d'une réponse antérieure. */
   application?: ApplicationDuDossier | null;
+  /** Pétitions suivies qui citent ou désignent l'un de ses dossiers ; absent d'une réponse antérieure. */
+  petitionsVisant?: PetitionVisant[];
   featured: boolean;
   liens?: {
     construction: SujetLien[];
@@ -1298,6 +1302,9 @@ export default function PageClient({ initialData }: { initialData?: { data: Suje
 
       {/* Le Gouvernement et ce texte : qui l'a porté, 49.3, motions de censure. */}
       <ContexteGouvernementalBandeau contexte={sujet.gouvernement} />
+
+      {/* Pétitions suivies qui citent ou désignent ce texte. */}
+      <PetitionsVisant petitions={sujet.petitionsVisant} />
 
       {/* Parcours parlementaire : la frise des étapes, et dessous, dans la même
           carte, les séances et réunions qui s'y sont réellement tenues. */}
