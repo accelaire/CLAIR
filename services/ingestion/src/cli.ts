@@ -2851,6 +2851,42 @@ program
     }
   });
 
+program
+  .command('rapprocher-petitions-textes')
+  .description('Textes parlementaires que les pétitions suivies citent ou désignent (citations chaque fois, jugement de Mistral si la pétition ou les règles ont changé)')
+  .option('--petition <chambre:numero...>', 'Seulement ces pétitions (ex. assemblee:3014)')
+  .option('--force', 'Rejuger même si la pétition et les règles n’ont pas changé')
+  .option('--dry-run', 'Ne rien écrire')
+  .option('--modele <modele>', 'Modèle Mistral (défaut : mistral-large-latest)')
+  .option('--sortie <chemin>', 'Écrire le détail des pétitions jugées (candidats, liens, écartés) dans ce fichier JSON')
+  .option('--cache-embeddings <chemin>', 'Fichier de cache des embeddings (développement)')
+  .action(async (options: { petition?: string[]; force?: boolean; dryRun?: boolean; modele?: string; sortie?: string; cacheEmbeddings?: string }) => {
+    try {
+      const { rapprocherPetitionsTextes, fermerRapprochement } = await import('./workers/petitions-textes.js');
+      const { libererArchivesAMO30 } = await import('./sources/assemblee-nationale/amo30-archive.js');
+      const b = await rapprocherPetitionsTextes({
+        petitions: options.petition, force: options.force, dryRun: options.dryRun, modele: options.modele, cacheEmbeddings: options.cacheEmbeddings,
+      });
+      await libererArchivesAMO30();
+      const verbe = options.dryRun ? 'à ' : '';
+      console.log(`${b.petitions} pétitions`);
+      console.log(`Citations : ${b.citations.liens} liens (${b.citations.crees} ${verbe}créés, ${b.citations.modifies} ${verbe}modifiés, ${b.citations.supprimes} ${verbe}supprimés), ${b.citations.nonResolues} références introuvables`);
+      console.log(b.designations.sautees
+        ? 'Désignations : non jugées (MISTRAL_API_KEY absente)'
+        : `Désignations : ${b.designations.jugees} pétitions jugées, ${b.designations.liens} liens (${b.designations.crees} ${verbe}créés, ${b.designations.modifies} ${verbe}modifiés, ${b.designations.supprimes} ${verbe}supprimés), ${b.designations.erreurs} erreurs`);
+      if (options.sortie) {
+        const fs = await import('fs');
+        fs.writeFileSync(options.sortie, JSON.stringify(b.resultats, null, 2));
+        console.log(`Détail : ${options.sortie}`);
+      }
+      await fermerRapprochement();
+      process.exit(0);
+    } catch (error) {
+      logger.error({ error: errorMessage(error) }, 'rapprocher-petitions-textes failed');
+      process.exit(1);
+    }
+  });
+
 // pnpm forwards '--' from 'pnpm run script -- args' into the child process argv.
 // Commander treats '--' as end-of-options, so flags after it are ignored.
 // Strip the first '--' that appears after the subcommand name.
