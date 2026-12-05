@@ -349,9 +349,10 @@ model Gouvernement {
   dateDebut     DateTime  @map("date_debut") @db.Date
   dateFin       DateTime? @map("date_fin") @db.Date // null = en cours
 
-  postes  PosteMinisteriel[]
-  projets ProjetLoi[]
-  motions MotionCensure[]
+  postes          PosteMinisteriel[]
+  projets         ProjetLoi[]
+  motions         MotionCensure[]
+  loisApplication LoiApplication[]
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @default(now()) @map("updated_at")
@@ -1273,15 +1274,17 @@ model DossierLegislatif {
   sujet   Sujet?  @relation(fields: [sujetId], references: [id])
 
   // Relations
-  scrutins           Scrutin[]
-  amendements        Amendement[]
-  dossierCommissions DossierCommission[]
-  petitionEtapes     PetitionEtape[]
-  articles           TexteArticle[]
-  interventions      Intervention[]
-  projetLoi          ProjetLoi?                 @relation("ProjetLoi")
-  engagement         EngagementResponsabilite?  @relation("EngagementResponsabilite")
-  engagementsVisant  EngagementResponsabilite[] @relation("EngagementTexte")
+  scrutins             Scrutin[]
+  amendements          Amendement[]
+  dossierCommissions   DossierCommission[]
+  petitionEtapes       PetitionEtape[]
+  articles             TexteArticle[]
+  interventions        Intervention[]
+  projetLoi            ProjetLoi?                 @relation("ProjetLoi")
+  engagement           EngagementResponsabilite?  @relation("EngagementResponsabilite")
+  engagementsVisant    EngagementResponsabilite[] @relation("EngagementTexte")
+  loisApplicationAN    LoiApplication[]           @relation("LoiApplicationDossierAN")
+  loisApplicationSenat LoiApplication[]           @relation("LoiApplicationDossierSenat")
 
   // Contenu enrichi par IA
   resumeIA      String?   @map("resume_ia")
@@ -2346,4 +2349,106 @@ model PetitionReleve {
 
   @@id([petitionId, date])
   @@map("petitions_releves")
+}
+
+// =============================================================================
+// APPLICATION DES LOIS (G3, #126)
+// =============================================================================
+// Source : le jeu « Données du baromètre de l'application des lois » de
+// data.gouv.fr (LexImpact, Assemblée nationale, Licence Ouverte v2), mis à jour
+// chaque jour d'après les échéanciers de Légifrance. Une loi promulguée depuis
+// le 19/07/2002 et les mesures réglementaires qu'elle appelle, chacune avec
+// son état et, une fois appliquée, le texte qui l'applique.
+
+/// Une loi promulguée suivie par le baromètre.
+model LoiApplication {
+  id                  String             @id @default(uuid())
+  /// Identifiant Légifrance de la loi (JORFTEXT…)
+  jorftext            String             @unique
+  /// « 2017-1339 » : le premier « n° AAAA-N » du titre ; null s'il n'y en a pas
+  numero              String?
+  titre               String
+  /// Date de la loi, telle que publiée
+  dateLoi             DateTime           @map("date_loi") @db.Date
+  legislature         Int
+  /// Identifiants de dossier tels que publiés : Légifrance (JORFDOLE…),
+  /// Assemblée (DLR5L15N35829), signet Sénat (pjl16-585)
+  dossierLegifrance   String?            @map("dossier_legifrance")
+  anDossierUid        String?            @map("an_dossier_uid")
+  senatSignet         String?            @map("senat_signet")
+  /// Nos dossiers, recalculés à chaque passage depuis l'uid AN, le signet et
+  /// le numéro de loi. null quand aucun ne correspond, ou quand deux clés
+  /// désignent deux dossiers différents de la même chambre.
+  dossierAnId         String?            @map("dossier_an_id")
+  dossierAn           DossierLegislatif? @relation("LoiApplicationDossierAN", fields: [dossierAnId], references: [id], onDelete: SetNull)
+  dossierSenatId      String?            @map("dossier_senat_id")
+  dossierSenat        DossierLegislatif? @relation("LoiApplicationDossierSenat", fields: [dossierSenatId], references: [id], onDelete: SetNull)
+  /// Gouvernement en fonction à la date de la loi (null avant le 17/05/2007)
+  gouvernementId      String?            @map("gouvernement_id")
+  gouvernement        Gouvernement?      @relation(fields: [gouvernementId], references: [id], onDelete: SetNull)
+  /// Libellé publié par la source (« LECORNU II »), pour le contrôle
+  gouvernementSource  String?            @map("gouvernement_source")
+  /// Commission de l'Assemblée saisie au fond (organe PO…) et son libellé publié
+  commissionOrganeUid String?            @map("commission_organe_uid")
+  commissionLibelle   String?            @map("commission_libelle")
+
+  /// Aucune mesure attendue : la loi s'applique sans texte réglementaire
+  applicationDirecte      Boolean  @map("application_directe")
+  /// Légifrance n'a pas publié d'échéancier : on ne sait rien de ses mesures
+  sansEcheancier          Boolean  @map("sans_echeancier")
+  ratificationAccord      Boolean  @map("ratification_accord")
+  habilitation            Boolean
+  ratificationOrdonnances Boolean  @map("ratification_ordonnances")
+  /// Comptes publiés : mesures hors « sans objet », et mesures appliquées.
+  /// Le taux n'est pas stocké : il se calcule (et n'existe pas sans mesure).
+  mesuresAttendues        Int      @map("mesures_attendues")
+  mesuresAppliquees       Int      @map("mesures_appliquees")
+  motsCles                String[] @map("mots_cles")
+
+  mesures MesureApplication[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@index([dossierAnId])
+  @@index([dossierSenatId])
+  @@index([gouvernementId])
+  @@index([dateLoi])
+  @@index([numero])
+  @@map("lois_application")
+}
+
+/// Une mesure réglementaire attendue par une loi, telle que l'échéancier de
+/// Légifrance la décrit.
+model MesureApplication {
+  id    String         @id @default(uuid())
+  loiId String         @map("loi_id")
+  loi   LoiApplication @relation(fields: [loiId], references: [id], onDelete: Cascade)
+  /// `N° ordre` de la source, unique dans la loi
+  ordre Int
+
+  /// Textes bruts tels que publiés
+  articles         String?
+  baseLegale       String?   @map("base_legale")
+  objet            String?
+  /// Observation de la DILA : souvent le titre du décret, parfois l'objectif
+  /// de publication ou la raison pour laquelle la mesure est sans objet
+  observation      String?
+  /// Texte d'application (JORFTEXT…) ; titre et date se lisent dans legi_textes
+  texteCid         String?   @map("texte_cid")
+  /// Date prévue lue dans `datePrevueSource` (JJ/MM/AAAA ou JJ/MM/AA), null sinon
+  datePrevue       DateTime? @map("date_prevue") @db.Date
+  datePrevueSource String?   @map("date_prevue_source")
+  /// 'appliquee' | 'en_attente' | 'sans_objet' (déduit par LexImpact de l'observation)
+  etat             String
+  /// Jours entre la date de la loi et la parution du texte d'application
+  delaiJours       Int?      @map("delai_jours")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@unique([loiId, ordre])
+  @@index([texteCid])
+  @@index([etat])
+  @@map("mesures_application")
 }
