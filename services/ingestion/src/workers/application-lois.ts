@@ -364,14 +364,18 @@ export async function lierApplicationLois(options: { dryRun?: boolean } = {}): P
 
   if (!options.dryRun) {
     for (const lot of tranches(aEcrire, TAILLE_LOT)) {
+      // Jamais de null dans les tableaux ('' = pas de lien, rendu null par
+      // NULLIF) : une colonne toute à null dans un lot n'est pas encodée comme
+      // un tableau de chaînes, et la requête préparée fait échouer le lot
+      // suivant (22P03, improper binary format in array element).
       await db().$executeRaw`
         UPDATE lois_application l
-        SET dossier_an_id = v.an, dossier_senat_id = v.senat, gouvernement_id = v.gouv
+        SET dossier_an_id = NULLIF(v.an, ''), dossier_senat_id = NULLIF(v.senat, ''), gouvernement_id = NULLIF(v.gouv, '')
         FROM unnest(
           ${lot.map((x) => x.id)}::text[],
-          ${lot.map((x) => x.dossierAnId)}::text[],
-          ${lot.map((x) => x.dossierSenatId)}::text[],
-          ${lot.map((x) => x.gouvernementId)}::text[]
+          ${lot.map((x) => x.dossierAnId ?? '')}::text[],
+          ${lot.map((x) => x.dossierSenatId ?? '')}::text[],
+          ${lot.map((x) => x.gouvernementId ?? '')}::text[]
         ) AS v(id, an, senat, gouv)
         WHERE l.id = v.id
       `;

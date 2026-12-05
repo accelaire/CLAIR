@@ -133,11 +133,14 @@ export class ApplicationLoisStats {
     const lignes = await this.prisma.$queryRaw<LigneStatsApplication[]>`
       WITH g AS (
         -- Les dates passent en texte : Prisma envoie un tableau de chaînes, que
-        -- Postgres refuse de lire en date[] (22P03).
-        SELECT loi_id, groupe, fin::date AS fin FROM unnest(
+        -- Postgres refuse de lire en date[] (22P03). Jamais de null dans le
+        -- tableau : un tableau tout à null n'est pas encodé comme un tableau de
+        -- chaînes, et la requête préparée sur la connexion fait alors échouer
+        -- l'appel suivant qui porte des dates (22P03 encore). '' = pas de fin.
+        SELECT loi_id, groupe, NULLIF(fin, '')::date AS fin FROM unnest(
           ${membres.map((m) => m.loiId)}::text[],
           ${membres.map((m) => m.groupe)}::text[],
-          ${membres.map((m) => m.fin ?? null)}::text[]
+          ${membres.map((m) => m.fin ?? '')}::text[]
         ) AS g(loi_id, groupe, fin)
       ),
       m AS (
