@@ -471,6 +471,21 @@ export async function enrichDossiersIA(options: EnrichmentOptions = {}): Promise
     enriched: 0, skipped: 0, errors: 0, totalTokensIn: 0, totalTokensOut: 0,
   };
 
+  // Un résumé survit sur un dossier qui n'a plus aucun vote quand ses scrutins
+  // ont été rattachés ailleurs : il décrit alors les votes d'un autre texte. La
+  // proposition de loi de 2024 sur l'hôpital public se disait « rejetée en
+  // séance solennelle », comme celle de 2020 au même titre, seule à avoir été
+  // votée (183 dossiers en prod le 2026-12-05). Un dossier sans vote n'a rien à
+  // résumer : le texte est effacé, et régénéré si des votes reviennent. Ni en
+  // simulation, ni en aperçu, ni avec `only`, qui vise des dossiers précis.
+  if (!dryRun && !preview && !rehashOnly && !(only && only.length > 0)) {
+    const { count } = await prisma.dossierLegislatif.updateMany({
+      where: { resumeIA: { not: null }, scrutins: { none: {} } },
+      data: { resumeIA: null, iaContentHash: null, iaGeneratedAt: null },
+    });
+    if (count > 0) logger.info({ count }, 'Résumés IA effacés : dossiers sans vote');
+  }
+
   // Le rehash ne parle pas au LLM : la clé n'est pas requise.
   if (!rehashOnly && !process.env.MISTRAL_API_KEY) {
     logger.warn('MISTRAL_API_KEY not set — skipping IA enrichment');

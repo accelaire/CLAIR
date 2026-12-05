@@ -59,6 +59,8 @@ Sans `MISTRAL_API_KEY`, chaque étape d'enrichissement est sautée avec un avert
 
 **Scrutins, dossiers et sujets.** Chaque entité reçoit une empreinte SHA-256 de ses données d'entrée (`llm/content-hash.ts`). À chaque passage, le batch balaie **tout** le corpus et ne rappelle Mistral que pour les entités dont l'empreinte a changé. L'empreinte ne contient que des données source : un texte produit par le modèle (le libellé d'un sujet, le résumé d'un scrutin cité par un dossier) n'y entre jamais, sans quoi chaque génération invaliderait la suivante. Les dossiers et les sujets intègrent donc l'empreinte de leurs scrutins et dossiers, pas leur texte.
 
+**Dossier sans vote.** Un dossier n'est résumé que s'il a au moins un scrutin. Quand ses scrutins sont rattachés à un autre dossier (une correction du rattachement), son résumé décrirait les votes d'un autre texte : le batch l'efface, et le régénère si des votes reviennent.
+
 L'empreinte de ces entités ne couvre pas le prompt : modifier un prompt de scrutin, de dossier ou de sujet ne déclenche aucune régénération. Il faut alors relancer avec `--force` (tout) ou `--only` (entités ciblées).
 
 **Fiches parlementaires.** Leur empreinte porte sur ce que la fiche affirme de la personne (statut, chambre, groupe, commission, circonscription, mandats en années) et sur la version du prompt (`PROMPT_PARLEMENTAIRE_VERSION`) : un mandat terminé ou une consigne corrigée rend la fiche périmée. Chaque nuit, le batch génère les fiches encore absentes des parlementaires en exercice, régénère jusqu'à 200 fiches périmées (les plus anciennes d'abord), puis 25 fiches tirées au hasard parmi celles non rafraîchies depuis 25 jours, anciens parlementaires compris.
