@@ -1,5 +1,6 @@
 import { Prisma, PrismaClient } from '@prisma/client';
 import { photoMembre, selectionPhotoMembre } from './photo-membre';
+import { statutLoi } from '../application-lois/application-lois.service';
 
 // =============================================================================
 // Bilan des gouvernements (SPEC-BILAN-MINISTRE.md) : projets de loi et leurs
@@ -78,12 +79,26 @@ function personne(p: PersonneLue) {
   };
 }
 
+const selectionApplication = { mesuresAttendues: true, mesuresAppliquees: true, applicationDirecte: true, sansEcheancier: true } as const;
+
 const selectionProjet = {
   nature: true,
   stade: true,
   chambreDepot: true,
   dateDepot: true,
-  dossier: { select: { uid: true, titre: true, loiNumero: true, urlLegifrance: true } },
+  dossier: {
+    select: {
+      uid: true,
+      titre: true,
+      loiNumero: true,
+      urlLegifrance: true,
+      // La loi issue du texte, suivie par le baromètre de l'application des
+      // lois : rattachée au dossier AN, au dossier Sénat, ou aux deux. Jamais
+      // deux lois pour un dossier (contrôle `application_lois_conflits`).
+      loisApplicationAN: { select: selectionApplication, orderBy: { jorftext: 'asc' }, take: 1 },
+      loisApplicationSenat: { select: selectionApplication, orderBy: { jorftext: 'asc' }, take: 1 },
+    },
+  },
 } as const;
 
 type ProjetLu = Prisma.ProjetLoiGetPayload<{ select: typeof selectionProjet }>;
@@ -96,7 +111,16 @@ function projet(p: ProjetLu) {
     chambreDepot: p.chambreDepot,
     dateDepot: jour(p.dateDepot),
     loi: p.dossier.loiNumero ? { numero: p.dossier.loiNumero, urlLegifrance: p.dossier.urlLegifrance } : null,
+    application: applicationDuProjet(p.dossier.loisApplicationAN[0] ?? p.dossier.loisApplicationSenat[0] ?? null),
   };
+}
+
+/** Où en sont les mesures de la loi issue du texte ; null sans loi suivie. */
+function applicationDuProjet(
+  l: { mesuresAttendues: number; mesuresAppliquees: number; applicationDirecte: boolean; sansEcheancier: boolean } | null,
+) {
+  if (!l) return null;
+  return { statut: statutLoi(l), mesuresAttendues: l.mesuresAttendues, mesuresAppliquees: l.mesuresAppliquees };
 }
 
 export interface MotionLue {
