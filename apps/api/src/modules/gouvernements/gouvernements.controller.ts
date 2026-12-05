@@ -2,6 +2,7 @@ import { FastifyPluginAsync } from 'fastify';
 import { GouvernementsService } from './gouvernements.service';
 import { gouvernementDetailSchema } from './gouvernements.schema';
 import { ApiError } from '../../utils/errors';
+import { DEFINITIONS_APPLICATION } from '../application-lois/application-lois-stats';
 
 const DEFINITIONS_QUESTIONS =
   'Une question compte pour le poste qui y a répondu ; en attente, pour celui de son dernier attributaire à ce jour ; ' +
@@ -33,6 +34,18 @@ export const gouvernementsRoutes: FastifyPluginAsync = async (fastify) => {
         'motions de censure (`bilan`, null avant juin 2017).',
     },
     handler: async () => service.getGouvernements(),
+  });
+
+  fastify.get('/application-lois', {
+    schema: {
+      tags: ['Gouvernements', 'Application des lois'],
+      summary: 'Application des lois de chaque gouvernement',
+      description:
+        'Pour chaque gouvernement depuis 2007, du plus récent au plus ancien, l’application des lois promulguées sous ' +
+        'lui. Un gouvernement en cours ne se compare pas à un gouvernement fini : ses lois les plus récentes sont ' +
+        'encore dans le délai. ' + DEFINITIONS_APPLICATION,
+    },
+    handler: async () => service.getApplicationDesGouvernements(),
   });
 
   fastify.get('/membres', {
@@ -70,6 +83,29 @@ export const gouvernementsRoutes: FastifyPluginAsync = async (fastify) => {
     },
   });
 
+  fastify.get('/membres/:slug/application-lois', {
+    schema: {
+      tags: ['Gouvernements', 'Application des lois'],
+      summary: 'Application des lois issues des projets d’un membre du Gouvernement',
+      description:
+        'Les lois promulguées issues des projets de loi dont le membre a été chef de file (`chefDeFile`) ou ' +
+        'cosignataire (`cosignataire`), depuis juin 2017 ; une loi ne compte que dans un rôle, le plus fort. Les ' +
+        'propositions de loi ne sont à aucun ministre. `lois` : chacune avec ses comptes, celles qui ont le plus de ' +
+        'mesures en retard en tête. ' + DEFINITIONS_APPLICATION,
+      params: {
+        type: 'object',
+        required: ['slug'],
+        properties: { slug: { type: 'string' } },
+      },
+    },
+    handler: async (request) => {
+      const { slug } = gouvernementDetailSchema.parse(request.params);
+      const application = await service.getApplicationDuMembre(slug);
+      if (!application) throw new ApiError(404, 'Membre du Gouvernement non trouvé');
+      return application;
+    },
+  });
+
   fastify.get('/membres/:slug/questions', {
     schema: {
       tags: ['Gouvernements', 'Questions'],
@@ -89,6 +125,27 @@ export const gouvernementsRoutes: FastifyPluginAsync = async (fastify) => {
       const questions = await service.getQuestionsDuMembre(slug);
       if (!questions) throw new ApiError(404, 'Membre du Gouvernement non trouvé');
       return questions;
+    },
+  });
+
+  fastify.get('/:slug/application-lois', {
+    schema: {
+      tags: ['Gouvernements', 'Application des lois'],
+      summary: 'Application des lois promulguées sous un gouvernement',
+      description:
+        'L’application des lois promulguées sous le gouvernement (`application`), et chacune de ces lois avec ses ' +
+        'comptes (`lois`), celles qui ont le plus de mesures en retard en tête. ' + DEFINITIONS_APPLICATION,
+      params: {
+        type: 'object',
+        required: ['slug'],
+        properties: { slug: { type: 'string' } },
+      },
+    },
+    handler: async (request) => {
+      const { slug } = gouvernementDetailSchema.parse(request.params);
+      const application = await service.getApplicationDuGouvernement(slug);
+      if (!application) throw new ApiError(404, 'Gouvernement non trouvé');
+      return application;
     },
   });
 

@@ -231,6 +231,11 @@ CREATE OR REPLACE TRIGGER petitions_etapes_updated_at BEFORE INSERT OR UPDATE ON
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
 CREATE OR REPLACE TRIGGER petitions_releves_updated_at BEFORE INSERT OR UPDATE ON petitions_releves
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
+-- Application des lois (G3, #126).
+CREATE OR REPLACE TRIGGER lois_application_updated_at BEFORE INSERT OR UPDATE ON lois_application
+  FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
+CREATE OR REPLACE TRIGGER mesures_application_updated_at BEFORE INSERT OR UPDATE ON mesures_application
+  FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
 
 -- Scrutins, votes, débats, amendements. `source_hash` est l'empreinte de ce
 -- que l'ingestion a écrit, pas une donnée de la source.

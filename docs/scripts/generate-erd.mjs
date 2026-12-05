@@ -83,6 +83,12 @@ const SECTIONS = [
     ],
   },
   {
+    titre: "Application des lois",
+    intro:
+      "Une loi pointe vers son dossier de l'Assemblée et son dossier du Sénat (`dossiers_legislatifs`) et vers le gouvernement en fonction à sa date (`gouvernements`). Le texte d'application d'une mesure (`texte_cid`) se lit dans `legi_textes`, sans clé étrangère.",
+    tables: ["lois_application", "mesures_application"],
+  },
+  {
     titre: "Pétitions citoyennes",
     intro:
       "Une étape d'agenda pointe vers sa réunion (`reunions`), une étape « rapport » vers son dossier de la procédure « Pétitions » (`dossiers_legislatifs`) ; une pétition de l'Assemblée vers sa commission (`commissions`).",

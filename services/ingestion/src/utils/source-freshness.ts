@@ -141,6 +141,26 @@ export const SOURCES: Record<string, SourceConfig> = {
     dataType: 'agenda',
     url: 'https://www.senat.fr/api/v1/agenda/events',
   },
+  // ==========================================================================
+  // APPLICATION DES LOIS (baromètre LexImpact, data.gouv.fr, G3 #126)
+  // ==========================================================================
+  // Deux fichiers régénérés ensemble chaque jour vers 05:05 UTC, avec ETag et
+  // Last-Modified : celui des mesures (la mise à jour d'un état change aussi
+  // les comptes du fichier des lois) décide pour les deux.
+  'leximpact:application_lois': {
+    source: 'leximpact',
+    dataType: 'application_lois',
+    url: 'https://barometre.assemblee-nationale.fr/barometre_application_mesures_assemblee.csv',
+  },
+  'clair:application_lois_liaison': {
+    source: 'clair',
+    dataType: 'application_lois_liaison',
+    // Calculé depuis la base : les dossiers et les gouvernements bougent
+    // indépendamment du baromètre (une loi parue la veille trouve son dossier
+    // plus tard). Moins d'une seconde.
+    url: 'https://barometre.assemblee-nationale.fr/barometre_application_lois_assemblee.csv',
+    alwaysSync: true,
+  },
   'clair:bilan_gouvernement': {
     source: 'clair',
     dataType: 'bilan_gouvernement',

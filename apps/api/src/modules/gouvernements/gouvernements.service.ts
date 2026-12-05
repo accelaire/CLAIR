@@ -3,6 +3,8 @@ import { Redis } from 'ioredis';
 import { BilanGouvernements, SOURCE_BILAN, couvertureBilan } from './gouvernements-bilan';
 import { photoMembre, selectionPhotoMembre, type PhotoMembreLue } from './photo-membre';
 import { QuestionsStats, SOURCE_QUESTIONS } from '../questions/questions-stats';
+import { ApplicationLoisService } from '../application-lois/application-lois.service';
+import { statsApplication } from '../application-lois/application-lois-stats';
 import { jourAParis } from '../../utils/jour-paris';
 
 // =============================================================================
@@ -163,6 +165,7 @@ export class GouvernementsService {
   private readonly CACHE_TTL = 3600;
   private readonly bilan: BilanGouvernements;
   private readonly questions: QuestionsStats;
+  private readonly application: ApplicationLoisService;
 
   constructor(
     private prisma: PrismaClient,
@@ -170,6 +173,7 @@ export class GouvernementsService {
   ) {
     this.bilan = new BilanGouvernements(prisma);
     this.questions = new QuestionsStats(prisma);
+    this.application = new ApplicationLoisService(prisma);
   }
 
   /** Les 17 gouvernements nommés, du plus ancien au plus récent : base de toutes les réponses. */
@@ -546,6 +550,85 @@ export class GouvernementsService {
       // Le jour qui fait passer une question en attente « hors délai ».
       dateCalcul,
       source: SOURCE_QUESTIONS,
+    };
+    await this.redis.setex(cacheKey, this.CACHE_TTL, JSON.stringify(result));
+    return result;
+  }
+
+  /**
+   * L'application des lois promulguées sous chaque gouvernement (G3), du plus
+   * récent au plus ancien, en une requête : le comparatif de G5.
+   */
+  async getApplicationDesGouvernements() {
+    const dateCalcul = jourAParis(new Date());
+    const cacheKey = `gouvernements:application-lois:${dateCalcul}`;
+    const cached = await this.redis.get(cacheKey);
+    if (cached) return JSON.parse(cached);
+
+    const gouvernements = await this.gouvernementsNommes();
+    const stats = await this.application.desGouvernements(gouvernements, dateCalcul);
+    const result = {
+      data: [...gouvernements].reverse().map((g) => ({
+        gouvernement: { uid: g.uid, slug: g.slug, nom: g.nom, dateDebut: g.dateDebut, dateFin: g.dateFin, enCours: g.enCours },
+        application: stats.get(g.slug) ?? statsApplication(undefined),
+      })),
+      dateCalcul,
+      source: await this.application.source(),
+    };
+    await this.redis.setex(cacheKey, this.CACHE_TTL, JSON.stringify(result));
+    return result;
+  }
+
+  /** L'application des lois promulguées sous un gouvernement, et chacune de ces lois (G3). */
+  async getApplicationDuGouvernement(slug: string) {
+    const dateCalcul = jourAParis(new Date());
+    const cacheKey = `gouvernement:${slug}:application-lois:${dateCalcul}`;
+    const cached = await this.redis.get(cacheKey);
+    if (cached) return JSON.parse(cached);
+
+    const g = (await this.gouvernementsNommes()).find((x) => x.slug === slug);
+    if (!g) return null;
+    const [stats, lois] = await Promise.all([
+      this.application.desGouvernements([g], dateCalcul),
+      this.application.loisDuGouvernement(g.id, dateCalcul),
+    ]);
+    const result = {
+      data: {
+        gouvernement: { uid: g.uid, slug: g.slug, nom: g.nom, dateDebut: g.dateDebut, dateFin: g.dateFin, enCours: g.enCours },
+        application: stats.get(g.slug) ?? statsApplication(undefined),
+        lois: lois.lois,
+      },
+      dateCalcul,
+      source: lois.source,
+    };
+    await this.redis.setex(cacheKey, this.CACHE_TTL, JSON.stringify(result));
+    return result;
+  }
+
+  /**
+   * L'application des lois issues des projets d'un membre du Gouvernement
+   * (G3, D3) : chef de file, puis cosignataire. Depuis juin 2017 seulement,
+   * faute de signataires avant.
+   */
+  async getApplicationDuMembre(slug: string) {
+    const dateCalcul = jourAParis(new Date());
+    const cacheKey = `gouvernement:membre:${slug}:application-lois:${dateCalcul}`;
+    const cached = await this.redis.get(cacheKey);
+    if (cached) return JSON.parse(cached);
+
+    const membre = await this.prisma.membreGouvernement.findUnique({ where: { slug }, select: { id: true, ...selectionPersonne } });
+    if (!membre) return null;
+    const { id, ...identite } = membre;
+    const application = await this.application.duMembre(id, dateCalcul);
+    const result = {
+      data: {
+        membre: personne(identite),
+        chefDeFile: application.chefDeFile,
+        cosignataire: application.cosignataire,
+        lois: application.lois,
+      },
+      dateCalcul,
+      source: application.source,
     };
     await this.redis.setex(cacheKey, this.CACHE_TTL, JSON.stringify(result));
     return result;

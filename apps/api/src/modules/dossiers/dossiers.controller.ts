@@ -15,6 +15,9 @@ import { RENVOIS_SELECT, avecRenvois } from '../../utils/renvois-legi';
 import { GROUPE_DE_L_AMENDEMENT } from '../../utils/groupe-epoque';
 import { GouvernementsService } from '../gouvernements/gouvernements.service';
 import { petitionsDuDossier } from '../petitions/petitions.service';
+import { ApplicationLoisService } from '../application-lois/application-lois.service';
+import { DEFINITIONS_APPLICATION } from '../application-lois/application-lois-stats';
+import { jourAParis } from '../../utils/jour-paris';
 
 const CACHE_TTL_1H = 3600;
 
@@ -566,6 +569,9 @@ export const dossiersRoutes: FastifyPluginAsync = async (fastify) => {
         gouvernement: await new GouvernementsService(fastify.prisma, fastify.redis).contexteDesDossiers([dossier.id]),
         // Pétitions dont ce dossier porte le rapport (procédure « Pétitions »).
         petitions: await petitionsDuDossier(fastify.prisma, dossier.id),
+        // La loi issue du dossier, suivie par le baromètre de l'application des
+        // lois : ses comptes de mesures. null pour un dossier sans loi suivie.
+        application: await new ApplicationLoisService(fastify.prisma).duDossier(dossier.id),
       };
 
       await fastify.redis.setex(cacheKey, CACHE_TTL_1H, JSON.stringify(result));
@@ -698,6 +704,40 @@ export const dossiersRoutes: FastifyPluginAsync = async (fastify) => {
   // ===========================================================================
   // GET /api/v1/dossiers/:uid/amendements - Amendements paginés du dossier
   // ===========================================================================
+  fastify.get('/:uid/application', {
+    schema: {
+      tags: ['Dossiers', 'Application des lois'],
+      summary: 'Mesures d’application de la loi issue d’un dossier',
+      description:
+        'Les mesures réglementaires qu’attend la loi issue du dossier, dans l’ordre de l’échéancier de Légifrance : ' +
+        'article de la loi, base légale, objet, observation de la DILA, état (`etat` tel que déduit par LexImpact ; ' +
+        '`statut` : appliquée, sans objet, en attente dans le délai de six mois ou en retard) et, une fois appliquée, ' +
+        'le texte qui l’applique (titre et date lus dans l’index LEGI de la DILA, lien Légifrance) et sa date de ' +
+        'parution. Le même pour le dossier de l’Assemblée et celui du Sénat. 404 si le dossier n’a pas de loi suivie. ' +
+        DEFINITIONS_APPLICATION,
+      params: {
+        type: 'object',
+        required: ['uid'],
+        properties: { uid: { type: 'string' } },
+      },
+    },
+    handler: async (request) => {
+      const { uid } = z.object({ uid: z.string() }).parse(request.params);
+      const dateCalcul = jourAParis(new Date());
+      const cacheKey = `dossiers:${uid}:application:${dateCalcul}`;
+      const cached = await fastify.redis.get(cacheKey);
+      if (cached) return JSON.parse(cached);
+
+      const dossier = await fastify.prisma.dossierLegislatif.findUnique({ where: { uid }, select: { id: true } });
+      if (!dossier) throw new ApiError(404, 'Dossier législatif non trouvé');
+      const result = await new ApplicationLoisService(fastify.prisma).mesuresDuDossier(dossier.id, dateCalcul);
+      if (!result) throw new ApiError(404, 'Aucune loi suivie par le baromètre de l’application des lois pour ce dossier');
+
+      await fastify.redis.setex(cacheKey, CACHE_TTL_1H, JSON.stringify(result));
+      return result;
+    },
+  });
+
   fastify.get('/:uid/amendements', {
     schema: {
       tags: ['Dossiers'],

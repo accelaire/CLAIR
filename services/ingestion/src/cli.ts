@@ -411,6 +411,7 @@ program
   .option('--gouvernements', 'Inclure les gouvernements, postes ministériels et présidences (AMO30)')
   .option('--bilan-gouvernement', 'Inclure le bilan des gouvernements : projets de loi, 49.3, motions de censure, réponses en séance')
   .option('--questions', 'Inclure les questions écrites, orales et au Gouvernement (AN 17e, Sénat) et leurs rattachements')
+  .option('--application-lois', "Inclure l'application des lois (baromètre LexImpact) et son rattachement aux dossiers")
   .option('--re, --reunions', 'Inclure les réunions/agenda parlementaire (AN)')
   .option('--senat-reunions', 'Inclure les réunions Sénat (scraping HTML comptes rendus)')
   .option('--senat-agenda', 'Inclure l\'agenda Sénat (séances publiques à venir via API senat.fr)')
@@ -442,6 +443,7 @@ program
         includeGouvernements: options.gouvernements,
         includeBilanGouvernement: options.bilanGouvernement,
         includeQuestions: options.questions,
+        includeApplicationLois: options.applicationLois,
         includeReunions: options.reunions,
         includeSenatReunions: options.senatReunions,
         includeSenatAgenda: options.senatAgenda,
@@ -2801,6 +2803,50 @@ program
       process.exit(0);
     } catch (error) {
       logger.error({ error: errorMessage(error) }, 'rattraper-releves-petitions failed');
+      process.exit(1);
+    }
+  });
+
+// =============================================================================
+// COMMANDES: application des lois (G3, #126)
+// =============================================================================
+program
+  .command('sync-application-lois')
+  .description("Synchroniser l'application des lois (baromètre LexImpact) puis recalculer son rattachement")
+  .option('--dossier <chemin>', 'Lire les deux fichiers dans ce dossier au lieu de les télécharger')
+  .action(async (options: { dossier?: string }) => {
+    try {
+      const { syncApplicationLois, lierApplicationLois } = await import('./workers/application-lois.js');
+      const r = await syncApplicationLois({ dossier: options.dossier });
+      for (const [nom, c] of [['Lois', r.lois], ['Mesures', r.mesures]] as const) {
+        console.log(`${nom} : ${c.lignes} lignes, ${c.crees} créées, ${c.modifiees} modifiées, ${c.inchangees} inchangées, ${c.supprimees} supprimées, ${c.nbInvalides} illisibles`);
+        if (c.nbInvalides > 0) console.log('  ', c.invalides.slice(0, 5));
+      }
+      if (r.mesures.orphelines > 0) console.log(`  ${r.mesures.orphelines} mesures d'une loi absente du fichier des lois`);
+      if (r.mesures.etatsInconnus.length > 0) console.log('  états inconnus :', r.mesures.etatsInconnus);
+      const l = await lierApplicationLois();
+      console.log(`Rattachement : ${l.lois} lois, ${l.avecDossierAN} avec dossier AN, ${l.avecDossierSenat} avec dossier Sénat, ${l.sansDossier} sans dossier, ${l.avecGouvernement} avec gouvernement, ${l.nbConflits} conflits, ${l.modifiees} modifiées`);
+      if (l.nbConflits > 0) console.log('  conflits :', l.conflits);
+      process.exit(0);
+    } catch (error) {
+      logger.error({ error: errorMessage(error) }, 'sync-application-lois failed');
+      process.exit(1);
+    }
+  });
+
+program
+  .command('lier-application-lois')
+  .description("Recalculer le dossier AN, le dossier Sénat et le gouvernement de chaque loi du baromètre")
+  .option('--dry-run', 'Afficher ce qui changerait sans rien écrire')
+  .action(async (options: { dryRun?: boolean }) => {
+    try {
+      const { lierApplicationLois } = await import('./workers/application-lois.js');
+      const l = await lierApplicationLois({ dryRun: options.dryRun });
+      console.log(`${l.lois} lois, ${l.avecDossierAN} avec dossier AN, ${l.avecDossierSenat} avec dossier Sénat, ${l.sansDossier} sans dossier, ${l.avecGouvernement} avec gouvernement, ${l.nbConflits} conflits, ${l.modifiees} ${options.dryRun ? 'à modifier' : 'modifiées'}`);
+      if (l.nbConflits > 0) console.log('conflits :', l.conflits);
+      process.exit(0);
+    } catch (error) {
+      logger.error({ error: errorMessage(error) }, 'lier-application-lois failed');
       process.exit(1);
     }
   });

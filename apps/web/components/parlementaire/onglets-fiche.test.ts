@@ -36,6 +36,17 @@ describe('ongletsVisibles', () => {
     ]);
     expect(ongletsVisibles({ votes: 34, interventions: 414, amendements: 0, questions: 2 })).not.toContain('questions-recues');
   });
+
+  it('ses lois : seulement pour un ministre dont un projet est devenu loi', () => {
+    expect(ongletsVisibles({ votes: 34, interventions: 414, amendements: 0, questions: 2 }, 9_418, 31)).toEqual([
+      'votes',
+      'interventions',
+      'questions',
+      'questions-recues',
+      'application',
+    ]);
+    expect(ongletsVisibles({ votes: 34, interventions: 414, amendements: 0, questions: 2 }, 9_418)).not.toContain('application');
+  });
 });
 
 describe('mentionFinDeMandat', () => {

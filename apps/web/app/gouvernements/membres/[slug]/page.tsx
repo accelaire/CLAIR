@@ -9,6 +9,8 @@ import { BilanEntreeDeplie, EntreeParcours } from '@/components/gouvernements/pa
 import { StatsGouvernement } from '@/components/parlementaire/stats-parlementaire';
 import { TitresFiche, titresDeLaFiche } from '@/components/parlementaire/titres-fiche';
 import { QuestionsMembre } from '@/components/questions/questions-membre';
+import { ApplicationMembre, LoisDuMembre } from '@/components/application-lois/application-membre';
+import type { ApplicationDuMembre } from '@/lib/application-lois';
 import { cumulerStatsQuestions, totalRecues, type QuestionsDuMembre } from '@/lib/questions';
 import { QuestionsRecuesListe } from '@/components/questions/questions-recues';
 import {
@@ -40,6 +42,11 @@ async function getMembre(slug: string) {
 /** Ses questions reçues ; une panne de ce calcul ne fait pas tomber la page, qui perd seulement le bloc. */
 async function getQuestions(slug: string) {
   return fetchFromApi<QuestionsDuMembre>(`/gouvernements/membres/${encodeURIComponent(slug)}/questions`);
+}
+
+/** L'application des lois issues de ses projets ; une panne retire seulement le bloc. */
+async function getApplicationLois(slug: string) {
+  return fetchFromApi<ApplicationDuMembre>(`/gouvernements/membres/${encodeURIComponent(slug)}/application-lois`);
 }
 
 /** Ce que la page dit de la personne, en tête et dans ses métadonnées. */
@@ -81,7 +88,7 @@ export default async function MembrePage({ params }: { params: { slug: string } 
   const m = reponse.data;
   const fiche = lienFiche(m);
   if (fiche) permanentRedirect(fiche);
-  const questions = await getQuestions(m.slug);
+  const [questions, applicationLois] = await Promise.all([getQuestions(m.slug), getApplicationLois(m.slug)]);
   const questionsParPoste = new Map((questions?.data.postes ?? []).map((p) => [p.uid, p.questions]));
 
   const { fonctions, entrees, enCours, ancien, nbGouvernements } = lecture(m);
@@ -174,6 +181,7 @@ export default async function MembrePage({ params }: { params: { slug: string } 
       <StatsGouvernement fonctions={fonctions} />
 
       {questions && <QuestionsMembre reponse={questions} />}
+      {applicationLois && <ApplicationMembre reponse={applicationLois} enFonction={enCours !== null} />}
 
       {/* Parcours, titré et dessiné comme le bloc « Mandats » d'une fiche */}
       <section aria-labelledby="parcours">
@@ -194,6 +202,13 @@ export default async function MembrePage({ params }: { params: { slug: string } 
           ))}
         </ol>
       </section>
+
+      {/* Ses lois et leurs mesures : une liste, en bas de page avec les autres. */}
+      {applicationLois && (
+        <div className="mt-10">
+          <LoisDuMembre reponse={applicationLois} />
+        </div>
+      )}
 
       {/* La liste des questions reçues, en bas de page comme les listes d'une
           fiche : les liens du bloc « Questions reçues » y mènent. */}

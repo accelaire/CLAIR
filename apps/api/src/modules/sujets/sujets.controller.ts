@@ -5,6 +5,8 @@
 import { FastifyPluginAsync } from 'fastify';
 import { SujetsService } from './sujets.service';
 import { GouvernementsService } from '../gouvernements/gouvernements.service';
+import { ApplicationLoisService } from '../application-lois/application-lois.service';
+import { DEFINITIONS_APPLICATION } from '../application-lois/application-lois-stats';
 import {
   sujetsListQuerySchema,
   sujetParamsSchema,
@@ -124,7 +126,11 @@ export const sujetsRoutes: FastifyPluginAsync = async (fastify) => {
     schema: {
       tags: ['Sujets'],
       summary: 'Détail d\'un sujet',
-      description: 'Retourne les informations détaillées d\'un sujet',
+      description:
+        'Retourne les informations détaillées d\'un sujet. `application` : la loi issue de ses dossiers, suivie par ' +
+        'le baromètre de l’application des lois, et où en sont ses mesures réglementaires (mêmes champs que ' +
+        '`application` du détail d’un dossier), null sans loi suivie. ' +
+        DEFINITIONS_APPLICATION,
       params: {
         type: 'object',
         required: ['slug'],
@@ -147,8 +153,11 @@ export const sujetsRoutes: FastifyPluginAsync = async (fastify) => {
       const gouvernement = await new GouvernementsService(fastify.prisma, fastify.redis).contexteDesDossiers(
         dossiers.map((d) => d.id),
       );
+      // La loi issue du sujet, suivie par le baromètre de l'application des lois :
+      // où en sont ses mesures réglementaires (null sans loi suivie).
+      const application = await new ApplicationLoisService(fastify.prisma).desDossiers(dossiers.map((d) => d.id));
 
-      const result = { data: { ...sujet, gouvernement } };
+      const result = { data: { ...sujet, gouvernement, application } };
 
       await fastify.redis.setex(cacheKey, CACHE_TTL_1H, JSON.stringify(result));
       return result;

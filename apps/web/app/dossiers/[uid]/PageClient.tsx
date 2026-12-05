@@ -15,6 +15,8 @@ import { useOngletAncre } from '@/lib/use-onglet-ancre';
 import { ContexteGouvernementalBandeau } from '@/components/gouvernements/contexte-gouvernemental';
 import type { ContexteGouvernemental } from '@/lib/gouvernements';
 import { cheminPetition, signaturesEnClair, type ChambrePetition } from '@/lib/petitions';
+import type { ApplicationDuDossier } from '@/lib/application-lois';
+import { MesuresApplication } from '@/components/application-lois/application-dossier';
 import { scrutinHref } from '@/lib/scrutin-url';
 import { NATURES_FILTRABLES, natureLabels } from '@/lib/nature-scrutin';
 import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
@@ -101,6 +103,8 @@ export interface DossierDetail {
   gouvernement?: ContexteGouvernemental | null;
   /** Pétitions dont ce dossier porte le rapport (procédure « Pétitions ») ; absent d'une réponse antérieure. */
   petitions?: { chambre: ChambrePetition; numero: number; titre: string; signatures: number | null }[];
+  /** La loi issue du dossier et ses mesures d'application ; absent d'une réponse antérieure, null sans loi suivie. */
+  application?: ApplicationDuDossier | null;
   sujet: {
     slug: string;
     label: string;
@@ -207,8 +211,8 @@ export default function PageClient({ initialData }: { initialData?: DossierDetai
     explicite: ongletDeLAncre,
     choisir: setActiveTab,
     barre: barreOnglets,
-  } = useOngletAncre(['parcours', 'amendements', 'scrutins'] as const, 'parcours');
-  const activeTab: 'amendements' | 'scrutins' | 'parcours' | null =
+  } = useOngletAncre(['parcours', 'amendements', 'scrutins', 'application'] as const, 'parcours');
+  const activeTab: 'amendements' | 'scrutins' | 'parcours' | 'application' | null =
     ongletDeLAncre ??
     (ongletDeLUrl === 'scrutins' || ongletDeLUrl === 'amendements' || ongletDeLUrl === 'parcours' ? ongletDeLUrl : null);
 
@@ -477,8 +481,12 @@ export default function PageClient({ initialData }: { initialData?: DossierDetai
   const hasParcours = parcours.length > 0 || chargementParcours;
   const ongletParDefaut = hasParcours ? 'parcours' : hasAmendements ? 'amendements' : 'scrutins';
   const ongletDemande = activeTab ?? ongletParDefaut;
+  // Les mesures d'application : un onglet seulement quand la loi en attend.
+  const hasApplication = dossier.application?.statut === 'mesures';
   const effectiveTab =
-    (ongletDemande === 'amendements' && !hasAmendements) || (ongletDemande === 'parcours' && !hasParcours)
+    (ongletDemande === 'amendements' && !hasAmendements) ||
+    (ongletDemande === 'parcours' && !hasParcours) ||
+    (ongletDemande === 'application' && !hasApplication)
       ? ongletParDefaut
       : ongletDemande;
 
@@ -681,7 +689,8 @@ export default function PageClient({ initialData }: { initialData?: DossierDetai
         </div>
       )}
 
-      {/* Loi promulguee — composant partagé avec la page sujet */}
+      {/* Loi promulguee — composant partagé avec la page sujet, avec où en
+          sont ses mesures d'application. */}
       <LoiPromulgueeCard
         className="mb-8"
         loiNumero={dossier.loiNumero}
@@ -689,6 +698,8 @@ export default function PageClient({ initialData }: { initialData?: DossierDetai
         loiDateJO={dossier.loiDateJO}
         urlLegifrance={dossier.urlLegifrance}
         urlJournalOfficiel={dossier.urlJournalOfficiel}
+        application={dossier.application}
+        voirMesures={hasApplication ? () => setActiveTab('application', { defiler: true }) : undefined}
       />
 
       {/* Loi appliquée — sur un rapport/mission, le lien retour vers le texte.
@@ -799,7 +810,22 @@ export default function PageClient({ initialData }: { initialData?: DossierDetai
           <Vote className="h-4 w-4 inline mr-1.5 -mt-0.5" />
           Scrutins ({dossier.scrutinsCount})
         </button>
+        {hasApplication && (
+          <button
+            onClick={() => setActiveTab('application')}
+            className={`whitespace-nowrap px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
+              effectiveTab === 'application'
+                ? 'border-primary text-primary'
+                : 'border-transparent text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            <Scale className="h-4 w-4 inline mr-1.5 -mt-0.5" />
+            Application ({dossier.application!.mesuresAttendues})
+          </button>
+        )}
       </div>
+
+      {effectiveTab === 'application' && hasApplication && <MesuresApplication uid={dossier.uid} />}
 
       {effectiveTab === 'parcours' && (
         <div className="space-y-4">
