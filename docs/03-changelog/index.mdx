@@ -11,7 +11,7 @@ Le site et l'API sont **déployés en continu** : une version ne correspond pas 
 
 ```bash
 curl https://api.clair.vote/health
-# { "status": "ok", "version": "0.5.0", "commit": "…", … }
+# { "status": "ok", "version": "0.6.0", "commit": "…", … }
 ```
 
 ---
@@ -21,16 +21,18 @@ curl https://api.clair.vote/health
 <Mermaid
   title="Les versions de CLAIR"
   chart={`timeline
-    title CLAIR, de v0.1.0 à v0.5.0
+    title CLAIR, de v0.1.0 à v0.6.0
     v0.1.0 · janvier 2026 : Première version publique
     v0.2.0 · février 2026 : Dossiers législatifs : Liaison des votes aux textes
     v0.3.0 · avril 2026 : Résumés IA : Sujets et classements
     v0.4.0 · juin 2026 : Commissions et agenda : Archives de votes
-    v0.5.0 · octobre 2026 : Sénatoriales 2026 : Législatures précédentes : Débats des votes`}
+    v0.5.0 · octobre 2026 : Sénatoriales 2026 : Législatures précédentes : Débats des votes
+    v0.6.0 · décembre 2026 : Gouvernements : Questions et pétitions : Application des lois`}
 />
 
 | Version | Publiée le | Thèmes | Volume |
 |---|---|---|---|
+| [v0.6.0](/changelog/v0-6-0) | 06/12/2026 | Gouvernements et leur bilan, questions au Gouvernement, pétitions citoyennes, application des lois, liens vers Légifrance | 341 commits, 46 PR |
 | [v0.5.0](/changelog/v0-5-0) | 02/10/2026 | Sénatoriales 2026, législatures précédentes, débats rattachés aux votes, pages de séance | 272 commits, 13 PR |
 | [v0.4.0](/changelog/v0-4-0) | 12/06/2026 | Commissions, agenda parlementaire, sujets enrichis, archives de votes | 55 commits, 7 PR |
 | [v0.3.0](/changelog/v0-3-0) | 19/04/2026 | Enrichissement IA, sujets, classements, fiches parlementaires | 93 commits, 10 PR |
