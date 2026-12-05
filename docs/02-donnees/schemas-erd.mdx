@@ -47,7 +47,7 @@ Diagrammes entité-relation de la base, générés depuis [`apps/api/prisma/sche
 
 ## 🗺️ Vue d'ensemble des relations
 
-Les 83 relations entre tables, sans les colonnes. Les 8 tables sans clé étrangère (`evenements_institutionnels`, `candidats_mandats_locaux`, `legi_textes`, `legi_articles`, `textes_senat`, `sync_logs`, `source_states`, `feedbacks`) n'y figurent pas ; elles sont détaillées plus bas.
+Les 85 relations entre tables, sans les colonnes. Les 8 tables sans clé étrangère (`evenements_institutionnels`, `candidats_mandats_locaux`, `legi_textes`, `legi_articles`, `textes_senat`, `sync_logs`, `source_states`, `feedbacks`) n'y figurent pas ; elles sont détaillées plus bas.
 
 <Mermaid
   title="Toutes les relations"
@@ -127,6 +127,8 @@ Les 83 relations entre tables, sans les colonnes. Les 8 tables sans clé étrang
     reunions |o--o{ petitions_etapes : "reunion_id"
     dossiers_legislatifs |o--o{ petitions_etapes : "dossier_id"
     petitions ||--o{ petitions_releves : "petition_id"
+    petitions ||--o{ petitions_textes : "petition_id"
+    dossiers_legislatifs ||--o{ petitions_textes : "dossier_id"
     dossiers_legislatifs |o--o{ lois_application : "dossier_an_id"
     dossiers_legislatifs |o--o{ lois_application : "dossier_senat_id"
     gouvernements |o--o{ lois_application : "gouvernement_id"
@@ -971,6 +973,7 @@ Une étape d'agenda pointe vers sa réunion (`reunions`), une étape « rapport 
         bool suivie
         text url
         text empreinte_source
+        text textes_empreinte  "nullable"
         timestamp created_at
         timestamp updated_at
     }
@@ -995,11 +998,25 @@ Une étape d'agenda pointe vers sa réunion (`reunions`), une étape « rapport 
         timestamp created_at
         timestamp updated_at
     }
+    petitions_textes {
+        text id PK
+        text petition_id FK
+        text relation
+        text dossier_id FK
+        text provenance  "nullable"
+        text extrait
+        text raison  "nullable"
+        text modele  "nullable"
+        timestamp created_at
+        timestamp updated_at
+    }
     commissions |o--o{ petitions : "commission_id"
     petitions ||--o{ petitions_etapes : "petition_id"
     reunions |o--o{ petitions_etapes : "reunion_id"
     dossiers_legislatifs |o--o{ petitions_etapes : "dossier_id"
     petitions ||--o{ petitions_releves : "petition_id"
+    petitions ||--o{ petitions_textes : "petition_id"
+    dossiers_legislatifs ||--o{ petitions_textes : "dossier_id"
 `}
 />
 

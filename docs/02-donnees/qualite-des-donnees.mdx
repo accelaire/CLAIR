@@ -216,6 +216,8 @@ Le signal « groupe pesant dans les votes mais jamais mentionné » est calculé
 
 Le contrôle relève aussi, sans effet sur le résultat, les phrases des scrutins, des dossiers et des sujets qui prédisent le sort d'une mesure (« ne sera pas appliquée », « ne verra pas le jour », « n'entrera pas en vigueur ») au lieu de dire celui du texte. Une disposition censurée par le Conseil constitutionnel n'est pas relevée : qu'elle ne s'applique pas est un fait. Ce compte doit tendre vers zéro.
 
+Il vérifie enfin que la phrase de chaque rapprochement pétition → texte (`petitions_textes`, relation `designe`) se trouve toujours, mot pour mot, dans le titre ou le texte de la pétition : la fiche la présente comme une citation de la pétition. Un seul cas fait échouer le contrôle.
+
 Les votes sont comptés sous le groupe du **mandat** à la date du scrutin, comme dans les prompts : à l'Assemblée, le mandat de la législature du scrutin ; au Sénat, le mandat en cours à sa date. Le générateur et le contrôle partagent le même fragment SQL (`services/ingestion/src/utils/groupe-epoque.ts`) : un résumé de 2018 qui cite LAREM ou LR est jugé sur les groupes de 2018, pas sur ceux d'aujourd'hui.
 
 Les sigles successifs d'une même famille politique (FI, LFI-NUPES et LFI-NFP ; LR, UMP et DR…) sont rapprochés par leurs alias communs. LREM, le groupe du Sénat devenu RDPI, est rattaché à LAREM, car le modèle écrit « LREM » pour le groupe de l'Assemblée.
