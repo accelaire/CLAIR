@@ -65,7 +65,9 @@ export const petitionsRoutes: FastifyPluginAsync = async (fastify) => {
       summary: "Détail d'une pétition et son parcours",
       description:
         'Étapes datées et sourcées (agenda des commissions, dossiers de la procédure « Pétitions », ' +
-        'plateforme), décision officielle, relevés du compteur de signatures. `texte` : le texte entier, ' +
+        'plateforme), décision officielle, relevés du compteur de signatures (`releves`, une ligne par ' +
+        'changement) et fichiers qu\'ils couvrent (`fichiers` : premier et dernier fichier de la chambre, ' +
+        'fichiers parus sans compteur pour la pétition). `texte` : le texte entier, ' +
         'paragraphes séparés par une ligne vide, éléments de liste par un retour simple, coordonnées masquées ; ' +
         '`texteIncomplet` : assez long pour que le jeu de données l\'ait coupé (vers 10 000 caractères).',
       params: {

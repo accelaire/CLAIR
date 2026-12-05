@@ -15,8 +15,12 @@ import type { Prisma, PrismaClient } from '@prisma/client';
 import type { Redis } from 'ioredis';
 import type { PetitionParams, PetitionsQuery } from './petitions.schema';
 import { renvoisPersonnes } from '../../utils/renvois-personnes';
+import { couvertureReleves } from './couverture-releves';
 
 const CACHE_TTL = 3600;
+
+/** Date civile d'une colonne `@db.Date` (lue à minuit UTC). */
+const jour = (d: Date) => d.toISOString().slice(0, 10);
 
 /** Ordre d'une même journée : l'étape la plus avancée en dernier (comme l'ingestion). */
 const RANG_ETAPE: Record<string, number> = {
@@ -165,6 +169,19 @@ export class PetitionsService {
     });
   }
 
+  /** Dates `YYYY-MM-DD` des fichiers relevés pour une chambre (cf. `couverture-releves`). */
+  private async datesFichiers(chambre: string): Promise<string[]> {
+    return this.enCache(`petitions:fichiers:${chambre}`, async () => {
+      const lignes = await this.prisma.$queryRaw<{ date: Date }[]>`
+        SELECT DISTINCT r.date
+        FROM petitions_releves r
+        JOIN petitions p ON p.id = r.petition_id
+        WHERE p.chambre = ${chambre}
+        ORDER BY r.date`;
+      return lignes.map((l) => jour(l.date));
+    });
+  }
+
   async detail({ chambre, numero }: PetitionParams) {
     return this.enCache(`petitions:detail:${chambre}:${numero}`, async () => {
       const p = await this.prisma.petition.findUnique({
@@ -217,6 +234,14 @@ export class PetitionsService {
         // Parlementaires et membres du Gouvernement cités dans les libellés et
         // la décision, à relier à leur fiche (cf. `utils/renvois-personnes`).
         renvois: await renvoisPersonnes(this.prisma, [decision ?? '', ...etapes.map((e) => e.libelle)]),
+        // Ce que les relevés couvrent : la courbe s'arrête au premier fichier
+        // archivé, se prolonge jusqu'au dernier, et signale les fichiers où la
+        // pétition n'avait pas encore de compteur.
+        fichiers: couvertureReleves(
+          await this.datesFichiers(chambre),
+          jour(reste.datePublication),
+          reste.releves[0] ? jour(reste.releves[0].date) : null,
+        ),
       };
     });
   }
