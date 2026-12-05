@@ -10,6 +10,8 @@ import { BilanCensure, BilanTextes } from '@/components/gouvernements/bilan-gouv
 import { Onglets, type Onglet } from '@/components/gouvernements/onglets';
 import { QuestionsGouvernement } from '@/components/questions/questions-gouvernement';
 import { totalRecues, type QuestionsDuGouvernement } from '@/lib/questions';
+import { ApplicationGouvernement } from '@/components/application-lois/application-gouvernement';
+import { part, type ApplicationDuGouvernement } from '@/lib/application-lois';
 import {
   RANGS,
   aujourdhui,
@@ -48,6 +50,14 @@ async function getGouvernement(slug: string) {
  */
 async function getQuestions(slug: string) {
   return fetchFromApi<QuestionsDuGouvernement>(`/gouvernements/${slug}/questions`);
+}
+
+/**
+ * L'application des lois promulguées sous le gouvernement (depuis 2007) ; une
+ * panne retire l'onglet, pas la page.
+ */
+async function getApplication(slug: string) {
+  return fetchFromApi<ApplicationDuGouvernement>(`/gouvernements/${slug}/application-lois`);
 }
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
@@ -151,12 +161,18 @@ function Fait({ libelle, children }: { libelle: string; children: React.ReactNod
 }
 
 export default async function GouvernementPage({ params }: { params: { slug: string } }) {
-  const [reponse, questions] = await Promise.all([getGouvernement(params.slug), getQuestions(params.slug)]);
+  const [reponse, questions, application] = await Promise.all([
+    getGouvernement(params.slug),
+    getQuestions(params.slug),
+    getApplication(params.slug),
+  ]);
   if (!reponse) notFound();
   const g = reponse.data;
   const totalQuestions = questions?.data.total ? totalRecues(questions.data.total) : 0;
   const pm = g.premierMinistre;
   const bilan = g.bilan ?? null;
+  // Depuis 2007, avant juin 2017 compris : la première donnée qui remonte au-delà du bilan.
+  const app = application && application.data.application.lois > 0 ? application.data.application : null;
 
   // Durée jusqu'à aujourd'hui pour le gouvernement en fonction, jusqu'à sa fin sinon.
   const jour = g.dateFin ?? aujourdhui();
@@ -180,8 +196,17 @@ export default async function GouvernementPage({ params }: { params: { slug: str
       ),
     },
     ...(bilan
+      ? [{ cle: 'textes', libelle: 'Textes portés', compte: bilan.textes.portes, contenu: <BilanTextes bilan={bilan} domaines={domaines} /> }]
+      : []),
+    // Après les textes portés : ce qu'il est advenu des lois une fois promulguées.
+    // Depuis 2007, avant le bilan. Pas fondu dans les textes portés : ce sont les
+    // lois promulguées sous ce gouvernement, propositions de loi et textes d'un
+    // gouvernement précédent compris, quand les textes portés sont ses projets.
+    ...(application && app
+      ? [{ cle: 'application', libelle: 'Application des lois', compte: app.lois, contenu: <ApplicationGouvernement reponse={application} /> }]
+      : []),
+    ...(bilan
       ? [
-          { cle: 'textes', libelle: 'Textes portés', compte: bilan.textes.portes, contenu: <BilanTextes bilan={bilan} domaines={domaines} /> },
           {
             cle: 'censure',
             libelle: '49.3 et censure',
@@ -289,6 +314,23 @@ export default async function GouvernementPage({ params }: { params: { slug: str
                       </a>
                     </Fait>
                   )}
+                </dl>
+              </>
+            )}
+            {app && app.mesuresAttendues > 0 && (
+              <>
+                <p className="mt-5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Application des lois</p>
+                <dl className="mt-1 divide-y">
+                  <Fait libelle="Lois promulguées">
+                    <a href="#application" className="hover:text-primary hover:underline">
+                      {app.lois}
+                    </a>
+                  </Fait>
+                  <Fait libelle="Appliquées dans les six mois">
+                    {part(app.sixMois.appliquees, app.sixMois.mesures, app.sixMois.part)}
+                  </Fait>
+                  <Fait libelle="Appliquées à ce jour">{part(app.mesuresAppliquees, app.mesuresAttendues, app.taux)}</Fait>
+                  <Fait libelle="Mesures en retard">{app.enAttenteHorsDelai.toLocaleString('fr-FR')}</Fait>
                 </dl>
               </>
             )}

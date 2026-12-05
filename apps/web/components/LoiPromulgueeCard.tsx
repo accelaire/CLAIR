@@ -1,4 +1,6 @@
 import { Scale, ExternalLink } from 'lucide-react';
+import { ApplicationDeLaLoi } from '@/components/application-lois/application-de-la-loi';
+import type { ApplicationDuDossier } from '@/lib/application-lois';
 
 interface LoiPromulgueeCardProps {
   loiNumero: string | null;
@@ -8,6 +10,12 @@ interface LoiPromulgueeCardProps {
   urlJournalOfficiel?: string | null;
   /** Classe sur le conteneur (ex. marges selon le contexte d'usage). */
   className?: string;
+  /** La loi suivie par le baromètre de l'application des lois, et ses mesures */
+  application?: ApplicationDuDossier | null;
+  /** Ouvre l'onglet des mesures sur la même page (page d'un dossier) */
+  voirMesures?: () => void;
+  /** Sinon, la page qui liste les mesures */
+  mesuresHref?: string;
 }
 
 const formatDateJO = (dateStr: string) =>
@@ -17,15 +25,23 @@ const formatDateJO = (dateStr: string) =>
  * Carte "Loi promulguée" partagée entre la page Sujet et la page Dossier.
  * Le numéro de loi pointe vers le texte sur Légifrance ; un lien distinct
  * renvoie vers l'édition du Journal officiel quand elle est disponible.
+ * Dessous, l'application de la loi quand le baromètre la suit (toute loi
+ * depuis 2002) : le baromètre connaît parfois la loi avant le dossier, dont
+ * il donne alors le numéro et le lien.
  */
 export function LoiPromulgueeCard({
-  loiNumero,
+  loiNumero: numeroDuDossier,
   loiTitre,
   loiDateJO,
-  urlLegifrance,
+  urlLegifrance: urlDuDossier,
   urlJournalOfficiel,
   className = '',
+  application,
+  voirMesures,
+  mesuresHref,
 }: LoiPromulgueeCardProps) {
+  const loiNumero = numeroDuDossier ?? application?.numero ?? null;
+  const urlLegifrance = urlDuDossier ?? application?.urlLegifrance ?? null;
   if (!loiNumero) return null;
 
   return (
@@ -85,6 +101,12 @@ export function LoiPromulgueeCard({
           )}
         </div>
       </div>
+      {/* Aligné sur le texte de la carte, à droite de l'icône (2,25 rem + 0,75 rem d'écart). */}
+      {application && (
+        <div className="sm:pl-12">
+          <ApplicationDeLaLoi application={application} voirMesures={voirMesures} mesuresHref={mesuresHref} />
+        </div>
+      )}
     </div>
   );
 }

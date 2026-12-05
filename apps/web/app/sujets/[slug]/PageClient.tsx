@@ -17,6 +17,7 @@ import { DOSSIER_ETAT_CONFIG } from '@/lib/dossiers';
 import { LegislativeStep } from '@/lib/legislative-steps';
 import { LegislativeTimeline } from '@/components/LegislativeTimeline';
 import { LoiPromulgueeCard } from '@/components/LoiPromulgueeCard';
+import type { ApplicationDuDossier } from '@/lib/application-lois';
 import { ContexteGouvernementalBandeau } from '@/components/gouvernements/contexte-gouvernemental';
 import type { ContexteGouvernemental } from '@/lib/gouvernements';
 
@@ -52,6 +53,8 @@ export interface SujetDetail {
   enjeux: string | null;
   /** Projet de loi du Gouvernement, 49.3 et motions de censure parmi ses dossiers ; absent d'une réponse antérieure. */
   gouvernement?: ContexteGouvernemental | null;
+  /** La loi issue du sujet et ses mesures d'application ; absent d'une réponse antérieure. */
+  application?: ApplicationDuDossier | null;
   featured: boolean;
   liens?: {
     construction: SujetLien[];
@@ -404,8 +407,13 @@ function ContextSection({ sujet, dossiers }: { sujet: SujetDetail; dossiers: Suj
     );
   }
 
-  // Promulgué — carte loi (composant partagé avec la page dossier)
-  if (sujet.status === 'promulgue' && loiNumero) {
+  // Promulgué — carte loi (composant partagé avec la page dossier), avec où en
+  // sont ses mesures d'application. Le baromètre peut connaître la loi avant
+  // nos dossiers : la carte vient alors de lui. Les mesures sont listées sur la
+  // page du dossier.
+  const application = sujet.application ?? null;
+  if ((sujet.status === 'promulgue' && loiNumero) || application) {
+    const dossierDesMesures = application ? application.dossiers.assemblee ?? application.dossiers.senat : null;
     sections.push(
       <LoiPromulgueeCard
         key="loi"
@@ -414,6 +422,8 @@ function ContextSection({ sujet, dossiers }: { sujet: SujetDetail; dossiers: Suj
         loiDateJO={loiDateJO}
         urlLegifrance={loiUrlLegifrance}
         urlJournalOfficiel={loiUrlJournalOfficiel}
+        application={application}
+        mesuresHref={dossierDesMesures ? `/dossiers/${dossierDesMesures}#application` : undefined}
       />,
     );
   }

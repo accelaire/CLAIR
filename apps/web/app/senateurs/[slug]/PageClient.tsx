@@ -43,6 +43,9 @@ import { QuestionsFiche } from '@/components/questions/questions-fiche';
 import { totalRecues, type NatureQuestion, type QuestionsDuMembre } from '@/lib/questions';
 import { QuestionsRecuesListe } from '@/components/questions/questions-recues';
 import { QuestionsMembre } from '@/components/questions/questions-membre';
+import { ApplicationMembre } from '@/components/application-lois/application-membre';
+import { ListeLoisApplication } from '@/components/application-lois/lois-application';
+import type { ApplicationDuMembre } from '@/lib/application-lois';
 import { VotePositionBadge } from '@/components/parlementaire/vote-position-badge';
 import { VotesParDossier, type PageGroupesVotes } from '@/components/parlementaire/votes-par-dossier';
 import { AmendementsParDossier } from '@/components/parlementaire/amendements-par-dossier';
@@ -529,11 +532,14 @@ export default function PageClient({
   initialData,
   initialVotes,
   questionsRecues,
+  applicationLois,
 }: {
   initialData?: SenateurDetail;
   initialVotes?: PageVotes;
   /** Questions reçues au Gouvernement (ministre depuis juin 2017), lues côté serveur. */
   questionsRecues?: QuestionsDuMembre;
+  /** Lois issues de ses projets de ministre et leur application (G3) */
+  applicationLois?: ApplicationDuMembre;
 }) {
   const params = useParams();
   const router = useRouter();
@@ -559,7 +565,7 @@ export default function PageClient({
         gouvernement: questionsRecues.data.total.gouvernement.recues,
       }
     : undefined;
-  const onglets = ongletsVisibles(data?.listes, totalRecues(questionsRecues?.data.total));
+  const onglets = ongletsVisibles(data?.listes, totalRecues(questionsRecues?.data.total), applicationLois?.data.lois.length ?? 0);
   const { actif: activeTab, choisir: setActiveTab, barre: barreOnglets } = useOngletAncre(
     onglets,
     onglets[0] ?? 'votes',
@@ -805,6 +811,7 @@ export default function PageClient({
       {/* Ministre depuis juin 2017 : les questions des parlementaires qu'il a
           reçues, le bloc de sa page de membre (qui redirige ici). */}
       {questionsRecues && <QuestionsMembre reponse={questionsRecues} titre="Questions reçues au Gouvernement" />}
+      {applicationLois && <ApplicationMembre reponse={applicationLois} enFonction={gouvernementEnCours !== null} />}
 
       {/* Mandats et fonctions */}
       {((senateur.mandats?.length ?? 0) > 0 ||
@@ -977,6 +984,7 @@ export default function PageClient({
             {activeTab === 'questions-recues' && questionsRecues && (
               <QuestionsRecuesListe portee={{ membre: questionsRecues.data.membre.slug }} parNature={recuesParNature} />
             )}
+            {activeTab === 'application' && applicationLois && <ListeLoisApplication lois={applicationLois.data.lois} role />}
           </div>
         </>
       )}

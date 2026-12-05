@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { fetchRessource, fetchFromApi } from '@/lib/api-server';
 import { membreAvecQuestions, type QuestionsDuMembre } from '@/lib/questions';
+import type { ApplicationDuMembre } from '@/lib/application-lois';
 import { chambreDeLaFiche } from '@/lib/chambre-de-la-fiche';
 import { REVALIDATE_LISTE_S } from '@/lib/liste-ssr';
 import { PersonJsonLd, BreadcrumbJsonLd } from '@/components/seo/JsonLd';
@@ -83,6 +84,16 @@ async function getQuestionsRecues(fonctions: Parameters<typeof membreAvecQuestio
   const membre = membreAvecQuestions(fonctions);
   if (!membre) return null;
   return fetchFromApi<QuestionsDuMembre>(`/gouvernements/membres/${encodeURIComponent(membre)}/questions`);
+}
+
+/**
+ * L'application des lois issues de ses projets de ministre (depuis juin 2017,
+ * comme les questions reçues). Une panne retire le bloc, pas la fiche.
+ */
+async function getApplicationLois(fonctions: Parameters<typeof membreAvecQuestions>[0]) {
+  const membre = membreAvecQuestions(fonctions);
+  if (!membre) return null;
+  return fetchFromApi<ApplicationDuMembre>(`/gouvernements/membres/${encodeURIComponent(membre)}/application-lois`);
 }
 
 export async function generateMetadata({
@@ -182,7 +193,10 @@ export default async function SenateurDetailPage({
     );
   }
 
-  const questionsRecues = await getQuestionsRecues(data.fonctionsGouvernementales);
+  const [questionsRecues, applicationLois] = await Promise.all([
+    getQuestionsRecues(data.fonctionsGouvernementales),
+    getApplicationLois(data.fonctionsGouvernementales),
+  ]);
 
   // Pour un ancien parlementaire, pas de `jobTitle` ni de `worksFor` : dans
   // schema.org ils décrivent l'emploi actuel, et le groupe d'un mandat terminé
@@ -242,7 +256,7 @@ export default async function SenateurDetailPage({
           />
         </>
       )}
-      <PageClient initialData={data ?? undefined} initialVotes={votes ?? undefined} questionsRecues={questionsRecues ?? undefined} />
+      <PageClient initialData={data ?? undefined} initialVotes={votes ?? undefined} questionsRecues={questionsRecues ?? undefined} applicationLois={applicationLois ?? undefined} />
     </>
   );
 }

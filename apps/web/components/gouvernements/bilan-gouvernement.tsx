@@ -41,6 +41,26 @@ export function Stade({ stade }: { stade: StadeProjet }) {
   return <span className={`rounded-full px-2 py-0.5 text-xs ${COULEUR_STADE[stade]}`}>{LIBELLES_STADE[stade]}</span>;
 }
 
+/**
+ * Où en sont les mesures de la loi issue du texte (baromètre de l'application
+ * des lois) : mène à leur liste, sur la page du dossier.
+ */
+function ApplicationDuProjet({ p }: { p: ProjetLoi }) {
+  const a = p.application;
+  if (!a) return null;
+  if (a.statut === 'application_directe') return <span>· d’application directe</span>;
+  if (a.statut === 'sans_echeancier') return <span>· sans échéancier d’application publié</span>;
+  return (
+    <span>
+      ·{' '}
+      <Link href={`/dossiers/${p.dossier.uid}#application`} className="underline hover:text-foreground">
+        {a.mesuresAppliquees.toLocaleString('fr-FR')} mesure{a.mesuresAppliquees > 1 ? 's' : ''} appliquée
+        {a.mesuresAppliquees > 1 ? 's' : ''} sur {a.mesuresAttendues.toLocaleString('fr-FR')}
+      </Link>
+    </span>
+  );
+}
+
 function LigneProjet({ p, chefDeFile }: { p: ProjetLoi; chefDeFile?: PersonneGouvernement | null }) {
   return (
     <li className="border-b py-2 last:border-b-0">
@@ -65,6 +85,7 @@ function LigneProjet({ p, chefDeFile }: { p: ProjetLoi; chefDeFile?: PersonneGou
           ) : (
             <span>loi n° {p.loi.numero}</span>
           ))}
+        <ApplicationDuProjet p={p} />
       </div>
     </li>
   );

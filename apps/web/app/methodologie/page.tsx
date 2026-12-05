@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Database, RefreshCw, Server, FileJson, ExternalLink, Sparkles, HelpCircle } from 'lucide-react';
+import { Database, RefreshCw, Server, FileJson, ExternalLink, Sparkles, HelpCircle, Scale } from 'lucide-react';
 
 export const metadata: Metadata = {
   title: 'Méthodologie',
@@ -587,6 +587,75 @@ export default function MethodologiePage() {
                 l&apos;Assemblée par la prise de parole de son auteur, au Sénat par le texte publié, retrouvé dans le
                 compte rendu. Quelques-unes n&apos;ont pas d&apos;échange, faute de compte rendu dans l&apos;open data
                 (Assemblée, séances du 11 et du 18 mars 2026).
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      {/* Application des lois (G3, #126) : les définitions de l'API (application-lois-stats.ts). */}
+      <div id="application-des-lois" className="mx-auto mt-16 max-w-4xl scroll-mt-20">
+        <h2 className="flex items-center gap-2 text-2xl font-bold">
+          <Scale className="h-6 w-6" />
+          Application des lois
+        </h2>
+        <p className="mt-4 text-muted-foreground">
+          Une loi promulguée attend souvent des textes réglementaires (décrets, arrêtés) pour s&apos;appliquer. Légifrance
+          publie pour chaque loi un échéancier de ces mesures ; le baromètre de l&apos;application des lois de LexImpact
+          (Assemblée nationale) les reprend depuis le 19 juillet 2002, avec l&apos;état de chacune, et les publie chaque jour
+          sur data.gouv.fr sous Licence Ouverte. CLAIR les relit chaque nuit.
+        </p>
+
+        <div className="mt-8 space-y-6">
+          <div className="rounded-lg border p-6">
+            <h3 className="font-semibold">Une loi et ses mesures</h3>
+            <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
+              <li>
+                <strong>État d&apos;une mesure</strong> : appliquée, en attente ou sans objet (devenue inutile). Il est
+                déduit par LexImpact de l&apos;observation de la DILA dans l&apos;échéancier ; les mesures sans objet sont hors
+                des comptes.
+              </li>
+              <li>
+                <strong>Délai</strong> : de la date de la loi à la parution au Journal officiel du texte d&apos;application, en
+                jours. Le titre et la date de ce texte viennent de la base LEGI de la DILA.
+              </li>
+              <li>
+                <strong>Six mois</strong> : le délai que le Gouvernement s&apos;est fixé pour prendre les mesures
+                d&apos;application d&apos;une loi (circulaire du Premier ministre du 29 février 2008 relative à
+                l&apos;application des lois). Une mesure en attente d&apos;une loi de moins de six mois est « dans le délai » ;
+                au-delà, elle est « en retard ».
+              </li>
+              <li>
+                <strong>Lois sans taux</strong> : une loi d&apos;application directe n&apos;attend aucune mesure, une loi sans
+                échéancier publié n&apos;en dit rien. Ni l&apos;une ni l&apos;autre n&apos;a de pourcentage : ni 100 %, ni 0 %.
+              </li>
+            </ul>
+          </div>
+
+          <div className="rounded-lg border p-6">
+            <h3 className="font-semibold">Pour un gouvernement ou un ministre</h3>
+            <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
+              <li>
+                <strong>Rattachement</strong> : une loi compte pour le gouvernement en fonction à sa date, depuis 2007. Pour
+                un ministre, depuis juin 2017 : les lois issues des projets dont il a été chef de file, sinon cosignataire. Une
+                proposition de loi n&apos;est à aucun ministre.
+              </li>
+              <li>
+                <strong>Appliquées dans les six mois</strong> (chiffre principal) : parmi les mesures des lois promulguées
+                depuis plus de six mois, celles dont le texte a paru au plus tard six mois après la loi. Le taux actuel
+                (appliquées sur attendues) favorise les gouvernements anciens, dont les textes ont eu des années pour paraître :
+                il est affiché à côté, jamais seul.
+              </li>
+              <li>
+                <strong>Appliquées à son départ</strong> : pour un gouvernement terminé, les mesures appliquées au plus tard
+                son dernier jour. Une mesure appliquée ensuite reste au gouvernement qui a promulgué la loi.
+              </li>
+              <li>
+                <strong>Seuil</strong> : pas de pourcentage sous cinq mesures attendues, les nombres seuls (« 2 sur 3 »).
+              </li>
+              <li>
+                <strong>Gouvernement en cours</strong> : ses lois les plus récentes sont encore dans le délai ; ses chiffres
+                ne se comparent pas à ceux d&apos;un gouvernement terminé.
               </li>
             </ul>
           </div>

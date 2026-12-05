@@ -2,6 +2,7 @@
 // (`/api/v1/gouvernements`) et règles d'affichage. Les dates sont des dates
 // civiles de la source (`YYYY-MM-DD`), sans heure ni fuseau.
 
+import type { StatutLoi } from './application-lois';
 import type { StatsQuestions } from './questions';
 
 export interface PersonneGouvernement {
@@ -80,6 +81,8 @@ export interface ProjetLoi {
   chambreDepot: 'assemblee' | 'senat';
   dateDepot: string;
   loi: { numero: string; urlLegifrance: string | null } | null;
+  /** La loi issue du texte suivie par le baromètre de l'application des lois ; absent d'une réponse antérieure. */
+  application?: { statut: StatutLoi; mesuresAttendues: number; mesuresAppliquees: number } | null;
 }
 
 export interface ComptesProjets {

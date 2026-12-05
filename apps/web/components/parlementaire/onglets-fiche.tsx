@@ -1,12 +1,13 @@
 import type { RefObject } from 'react';
 
 // Les onglets des fiches de députés et de sénateurs : votes, interventions,
-// amendements, questions au Gouvernement posées et, pour un ministre, reçues.
+// amendements, questions au Gouvernement posées et, pour un ministre, reçues
+// et l'application des lois issues de ses projets.
 // Une liste vide n'a pas d'onglet (#129) : la fiche de Sébastien
 // Lecornu ouvrait sur « Aucun vote trouvé », ses onze votes étant des scrutins
 // où, ministre, il ne pouvait pas voter.
 
-export const ONGLETS_FICHE = ['votes', 'interventions', 'amendements', 'questions', 'questions-recues'] as const;
+export const ONGLETS_FICHE = ['votes', 'interventions', 'amendements', 'questions', 'questions-recues', 'application'] as const;
 export type OngletFiche = (typeof ONGLETS_FICHE)[number];
 
 const LIBELLES: Record<OngletFiche, string> = {
@@ -15,10 +16,11 @@ const LIBELLES: Record<OngletFiche, string> = {
   amendements: 'Amendements',
   questions: 'Questions posées',
   'questions-recues': 'Questions reçues',
+  application: 'Ses lois',
 };
 
 /** Taille des listes de la fiche (`listes` de l'API). */
-export type ListesFiche = Record<Exclude<OngletFiche, 'questions' | 'questions-recues'>, number> & {
+export type ListesFiche = Record<Exclude<OngletFiche, 'questions' | 'questions-recues' | 'application'>, number> & {
   /** Questions au Gouvernement déposées ; absent d'une réponse mise en cache avant leur ajout. */
   questions?: number;
   /** Amendements dont il est l’auteur, sur les `amendements` déposés ou cosignés. */
@@ -29,13 +31,18 @@ export type ListesFiche = Record<Exclude<OngletFiche, 'questions' | 'questions-r
  * Les onglets à montrer, dans l'ordre. Sans `listes` (réponse mise en cache
  * avant leur ajout), tous : mieux vaut un onglet vide qu'une liste cachée.
  */
-export function ongletsVisibles(listes: ListesFiche | null | undefined, questionsRecues = 0): OngletFiche[] {
+export function ongletsVisibles(listes: ListesFiche | null | undefined, questionsRecues = 0, loisApplication = 0): OngletFiche[] {
   // Questions reçues au Gouvernement : un ministre depuis juin 2017, compté à part (`/gouvernements/membres/:slug/questions`).
   const recues = questionsRecues > 0;
   // Une taille absente (réponse mise en cache avant l'ajout de la liste) garde
   // l'onglet : mieux vaut un onglet vide qu'une liste cachée.
+  // Lois issues de ses projets de ministre (`/gouvernements/membres/:slug/application-lois`).
   return ONGLETS_FICHE.filter((o) =>
-    o === 'questions-recues' ? recues : !listes || listes[o] === undefined || listes[o] > 0,
+    o === 'questions-recues'
+      ? recues
+      : o === 'application'
+        ? loisApplication > 0
+        : !listes || listes[o] === undefined || listes[o] > 0,
   );
 }
 
