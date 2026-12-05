@@ -69,7 +69,11 @@ export const petitionsRoutes: FastifyPluginAsync = async (fastify) => {
         'changement) et fichiers qu\'ils couvrent (`fichiers` : premier et dernier fichier de la chambre, ' +
         'fichiers parus sans compteur pour la pétition). `texte` : le texte entier, ' +
         'paragraphes séparés par une ligne vide, éléments de liste par un retour simple, coordonnées masquées ; ' +
-        '`texteIncomplet` : assez long pour que le jeu de données l\'ait coupé (vers 10 000 caractères).',
+        '`texteIncomplet` : assez long pour que le jeu de données l\'ait coupé (vers 10 000 caractères). ' +
+        '`textes` : textes parlementaires de la pétition (suivie), un par dossier, avec leur sujet ; `cite` : la ' +
+        'référence telle que la pétition l\'écrit (numéro de loi ou de texte, lien officiel) ; `designe` : ' +
+        'rapprochement automatique (Mistral) : la phrase de la pétition qui désigne le texte, retrouvée mot pour ' +
+        'mot, et `provenance` (`citation`, `auteur` ou `similarite` : comment le texte est devenu candidat).',
       params: {
         type: 'object',
         required: ['chambre', 'numero'],

@@ -273,6 +273,15 @@ export const SOURCES: Record<string, SourceConfig> = {
     url: 'https://petitions.assemblee-nationale.fr/initiatives',
     alwaysSync: true,
   },
+  'clair:petitions_textes': {
+    source: 'clair',
+    dataType: 'petitions_textes',
+    // Calculé depuis la base : les citations (SQL) à chaque passage, pour qu'une
+    // référence se résolve dès que son dossier arrive ; le jugement de Mistral
+    // seulement pour les pétitions suivies nouvelles ou modifiées.
+    url: 'https://www.assemblee-nationale.fr/dyn/17/dossiers',
+    alwaysSync: true,
+  },
   'assemblee_nationale:videos': {
     source: 'assemblee_nationale',
     dataType: 'videos',
