@@ -160,6 +160,8 @@ pnpm ingestion:sync -p
 pnpm ingestion:calculate-stats --include-frozen
 ```
 
+Un dossier poursuivi d'une législature à l'autre figure dans plusieurs archives et garde son identifiant d'origine. Les archives se rejouent dans n'importe quel ordre : un dossier n'est jamais remplacé par la version d'une archive plus ancienne, reconnue aux textes et votes qu'elle cite ou, pour une législature close, à la date de son dernier acte (un dossier de la 16e achevé au Sénat en 17e ne cite aucun texte de l'Assemblée de la 17e).
+
 Le chargement d'une législature passée met à jour la `chambre` des personnes ayant siégé dans les deux assemblées ; la synchronisation courante `sync -p`, relancée en dernier, la rétablit.
 
 Le rapprochement scrutins ↔ amendements (`sync --am --link`) s'appuie sur le dossier des amendements : après le chargement d'amendements anciens, lancer `link-amendements-dossiers` avant lui.

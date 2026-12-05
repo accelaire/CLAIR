@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { CTE_LEGISLATURES_DOSSIER_SQL as CTE_LEGISLATURES, CTE_TEXTE_DU_DOSSIER_SQL as CTE_TEXTES, dossierValantPourSql } from './legislatures-dossier-sql';
-import { derniereLegislatureCitee } from '../workers/sync';
+import { derniereLegislatureCitee, dernierActeDate, garderVersionEnBase } from '../workers/sync';
 
 describe('dossierValantPour', () => {
   const sql = dossierValantPourSql('d', 'a.legislature');
@@ -52,5 +52,34 @@ describe('derniereLegislatureCitee', () => {
   it("ignore l'identifiant du dossier et les références sans texte ni vote", () => {
     expect(derniereLegislatureCitee({ uid: 'DLR5L16N49868', organeRef: 'PO838901', seanceRef: 'RUANR5L17S2027IDS30931' })).toBe(0);
     expect(derniereLegislatureCitee(null)).toBe(0);
+  });
+});
+
+describe('garderVersionEnBase', () => {
+  const version = (dates: string[], textes: string[] = []) => ({
+    actesLegislatifs: { acteLegislatif: dates.map((d, i) => ({ codeActe: `A${i}`, dateActe: `${d}T00:00:00.000+01:00`, texteAssocie: textes[i] })) },
+  });
+
+  it('lit la date du dernier acte', () => {
+    expect(dernierActeDate(version(['2024-03-27', '2026-06-24', '2025-01-01']))).toBe('2026-06-24');
+    expect(dernierActeDate(null)).toBe('');
+  });
+
+  it('garde un dossier de la 16e achevé au Sénat en 17e face à l’archive de la 16e (DLR5L16N48747)', () => {
+    const enBase = version(['2024-03-27', '2026-06-24'], ['PRJLANR5L16B2300', 'PRJLSNR5S499B0700']);
+    const archive16 = version(['2024-03-27'], ['PRJLANR5L16B2300']);
+    expect(garderVersionEnBase(enBase, archive16, 16)).toBe(true);
+  });
+
+  it('remplace une version moins avancée (dossier de la 15e poursuivi en 16e)', () => {
+    expect(garderVersionEnBase(version(['2021-07-21']), version(['2021-07-21', '2022-11-24']), 16)).toBe(false);
+  });
+
+  it('ne compare pas les dates pour la législature courante', () => {
+    expect(garderVersionEnBase(version(['2026-06-24']), version(['2026-06-20']), 17)).toBe(false);
+  });
+
+  it('garde toujours une version qui cite une législature plus récente', () => {
+    expect(garderVersionEnBase(version(['2024-01-01'], ['PRJLANR5L17B0481']), version(['2025-01-01']), 16)).toBe(true);
   });
 });

@@ -5857,6 +5857,36 @@ export function derniereLegislatureCitee(sourceData: unknown): number {
   return max;
 }
 
+/**
+ * Le jour du dernier acte du dossier (`dateActe`, AAAA-MM-JJ) ; '' sans acte daté.
+ */
+export function dernierActeDate(sourceData: unknown): string {
+  if (!sourceData) return '';
+  let max = '';
+  for (const m of JSON.stringify(sourceData).matchAll(/"dateActe":"(\d{4}-\d{2}-\d{2})/g)) {
+    if (m[1]! > max) max = m[1]!;
+  }
+  return max;
+}
+
+/**
+ * Faut-il garder la version en base d'un dossier plutôt que celle de l'archive
+ * de `legislature` ? Un dossier poursuivi figure dans les archives de
+ * plusieurs législatures, et la plus récente porte tous ses actes.
+ *
+ * La législature des textes et votes cités ne suffit pas : un dossier de la
+ * 16e achevé au Sénat en 17e (adoption conforme, promulgation) ne cite aucun
+ * texte AN de la 17e. Rejouer l'archive de la 16e le ramenait à « adopté »,
+ * sans numéro de loi (9 dossiers, mesuré le 05/12/2026). Pour l'archive d'une
+ * législature close, une version en base dont le dernier acte est plus récent
+ * est donc gardée aussi. Jamais pour la législature courante : une
+ * correction de date par l'AN doit pouvoir passer.
+ */
+export function garderVersionEnBase(existante: unknown, archive: unknown, legislature: number): boolean {
+  if (derniereLegislatureCitee(existante) > legislature) return true;
+  return legislature < LEGISLATURE_AN_COURANTE && dernierActeDate(existante) > dernierActeDate(archive);
+}
+
 export async function syncDossiers(
   options: { limit?: number; linkScrutins?: boolean; legislature?: number } = {}
 ): Promise<{ created: number; updated: number; scrutinsLinked: number; amendementsLinked: number; commissionsLinked: number }> {
@@ -5914,10 +5944,9 @@ export async function syncDossiers(
         where: { uid: dossier.uid },
       });
 
-      // Un dossier poursuivi figure dans les archives de plusieurs législatures.
-      // La plus récente porte tous ses actes : une archive plus ancienne,
-      // rejouée à la main, ne doit pas la remplacer par une version tronquée.
-      if (existing && derniereLegislatureCitee(existing.sourceData) > legislature) {
+      // Une archive plus ancienne, rejouée à la main, ne remplace pas la
+      // version plus complète d'un dossier poursuivi (voir garderVersionEnBase).
+      if (existing && garderVersionEnBase(existing.sourceData, dossier.sourceData, legislature)) {
         plusRecentsGardes++;
         continue;
       }
