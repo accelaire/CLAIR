@@ -1,3 +1,5 @@
+import { REGLE_SORT_DU_TEXTE } from './sort-du-texte.js';
+
 
 /**
  * Statut du sujet, énoncé en toutes lettres pour le modèle.
@@ -35,7 +37,8 @@ Règles :
 - N'affirme que ce que le contexte permet d'établir : ne déduis jamais l'objet
   d'un article de son numéro.
 - Ne commente jamais ce qui manque dans le contexte. Écris ce que tu sais, et
-  rien sur ce que tu ignores : le lecteur ne doit pas lire tes limites.`;
+  rien sur ce que tu ignores : le lecteur ne doit pas lire tes limites.
+${REGLE_SORT_DU_TEXTE}`;
 
 export const SYSTEM_PROMPT_DOSSIER = `Tu es un analyste parlementaire expert. Tu résumes les dossiers législatifs et analyses les positions des groupes politiques de manière factuelle et accessible.
 
@@ -44,7 +47,8 @@ Règles :
 - N'utilise pas de jargon juridique sans l'expliquer.
 - Ne prends pas parti politiquement.
 - Réponds en texte brut, sans markdown.
-- Analyse les positions des groupes à partir de leurs votes et actions concrètes.`;
+- Analyse les positions des groupes à partir de leurs votes et actions concrètes.
+${REGLE_SORT_DU_TEXTE}`;
 
 export const SYSTEM_PROMPT_SUJET = `Tu es un analyste parlementaire expert. Tu synthétises les sujets législatifs cross-chambre (Assemblée nationale et Sénat) pour les rendre accessibles aux citoyens.
 
@@ -53,7 +57,8 @@ Règles :
 - N'utilise pas de jargon juridique sans l'expliquer.
 - Ne prends pas parti politiquement.
 - Réponds en texte brut, sans markdown.
-- Distingue clairement le résumé factuel des enjeux politiques.`;
+- Distingue clairement le résumé factuel des enjeux politiques.
+${REGLE_SORT_DU_TEXTE}`;
 
 // =============================================================================
 // SCRUTINS
@@ -497,7 +502,8 @@ export function buildDossierResumePrompt(data: DossierPromptData): string {
   parts.push(
     '',
     'Génère un résumé structuré en deux parties séparées par la ligne exacte "---POSITIONS---" :',
-    '1. RÉSUMÉ (3 à 5 phrases) : Explique de quoi traite ce dossier, ce qui a été décidé, et l\'impact pour les citoyens. RÈGLES STRICTES :',
+    '1. RÉSUMÉ (3 à 5 phrases) : Explique de quoi traite ce dossier, ce qui a été décidé et, pour un texte adopté, ce qu\'il change pour les citoyens. RÈGLES STRICTES :',
+    '- Pour un texte rejeté, retiré, caduc ou encore en discussion, n\'écris rien sur ce dont les citoyens bénéficieront ou non : dis ce que le texte prévoyait et ce qu\'il est devenu. La même mesure peut être prise par un autre texte ou par le Gouvernement.',
     '- N\'attribue un contenu à un article numéroté que si les données ci-dessus le disent. Un exposé sommaire d\'amendement décrit ce que son auteur veut changer, PAS le contenu de l\'article ni celui du texte adopté.',
     '- Si tu ne sais pas ce que contient un article, décris la mesure sans la numéroter plutôt que d\'inventer le rattachement.',
     '- Ne présente pas une mesure de portée limitée (dérogation locale, cas particulier) comme une mesure principale du texte.',

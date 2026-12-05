@@ -7,6 +7,7 @@ import { PrismaClient } from '@prisma/client';
 import { groupeDuVote } from '../utils/groupe-epoque.js';
 import { voteSurLEnsemble } from '../utils/vote-ensemble.js';
 import { defautsBio } from '../llm/bio-parlementaire.js';
+import { predictionsSurLaMesure } from '../llm/sort-du-texte.js';
 
 // =============================================================================
 // Types
@@ -65,6 +66,13 @@ export interface IAQualityReport {
    * vers 0 en quelques nuits.
    */
   fichesParlementaires: { total: number; avecDefauts: { slug: string; defauts: string[] }[] };
+  /**
+   * Résumés qui prédisent le sort d'une mesure (« ne sera pas appliquée ») au
+   * lieu de dire celui du texte, cf. `llm/sort-du-texte.ts`. Informatif : le
+   * prompt l'interdit depuis le 2026-12-05, le corpus antérieur se corrige par
+   * `enrich-ia --only … --force`. Doit tendre vers 0.
+   */
+  predictionsMesure: { entite: 'scrutin' | 'dossier' | 'sujet'; id: string; phrase: string }[];
   passed: boolean;
   duration: string;
 }
@@ -863,6 +871,15 @@ export async function runIAQualityChecks(prisma: PrismaClient): Promise<IAQualit
     }))
     .filter(f => f.defauts.length > 0);
 
+  // 4. Prédictions sur le sort d'une mesure. Préfiltre SQL large, verdict en JS.
+  const indice = 'pas appliqu|appliquer(a|ont|ait|aient) pas|pas le jour|pas en vigueur|lettre morte|pas mis(e|es)? en|pas instaur|pas généralis|pas étendu|bénéficier(a|ont|ait|aient) pas';
+  const lignesPrediction = await prisma.$queryRawUnsafe<{ entite: 'scrutin' | 'dossier' | 'sujet'; id: string; texte: string }[]>(`
+    SELECT 'sujet' AS entite, slug AS id, concat_ws(' ', resume, enjeux) AS texte FROM sujets WHERE concat_ws(' ', resume, enjeux) ~* $1
+    UNION ALL SELECT 'dossier', uid, resume_ia FROM dossiers_legislatifs WHERE resume_ia ~* $1
+    UNION ALL SELECT 'scrutin', id, resume_ia FROM scrutins WHERE resume_ia ~* $1`, indice);
+  const predictionsMesure = lignesPrediction.flatMap((l) =>
+    predictionsSurLaMesure(l.texte).map((phrase) => ({ entite: l.entite, id: l.id, phrase })));
+
   const duration = `${((Date.now() - start) / 1000).toFixed(1)}s`;
   const count = (k: IAGroundingKind) => grounding.filter(g => g.kind === k).length;
 
@@ -874,6 +891,7 @@ export async function runIAQualityChecks(prisma: PrismaClient): Promise<IAQualit
     inversions,
     grounding,
     fichesParlementaires: { total: fiches.length, avecDefauts: fichesAvecDefauts },
+    predictionsMesure,
     // `group_missing_from_text` est informatif : un résumé n'a pas à citer les
     // douze groupes. Les deux autres familles sont des affirmations fausses.
     passed:
@@ -930,6 +948,14 @@ export function printIAQualityReport(report: IAQualityReport): void {
   console.log(`      âge: ${parType('âge')} · durée qui court encore: ${parType('durée')} · chiffres d'activité: ${parType('chiffre')} · mandat terminé au présent: ${parType('mandat terminé')} · autre chambre au présent: ${parType('présenté')}`);
   for (const f of avecDefauts.filter(f => f.defauts.some(d => !d.startsWith('chiffre'))).slice(0, 15)) {
     console.log(`      ${f.slug} — ${f.defauts.filter(d => !d.startsWith('chiffre')).join(' | ')}`);
+  }
+
+  const pm = report.predictionsMesure;
+  const entites = (e: string) => new Set(pm.filter((p) => p.entite === e).map((p) => p.id)).size;
+  console.log(`\n   ℹ️  Sort d'une mesure prédit au lieu de celui du texte: ${pm.length} phrases (informatif, doit tendre vers 0)`);
+  console.log(`      sujets: ${entites('sujet')} · dossiers: ${entites('dossier')} · scrutins: ${entites('scrutin')}`);
+  for (const p of pm.filter((x) => x.entite !== 'scrutin').slice(0, 10)) {
+    console.log(`      ${p.entite}:${p.id} — « ${p.phrase.slice(0, 160)} »`);
   }
 
   console.log(`\n   ${report.passed ? '✅ PASSED' : '❌ FAILED'} — durée: ${report.duration}`);
