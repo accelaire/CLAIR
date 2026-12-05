@@ -216,6 +216,12 @@ export const docsNavigation: ZudokuConfig["navigation"] = [
       },
       {
         type: "doc",
+        file: "03-changelog/v0-6-0.mdx",
+        path: "/changelog/v0-6-0",
+        label: "Version v0.6.0",
+      },
+      {
+        type: "doc",
         file: "03-changelog/v0-5-0.mdx",
         path: "/changelog/v0-5-0",
         label: "Version v0.5.0",
@@ -498,6 +504,10 @@ export const docsRedirects: ZudokuConfig["redirects"] = [
   {
     from: "/03-changelog",
     to: "/changelog",
+  },
+  {
+    from: "/03-changelog/v0-6-0",
+    to: "/changelog/v0-6-0",
   },
   {
     from: "/03-changelog/v0-5-0",

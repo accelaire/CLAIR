@@ -29,9 +29,9 @@ import {
 const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const git = (...args) => execFileSync("git", args, { cwd: RACINE, encoding: "utf8" }).trim();
 
-/** package.json de la racine et des espaces de travail (apps, services, packages, docs). */
+/** package.json de la racine et des espaces de travail (apps, services, docs). */
 function manifestes() {
-  const dossiers = ["apps", "services", "packages"].flatMap((d) =>
+  const dossiers = ["apps", "services"].flatMap((d) =>
     readdirSync(path.join(RACINE, d), { withFileTypes: true })
       .filter((e) => e.isDirectory())
       .map((e) => path.join(d, e.name)),

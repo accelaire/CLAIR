@@ -1,0 +1,221 @@
+---
+title: "Version v0.6.0"
+sidebar_label: "Version v0.6.0"
+date: 2026-12-06
+version: 0.6.0
+description: "Gouvernements et leur bilan, questions au Gouvernement, pétitions citoyennes, application des lois, liens vers Légifrance"
+commits: 341
+prs: 46
+depuis: v0.5.0
+---
+
+**Publiée le 06/12/2026** · 341 commits et 46 pull requests depuis [v0.5.0](/changelog/v0-5-0) · [Comparer avec v0.5.0](https://github.com/accelaire/CLAIR/compare/v0.5.0...v0.6.0) · [Code de la version](https://github.com/accelaire/CLAIR/tree/v0.6.0)
+
+## En bref
+
+La v0.6.0 tourne CLAIR vers **le Gouvernement** : les gouvernements depuis 2007, leurs membres, ce qu'ils ont déposé et engagé, les **questions** que les parlementaires leur posent et l'**application des lois** votées. Les **pétitions citoyennes** des deux chambres arrivent avec leur sort réel au Parlement. Les amendements renvoient au **droit en vigueur** sur Légifrance, et les fiches se lisent dossier par dossier.
+
+| Pour qui | Ce qui change |
+|---|---|
+| Citoyens | pages [Gouvernements](https://clair.vote/gouvernements) et membres du Gouvernement, [Pétitions](https://clair.vote/petitions), onglet « Questions posées » des fiches, application des lois sur les dossiers, liens Légifrance dans les amendements, votes et amendements par dossier, agenda lisible depuis l'instant présent |
+| Réutilisateurs | modules `gouvernements`, `questions`, `petitions` et application des lois, `renvois` des amendements, version annoncée par `/health`, et **un changement de sens** sur le groupe des orateurs (voir ci-dessous) |
+| Contributeurs | Node 24, [docs.clair.vote](https://docs.clair.vote) seule documentation, fragments `.changelog/` et type-check en CI, racine du dépôt nettoyée |
+
+## ⚠️ Un changement de sens dans l'API : le groupe des orateurs
+
+Les orateurs d'un débat apparaissent désormais sous le groupe de leur mandat **au jour de la prise de parole**, et non plus sous leur groupe actuel. Un ministre, sans mandat ce jour-là, n'a pas de groupe.
+
+Champs concernés : `parlementaire.groupe` dans `/scrutins/:numero/interventions`, dans `interventions` et `amendements[].defense` du détail d'un scrutin, et dans `/agenda/:uid/debat`.
+
+**À faire de votre côté** : ne plus lire ce champ comme le groupe actuel de l'orateur, et prévoir `null`. Le groupe actuel reste donné par la fiche du parlementaire.
+
+Tant que la version commence par `0.`, une rupture peut arriver dans une version mineure ; elle est alors annoncée ici, comme celle-ci.
+
+## Les gouvernements depuis 2007
+
+Rien sur CLAIR ne disait qui gouverne. Les gouvernements de la Ve République depuis Fillon I (2007) ont maintenant leur page, avec leurs membres et leurs portefeuilles, lus dans l'archive des acteurs de l'Assemblée. Chaque membre a sa page, qu'il ait été parlementaire ou non. Depuis juin 2017, chaque poste ministériel porte son bilan.
+
+<Mermaid
+  title="Ce que CLAIR rattache à un poste ministériel"
+  chart={`flowchart LR
+    G["Gouvernement"] --> P["Poste ministériel"]
+    P --> M["Membre<br/>fiche parlementaire ou page dédiée"]
+    P --> PL["Projets de loi<br/>et leurs signataires"]
+    P --> E["49.3 et<br/>motions de censure"]
+    P --> R["Réponses en séance"]
+    P --> Q["Questions reçues<br/>taux et délai de réponse"]
+    P --> A["Application des lois<br/>décrets parus, en retard"]`}
+/>
+
+La fonction gouvernementale change aussi les fiches : un ministre ne vote pas, mais son mandat reste souvent ouvert dans les sources. Il était compté absent de scrutins où il ne pouvait pas voter. Ces scrutins sortent désormais de sa présence, et ses prises de parole au Gouvernement sont comptées à part de ses interventions de parlementaire.
+
+```bash
+# Le gouvernement en fonction et son bilan
+curl "https://api.clair.vote/api/v1/gouvernements/lecornu-2"
+```
+
+## Les questions au Gouvernement
+
+Les questions écrites, les questions orales sans débat et les questions au Gouvernement (QG) des deux chambres sont sur CLAIR depuis juin 2017, avec leur réponse et son délai. Côté parlementaire, un onglet « Questions posées ». Côté ministre et gouvernement, les questions reçues, le taux de réponse (les questions devenues caduques toujours à côté) et le délai médian. Les QG sont reliées à leur échange en séance : question, réponse du ministre, réplique, avec un lien vers le compte rendu.
+
+```bash
+# Les dernières questions adressées au gouvernement en fonction
+curl "https://api.clair.vote/api/v1/questions?gouvernement=lecornu-2&limit=5"
+```
+
+## Les pétitions citoyennes, et ce qu'elles deviennent
+
+Les plateformes de l'Assemblée et du Sénat disent « ouverte » pour une pétition déjà examinée. CLAIR reconstitue son **parcours** au Parlement, étape par étape, daté et relié à sa source (ordre du jour, rapport, page officielle). Chaque pétition a sa page, la courbe de ses signatures relevé après relevé, sans progression inventée entre deux fichiers, et le texte du Parlement qu'elle vise : celui qu'elle cite, ou celui qu'un rapprochement automatique désigne, présenté comme tel avec la phrase qui le justifie.
+
+```bash
+# Les pétitions qui viennent de franchir une étape au Parlement
+curl "https://api.clair.vote/api/v1/petitions/dernieres-etapes"
+```
+
+## L'application des lois
+
+Une loi promulguée n'est pas toujours appliquée : beaucoup de ses mesures attendent un décret. Chaque loi promulguée depuis 2002 montre où en sont ses mesures d'application, sur la page de son dossier et sur celle de son sujet : décrets parus, mesures en attente dans le délai de six mois, mesures en retard, avec un lien vers chaque texte sur Légifrance. Les gouvernements depuis 2007 et les ministres depuis 2017 ont leur bilan d'application. Source : le baromètre de LexImpact.
+
+```bash
+# Le bilan d'application des lois du gouvernement en fonction
+curl "https://api.clair.vote/api/v1/gouvernements/lecornu-2/application-lois"
+```
+
+## Le droit cité, sur Légifrance
+
+« L'article L. 121-1 du code de la consommation » : les articles et textes de loi cités par un amendement deviennent des liens vers Légifrance, dans le dispositif comme dans l'exposé sommaire. Le lien mène à la version **en vigueur au dépôt** de l'amendement, pas à celle d'aujourd'hui.
+
+<Mermaid
+  title="D'une citation à un lien Légifrance"
+  chart={`flowchart LR
+    D["Dispositif ou exposé<br/>d'un amendement"] --> T["Repérage des renvois<br/>grammaire tisseuse"]
+    L["Base LEGI de la DILA<br/>mise à jour chaque nuit"] --> I["Index des textes<br/>et des articles"]
+    T --> R{"Texte nommé et<br/>publié avant le dépôt ?"}
+    I --> R
+    R -->|oui| U["Lien Légifrance daté<br/>du dépôt"]
+    R -->|non| N["Pas de lien"]`}
+/>
+
+Pas de lien plutôt qu'un lien faux : « l'article 12 » sans texte nommé désigne le plus souvent un article du projet en discussion, et un texte publié après le dépôt n'est pas celui que l'amendement visait. Dans l'API, les amendements portent `renvois` (dispositif) et `renvoisExpose` (exposé sommaire).
+
+## Notes complètes
+
+### Gouvernements (nouveau module)
+
+- Gouvernements de la Ve République depuis 2007, leurs membres et leurs postes, présidences de la République et des deux chambres (#121, #130)
+- Fonction gouvernementale sur les fiches ; un ministre n'est plus compté absent des scrutins où il ne pouvait pas voter (#121)
+- Bilan depuis juin 2017, rattaché au poste ministériel : projets de loi et leurs signataires (Assemblée et Sénat), recours au 49.3, motions de censure, réponses en séance (#130)
+- Une page par membre du Gouvernement sans fiche parlementaire, avec la photo Wikidata et son crédit quand le rapprochement est sûr (#135, #137)
+- Postes reconduits d'un gouvernement à l'autre réunis en une entrée ; recherche par personne, filtrable par rôle (#135)
+- Prises de parole au Gouvernement comptées à part des interventions de parlementaire (#135)
+- Projets de loi déposés au Sénat plus comptés deux fois ; un projet rejeté par sa première chambre reste en cours
+
+### Questions au Gouvernement (nouveau module)
+
+- Questions écrites, orales sans débat et QG des deux chambres depuis juin 2017, avec réponse et délai (#156)
+- Onglet « Questions posées » des fiches ; questions reçues, taux de réponse et délai médian des ministres et des gouvernements, caduques à côté (#156)
+- La carte « Questions posées » compte les questions déposées, plus les prises de parole en séance (#156)
+- QG des deux chambres reliées à leur échange en séance : question, réponse, réplique (#158)
+- Séances de 2018 à 2020 remises dans l'ordre du compte rendu ; liens du Sénat vers le bon paragraphe du compte rendu intégral (#158)
+- Une QG publiée le jour même n'est plus reliée à l'orale du matin de la veille
+
+### Pétitions citoyennes (nouveau module)
+
+- Pétitions de l'Assemblée et du Sénat : page, signatures, parcours en commission daté et sourcé, texte entier en paragraphes (#150)
+- Pétitions dans la recherche, onglet « Pétitions » des commissions (#150)
+- Courbe des signatures relevé après relevé, avec le tableau des relevés (#160)
+- Texte du Parlement visé par une pétition, cité ou rapproché automatiquement ; pétitions listées sur les pages dossier et sujet (#162)
+- Accueil : gouvernements et pétitions dans le bandeau, dernières pétitions à franchir une étape au Parlement (#152)
+
+### Application des lois
+
+- Mesures d'application de chaque loi promulguée depuis 2002 : décrets parus, mesures en attente ou en retard, liens Légifrance (baromètre LexImpact) (#161)
+- Bilan d'application des gouvernements depuis 2007 et des ministres depuis 2017 (#161)
+- Dossiers ouverts en 15e législature et achevés en 16e désormais promulgués, avec leur numéro de loi
+
+### Droit cité et Légifrance
+
+- Index de la base LEGI de la DILA (versions des textes et des articles, dates de vigueur), tenu à jour chaque nuit (#117)
+- Renvois au droit français repérés dans le dispositif des amendements, grammaire de @tricoteuses/tisseuse (#119)
+- Liens Légifrance datés du dépôt dans le dispositif (#131), puis dans l'exposé sommaire (#148)
+- Pas de lien pour un article sans texte nommé, ni pour un texte publié après le dépôt (#148)
+
+### Fiches parlementaires
+
+- Votes et amendements lus dossier par dossier, liste chronologique à un clic ; « votes dissidents » ne compte plus les absences (#140)
+- Amendements déposés d'abord, cosignés à un clic (#143)
+- Présence aux scrutins solennels sur toute la carrière ; présence « non mesurable » pour un mandat sans scrutin ; « Ne vote pas » pour un président d'assemblée (#122, #123)
+- Classements en période « carrière » triés et chiffrés sur la carrière (#122)
+- Sur téléphone : filtre de période en panneau, cartes d'amendement sur une colonne ; texte et exposé d'un amendement intitulés de la même façon partout (#139)
+- Photos des anciens sénateurs (#137)
+
+### Mandats et identités
+
+- Une ligne par période de député : 20 députés partis en cours de 17e législature retrouvent leur fiche, 5 anciens sénateurs devenus députés n'ont plus qu'une fiche (#153)
+- Mandats de député et d'organe des sortants fermés, élus sénateurs compris ; suppléants datés de leur prise de fonction (#94)
+- Fonctions datées des sénateurs (bureau, commissions, groupes) et présence au Sénat aux votes solennels (#120)
+- Homonymes de l'Assemblée et du Sénat fusionnés à tort séparés en deux fiches (#124)
+- Député rapproché par identifiant d'abord ; mandats de commission du Sénat clos au renouvellement ; circonscription, groupe et commission d'un mandat clos du Sénat plus effacés par ODSEN
+
+### Amendements
+
+- Alinéa visé, discussions communes, amendements identiques, sous-amendements et leur parent ; historique de l'Assemblée en 15e et 16e législatures (#102)
+- Article visé des amendements du Sénat lu dans AMELI ; votes du Sénat absents de DOSLEG (#98)
+- Amendements de commission du Sénat de nouveau importés (aucun depuis février 2026), une seule ligne par amendement rectifié (#151)
+- Amendements du Sénat rangés sous le dossier de leur texte : ceux du PLF 2027 ne sont plus sous « Budget 2014 » (#146)
+- Dispositifs du Sénat plus coupés à 5 000 caractères
+
+### Débats et séances
+
+- Débat des séances et des réunions lu comme celui d'un vote ; arrivé depuis un vote, on tombe sur son débat (#159)
+- Orateurs sous le groupe de leur mandat au jour de la prise de parole (#159, changement de sens dans l'API)
+- « Défendu en séance » de retour sur les amendements de loi de finances (#159)
+- Prises de parole dont l'identifiant publié contredit le nom : 54 rendues au bon député, 97 retirées des fiches (#145)
+- Le débat d'un vote d'amendement commence après les amendements votés à main levée juste avant
+
+### Agenda
+
+- Agenda lu depuis l'instant présent : en cours d'abord, terminé replié, autres jours par matin, après-midi et soir (#142)
+- « En direct » pour les commissions du Sénat et les commissions d'enquête de l'Assemblée, planning de l'accueil rafraîchi toutes les 15 minutes (#141)
+
+### Scrutins et dossiers
+
+- Les références de vote de l'Assemblée font foi pour les motions de censure
+- Plus de scrutin rattaché à un rapport ou une mission d'information, ni à un 49.3 hors motion de censure
+- Un texte « modifié » par une chambre repasse en cours
+- Archives /votes ouvertes dès 2006
+
+### IA
+
+- Résumés qui comparent les groupes chambre par chambre, un même sigle désignant deux groupes (#106)
+- Fiches régénérées chaque nuit quand un fait affirmé change ; biographies des anciens parlementaires au passé
+- Une fiche garde sa version précédente quand Wikipédia ou Wikidata ne répond pas (#144)
+- Résumés qui disent le sort du texte, jamais celui de la mesure
+- Recherche des fiches vie-publique des sujets étalée sur le mois (#100)
+
+### Pour les réutilisateurs de l'API
+
+- Changement de sens : `parlementaire.groupe` des orateurs est le groupe au jour de la prise de parole, `null` pour un ministre (#159)
+- Nouveaux modules `/gouvernements`, `/questions`, `/petitions`, application des lois (`/dossiers/:uid/application`, `/gouvernements/:slug/application-lois`)
+- `renvois` et `renvoisExpose` sur les amendements (#131, #148)
+- `role` (`depose`, `cosigne`, `tous`) sur les amendements d'un parlementaire, `/:slug/votes/dossiers` et `/:slug/amendements/dossiers` (#140, #143)
+- `mandatsParlementaires` peut compter plusieurs entrées par législature (#153)
+- `uid` stable des amendements du Sénat, `SENAT-AMD-S{session}-{texte}-{numéro}`, et champ `dossier` corrigé (#146, #151)
+- `created_at` et `updated_at` tenus par la base sur toutes les tables, identifiants stables d'une nuit à l'autre (#101)
+- Version annoncée par `GET /health` (`version`) et OpenAPI (`info.version`) (#114)
+- Usage de l'API mesuré dans Plausible auto-hébergé, par motif de route et sans les paramètres de requête (#92)
+
+### Documentation et outillage
+
+- docs.clair.vote (Zudoku) devient la seule documentation, spécification OpenAPI complétée (#91, #105)
+- Journal des versions, fragments `.changelog/`, type-check de nouveau en CI, AGENTS.md (#114)
+- Node 24 (#110)
+- Racine du dépôt nettoyée : Husky, Prettier sans configuration, `packages/` vides, `railway*.toml` (#133)
+- `smart-sync --skip-ia` pour tester une source sans appel à Mistral ni à Tavily
+- Proxy `/api/v1` du site limité aux chemins sûrs (#116)
+
+### Site et audience
+
+- Mesure d'audience auto-hébergée (Plausible CE) et pages légales à jour (#90)
+- Page /soutenir refaite : chiffres en direct, usage des dons, aider sans donner
+- Anciens parlementaires et documentation dans le sitemap, données brutes des sources hors du HTML (#128)
