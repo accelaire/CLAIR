@@ -1518,6 +1518,11 @@ model Vote {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @default(now()) @map("updated_at")
 
+  // En base, cet index porte aussi `INCLUDE (position, statut_votant)`, que
+  // Prisma ne sait pas déclarer (migration 20261206120000) : les votes d'un
+  // parlementaire se lisent dans l'index sans toucher à la table. Un
+  // `migrate diff` le voit comme une dérive (DROP puis CREATE sans INCLUDE) :
+  // retirer ces deux lignes du diff.
   @@unique([parlementaireId, scrutinId])
   @@index([parlementaireId])
   @@index([scrutinId])
