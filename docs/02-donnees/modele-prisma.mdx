@@ -373,13 +373,17 @@ Les triggers qui tiennent `updated_at` sont dans `apps/api/prisma/triggers.sql`.
 
 ### Index que Prisma ne sait pas déclarer
 
-Deux index couvrants (`INCLUDE`) existent en base sans pouvoir s'écrire dans `schema.prisma`. Ils évitent de lire la table quand l'index contient déjà les colonnes utiles :
+Des index couvrants (`INCLUDE`) existent en base sans pouvoir s'écrire dans `schema.prisma`. Ils évitent de lire la table quand l'index contient déjà les colonnes utiles :
 
 | Index | Colonnes | Sert à |
 |-------|----------|--------|
 | `amendements_id_tri_idx` | `(id) INCLUDE (date_depot, dossier_id, numero_ordre, sort)` | Trier les amendements d'un parlementaire |
-| `votes_parlementaire_id_scrutin_id_key` | `(parlementaire_id, scrutin_id) INCLUDE (position, statut_votant)` | Lire les votes d'un parlementaire (fiche, votes par dossier) dans l'index seul |
+| `votes_parlementaire_id_scrutin_id_key` | `(parlementaire_id, scrutin_id) INCLUDE (position, statut_votant)` | Les votes d'une fiche (nombre, votes par dossier) |
+| `interventions_parlementaire_id_idx` | `(parlementaire_id) INCLUDE (id, est_presidence, type, reunion_id, seance_id, date)` | Les interventions d'une fiche (onglet, prises de parole au Gouvernement) |
+| `amendements_parlementaire_id_idx` | `(parlementaire_id) INCLUDE (id)` | Les amendements déposés d'une fiche |
+| `questions_parlementaire_id_date_depot_idx` | `(parlementaire_id, date_depot) INCLUDE (nature, id)` | Les questions d'une fiche |
+| `questions_poste_id_statut_idx` | `(poste_id, statut) INCLUDE (nature, chambre, date_depot, date_reponse, date_signalement)` | Les questions reçues par les postes d'un ministre |
 
-`prisma migrate diff` les prend pour une dérive : il propose de supprimer le premier, et de recréer le second sans `INCLUDE`. Retirer ces lignes du SQL généré. `prisma db push` recrée le second sans `INCLUDE` : une base locale reste juste, simplement plus lente.
+`prisma migrate diff` les prend pour une dérive : il propose de supprimer le premier, et de recréer les autres sans `INCLUDE`. Retirer ces lignes du SQL généré. `prisma db push` recrée les autres sans `INCLUDE` : une base locale reste juste, simplement plus lente.
 
-La migration de `votes_parlementaire_id_scrutin_id_key` (`20261206120000_votes_index_couvrant`) utilise `CONCURRENTLY`, qui ne s'exécute pas dans une transaction : `migrate deploy` la refuse. La jouer instruction par instruction (`psql -c`), puis `npx prisma migrate resolve --applied 20261206120000_votes_index_couvrant`.
+La migration `20261206120000_index_couvrants_fiches` utilise `CONCURRENTLY`, qui ne s'exécute pas dans une transaction : `migrate deploy` la refuse. La jouer instruction par instruction (`psql -c`), puis `npx prisma migrate resolve --applied 20261206120000_index_couvrants_fiches`.
