@@ -20,6 +20,7 @@ import { ROLES_AMENDEMENT, type RoleAmendement } from '../../utils/amendements-r
 import { QuestionsService } from '../questions/questions.service';
 import { questionsParlementaireQuerySchema } from '../questions/questions.schema';
 import { NATURES_QUESTION, STATUTS_QUESTION } from '../questions/questions-stats';
+import { DeclarationsHatvpService, DEFINITIONS_DECLARATIONS } from '../declarations-hatvp/declarations-hatvp.service';
 import {
   INTERVENTIONS_DE_FOND,
   journeeDeSeance,
@@ -35,6 +36,7 @@ function createParlementairesRoutes(forcedChambre?: Chambre): FastifyPluginAsync
   return async (fastify) => {
     const service = new ParlementairesService(fastify.prisma, fastify.redis);
     const questions = new QuestionsService(fastify.prisma, fastify.redis);
+    const declarationsHatvp = new DeclarationsHatvpService(fastify.prisma, fastify.redis);
 
     const chambreLabel = forcedChambre === 'assemblee' ? 'Députés' :
                          forcedChambre === 'senat' ? 'Sénateurs' : 'Parlementaires';
@@ -662,6 +664,47 @@ function createParlementairesRoutes(forcedChambre?: Chambre): FastifyPluginAsync
           throw new ApiError(404, `${chambreLabel.slice(0, -1)} non trouvé`);
         }
         return questions.duParlementaire(parlementaire.id, filtres);
+      },
+    });
+
+    // ===========================================================================
+    // GET /:slug/declarations - Déclarations HATVP (G4, #127)
+    // ===========================================================================
+    fastify.get('/:slug/declarations', {
+      schema: {
+        tags: [chambreLabel, 'Déclarations HATVP'],
+        summary: `Déclarations HATVP d'un ${chambreLabel.toLowerCase().slice(0, -1)}`,
+        description:
+          'Ses déclarations d’intérêts et de situation patrimoniale telles que la HATVP les liste, de son mandat ' +
+          'et, s’il a été membre du Gouvernement, de sa fonction ; les plus récentes d’abord. ' + DEFINITIONS_DECLARATIONS,
+        params: {
+          type: 'object',
+          required: ['slug'],
+          properties: { slug: { type: 'string' } },
+        },
+        querystring: {
+          type: 'object',
+          properties: {
+            contenu: {
+              type: 'string',
+              enum: ['tous', 'dernier'],
+              default: 'tous',
+              description: '`dernier` : le contenu de la seule déclaration d’intérêts la plus récente de chaque fonction',
+            },
+          },
+        },
+      },
+      handler: async (request) => {
+        const { slug } = parlementaireParamsSchema.parse(request.params);
+        const parlementaire = await fastify.prisma.parlementaire.findUnique({
+          where: { slug },
+          select: { id: true, chambre: true },
+        });
+        if (!parlementaire || (forcedChambre && parlementaire.chambre !== forcedChambre)) {
+          throw new ApiError(404, `${chambreLabel.slice(0, -1)} non trouvé`);
+        }
+        const { contenu } = request.query as { contenu?: 'tous' | 'dernier' };
+        return declarationsHatvp.duParlementaire(parlementaire.id, contenu === 'dernier' ? 'dernier' : 'tous');
       },
     });
 

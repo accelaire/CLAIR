@@ -29,6 +29,7 @@ import { RENVOIS_SELECT, avecRenvois } from '../../utils/renvois-legi';
 import { perimetreAmendements, type RoleAmendement } from '../../utils/amendements-role';
 import { GouvernementsService } from '../gouvernements/gouvernements.service';
 import { QuestionsService } from '../questions/questions.service';
+import { DeclarationsHatvpService } from '../declarations-hatvp/declarations-hatvp.service';
 
 // =============================================================================
 // SESSIONS SÉNAT — l'axe temporel de la chambre haute
@@ -629,10 +630,6 @@ export class ParlementairesService {
             },
           },
         },
-        declarations: {
-          orderBy: { datePublication: 'desc' },
-          take: 20,
-        },
         ...(include?.includes('votes') && {
           votes: {
             include: {
@@ -682,13 +679,15 @@ export class ParlementairesService {
       stats = await this.getParlementaireStats(parlementaire.id, parlementaire.chambre as Chambre);
     }
 
-    const [fonctionsGouvernementales, presidencesAssemblee, listes] = await Promise.all([
+    const [fonctionsGouvernementales, presidencesAssemblee, listes, declarations] = await Promise.all([
       new GouvernementsService(this.prisma, this.redis).getFonctionsGouvernementales(parlementaire.id),
       this.prisma.presidenceChambre.findMany({
         where: { parlementaireId: parlementaire.id, chambre: 'assemblee' },
         orderBy: { dateDebut: 'desc' },
       }),
       this.taillesDesListes(parlementaire.id),
+      // Déclarations HATVP (G4) : la liste, sans le contenu (`/:slug/declarations`)
+      new DeclarationsHatvpService(this.prisma).resumeDuParlementaire(parlementaire.id),
     ]);
 
     // Une présidence de l'Assemblée est une fonction exercée PENDANT le mandat :
@@ -724,7 +723,7 @@ export class ParlementairesService {
             ),
           ].sort((a, b) => b.dateDebut.getTime() - a.dateDebut.getTime());
 
-    const result = { ...parlementaire, mandats, stats, fonctionsGouvernementales, listes };
+    const result = { ...parlementaire, mandats, stats, fonctionsGouvernementales, listes, declarations };
 
     await this.redis.setex(cacheKey, this.CACHE_TTL, JSON.stringify(result));
 
