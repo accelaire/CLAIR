@@ -123,11 +123,17 @@ export function articleKeyFromArticleVise(articleVise: string): { key: string; a
  */
 const MARKER_SELECTOR = 'p[class^="assnat9ArticleNum"]';
 
+/** Sections du document : couverture, exposé des motifs, dispositif, annexes. */
+const SECTION_SELECTOR = 'div[class^="assnatSection"]';
+
 /**
  * Extrait les articles d'une page texte de l'AN.
  *
- * Le document est plat : les paragraphes sont frères, un article court donc du
- * marqueur `p.assnat9ArticleNum` jusqu'au marqueur suivant.
+ * Un article court du marqueur `p.assnat9ArticleNum` jusqu'au marqueur suivant,
+ * dans l'ordre du document. Le plus souvent les paragraphes sont frères, mais
+ * certains textes déposés enrobent marqueurs et paragraphes dans des `<div>`
+ * (PIONANR5L16B0647) : on descend donc dans les blocs qui contiennent un
+ * marqueur, et chacun des autres blocs donne une ligne.
  */
 export function parseArticles(html: string): TexteArticle[] {
   const $ = cheerio.load(html);
@@ -135,30 +141,63 @@ export function parseArticles(html: string): TexteArticle[] {
   // texte serait lu comme un libellé d'article.
   $('style, script, img').remove();
 
+  const marqueurs = $(MARKER_SELECTOR).toArray();
+  const estMarqueur = new Set<unknown>(marqueurs);
+  const contientMarqueur = new Set<unknown>(marqueurs.flatMap((m) => $(m).parents().toArray()));
+
   const articles: TexteArticle[] = [];
   const seen = new Set<string>();
+  let courant: { numero: string; libelle: string; lines: string[] } | null = null;
 
-  $(MARKER_SELECTOR).each((_, el) => {
-    const libelle = normalizeLine($(el).text());
-    const numero = articleKeyFromLibelle(libelle);
-    if (!numero) return;
-    // Un même numéro peut réapparaître (texte annexé, tableau comparatif) : on
-    // garde la première occurrence, celle du dispositif.
-    if (seen.has(numero)) return;
-    seen.add(numero);
-
-    const lines: string[] = [];
-    for (const sibling of $(el).nextAll().toArray()) {
-      if ($(sibling).is(MARKER_SELECTOR)) break;
-      const line = normalizeLine($(sibling).text());
-      if (line) lines.push(line);
+  const clore = () => {
+    const contenu = courant?.lines.join('\n');
+    if (courant && contenu) {
+      articles.push({ numero: courant.numero, libelle: courant.libelle, ordre: articles.length + 1, contenu });
     }
-    const contenu = lines.join('\n');
-    if (!contenu) return;
+    courant = null;
+  };
 
-    articles.push({ numero, libelle, ordre: articles.length + 1, contenu });
-  });
+  const visiter = (node: Parameters<typeof $>[0]) => {
+    if (estMarqueur.has(node)) {
+      clore();
+      const libelle = normalizeLine($(node).text());
+      const numero = articleKeyFromLibelle(libelle);
+      // Un même numéro peut réapparaître (texte annexé, tableau comparatif) : on
+      // garde la première occurrence, celle du dispositif.
+      if (numero && !seen.has(numero)) {
+        seen.add(numero);
+        courant = { numero, libelle, lines: [] };
+      }
+      return;
+    }
+    if (contientMarqueur.has(node)) {
+      // Un article ne franchit pas une frontière de section (première et
+      // seconde parties d'une loi de finances).
+      if ($(node).is(SECTION_SELECTOR)) clore();
+      for (const enfant of $(node).contents().toArray()) visiter(enfant);
+      return;
+    }
+    // Une section sans article (états annexés d'une loi de finances, notes)
+    // n'appartient pas à l'article qui la précède.
+    if (!courant || $(node).is(SECTION_SELECTOR)) return;
+    const line = normalizeLine($(node).text());
+    if (line) courant.lines.push(line);
+  };
 
+  // Le dispositif tient dans le plus petit bloc qui contient tous les marqueurs
+  // et autre chose qu'eux (leur parent commun quand ils sont frères) : ce qui le
+  // suit, notes de bas de page ou liste des cosignataires, n'appartient à aucun
+  // article.
+  const signes = (texte: string) => texte.replace(/\s+/g, '').length;
+  const dispositifIncomplet = (bloc: NonNullable<(typeof marqueurs)[number]['parent']>) => {
+    const dedans = $(bloc).find(MARKER_SELECTOR);
+    return dedans.length < marqueurs.length || signes($(bloc).text()) <= signes(dedans.text());
+  };
+  let conteneur = marqueurs[0]?.parent ?? null;
+  while (conteneur && dispositifIncomplet(conteneur)) conteneur = conteneur.parent;
+  if (!conteneur) return [];
+  for (const enfant of $(conteneur).contents().toArray()) visiter(enfant);
+  clore();
   return articles;
 }
 

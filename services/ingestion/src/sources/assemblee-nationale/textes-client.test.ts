@@ -77,6 +77,54 @@ describe('parseArticles', () => {
   });
 });
 
+describe('parseArticles, gabarits imbriqués', () => {
+  const contenus = (html: string) => parseArticles(html).map((a) => [a.numero, a.contenu]);
+
+  // PIONANR5L16B0647 : chaque marqueur et chaque paragraphe dans ses propres
+  // <div>, les notes de bas de page après le dispositif.
+  it('lit les articles quand marqueurs et paragraphes sont enrobés de <div>', () => {
+    const html = `<body><div class="assnatSection2">
+      <p class="assnatLoiTexte">L’article 1er ajoute…</p>
+      <div>
+        <div><p class="assnat9ArticleNum"><a>Article 1<span>er</span></a></p></div>
+        <span></span>
+        <div><p class="assnatLoiTexte">Premier alinéa.</p></div>
+        <div><p class="assnatLoiTexte">Second alinéa.</p></div>
+        <div><p class="assnat9ArticleNum">Article 2</p></div>
+        <div><p class="assnatLoiTexte">Gage.</p></div>
+      </div>
+      <p>([1]) https://exemple.fr/note</p>
+    </div></body>`;
+    expect(contenus(html)).toEqual([
+      ['PREMIER', 'Premier alinéa.\nSecond alinéa.'],
+      ['2', 'Gage.'],
+    ]);
+  });
+
+  // PIONANR5L16B0841 : un seul article, seul dans son <div>.
+  it('lit un article unique enrobé seul dans son <div>', () => {
+    const html = `<body><div class="assnatSection2"><div>
+      <div><p class="assnat9ArticleNum">Article unique</p></div>
+      <div><p class="assnatLoiTexte">Le texte.</p></div>
+    </div><p>Liste des cosignataires</p></div></body>`;
+    expect(contenus(html)).toEqual([['UNIQUE', 'Le texte.']]);
+  });
+
+  // PRJLANR5L17B2247 : articles des deux parties d'une loi de finances dans deux
+  // sections, états législatifs annexés dans une troisième.
+  it("ne franchit pas une frontière de section et ignore les sections sans article", () => {
+    const html = `<body>
+      <div class="assnatSection2"><p class="assnat9ArticleNum">Article 1er</p><p>Première partie.</p></div>
+      <div class="assnatSection3"><p>SECONDE PARTIE</p><p class="assnat9ArticleNum">Article 2</p><p>Seconde partie.</p></div>
+      <div class="assnatSection4"><p>ÉTATS LÉGISLATIFS ANNEXÉS</p></div>
+    </body>`;
+    expect(contenus(html)).toEqual([
+      ['PREMIER', 'Première partie.'],
+      ['2', 'Seconde partie.'],
+    ]);
+  });
+});
+
 describe('articleKeyFromLibelle', () => {
   it.each([
     ['Article 1er', 'PREMIER'],
