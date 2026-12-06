@@ -47,7 +47,7 @@ Diagrammes entité-relation de la base, générés depuis [`apps/api/prisma/sche
 
 ## 🗺️ Vue d'ensemble des relations
 
-Les 85 relations entre tables, sans les colonnes. Les 8 tables sans clé étrangère (`evenements_institutionnels`, `candidats_mandats_locaux`, `legi_textes`, `legi_articles`, `textes_senat`, `sync_logs`, `source_states`, `feedbacks`) n'y figurent pas ; elles sont détaillées plus bas.
+Les 87 relations entre tables, sans les colonnes. Les 8 tables sans clé étrangère (`evenements_institutionnels`, `candidats_mandats_locaux`, `legi_textes`, `legi_articles`, `textes_senat`, `sync_logs`, `source_states`, `feedbacks`) n'y figurent pas ; elles sont détaillées plus bas.
 
 <Mermaid
   title="Toutes les relations"
@@ -86,7 +86,9 @@ Les 85 relations entre tables, sans les colonnes. Les 8 tables sans clé étrang
     commissions |o--o{ reunions : "commission_id"
     reunions ||--o{ reunion_participants : "reunion_id"
     parlementaires ||--o{ reunion_participants : "parlementaire_id"
-    parlementaires ||--o{ declarations_hatvp : "parlementaire_id"
+    parlementaires |o--o{ hatvp_declarants : "parlementaire_id"
+    membres_gouvernement |o--o{ hatvp_declarants : "membre_gouvernement_id"
+    hatvp_declarants ||--o{ hatvp_declarations : "declarant_id"
     groupes_politiques ||--o{ groupes_alliances : "groupe_from_id"
     groupes_politiques ||--o{ groupes_alliances : "groupe_to_id"
     groupes_politiques ||--o{ groupes_thematiques : "groupe_id"
@@ -308,20 +310,6 @@ Les 85 relations entre tables, sans les colonnes. Les 8 tables sans clé étrang
         timestamp created_at
         timestamp updated_at
     }
-    declarations_hatvp {
-        text id PK
-        text parlementaire_id FK
-        text type_document
-        timestamp date_publication  "nullable"
-        timestamp date_depot  "nullable"
-        text url_dossier  "nullable"
-        text nom_fichier  "nullable"
-        text xml_fichier  "nullable"
-        text statut  "nullable"
-        text departement  "nullable"
-        timestamp created_at
-        timestamp updated_at
-    }
     groupes_politiques |o--o{ parlementaires : "groupe_id"
     circonscriptions |o--o{ parlementaires : "circonscription_id"
     parlementaires ||--o{ parlementaires_identifiants : "personne_id"
@@ -330,7 +318,6 @@ Les 85 relations entre tables, sans les colonnes. Les 8 tables sans clé étrang
     circonscriptions |o--o{ mandats_parlementaires : "circonscription_id"
     parlementaires ||--o{ mandats : "parlementaire_id"
     commissions |o--o{ mandats : "commission_id"
-    parlementaires ||--o{ declarations_hatvp : "parlementaire_id"
     groupes_politiques ||--o{ groupes_alliances : "groupe_from_id"
     groupes_politiques ||--o{ groupes_alliances : "groupe_to_id"
     groupes_politiques ||--o{ groupes_thematiques : "groupe_id"
@@ -936,6 +923,48 @@ Une loi pointe vers son dossier de l'Assemblée et son dossier du Sénat (`dossi
     dossiers_legislatifs |o--o{ lois_application : "dossier_senat_id"
     gouvernements |o--o{ lois_application : "gouvernement_id"
     lois_application ||--o{ mesures_application : "loi_id"
+`}
+/>
+
+## Déclarations HATVP
+
+Une personne listée par la HATVP pointe vers sa fiche (`parlementaires`) et vers son entrée de membre du Gouvernement (`membres_gouvernement`), l'une, l'autre ou les deux ; jamais par un nom porté par plusieurs personnes.
+
+<Mermaid
+  title="Déclarations HATVP"
+  chart={`erDiagram
+    hatvp_declarants {
+        text id PK
+        text url_dossier UK
+        text civilite  "nullable"
+        text prenom
+        text nom
+        text parlementaire_id FK  "nullable"
+        text membre_gouvernement_id FK  "nullable"
+        text liaison  "nullable"
+        timestamp created_at
+        timestamp updated_at
+    }
+    hatvp_declarations {
+        text id PK
+        text declarant_id FK
+        text cle_source
+        text type_mandat
+        text type_document
+        text qualite  "nullable"
+        text departement  "nullable"
+        timestamp date_depot  "nullable"
+        timestamp date_publication  "nullable"
+        text statut
+        text document  "nullable"
+        jsonb contenu  "nullable"
+        text uuid_xml  "nullable"
+        timestamp created_at
+        timestamp updated_at
+    }
+    parlementaires |o--o{ hatvp_declarants : "parlementaire_id"
+    membres_gouvernement |o--o{ hatvp_declarants : "membre_gouvernement_id"
+    hatvp_declarants ||--o{ hatvp_declarations : "declarant_id"
 `}
 />
 

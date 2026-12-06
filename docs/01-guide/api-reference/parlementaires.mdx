@@ -16,13 +16,14 @@ Les trois préfixes servent les mêmes routes sur la même table : `/parlementai
 | `GET` | `/api/v1/parlementaires` | Liste paginée des parlementaires (Assemblée et Sénat) |
 | `GET` | `/api/v1/deputes` | Même liste, restreinte aux députés |
 | `GET` | `/api/v1/senateurs` | Même liste, restreinte aux sénateurs |
-| `GET` | `/api/v1/parlementaires/:slug` | Fiche d'un parlementaire : identité, mandats, statistiques, fiche IA. `fonctionsGouvernementales` liste ses postes ministériels et sa présidence de la République, s'il en a (voir `/gouvernements`) ; ils ne figurent pas dans `mandats`. Chaque poste depuis juin 2017 porte `bilan` (projets signés comme chef de file ou cosignataire, réponses en séance par chambre, et pour un Premier ministre ses 49.3 et motions), `membreSlug`, qui donne le détail à `/gouvernements/membres/:slug`, et le `rangProtocolaire` et le `domaine` du poste. Chaque poste depuis juin 2017 porte aussi `questions`, les statistiques des questions reçues par le poste (voir `/gouvernements/:slug/questions`). `listes` donne la taille des listes de la fiche avec leurs filtres par défaut (`votes`, `interventions`, `amendements` déposés ou cosignés, dont `amendementsDeposes`, et `questions` déposées) |
+| `GET` | `/api/v1/parlementaires/:slug` | Fiche d'un parlementaire : identité, mandats, statistiques, fiche IA. `fonctionsGouvernementales` liste ses postes ministériels et sa présidence de la République, s'il en a (voir `/gouvernements`) ; ils ne figurent pas dans `mandats`. Chaque poste depuis juin 2017 porte `bilan` (projets signés comme chef de file ou cosignataire, réponses en séance par chambre, et pour un Premier ministre ses 49.3 et motions), `membreSlug`, qui donne le détail à `/gouvernements/membres/:slug`, et le `rangProtocolaire` et le `domaine` du poste. Chaque poste depuis juin 2017 porte aussi `questions`, les statistiques des questions reçues par le poste (voir `/gouvernements/:slug/questions`). `listes` donne la taille des listes de la fiche avec leurs filtres par défaut (`votes`, `interventions`, `amendements` déposés ou cosignés, dont `amendementsDeposes`, et `questions` déposées). `declarations` : ses déclarations HATVP, sans leur contenu (voir `/:slug/declarations`) |
 | `GET` | `/api/v1/parlementaires/:slug/votes` | Votes du parlementaire, filtrables |
 | `GET` | `/api/v1/parlementaires/:slug/votes/dossiers` | Ses votes résumés dossier par dossier |
 | `GET` | `/api/v1/parlementaires/:slug/amendements` | Amendements déposés et cosignés, ou les uns ou les autres (`role`) |
 | `GET` | `/api/v1/parlementaires/:slug/amendements/dossiers` | Ses amendements résumés dossier par dossier |
 | `GET` | `/api/v1/parlementaires/:slug/interventions` | Prises de parole en séance et en commission |
 | `GET` | `/api/v1/parlementaires/:slug/questions` | Ses questions écrites, orales sans débat et au Gouvernement, de la plus récente à la plus ancienne |
+| `GET` | `/api/v1/parlementaires/:slug/declarations` | Ses déclarations HATVP, avec le contenu des déclarations d'intérêts publiées |
 | `GET` | `/api/v1/parlementaires/compare?slugs=a,b` | Comparaison de 2 à 4 parlementaires par leurs statistiques |
 
 Toutes les routes, avec leurs schémas de réponse : [explorateur de l'API](/api).
@@ -62,6 +63,15 @@ Les statistiques d'une fiche portent sur toute la carrière parlementaire, les d
 `GET /api/v1/parlementaires/:slug/questions` (aussi sous `/deputes` et `/senateurs`) donne la liste, de la publication au Journal officiel la plus récente à la plus ancienne. Filtres : `nature`, `statut` (`en_attente`, `repondue`, `retiree`, `caduque`, `fin_mandat`, `transformee`, `annulee`), `chambre` (pour une personne passée par les deux), `page`, `limit` (jusqu'à 50). Chaque ligne donne son statut, le ministère qui a répondu (à défaut, le dernier attributaire), le poste ministériel, le délai de réponse en jours entre les deux dates de publication au Journal officiel (`delaiJours`) et `dansLesDelais` (réponse publiée au plus tard deux mois après la question, le délai que donne le règlement des deux chambres), mais ni le texte ni la réponse : `GET /api/v1/questions/:uid` les donne. `parNature` compte toutes ses questions, sans les filtres. Une question caduque a été close sans réponse par la fin de la législature ou par un changement de gouvernement.
 
 ---
+
+## 🛡️ Déclarations HATVP d'un parlementaire
+
+`GET /api/v1/parlementaires/:slug/declarations` (aussi sous `/deputes` et `/senateurs`, et `/gouvernements/membres/:slug/declarations` pour un membre du Gouvernement) donne ses déclarations d'intérêts et de situation patrimoniale telles que la HATVP les liste aujourd'hui, de son mandat et, s'il a été ministre, de sa fonction, les plus récentes d'abord. Source : l'open data de la HATVP (Licence Ouverte), relu chaque nuit ; une déclaration retirée par la HATVP à la fin des fonctions disparaît.
+
+- `publication` : `publiee` (document en ligne sur hatvp.fr, `document`), `prefecture` (patrimoine d'un parlementaire : la loi le rend seulement consultable en préfecture, Code électoral, art. LO 135-2 ; ni document, ni contenu, ni date de publication), `a_venir`, `prefecture_a_venir`, `en_cours`, `autre`. `statut` donne le statut tel que la HATVP l'écrit.
+- `contenu` (déclarations d'intérêts publiées) : section par section (`activitesProfessionnelles`, `activitesConsultant`, `organesDirigeants`, `participationsFinancieres`, `activitesConjoint`, `fonctionsBenevoles`, `mandatsElectifs`, `collaborateurs`, `observations`), chacune avec `neant` et ses `elements` (`champs`, `remuneration` par année, `conservee`, `commentaire`). Les textes sont ceux que le déclarant a saisis, sans correction ; « [Données non publiées] » marque ce que la HATVP ne publie pas. Le nom du conjoint n'est jamais repris.
+- Le patrimoine d'un membre du Gouvernement est listé avec son `document`, sans `contenu` : la loi ne prévoit la réutilisation que des déclarations d'intérêts (loi 2013-907, art. 5 IV).
+- `?contenu=dernier` ne donne le contenu que de la déclaration d'intérêts la plus récente de chaque fonction ; les autres gardent `contenuDisponible`.
 
 ## 🗳️ Votes d'un parlementaire
 

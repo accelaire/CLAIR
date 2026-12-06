@@ -34,7 +34,6 @@ const SECTIONS = [
       "mandats",
       "groupes_alliances",
       "groupes_thematiques",
-      "declarations_hatvp",
     ],
   },
   {
@@ -87,6 +86,12 @@ const SECTIONS = [
     intro:
       "Une loi pointe vers son dossier de l'Assemblée et son dossier du Sénat (`dossiers_legislatifs`) et vers le gouvernement en fonction à sa date (`gouvernements`). Le texte d'application d'une mesure (`texte_cid`) se lit dans `legi_textes`, sans clé étrangère.",
     tables: ["lois_application", "mesures_application"],
+  },
+  {
+    titre: "Déclarations HATVP",
+    intro:
+      "Une personne listée par la HATVP pointe vers sa fiche (`parlementaires`) et vers son entrée de membre du Gouvernement (`membres_gouvernement`), l'une, l'autre ou les deux ; jamais par un nom porté par plusieurs personnes.",
+    tables: ["hatvp_declarants", "hatvp_declarations"],
   },
   {
     titre: "Pétitions citoyennes",
