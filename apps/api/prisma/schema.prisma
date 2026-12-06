@@ -114,7 +114,7 @@ model Parlementaire {
   actionsLobby          ActionLobby[]
   mandats               Mandat[]
   mandatsParlementaires MandatParlementaire[]
-  declarations          DeclarationHATVP[]
+  declarantsHatvp       HatvpDeclarant[]
   reunionParticipants   ReunionParticipant[]
   candidatures          Candidature[]
   identifiants          ParlementaireIdentifiant[]
@@ -388,7 +388,8 @@ model MembreGouvernement {
   photoLicenceUrl String? @map("photo_licence_url")
   photoSource     String? @map("photo_source") // page du fichier sur Commons
 
-  postes PosteMinisteriel[]
+  postes          PosteMinisteriel[]
+  declarantsHatvp HatvpDeclarant[]
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @default(now()) @map("updated_at")
@@ -905,37 +906,79 @@ model EvenementInstitutionnel {
 }
 
 // =============================================================================
-// DÉCLARATIONS HATVP (intérêts & patrimoine des parlementaires)
-// Source: https://www.hatvp.fr/livraison/opendata/liste.csv
+// DÉCLARATIONS HATVP (G4, #127) : intérêts et patrimoine des parlementaires et
+// des membres du Gouvernement, tels que la HATVP les publie aujourd'hui
+// Source : open data de la HATVP (Licence Ouverte), `liste.csv` (la liste des
+// déclarations) et `declarations.xml` (le contenu des déclarations publiées).
+// Miroir : une déclaration retirée par la HATVP (fin des fonctions) est
+// supprimée ici à la synchronisation suivante. Cf. SPEC-DECLARATIONS-HATVP.
 // =============================================================================
 
-model DeclarationHATVP {
-  id String @id @default(uuid())
+/// Une personne dont la HATVP liste des déclarations, identifiée par sa page
+/// sur hatvp.fr. Rattachée à sa fiche parlementaire, à son entrée de membre du
+/// Gouvernement, ou aux deux ; jamais par un nom porté par plusieurs personnes.
+model HatvpDeclarant {
+  id         String  @id @default(uuid())
+  /// Page de la personne sur hatvp.fr, telle que publiée : `/pages_nominatives/attal-gabriel`
+  urlDossier String  @unique @map("url_dossier")
+  civilite   String?
+  prenom     String
+  nom        String
 
-  parlementaireId String        @map("parlementaire_id")
-  parlementaire   Parlementaire @relation(fields: [parlementaireId], references: [id], onDelete: Cascade)
+  parlementaireId      String?             @map("parlementaire_id")
+  parlementaire        Parlementaire?      @relation(fields: [parlementaireId], references: [id], onDelete: SetNull)
+  membreGouvernementId String?             @map("membre_gouvernement_id")
+  membreGouvernement   MembreGouvernement? @relation(fields: [membreGouvernementId], references: [id], onDelete: SetNull)
+  /// Comment la personne a été rattachée : 'identifiant' (identifiant AN ou
+  /// Sénat publié par la HATVP), 'nom_unique' (seul parlementaire ou membre du
+  /// Gouvernement de ce nom dans le périmètre), null : non rattachée
+  liaison              String?
 
-  // Type: di (intérêts), dia (intérêts initiale), diam (intérêts modif),
-  //        dsp (patrimoine), dspm (patrimoine modif), dspfm (patrimoine fin mandat)
-  typeDocument    String    @map("type_document")
-  datePublication DateTime? @map("date_publication")
-  dateDepot       DateTime? @map("date_depot")
-
-  // Liens HATVP
-  urlDossier String? @map("url_dossier") // /pages_nominatives/nom-prenom-XXX
-  nomFichier String? @map("nom_fichier") // PDF
-  xmlFichier String? @map("xml_fichier") // Open data XML (si disponible)
-
-  statut      String? // 'Livrée', 'En cours', 'Déclaration déposée - publication à venir'
-  departement String?
+  declarations HatvpDeclaration[]
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @default(now()) @map("updated_at")
 
-  @@unique([parlementaireId, typeDocument, dateDepot])
   @@index([parlementaireId])
+  @@index([membreGouvernementId])
+  @@map("hatvp_declarants")
+}
+
+/// Une déclaration listée par la HATVP, publiée ou non encore publiée.
+model HatvpDeclaration {
+  id          String         @id @default(uuid())
+  declarantId String         @map("declarant_id")
+  declarant   HatvpDeclarant @relation(fields: [declarantId], references: [id], onDelete: Cascade)
+
+  /// Clé de la ligne dans la source : le nom du fichier publié s'il y en a un,
+  /// sinon type, date de dépôt et rang parmi les lignes identiques
+  cleSource       String    @map("cle_source")
+  /// 'depute' | 'senateur' | 'gouvernement'
+  typeMandat      String    @map("type_mandat")
+  /// 'dia' | 'diam' | 'di' | 'dim' | 'dsp' | 'dspm' | 'dspfm' | 'appreciation'
+  typeDocument    String    @map("type_document")
+  /// « Député du Rhône », « Ministre de l'Intérieur », telle que publiée
+  qualite         String?
+  departement     String?
+  dateDepot       DateTime? @map("date_depot") @db.Date
+  datePublication DateTime? @map("date_publication") @db.Date
+  /// Tel que publié : « Livrée », « Déclaration déposée - publication à venir »…
+  statut          String
+  /// PDF publié sur hatvp.fr (`/livraison/dossiers/<fichier>`). Jamais pour le
+  /// patrimoine d'un parlementaire, consultable en préfecture seulement
+  document        String?
+  /// Contenu d'une déclaration d'intérêts publiée (`declarations.xml`),
+  /// section par section, textes tels que saisis. Jamais pour le patrimoine
+  contenu         Json?
+  /// Identifiant de la déclaration dans `declarations.xml`
+  uuidXml         String?   @map("uuid_xml")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@unique([declarantId, cleSource])
   @@index([typeDocument])
-  @@map("declarations_hatvp")
+  @@map("hatvp_declarations")
 }
 
 // =============================================================================
