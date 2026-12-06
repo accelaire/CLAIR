@@ -685,6 +685,13 @@ model Question {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @default(now()) @map("updated_at")
 
+  // En base, ces deux index portent des colonnes `INCLUDE` que Prisma ne sait
+  // pas déclarer (migration 20261206120000_index_couvrants_fiches) :
+  // - (parlementaire_id, date_depot) INCLUDE (nature, id), pour les questions
+  //   d'une fiche ;
+  // - (poste_id, statut) INCLUDE (nature, chambre, date_depot, date_reponse,
+  //   date_signalement), pour les statistiques d'un ministre.
+  // Un `migrate diff` les voit comme une dérive : retirer leurs DROP/CREATE.
   @@index([parlementaireId, dateDepot])
   @@index([posteId, statut])
   @@index([chambre, nature, dateDepot])
@@ -1518,6 +1525,11 @@ model Vote {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @default(now()) @map("updated_at")
 
+  // En base, cet index porte aussi `INCLUDE (position, statut_votant)`, que
+  // Prisma ne sait pas déclarer (migration 20261206120000_index_couvrants_fiches) :
+  // les votes d'un parlementaire se lisent dans l'index sans toucher à la
+  // table. Un `migrate diff` le voit comme une dérive (DROP puis CREATE sans
+  // INCLUDE) : retirer ces deux lignes du diff.
   @@unique([parlementaireId, scrutinId])
   @@index([parlementaireId])
   @@index([scrutinId])
@@ -1613,6 +1625,10 @@ model Intervention {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @default(now()) @map("updated_at")
 
+  // En base : INCLUDE (id, est_presidence, type, reunion_id, seance_id, date),
+  // que Prisma ne sait pas déclarer (migration 20261206120000_index_couvrants_fiches) :
+  // les comptages d'interventions d'une fiche se font dans l'index. Un
+  // `migrate diff` le voit comme une dérive : retirer ses DROP/CREATE.
   @@index([parlementaireId])
   @@index([chambre])
   @@index([date])
@@ -1725,6 +1741,10 @@ model Amendement {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @default(now()) @map("updated_at")
 
+  // En base : INCLUDE (id), que Prisma ne sait pas déclarer
+  // (migration 20261206120000_index_couvrants_fiches) : les amendements
+  // déposés d'une fiche se comptent dans l'index. Un `migrate diff` le voit
+  // comme une dérive : retirer ses DROP/CREATE.
   @@index([parlementaireId])
   @@index([chambre])
   @@index([sort])
