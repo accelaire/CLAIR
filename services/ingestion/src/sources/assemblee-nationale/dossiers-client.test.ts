@@ -3,7 +3,7 @@
 // =============================================================================
 
 import { describe, it, expect } from 'vitest';
-import { etatApresDecision, lectureDeDepot, parcoursDossier } from './dossiers-client.js';
+import { caducAuSenat, caducEnFinDeLegislature, dernierActeDuDossier, signetSenat, etatApresDecision, lectureDeDepot, parcoursDossier } from './dossiers-client.js';
 
 describe('etatApresDecision', () => {
   it('un texte modifié par une chambre repart en navette, même après un rejet', () => {
@@ -106,5 +106,100 @@ describe('parcoursDossier', () => {
   it('renvoie une liste vide sans données source', () => {
     expect(parcoursDossier(null)).toEqual([]);
     expect(parcoursDossier({})).toEqual([]);
+  });
+});
+
+describe('caducEnFinDeLegislature', () => {
+  const fins = { 15: new Date('2022-06-21'), 16: new Date('2024-06-09'), 17: null };
+  const maintenant = new Date('2026-12-06');
+  const acte = (codeActe: string, jour: string) => ({ codeActe, date: new Date(jour) });
+  const caduc = (etat: string | null, procedure: string | null, dernier: { codeActe: string; date: Date } | null) =>
+    caducEnFinDeLegislature(etat, procedure, dernier, fins, maintenant);
+
+  it('une proposition restée devant l’Assemblée à la fin de la législature est caduque', () => {
+    // DLR5L15N38284, déposée en 2019, jamais examinée.
+    expect(caduc('en_cours', '2', acte('AN1-DEPOT', '2019-06-30T00:00:00+02:00'))).toBe(true);
+    // Dissolution du 9 juin 2024 : un acte du jour même compte dans la 16e.
+    expect(caduc('en_cours', '2', acte('AN1-COM-FOND-SAISIE', '2024-06-09T00:00:00+02:00'))).toBe(true);
+    // Projets et propositions de résolution aussi.
+    expect(caduc('en_cours', '1', acte('AN1-DEPOT', '2023-03-01'))).toBe(true);
+    expect(caduc('en_cours', '22', acte('ANLUNI-DEPOT', '2023-03-01'))).toBe(true);
+  });
+
+  it('un texte qui attend au Sénat ne l’est pas', () => {
+    expect(caduc('en_cours', '2', acte('SN1-COM-FOND-SAISIE', '2021-01-01'))).toBe(false);
+  });
+
+  it('un texte retransmis dans la législature suivante reste en cours', () => {
+    expect(caduc('en_cours', '2', acte('AN1-DEPOT', '2024-10-02'))).toBe(false);
+  });
+
+  it('ne touche qu’aux textes en cours des procédures de texte', () => {
+    expect(caduc('adopte', '2', acte('AN1-DEC', '2020-01-01'))).toBe(false);
+    expect(caduc('rejete', '2', acte('AN1-DEC', '2020-01-01'))).toBe(false);
+    expect(caduc('en_cours', '10', acte('AN20-RAPPORT', '2020-01-01'))).toBe(false); // mission d'information
+    expect(caduc('en_cours', '23', acte('AN1-DEPOT', '2020-01-01'))).toBe(false); // article 11
+    expect(caduc('en_cours', null, acte('AN1-DEPOT', '2020-01-01'))).toBe(false);
+    expect(caduc('en_cours', '2', null)).toBe(false);
+  });
+
+  it('pendant la législature en cours, rien n’est caduc', () => {
+    expect(caducEnFinDeLegislature('en_cours', '2', acte('AN1-DEPOT', '2020-01-01'), { 15: null }, maintenant)).toBe(false);
+  });
+});
+
+describe('dernierActeDuDossier', () => {
+  it('prend l’acte le plus récent, sous-actes compris, le plus profond à date égale', () => {
+    const actes = [
+      {
+        codeActe: 'AN1',
+        actesLegislatifs: {
+          acteLegislatif: [
+            { codeActe: 'AN1-DEPOT', dateActe: '2023-01-10T00:00:00+01:00' },
+            {
+              codeActe: 'AN1-COM',
+              actesLegislatifs: {
+                acteLegislatif: [
+                  { codeActe: 'AN1-COM-FOND', dateActe: '2023-02-01T00:00:00+01:00' },
+                  { codeActe: 'AN1-COM-FOND-SAISIE', dateActe: '2023-02-01T00:00:00+01:00' },
+                ],
+              },
+            },
+          ],
+        },
+      },
+      { codeActe: 'SN1', dateActe: 'pas une date' },
+    ];
+    expect(dernierActeDuDossier(actes)).toEqual({ codeActe: 'AN1-COM-FOND-SAISIE', date: new Date('2023-02-01T00:00:00+01:00') });
+    expect(dernierActeDuDossier(undefined)).toBeNull();
+  });
+});
+
+describe('caducAuSenat', () => {
+  const acte = (codeActe: string) => ({ codeActe, date: new Date('2019-07-01') });
+
+  it('un texte qui attend au Sénat suit l’état que le Sénat publie', () => {
+    // DLR5L15N38284 = ppl18-621, proposition organique déposée au Sénat en 2019.
+    expect(caducAuSenat('en_cours', '5', acte('SN1-COM-FOND-SAISIE'), true)).toBe(true);
+    expect(caducAuSenat('en_cours', '5', acte('SN1-COM-FOND-SAISIE'), false)).toBe(false);
+  });
+
+  it('un texte qui attend à l’Assemblée relève de la fin de législature, pas du Sénat', () => {
+    expect(caducAuSenat('en_cours', '2', acte('AN1-DEPOT'), true)).toBe(false);
+  });
+
+  it('ne touche qu’aux textes en cours des procédures de texte', () => {
+    expect(caducAuSenat('adopte', '2', acte('SN1-DEC'), true)).toBe(false);
+    expect(caducAuSenat('en_cours', '10', acte('SN1-DEPOT'), true)).toBe(false);
+    expect(caducAuSenat('en_cours', '2', null, true)).toBe(false);
+  });
+});
+
+describe('signetSenat', () => {
+  it('lit le signet de l’URL du dossier, ancienne ou nouvelle forme', () => {
+    expect(signetSenat('http://www.senat.fr/dossier-legislatif/ppl18-621.html')).toBe('ppl18-621');
+    expect(signetSenat('https://www.senat.fr/dossier-legislatif/pjl23-001.html')).toBe('pjl23-001');
+    expect(signetSenat(null)).toBeNull();
+    expect(signetSenat('https://www.senat.fr/leg/ppl18-621.html')).toBeNull();
   });
 });

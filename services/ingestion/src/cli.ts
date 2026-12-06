@@ -1066,6 +1066,24 @@ program
   });
 
 program
+  .command('marquer-dossiers-caducs')
+  .description('Passe « caducs » les textes de l’Assemblée restés devant elle à la fin d’une législature close, ou que le Sénat dit caducs (joué aussi chaque nuit)')
+  .option('--dry-run', 'Compter sans rien écrire')
+  .action(async (options) => {
+    try {
+      const { marquerDossiersCaducs } = await import('./workers/dossiers-caducs.js');
+      const r = await marquerDossiersCaducs({ dryRun: Boolean(options.dryRun) });
+      console.log(`\n📊 Textes en cours examinés        : ${r.examines}`);
+      console.log(`   Caducs en fin de législature   : ${r.finDeLegislature}`);
+      console.log(`   Caducs au Sénat                : ${r.auSenat}${options.dryRun ? '\n   (dry-run, rien écrit)' : ''}`);
+      process.exit(0);
+    } catch (error) {
+      logger.error({ error: errorMessage(error) }, 'marquer-dossiers-caducs failed');
+      process.exit(1);
+    }
+  });
+
+program
   .command('sync-senat-fonctions')
   .description('Fonctions datées des sénateurs (bureau du Sénat, commissions, groupes) et présidences du Sénat depuis export_sens.zip')
   .option('--archive <chemin>', "Lire un export_sens.zip déjà téléchargé plutôt que la version du jour")

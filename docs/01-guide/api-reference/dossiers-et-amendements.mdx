@@ -17,6 +17,10 @@ description: Dossiers législatifs de l'Assemblée et du Sénat, leur chronologi
 | `GET` | `/api/v1/dossiers/:uid/amendements` | Amendements déposés sur le dossier |
 | `GET` | `/api/v1/dossiers/:uid/application` | Mesures d'application de la loi issue du dossier, dans l'ordre de l'échéancier de Légifrance : état (`etat`) et `statut` (`appliquee`, `sans_objet`, `dans_le_delai`, `en_retard`), texte d'application (titre et date lus dans la base LEGI, lien Légifrance), date de parution. La même loi depuis le dossier de l'Assemblée et celui du Sénat ; 404 sans loi suivie |
 
+### État d'un dossier
+
+`etat` vaut `en_cours`, `adopte`, `rejete`, `promulgue`, `caduc`, `retire` ou `fusionne`. Un dossier de l'Assemblée devient `caduc` quand son texte (projet, proposition de loi ou de résolution) était encore devant l'Assemblée à la fin de la législature, ou quand il attend au Sénat et que le dossier du Sénat le déclare caduc (proposition non examinée à l'ouverture de la troisième session ordinaire suivant son dépôt, ou dont tous les auteurs ont quitté le Sénat). La source de l'Assemblée ne publie pas cet état : CLAIR le déduit du dernier acte du dossier. Un texte retransmis dans la législature suivante redevient `en_cours`.
+
 ---
 
 ## ✏️ Amendements d'un dossier

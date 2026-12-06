@@ -2,7 +2,7 @@
 // Client Assemblée Nationale Open Data - Dossiers Législatifs
 // =============================================================================
 
-import { LEGISLATURE_AN_COURANTE } from '../../workers/mandats';
+import { LEGISLATURE_AN_COURANTE, LEGISLATURE_FIN } from '../../workers/mandats';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
@@ -144,6 +144,92 @@ export function etatApresDecision(
     return contexte.projet && contexte.premiereLectureChambreDeDepot ? 'en_cours' : 'rejete';
   }
   return etat;
+}
+
+/**
+ * Procédures dont le texte meurt avec la législature : projets, propositions de
+ * loi et propositions de résolution. Missions, rapports, commissions d'enquête,
+ * déclarations, pétitions n'ont pas d'état de texte ; l'article 11 (RIP) suit
+ * une procédure à part.
+ */
+export const PROCEDURES_CADUQUES_EN_FIN_DE_LEGISLATURE: ReadonlySet<string> = new Set([
+  '1', '2', '3', '4', '5', '6', '7', '8', '21', '22', '33',
+]);
+
+interface ActeDate {
+  codeActe: string;
+  dateActe?: string;
+  actesLegislatifs?: { acteLegislatif?: ActeDate | ActeDate[] };
+}
+
+/** Le dernier acte daté d'un dossier, sous-actes compris ; à date égale, le plus profond. */
+export function dernierActeDuDossier(actes: ActeDate | ActeDate[] | undefined): { codeActe: string; date: Date } | null {
+  let dernier: { codeActe: string; date: Date } | null = null;
+  const visiter = (a: ActeDate) => {
+    const date = a.dateActe ? new Date(a.dateActe) : null;
+    if (date && !isNaN(date.getTime())) {
+      const t = date.getTime();
+      const d = dernier?.date.getTime() ?? -Infinity;
+      if (t > d || (t === d && a.codeActe.length > (dernier?.codeActe.length ?? 0))) dernier = { codeActe: a.codeActe, date };
+    }
+    const enfants = a.actesLegislatifs?.acteLegislatif;
+    if (enfants) (Array.isArray(enfants) ? enfants : [enfants]).forEach(visiter);
+  };
+  if (actes) (Array.isArray(actes) ? actes : [actes]).forEach(visiter);
+  return dernier;
+}
+
+/**
+ * Un texte encore devant l'Assemblée à la fin de la législature devient caduc,
+ * projet comme proposition, y compris un texte du Sénat transmis et pas encore
+ * examiné. Celui qui attend au Sénat ne l'est pas : le Sénat ne se renouvelle
+ * pas d'un bloc. Le Gouvernement ou le président du Sénat peuvent retransmettre
+ * le texte : ses actes suivants, dans le même dossier, le rendent à nouveau
+ * en cours.
+ *
+ * La source ne le dit pas : plus de 4 000 textes des 15e et 16e législatures
+ * restaient « en cours », dont la proposition DLR5L15N38284, déposée en 2019.
+ *
+ * Un acte daté du jour de fin d'une législature close compte dans celle-ci :
+ * le jour de la dissolution précède le décret.
+ */
+export function caducEnFinDeLegislature(
+  etat: string | null,
+  procedureCode: string | null,
+  dernierActe: { codeActe: string; date: Date } | null,
+  fins: Record<number, Date | null> = LEGISLATURE_FIN,
+  maintenant: Date = new Date(),
+): boolean {
+  if (etat !== 'en_cours' || !PROCEDURES_CADUQUES_EN_FIN_DE_LEGISLATURE.has(procedureCode ?? '')) return false;
+  if (!dernierActe || !/^AN/.test(dernierActe.codeActe)) return false;
+  const closes = Object.values(fins).filter((f): f is Date => f !== null && f <= maintenant);
+  if (closes.length === 0) return false;
+  const derniereFin = Math.max(...closes.map((f) => f.getTime()));
+  return dernierActe.date.getTime() < derniereFin + 24 * 3600 * 1000;
+}
+
+/** Signet senat.fr d'un dossier (`ppl18-621`) : le dossier du Sénat est `SENAT-<signet>`. */
+export function signetSenat(urlSenat: string | null | undefined): string | null {
+  return /\/dossier-legislatif\/([^./]+)/.exec(urlSenat ?? '')?.[1] ?? null;
+}
+
+/**
+ * Un texte qui attend au Sénat suit la règle du Sénat (article 28 de son
+ * règlement) : une proposition déposée par des sénateurs, non rapportée en
+ * commission, devient caduque à l'ouverture de la troisième session ordinaire
+ * suivant son dépôt, ou quand tous ses signataires ont quitté le Sénat. Le
+ * Sénat publie lui-même cet état pour son dossier : on le lit, sans recalculer
+ * sa règle. La proposition organique DLR5L15N38284 (ppl18-621), déposée au
+ * Sénat en 2019, y est caduque et restait « en cours » côté Assemblée.
+ */
+export function caducAuSenat(
+  etat: string | null,
+  procedureCode: string | null,
+  dernierActe: { codeActe: string; date: Date } | null,
+  senatLeDitCaduc: boolean,
+): boolean {
+  if (etat !== 'en_cours' || !PROCEDURES_CADUQUES_EN_FIN_DE_LEGISLATURE.has(procedureCode ?? '')) return false;
+  return senatLeDitCaduc && !!dernierActe && /^SN/.test(dernierActe.codeActe);
 }
 
 /**
@@ -428,6 +514,7 @@ export class DossiersLegislatifsClient {
       // Extract dates, votes, and state from actes législatifs
       const { dateDepot, dateAdoption, voteRefs, texteRefs, etat, loiInfo } =
         this.extractFromActes(raw.actesLegislatifs?.acteLegislatif, PROCEDURES_PROJET.has(procedureCode ?? ''));
+      const caduc = caducEnFinDeLegislature(etat, procedureCode, dernierActeDuDossier(raw.actesLegislatifs?.acteLegislatif));
 
       return {
         uid,
@@ -438,7 +525,7 @@ export class DossiersLegislatifsClient {
         procedureLibelle,
         urlAN,
         urlSenat,
-        etat,
+        etat: caduc ? 'caduc' : etat,
         dateDepot,
         dateAdoption,
         loiNumero: loiInfo.numero,
