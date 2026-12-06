@@ -4956,9 +4956,12 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
     logger.info('Running VACUUM ANALYZE on main tables...');
     try {
       const vacuumStart = Date.now();
+      // `_AmendementCosignataires` et `questions` servent aussi des Index Only
+      // Scans (fiches, questions d'un ministre) : sans VACUUM, leur carte de
+      // visibilité vieillit et chaque ligne récente relit la table.
       const tables = [
-        'scrutins', 'amendements', 'dossiers_legislatifs',
-        'parlementaires', 'votes', 'interventions',
+        'scrutins', 'amendements', '"_AmendementCosignataires"', 'dossiers_legislatifs',
+        'parlementaires', 'votes', 'interventions', 'questions',
       ];
       for (const table of tables) {
         await prisma.$executeRawUnsafe(`VACUUM ANALYZE ${table}`);
