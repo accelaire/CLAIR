@@ -10,7 +10,7 @@ import pLimit from 'p-limit';
 import { AssembleeNationaleDeputesClient, TransformedGroupe, TransformedParlementaire } from '../sources/assemblee-nationale/deputes-client';
 import { AssembleeNationaleOrganesClient } from '../sources/assemblee-nationale/organes-client.js';
 import { AssembleeNationaleScrutinsClient } from '../sources/assemblee-nationale/scrutins-client';
-import { DossiersLegislatifsClient } from '../sources/assemblee-nationale/dossiers-client';
+import { DossiersLegislatifsClient, caducAuSenat, dernierActeDuDossier } from '../sources/assemblee-nationale/dossiers-client';
 import { SenatSenateursClient, TransformedSenateur } from '../sources/senat/senateurs-client';
 import { SenatScrutinsClient } from '../sources/senat/scrutins-client';
 import { DILAInterventionsClient } from '../sources/dila/interventions-client';
@@ -4986,6 +4986,18 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
     }
   }
 
+  // Textes de l'Assemblée devenus caducs : les archives des législatures closes
+  // ne sont plus relues, et l'état publié par le Sénat change sans que le
+  // dossier de l'Assemblée bouge. Avant le statut des sujets, qui en dépend.
+  if (results.sourcesChanged.length > 0) {
+    try {
+      const { marquerDossiersCaducs } = await import('./dossiers-caducs.js');
+      await marquerDossiersCaducs();
+    } catch (error) {
+      logger.error({ error: errorMessage(error) }, 'Textes caducs : passe en échec (non bloquant)');
+    }
+  }
+
   // Recalcul des statuses des sujets après chaque sync de dossiers
   // (évite les statuses stales quand un dossier passe de adopte → promulgue/rejete)
   if (results.sourcesChanged.length > 0) {
@@ -5952,6 +5964,10 @@ export async function syncDossiers(
 
   const client = new DossiersLegislatifsClient(legislature);
   const dossiers = await client.getDossiers(options.limit);
+  // Même règle que la passe nocturne des textes caducs : sans elle, chaque
+  // synchro rendrait « en cours » un texte que le Sénat dit caduc.
+  const { dossiersSenatCaducs, senatLeDitCaduc } = await import('./dossiers-caducs.js');
+  const senatCaducs = await dossiersSenatCaducs(prisma);
 
   let created = 0;
   let updated = 0;
@@ -5983,7 +5999,12 @@ export async function syncDossiers(
         procedureLibelle: dossier.procedureLibelle,
         urlAN: dossier.urlAN,
         urlSenat: dossier.urlSenat,
-        etat: dossier.etat,
+        etat: caducAuSenat(
+          dossier.etat,
+          dossier.procedureCode,
+          dernierActeDuDossier((dossier.sourceData as { actesLegislatifs?: { acteLegislatif?: Parameters<typeof dernierActeDuDossier>[0] } } | null)?.actesLegislatifs?.acteLegislatif),
+          senatLeDitCaduc(dossier.urlSenat, senatCaducs),
+        ) ? 'caduc' : dossier.etat,
         dateDepot: dossier.dateDepot,
         dateAdoption: dossier.dateAdoption,
         loiNumero: dossier.loiNumero,
