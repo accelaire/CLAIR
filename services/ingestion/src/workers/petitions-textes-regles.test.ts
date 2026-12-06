@@ -129,4 +129,10 @@ describe('passageExact', () => {
   it('rend null hors du texte', () => {
     expect(passageExact('Nous voulons abroger la loi Duplomb', texte)).toBeNull();
   });
+
+  it('garde le premier morceau quand les coupes couvrent plus de 400 caractères', () => {
+    const long = `Non à la Loi Duplomb — Pour la santé.\n\n${'Un plaidoyer. '.repeat(40)}\n\nJe m’oppose donc à la Loi Duplomb.`;
+    expect(passageExact('Non à la Loi Duplomb — Pour la santé. [...] Je m’oppose donc à la Loi Duplomb.', long)).toBe('Non à la Loi Duplomb — Pour la santé.');
+    expect(passageExact('Non à […] Je m’oppose donc à la Loi Duplomb.', long)).toBe('Je m’oppose donc à la Loi Duplomb.');
+  });
 });

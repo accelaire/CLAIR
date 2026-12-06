@@ -217,12 +217,20 @@ export function citationRetrouvee(citation: string, texte: string): boolean {
 /**
  * Le passage de la pétition que la citation désigne, tel qu'il y est écrit
  * (apostrophes, guillemets, capitales), sans dépasser 400 caractères ; `null`
- * si la citation n'y est pas ou si ses coupes couvrent un passage plus long.
+ * si la citation n'y est pas. Quand ses coupes couvrent un passage plus long
+ * (le titre « [...] » une phrase du texte), le premier morceau retrouvé qui se
+ * suffit à lui-même (12 caractères au moins).
  */
 export function passageExact(citation: string, texte: string): string | null {
   const l = localiserCitation(citation, texte);
-  if (!l || l.fin - l.debut > 400) return null;
-  return texte.slice(l.debut, l.fin).replace(/\s+/g, ' ').trim();
+  if (!l) return null;
+  const passage = (x: { debut: number; fin: number }) => texte.slice(x.debut, x.fin).replace(/\s+/g, ' ').trim();
+  if (l.fin - l.debut <= 400) return passage(l);
+  for (const morceau of citation.split(/\s*\[?(?:\.\.\.|…)\]?\s*/)) {
+    const m = localiserCitation(morceau, texte);
+    if (m && m.fin - m.debut <= 400) return passage(m);
+  }
+  return null;
 }
 
 /** Session du Sénat (ouverte le 1er octobre) d'une date : 2024 pour 2024-2025. */
