@@ -10,7 +10,8 @@
 //    introuvable se résout d'elle-même quand son dossier arrive ;
 // 2. `designe` : candidats (textes cités ; textes dont le PREMIER auteur est
 //    nommé, « loi Duplomb », noms lus dans l'archive AMO30 ; les plus proches
-//    par `mistral-embed`), puis Mistral dit lesquels la pétition désigne, phrase
+//    par `mistral-embed` de la pétition entière, puis d'un de ses passages),
+//    puis Mistral dit lesquels la pétition désigne, phrase
 //    à l'appui. Gardes : phrase retrouvée mot pour mot, texte déposé avant la
 //    pétition sauf s'il est cité, et pour un candidat venu de la seule
 //    similarité, une seconde question fermée. Le modèle n'est pas déterministe :
@@ -39,6 +40,7 @@ import {
   nomsDUsage,
   normaliserNom,
   passageExact,
+  passagesPetition,
   referencesCitees,
   sessionSenat,
   type ReferenceCitee,
@@ -57,6 +59,8 @@ export const VERSION_RAPPROCHEMENT = 1;
 /** `mistral-small` prêtait des désignations inventées ; `large` raisonne avant de répondre. */
 export const MODELE_RAPPROCHEMENT = 'mistral-large-latest';
 const CANDIDATS_SIMILARITE = 8;
+/** En plus : les textes les plus proches d'un passage de la pétition (cf. `passagesPetition`). */
+const CANDIDATS_PASSAGE = 4;
 const CANDIDATS_PAR_NOM = 4;
 const LONGUEUR_PETITION_PROMPT = 6000;
 const PERIODES_LEGISLATURES: Record<number, string> = {
@@ -324,6 +328,17 @@ class CacheEmbeddings {
   }
 }
 
+function norme(v: number[]): Float32Array {
+  const n = Math.sqrt(v.reduce((acc, x) => acc + x * x, 0)) || 1;
+  return Float32Array.from(v, (x) => x / n);
+}
+
+function produitScalaire(a: Float32Array, b: Float32Array): number {
+  let s = 0;
+  for (let k = 0; k < a.length; k++) s += a[k]! * b[k]!;
+  return s;
+}
+
 function texteAEmbarquer(t: TexteCandidat): string {
   return [t.intitule, ...t.titresOfficiels, t.resume ?? ''].join('\n').slice(0, 1500);
 }
@@ -574,6 +589,11 @@ async function jugerPetitions(
   const cache = new CacheEmbeddings(fichierCache);
   const vTextes = await cache.vecteursDe(textes.map(texteAEmbarquer));
   const vPetitions = await cache.vecteursDe(petitions.map((p) => `${p.titre}\n${p.texte}`.slice(0, 3000)));
+  // Vecteurs normés : un produit scalaire par passage et par texte suffit.
+  const passagesDe = petitions.map((p) => passagesPetition(`${p.titre}\n${p.texte}`));
+  const vPassages = (await cache.vecteursDe(passagesDe.flat())).map(norme);
+  const debutPassages = passagesDe.map((_, i) => passagesDe.slice(0, i).reduce((n, ps) => n + ps.length, 0));
+  const vTextesNormes = vTextes.map(norme);
 
   // Seul le premier auteur donne son nom à une loi (« loi Duplomb ») :
   // « berge » → textes de Kasbarian-Bergé, « laurent duplomb » → « duplomb ».
@@ -629,6 +649,18 @@ async function jugerPetitions(
     }
 
     for (const { id } of sims.slice(0, CANDIDATS_SIMILARITE)) ajouterCandidat(id, 'similarite');
+
+    // Le texte visé n'est parfois proche que d'une phrase de la pétition
+    // (cf. `passagesPetition`) : les plus proches d'un passage, déposés avant
+    // elle, qui ne sont pas déjà candidats.
+    const vP = vPassages.slice(debutPassages[i]!, debutPassages[i]! + passagesDe[i]!.length);
+    textes
+      .map((t, j) => ({ t, j }))
+      .filter(({ t }) => !origines.has(t.id) && (t.depot ?? '') <= publication)
+      .map(({ t, j }) => ({ id: t.id, s: Math.max(-1, ...vP.map((v) => produitScalaire(v, vTextesNormes[j]!))) }))
+      .sort((a, b) => b.s - a.s)
+      .slice(0, CANDIDATS_PASSAGE)
+      .forEach(({ id }) => ajouterCandidat(id, 'passage'));
 
     const candidats = [...origines.keys()].map((id, k) => ({ cle: `T${k + 1}`, t: parId.get(id)!, cite: citeDans.get(id) ?? [] }));
     const resultat: ResultatPetition = {

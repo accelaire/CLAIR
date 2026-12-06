@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  passagesPetition,
   citationRetrouvee,
   passageExact,
   legislatureAN,
@@ -134,5 +135,29 @@ describe('passageExact', () => {
     const long = `Non à la Loi Duplomb — Pour la santé.\n\n${'Un plaidoyer. '.repeat(40)}\n\nJe m’oppose donc à la Loi Duplomb.`;
     expect(passageExact('Non à la Loi Duplomb — Pour la santé. [...] Je m’oppose donc à la Loi Duplomb.', long)).toBe('Non à la Loi Duplomb — Pour la santé.');
     expect(passageExact('Non à […] Je m’oppose donc à la Loi Duplomb.', long)).toBe('Je m’oppose donc à la Loi Duplomb.');
+  });
+});
+
+describe('passagesPetition', () => {
+  const zucman =
+    'Parce que l’injustice fiscale affaiblit notre démocratie, nous demandons la revote et l’adoption de la taxe Zucman. ' +
+    'Proposée par l’économiste Gabriel Zucman, elle vise à instaurer un impôt minimal de 2 % sur le patrimoine des ultra-riches.' +
+    'Aujourd’hui, les 0,01 % les plus riches paient proportionnellement moins d’impôts que la majorité des Français.\n\n' +
+    'Ce que nous demandons :\n1) Le revote immédiat de la taxe Zucman à l’Assemblée et son adoption définitive par le Parlement et le Sénat.';
+
+  it('regroupe les phrases sans dépasser la longueur voulue', () => {
+    const passages = passagesPetition(zucman, 200);
+    expect(passages.length).toBeGreaterThan(2);
+    expect(passages.every((ps) => ps.length <= 200)).toBe(true);
+    expect(passages.some((ps) => ps.includes('impôt minimal de 2 % sur le patrimoine des ultra-riches'))).toBe(true);
+  });
+
+  it('coupe une phrase collée à la suivante (« ultra-riches.Aujourd’hui »)', () => {
+    expect(passagesPetition(zucman, 130).some((ps) => ps.endsWith('ultra-riches.'))).toBe(true);
+  });
+
+  it('écarte les bribes et borne le nombre de passages', () => {
+    expect(passagesPetition('Signez. Partagez.')).toEqual([]);
+    expect(passagesPetition(zucman, 60, 2)).toHaveLength(2);
   });
 });

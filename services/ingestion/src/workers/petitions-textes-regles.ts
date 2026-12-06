@@ -233,6 +233,31 @@ export function passageExact(citation: string, texte: string): string | null {
   return null;
 }
 
+/**
+ * Passages d'une pétition pour la similarité : phrases regroupées jusqu'à
+ * `longueurMax` caractères. Une pétition longue noie le texte qu'elle vise dans
+ * son plaidoyer (AN 3034 : « justice fiscale » partout, l'impôt plancher de 2 %
+ * dans une seule phrase) ; un passage, non. Une phrase plus longue que
+ * `longueurMax` reste entière.
+ */
+export function passagesPetition(texte: string, longueurMax = 400, nombreMax = 40): string[] {
+  const phrases = texte
+    .split(/(?<=[.!?…])\s+|(?<=[.!?…])(?=\p{Lu})|\n+/u)
+    .map((ph) => ph.replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+  const passages: string[] = [];
+  let courant = '';
+  for (const ph of phrases) {
+    if (courant && courant.length + 1 + ph.length > longueurMax) {
+      passages.push(courant);
+      courant = '';
+    }
+    courant = courant ? `${courant} ${ph}` : ph;
+  }
+  if (courant) passages.push(courant);
+  return [...new Set(passages.filter((ps) => ps.length >= 40))].slice(0, nombreMax);
+}
+
 /** Session du Sénat (ouverte le 1er octobre) d'une date : 2024 pour 2024-2025. */
 export function sessionSenat(date: Date): number {
   return date.getUTCMonth() >= 9 ? date.getUTCFullYear() : date.getUTCFullYear() - 1;
