@@ -249,8 +249,8 @@ export function refusFusion(garder: FicheAFusionner, absorbee: FicheAFusionner):
 
 /**
  * Tables où une ligne de l'absorbée peut répéter un fait déjà porté par la
- * fiche gardée (même scrutin, même réunion, même amendement, même
- * déclaration) : elle est retirée plutôt que déplacée, qui violerait
+ * fiche gardée (même scrutin, même réunion, même amendement) : elle est
+ * retirée plutôt que déplacée, qui violerait
  * l'unicité. Égalité stricte, comme l'index unique : des clés nulles ne se
  * heurtent pas, les deux lignes restent. Toute autre collision annule la
  * fusion entière.
@@ -259,7 +259,6 @@ const MEME_FAIT: Record<string, string[]> = {
   votes: ['scrutin_id'],
   reunion_participants: ['reunion_id'],
   '"_AmendementCosignataires"': ['"A"'],
-  declarations_hatvp: ['type_document', 'date_depot'],
 };
 
 export interface FusionResult {

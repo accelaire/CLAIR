@@ -1558,6 +1558,89 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
       WHERE source = 'leximpact' AND data_type = 'application_lois'
         AND last_modified < now() - interval '3 days'`,
   },
+
+  // ---- Déclarations HATVP (G4, #127) ----
+  declarations_hatvp_count: {
+    type: 'threshold',
+    // 3 861 déclarations de 985 personnes dans la liste du 02/12/2026. La
+    // synchronisation refuse d'en supprimer plus d'un quart d'un coup : une
+    // chute ici vient d'une base jamais remplie.
+    label: 'Déclarations HATVP des parlementaires et des membres du Gouvernement',
+    min: 3000,
+    query: `SELECT COUNT(*)::int AS value FROM hatvp_declarations`,
+  },
+  declarations_hatvp_parlementaires_non_rattaches: {
+    type: 'invariant',
+    label: 'Personnes listées par la HATVP comme député ou sénateur, sans fiche rattachée',
+    min: 0,
+    max: 0,
+    // L'identifiant AN ou Sénat de la liste retrouvait 3 692 lignes sur 3 734 le
+    // 06/12/2026 (0 désaccord avec le nom), le nom unique les autres. Un écart :
+    // une fiche absente, un identifiant inconnu, ou un homonyme écarté.
+    query: `SELECT COUNT(*)::int AS value FROM hatvp_declarants d
+      WHERE d.parlementaire_id IS NULL
+        AND EXISTS (SELECT 1 FROM hatvp_declarations x WHERE x.declarant_id = d.id AND x.type_mandat IN ('depute', 'senateur'))`,
+  },
+  declarations_hatvp_gouvernement_non_rattaches: {
+    type: 'invariant',
+    label: 'Personnes listées par la HATVP comme membre du Gouvernement, sans membre rattaché',
+    min: 0,
+    max: 0,
+    // Par le nom, seul parmi les membres en fonction ou partis depuis moins de
+    // deux ans : 37 sur 37 en prod le 06/12/2026.
+    query: `SELECT COUNT(*)::int AS value FROM hatvp_declarants d
+      WHERE d.membre_gouvernement_id IS NULL
+        AND EXISTS (SELECT 1 FROM hatvp_declarations x WHERE x.declarant_id = d.id AND x.type_mandat = 'gouvernement')`,
+  },
+  declarations_hatvp_contenu: {
+    type: 'threshold',
+    label: "Déclarations d'intérêts publiées dont le contenu a été retrouvé dans le XML de la HATVP (%)",
+    // 99,4 % le 06/12/2026 (1 629 sur 1 638) : les autres ont une date de dépôt
+    // ou un nom saisis autrement dans les deux fichiers.
+    min: 98,
+    query: `SELECT COALESCE(FLOOR(100.0 * COUNT(*) FILTER (WHERE contenu IS NOT NULL) / NULLIF(COUNT(*), 0)), 0)::int AS value
+      FROM hatvp_declarations
+      WHERE document IS NOT NULL AND type_document IN ('dia', 'diam', 'di', 'dim')`,
+  },
+  declarations_hatvp_patrimoine_parlementaire: {
+    type: 'invariant',
+    label: "Patrimoines de parlementaires avec un document ou un contenu (consultables en préfecture seulement)",
+    min: 0,
+    max: 0,
+    // Code électoral, art. LO 135-2 : la loi n'en permet pas la publication.
+    query: `SELECT COUNT(*)::int AS value FROM hatvp_declarations
+      WHERE type_mandat IN ('depute', 'senateur') AND type_document LIKE 'dsp%'
+        AND (document IS NOT NULL OR contenu IS NOT NULL)`,
+  },
+  declarations_hatvp_contenu_hors_interets: {
+    type: 'invariant',
+    label: "Déclarations HATVP avec un contenu qui ne sont pas des déclarations d'intérêts",
+    min: 0,
+    max: 0,
+    // Le patrimoine d'un ministre est publié, mais la loi n'en prévoit la
+    // réutilisation que pour les déclarations d'intérêts (loi 2013-907, art. 5 IV).
+    query: `SELECT COUNT(*)::int AS value FROM hatvp_declarations
+      WHERE contenu IS NOT NULL AND type_document NOT IN ('dia', 'diam', 'di', 'dim')`,
+  },
+  declarations_hatvp_nom_conjoint: {
+    type: 'invariant',
+    label: 'Déclarations HATVP dont le contenu reprend le nom du conjoint',
+    min: 0,
+    max: 0,
+    // La loi exclut ce nom de la publication (LO 135-2 III, loi 2013-907 art. 5 III).
+    query: `SELECT COUNT(*)::int AS value FROM hatvp_declarations WHERE contenu::text LIKE '%nomConjoint%'`,
+  },
+  declarations_hatvp_fichier_perime: {
+    type: 'invariant',
+    label: 'Liste des déclarations de la HATVP inchangée depuis plus de 30 jours',
+    min: 0,
+    max: 0,
+    // La HATVP publie par vagues (fichier du 02/12/2026 le 06/12) : le seuil
+    // ne vise qu'une source arrêtée. À resserrer quand le rythme sera mesuré.
+    query: `SELECT COUNT(*)::int AS value FROM source_states
+      WHERE source = 'hatvp' AND data_type = 'declarations'
+        AND last_modified < now() - interval '30 days'`,
+  },
   interventions_count: {
     type: 'threshold',
     // Relevé de 70 000 au passage des débats AN à syceron. Ramené de 600 000

@@ -319,6 +319,14 @@ export const SOURCES: Record<string, SourceConfig> = {
     dataType: 'lobbyistes',
     url: 'https://www.hatvp.fr/agora/opendata/csv/Vues_Separees_CSV.zip',
   },
+  // Déclarations des parlementaires et des membres du Gouvernement (G4, #127) :
+  // `liste.csv` et `declarations.xml`, régénérés ensemble par la HATVP (même
+  // Last-Modified), par vagues de publication. Celui de la liste décide.
+  'hatvp:declarations': {
+    source: 'hatvp',
+    dataType: 'declarations',
+    url: 'https://www.hatvp.fr/livraison/opendata/liste.csv',
+  },
 };
 
 // =============================================================================

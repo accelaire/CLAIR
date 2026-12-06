@@ -1,135 +1,96 @@
 // =============================================================================
-// Client HATVP Déclarations — Parse liste.csv pour les déclarations des élus
-// Source: https://www.hatvp.fr/livraison/opendata/liste.csv
+// Déclarations HATVP (G4, #127) : téléchargement et lecture des deux fichiers
+// =============================================================================
+//
+// `liste.csv` (3,4 Mo) et `declarations.xml` (84 Mo) en décembre 2026, servis
+// avec un Last-Modified commun : `source-freshness` vérifie celui de la liste.
+// Le XML est lu en flux, une `<declaration>` à la fois : seules celles du
+// périmètre sont analysées (`dansLePerimetreXml`).
 // =============================================================================
 
-import * as fs from 'fs';
-import * as path from 'path';
-import * as os from 'os';
-import { createWriteStream } from 'fs';
-import { pipeline } from 'stream/promises';
+import fs from 'fs';
 import { parse } from 'csv-parse/sync';
-import axios from 'axios';
-import { logger } from '../../utils/logger.js';
+import { parseStringPromise } from 'xml2js';
 
-/** Ligne d'un CSV HATVP parsé avec `columns: true` (toutes les valeurs sont des chaînes). */
-type CsvRow = Record<string, string>;
+import {
+  dansLePerimetreXml,
+  LigneInvalide,
+  normaliserDeclarationXml,
+  verifierColonnesListe,
+  type DeclarationXml,
+  type LigneListe,
+} from './declarations-normalisation';
 
-const LISTE_CSV_URL = 'https://www.hatvp.fr/livraison/opendata/liste.csv';
-const HATVP_BASE_URL = 'https://www.hatvp.fr';
+export const URL_LISTE = 'https://www.hatvp.fr/livraison/opendata/liste.csv';
+export const URL_DECLARATIONS = 'https://www.hatvp.fr/livraison/merge/declarations.xml';
 
-// Types de déclarations
-export const DECLARATION_TYPES: Record<string, string> = {
-  di: "Déclaration d'intérêts",
-  dia: "Déclaration d'intérêts et d'activités",
-  diam: "Déclaration d'intérêts et d'activités (modification)",
-  dsp: 'Déclaration de situation patrimoniale',
-  dspm: 'Déclaration de situation patrimoniale (modification)',
-  dspfm: 'Déclaration de situation patrimoniale (fin de mandat)',
-};
-
-export interface HATVPDeclarationRow {
-  civilite: string;
-  prenom: string;
-  nom: string;
-  classement: string;
-  typeMandat: string;       // 'depute' | 'senateur'
-  qualite: string;          // 'Député du Rhône', 'Sénatrice des Bouches-du-Rhône'
-  typeDocument: string;     // di, dia, diam, dsp, dspm, dspfm
-  departement: string;
-  datePublication: string | null;
-  dateDepot: string | null;
-  nomFichier: string | null;   // PDF
-  urlDossier: string | null;
-  xmlFichier: string | null;   // Open data XML
-  statut: string | null;
-  idOrigine: string | null;    // ID AN photo (pour matching)
-  urlPhoto: string | null;
+export function lireListe(chemin: string): LigneListe[] {
+  return parse(fs.readFileSync(chemin, 'utf-8'), {
+    delimiter: ';',
+    bom: true,
+    columns: (entete: string[]) => {
+      const colonnes = entete.map((c) => c.replace(/^\uFEFF/, '').trim());
+      verifierColonnesListe(colonnes);
+      return colonnes;
+    },
+    skip_empty_lines: true,
+    relax_quotes: true,
+    relax_column_count: false,
+  }) as LigneListe[];
 }
 
+const FIN = '</declaration>';
+
 /**
- * Télécharge et parse liste.csv, filtre pour les parlementaires.
+ * Découpe le fichier en `<declaration>…</declaration>` sans le charger en
+ * entier. La balise fermante ne peut pas apparaître dans un texte (elle y
+ * serait échappée) : le découpage sur sa chaîne est sûr.
  */
-export async function fetchDeclarationsParlementaires(): Promise<HATVPDeclarationRow[]> {
-  const tempDir = path.join(os.tmpdir(), 'clair-hatvp-declarations');
-  const csvPath = path.join(tempDir, 'liste.csv');
-
-  try {
-    await fs.promises.rm(tempDir, { recursive: true, force: true });
-    await fs.promises.mkdir(tempDir, { recursive: true });
-
-    logger.info({ url: LISTE_CSV_URL }, 'Downloading HATVP declarations list...');
-    const response = await axios({
-      method: 'GET',
-      url: LISTE_CSV_URL,
-      responseType: 'stream',
-      timeout: 60_000,
-      headers: {
-        'User-Agent': 'CLAIR-Bot/1.0 (transparence parlementaire)',
-      },
-    });
-
-    const writer = createWriteStream(csvPath);
-    await pipeline(response.data, writer);
-
-    const stats = await fs.promises.stat(csvPath);
-    logger.info({ sizeMB: (stats.size / 1024 / 1024).toFixed(2) }, 'HATVP liste.csv downloaded');
-
-    // Parse CSV
-    const content = await fs.promises.readFile(csvPath, 'utf-8');
-    const rows = parse(content, {
-      delimiter: ';',
-      columns: true,
-      skip_empty_lines: true,
-      relax_quotes: true,
-      relax_column_count: true,
-    }) as CsvRow[];
-
-    logger.info({ totalRows: rows.length }, 'CSV parsed');
-
-    // Filter for parlementaires only
-    const parlementaireRows = rows.filter(
-      (r: CsvRow) => r.type_mandat === 'depute' || r.type_mandat === 'senateur'
-    );
-
-    logger.info({ parlementaires: parlementaireRows.length }, 'Parlementaire declarations filtered');
-
-    return parlementaireRows.map((r: CsvRow) => ({
-      civilite: r.civilite || '',
-      prenom: r.prenom || '',
-      nom: r.nom || '',
-      classement: r.classement || '',
-      typeMandat: r.type_mandat ?? '',
-      qualite: r.qualite || '',
-      typeDocument: r.type_document || '',
-      departement: r.departement || '',
-      datePublication: r.date_publication || null,
-      dateDepot: r.date_depot || null,
-      nomFichier: r.nom_fichier || null,
-      urlDossier: r.url_dossier ? `${HATVP_BASE_URL}${r.url_dossier}` : null,
-      xmlFichier: r.open_data || null,
-      statut: r.statut_publication || null,
-      idOrigine: r.id_origine || null,
-      urlPhoto: r.url_photo || null,
-    }));
-  } finally {
-    try {
-      await fs.promises.rm(tempDir, { recursive: true, force: true });
-    } catch {
-      // ignore
+export async function* declarationsBrutes(chemin: string): AsyncGenerator<string> {
+  let tampon = '';
+  for await (const morceau of fs.createReadStream(chemin, { encoding: 'utf-8', highWaterMark: 1 << 20 })) {
+    tampon += morceau as string;
+    let fin = tampon.indexOf(FIN);
+    while (fin !== -1) {
+      const debut = tampon.lastIndexOf('<declaration>', fin);
+      if (debut !== -1) yield tampon.slice(debut, fin + FIN.length);
+      tampon = tampon.slice(fin + FIN.length);
+      fin = tampon.indexOf(FIN);
     }
   }
+  if (tampon.includes('<declaration>')) throw new Error('HATVP declarations.xml : fichier tronqué (déclaration non fermée)');
 }
 
-/**
- * Normalise un nom pour le matching (minuscules, sans accents, sans tirets).
- */
-export function normalizeNameForMatching(name: string): string {
-  return name
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '') // Remove diacritics
-    .replace(/[-']/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+export interface LectureXml {
+  declarations: DeclarationXml[];
+  /** Déclarations lues dans le fichier, dans le périmètre ou non */
+  total: number;
+  nbInvalides: number;
+  invalides: string[];
+}
+
+/** Les déclarations du périmètre, analysées. Une déclaration illisible est comptée, pas reprise. */
+export async function lireDeclarationsXml(chemin: string): Promise<LectureXml> {
+  const r: LectureXml = { declarations: [], total: 0, nbInvalides: 0, invalides: [] };
+  for await (const brut of declarationsBrutes(chemin)) {
+    r.total++;
+    if (!dansLePerimetreXml(brut)) continue;
+    let racine: Record<string, unknown>;
+    try {
+      racine = (await parseStringPromise(brut, { explicitArray: false, explicitRoot: true })) as Record<string, unknown>;
+    } catch (e) {
+      // XML mal formé : xml2js lève une Error simple (sax), sans type à tester.
+      r.nbInvalides++;
+      if (r.invalides.length < 20) r.invalides.push(`XML mal formé : ${(e as Error).message.slice(0, 160)}`);
+      continue;
+    }
+    try {
+      r.declarations.push(normaliserDeclarationXml(racine));
+    } catch (e) {
+      if (!(e instanceof LigneInvalide)) throw e;
+      r.nbInvalides++;
+      if (r.invalides.length < 20) r.invalides.push(e.message);
+    }
+  }
+  return r;
 }

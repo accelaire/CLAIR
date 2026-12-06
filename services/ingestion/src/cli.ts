@@ -103,7 +103,7 @@ program
   .option('--am, --amendements', 'Synchroniser les amendements (--an ou --se pour filtrer)')
   .option('--do, --dossiers', 'Synchroniser les dossiers législatifs (--an ou --se pour filtrer)')
   .option('--lo, --lobbyistes', 'Synchroniser les lobbyistes et actions (HATVP)')
-  .option('--de, --declarations', 'Synchroniser les déclarations HATVP (intérêts & patrimoine des parlementaires)')
+  .option('--de, --declarations', 'Synchroniser les déclarations HATVP (parlementaires et membres du Gouvernement)')
   .option('--co, --commissions', 'Synchroniser les commissions parlementaires (AN + Sénat)')
   .option('--re, --reunions', 'Synchroniser les réunions/agenda parlementaire (--an ou --se pour filtrer)')
   .option('--seances-odj', 'Enrichir les réunions séance publique avec l\'ODJ du CSV AN (AN uniquement)')
@@ -268,14 +268,8 @@ program
       } else if (options.lobbyistes) {
         await syncLobbyistes({ limit: options.limit, includeActions: options.actions !== false });
       } else if (options.declarations) {
-        const { syncDeclarationsHATVP } = await import('./workers/declarations-sync.js');
-        const result = await syncDeclarationsHATVP();
-        console.log(`\n📊 Déclarations HATVP:`);
-        console.log(`   Total CSV: ${result.total}`);
-        console.log(`   Matchés: ${result.matched}`);
-        console.log(`   Créés/mis à jour: ${result.created}`);
-        console.log(`   Non matchés: ${result.unmatched}`);
-        console.log(`   Erreurs: ${result.errors}`);
+        const { syncDeclarationsHatvp } = await import('./workers/declarations-hatvp.js');
+        afficherRapportDeclarations(await syncDeclarationsHatvp());
       } else if (options.commissions) {
         const result = await syncCommissions().finally(libererArchivesAMO30);
         console.log(`\n📊 Commissions:`);
@@ -406,6 +400,7 @@ program
   .option('--do, --dossiers', 'Inclure les dossiers législatifs (AN)')
   .option('--in, --interventions', 'Inclure les interventions (DILA + Sénat)')
   .option('--lo, --lobbying', 'Inclure les lobbyistes')
+  .option('--declarations', 'Inclure les déclarations HATVP des parlementaires et des membres du Gouvernement')
   .option('--co, --commissions', 'Inclure les commissions parlementaires')
   .option('--senat-histo', 'Inclure les anciens sénateurs (open data ODSEN)')
   .option('--gouvernements', 'Inclure les gouvernements, postes ministériels et présidences (AMO30)')
@@ -438,6 +433,7 @@ program
         includeDossiers: options.dossiers,
         includeInterventions: options.interventions,
         includeLobbying: options.lobbying,
+        includeDeclarations: options.declarations,
         includeCommissions: options.commissions,
         includeSenatHisto: options.senatHisto,
         includeGouvernements: options.gouvernements,
@@ -2821,6 +2817,51 @@ program
       process.exit(0);
     } catch (error) {
       logger.error({ error: errorMessage(error) }, 'rattraper-releves-petitions failed');
+      process.exit(1);
+    }
+  });
+
+// =============================================================================
+// COMMANDE: déclarations HATVP (G4, #127)
+// =============================================================================
+function afficherRapportDeclarations(r: import('./workers/declarations-hatvp.js').RapportDeclarationsHatvp): void {
+  const c = (e: { crees: number; modifiees: number; inchangees: number; supprimees: number }) =>
+    `${e.crees} ${r.simulation ? 'à créer' : 'créées'}, ${e.modifiees} ${r.simulation ? 'à modifier' : 'modifiées'}, ${e.inchangees} inchangées, ${e.supprimees} ${r.simulation ? 'à supprimer' : 'supprimées'}`;
+  console.log(`Liste : ${r.liste.lignes} lignes, ${r.liste.dansLePerimetre} dans le périmètre, ${r.liste.nbInvalides} illisibles`);
+  if (r.liste.nbInvalides > 0) console.log('  ', r.liste.invalides.slice(0, 5));
+  console.log(`XML : ${r.xml.total} déclarations, ${r.xml.dansLePerimetre} dans le périmètre, ${r.xml.nbInvalides} illisibles`);
+  if (r.xml.nbInvalides > 0) console.log('  ', r.xml.invalides.slice(0, 5));
+  console.log(`Personnes : ${r.personnes.total}, ${r.personnes.parIdentifiant} par identifiant, ${r.personnes.parNom} par nom unique, ${r.personnes.nonRattachees} non rattachées`);
+  for (const k of r.personnes.conflits) console.log(`  ${k}`);
+  console.log(`Déclarations : ${r.declarations.total}, dont ${r.declarations.interetsPubliees} déclarations d'intérêts publiées, ${r.declarations.avecContenu} avec leur contenu`);
+  for (const k of r.declarations.sansContenu) console.log(`  sans contenu : ${k}`);
+  console.log(`Écriture des personnes : ${c(r.declarants)}`);
+  console.log(`Écriture des déclarations : ${c(r.ecritures)}`);
+}
+
+program
+  .command('sync-declarations-hatvp')
+  .description('Synchroniser les déclarations HATVP des parlementaires et des membres du Gouvernement (liste et contenu)')
+  .option('--dossier <chemin>', 'Lire liste.csv et declarations.xml dans ce dossier au lieu de les télécharger')
+  .option('--dry-run', 'Tout calculer et compter, sans rien écrire')
+  .action(async (options: { dossier?: string; dryRun?: boolean }) => {
+    try {
+      const { syncDeclarationsHatvp } = await import('./workers/declarations-hatvp.js');
+      const { checkSourceFreshness, updateSourceState } = await import('./utils/source-freshness.js');
+      // Les en-têtes AVANT le téléchargement, comme la nuit : la date du fichier
+      // lu (« fichier du … » sur le site) et ce que la nuit comparera ensuite.
+      const enTetes = options.dossier || options.dryRun ? null : await checkSourceFreshness('hatvp:declarations');
+      const r = await syncDeclarationsHatvp({ dossier: options.dossier, simulation: options.dryRun });
+      afficherRapportDeclarations(r);
+      if (enTetes) {
+        await updateSourceState('hatvp:declarations', enTetes.currentEtag, enTetes.currentLastModified, {
+          created: r.declarants.crees + r.ecritures.crees,
+          updated: r.declarants.modifiees + r.declarants.supprimees + r.ecritures.modifiees + r.ecritures.supprimees,
+        });
+      }
+      process.exit(0);
+    } catch (error) {
+      logger.error({ error: errorMessage(error) }, 'sync-declarations-hatvp failed');
       process.exit(1);
     }
   });
