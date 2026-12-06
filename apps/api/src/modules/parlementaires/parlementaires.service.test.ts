@@ -346,6 +346,14 @@ describe('ParlementairesService', () => {
       expect(mockPrisma.amendement.count).toHaveBeenCalledWith({ where: { parlementaireId: mockParlementaireWithRelations.id } });
       const votes = sql.find((q) => q.includes('FROM votes v'))!;
       expect(votes).toContain("v.position = 'absent'");
+      // Tous les votes (lus dans l'index) moins les absences excusées : le
+      // scrutin n'est joint que pour ces dernières.
+      expect(votes).toContain('(SELECT COUNT(*) FROM votes WHERE parlementaire_id = $1)');
+      expect(votes).toMatch(/- \(SELECT COUNT\(\*\)\s+FROM votes v\s+JOIN scrutins s/);
+      expect(votes).not.toContain('NOT (');
+      // Le WHERE de la liste écarte aussi une absence dont la condition vaut
+      // NULL (sans statut_votant) : le retrait doit la compter.
+      expect(votes).toContain('IS NOT FALSE');
       expect(sql.find((q) => q.includes('_AmendementCosignataires'))).toContain('UNION');
       expect(mockPrisma.intervention.count).toHaveBeenCalledWith({
         where: { parlementaireId: mockParlementaireWithRelations.id, seanceId: { not: null }, ...INTERVENTIONS_DE_FOND },
@@ -757,6 +765,118 @@ describe('ParlementairesService', () => {
       );
       expect(restants).toHaveLength(1);
       expect(restants[0]).toContain(AUTRE);
+    });
+  });
+
+  describe('getParlementaireVotesParDossier', () => {
+    const PARL = 'ac08f258-d040-4a0b-93c0-ebbe55dc9aec';
+    const GROUPE = '4a306451-bd1f-4879-b9d1-56cc19bdd862';
+    const baseQuery = { page: 1, limit: 20, dissidentOnly: false };
+
+    /** Une ligne telle que la renvoie le SQL brut. */
+    const groupeRow = (overrides: Record<string, unknown> = {}) => ({
+      dossier_id: 'dossier-1',
+      dossier_uid: 'DLR5L17N54951',
+      dossier_titre: 'Projet de loi de finances',
+      dossier_titre_court: 'PLF 2026',
+      nb_votes: 12,
+      pour: 7,
+      contre: 3,
+      abstention: 1,
+      absent: 1,
+      dissidents: 2,
+      sur_ensemble: 1,
+      sur_articles: 4,
+      sur_amendements: 6,
+      sur_motions: 0,
+      dernier_vote: new Date('2025-12-10'),
+      ensemble: [
+        {
+          scrutinId: 'scrutin-1',
+          numero: 1234,
+          chambre: 'assemblee',
+          session: null,
+          date: '2025-12-10',
+          titre: 'Ensemble du projet de loi',
+          sort: 'adopte',
+          position: 'pour',
+          groupePosition: 'contre',
+        },
+      ],
+      total: 41,
+      total_dossiers: 40,
+      total_votes: 512,
+      ...overrides,
+    });
+
+    const mockQuery = (rows: unknown[]) => {
+      const sql: string[] = [];
+      mockPrisma.$queryRawUnsafe.mockImplementation((q: string) => {
+        sql.push(q);
+        return Promise.resolve(rows);
+      });
+      return sql;
+    };
+
+    it('regroupe les votes par dossier', async () => {
+      mockQuery([groupeRow()]);
+
+      const result = await service.getParlementaireVotesParDossier(PARL, GROUPE, baseQuery);
+
+      expect(result.data[0]).toMatchObject({
+        dossier: { uid: 'DLR5L17N54951', titre: 'Projet de loi de finances', titreCourt: 'PLF 2026' },
+        nbVotes: 12,
+        positions: { pour: 7, contre: 3, abstention: 1, absent: 1 },
+        dissidents: 2,
+        parNature: { ensemble: 1, article: 4, amendement: 6, motion: 0, autre: 1 },
+      });
+      expect(result.data[0].ensemble[0]).toMatchObject({
+        position: 'pour',
+        groupePosition: 'contre',
+        scrutin: { id: 'scrutin-1', numero: 1234 },
+      });
+      expect(result.meta).toMatchObject({ total: 41, totalDossiers: 40, totalVotes: 512, totalPages: 3, hasNext: true });
+    });
+
+    it('pagine les dossiers AVANT de calculer la majorité en affichage simple', async () => {
+      const sql = mockQuery([groupeRow()]);
+
+      await service.getParlementaireVotesParDossier(PARL, GROUPE, baseQuery);
+
+      expect(sql).toHaveLength(1);
+      const q = sql[0]!;
+      // La majorité ne porte que sur les scrutins des dossiers de la page :
+      // calculée sur toute la carrière, elle relisait les votes de tous les
+      // collègues sur des milliers de scrutins.
+      expect(q).toContain('AND gv.scrutin_id IN (SELECT scrutin_id FROM votes_page)');
+      expect(q.indexOf('page AS')).toBeLessThan(q.indexOf('group_majority AS'));
+      // Le dossier n'est lu que pour les lignes de la page.
+      const page = q.slice(q.indexOf('page AS'), q.indexOf('votes_page AS'));
+      expect(page).toContain('LIMIT 20 OFFSET 0');
+      expect(page).not.toContain('dossiers_legislatifs');
+      expect(q.slice(q.indexOf('votes_page AS'))).toContain('LEFT JOIN dossiers_legislatifs d ON d.id = p.dossier_id');
+    });
+
+    it('garde la CTE complète quand dissidentOnly filtre dessus', async () => {
+      const sql = mockQuery([groupeRow()]);
+
+      await service.getParlementaireVotesParDossier(PARL, GROUPE, { ...baseQuery, dissidentOnly: true });
+
+      const q = sql[0]!;
+      // Un filtre s'applique avant le regroupement et la pagination : borner la
+      // CTE à la page écarterait des votes dissidents des pages suivantes.
+      expect(q).not.toContain('votes_page');
+      expect(q).toContain('group_majority');
+      expect(q).toContain("AND (gm.majority_position IS NOT NULL AND v.position <> 'absent'");
+    });
+
+    it('écarte les absences d’un élu qui ne pouvait pas voter, dans les deux régimes (#129)', async () => {
+      for (const dissidentOnly of [false, true]) {
+        const sql = mockQuery([groupeRow()]);
+        mockRedis._clear();
+        await service.getParlementaireVotesParDossier(PARL, GROUPE, { ...baseQuery, dissidentOnly });
+        expect(sql[0]).toContain("NOT (\n    v.position = 'absent'");
+      }
     });
   });
 

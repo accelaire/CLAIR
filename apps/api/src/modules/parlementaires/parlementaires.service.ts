@@ -857,11 +857,23 @@ export class ParlementairesService {
    */
   private async taillesDesListes(parlementaireId: string) {
     const [votes, interventions, amendements, amendementsDeposes, questions] = await Promise.all([
+      // Tous ses votes, moins ceux que `WHERE NOT voteAbsentEmpeche` écarte de
+      // la liste : même nombre qu'un COUNT sur la jointure filtrée (chaque vote
+      // a son scrutin), mais le scrutin n'est lu que pour les absences ; le
+      // reste se compte dans l'index (parlementaire_id, scrutin_id), sans
+      // toucher aux tables. `IS NOT FALSE` et non `= true` : un WHERE écarte
+      // aussi la ligne quand la condition vaut NULL (absence sans
+      // `statut_votant`), le retrait doit donc la compter.
       this.prisma.$queryRawUnsafe<{ n: number }[]>(
-        `SELECT COUNT(*)::int AS n
-         FROM votes v
-         JOIN scrutins s ON s.id = v.scrutin_id
-         WHERE v.parlementaire_id = $1 AND NOT ${voteAbsentEmpeche('v', 's')}`,
+        `SELECT (
+           (SELECT COUNT(*) FROM votes WHERE parlementaire_id = $1)
+           - (SELECT COUNT(*)
+              FROM votes v
+              JOIN scrutins s ON s.id = v.scrutin_id
+              WHERE v.parlementaire_id = $1
+                AND v.position = 'absent'
+                AND ${voteAbsentEmpeche('v', 's')} IS NOT FALSE)
+         )::int AS n`,
         parlementaireId,
       ),
       // Même filtre que GET /:slug/interventions.
@@ -1420,7 +1432,9 @@ export class ParlementairesService {
       conditions.push(`s.chambre = $${params.length}`);
     }
 
-    const DISSIDENT = `(gm.majority_position IS NOT NULL AND v.position <> 'absent' AND v.position <> gm.majority_position)`;
+    const dissident = (vote: string) =>
+      `(gm.majority_position IS NOT NULL AND ${vote}.position <> 'absent' AND ${vote}.position <> gm.majority_position)`;
+    const DISSIDENT = dissident('v');
     if (dissidentOnly) conditions.push(DISSIDENT);
 
     const groupeIdParam = groupeId || '00000000-0000-0000-0000-000000000000';
@@ -1456,9 +1470,23 @@ export class ParlementairesService {
       total_votes: number;
     }
 
+    // Deux régimes, comme dans `getParlementaireVotes`.
+    //
+    // `dissidentOnly` met la majorité de groupe dans le WHERE : elle doit être
+    // connue pour tous les votes candidats, avant regroupement et pagination,
+    // donc la CTE porte sur toute la carrière.
+    //
+    // Sinon elle ne sert qu'à AFFICHER (dissidents d'un dossier, position du
+    // groupe sur l'ensemble) : on regroupe et on pagine d'abord sans elle, puis
+    // on ne la calcule que pour les scrutins des dossiers de la page. Calculée
+    // sur toute la carrière, elle relisait les votes de tous les collègues sur
+    // des milliers de scrutins (150 à 280 Mo lus pour 20 dossiers, 15 à 37 s en
+    // prod quand ces pages ne sont pas en mémoire). Ni le tri ni les totaux n'en
+    // dépendent : la réponse est la même.
+    //
     // Départage total (`dossier_id`) : sans lui, deux dossiers votés le même
     // jour pourraient changer de page d'un appel à l'autre.
-    const sql = `
+    const sql = dissidentOnly ? `
       WITH ${CTE_GROUP_MAJORITY_EPOQUE(parlementaireId, groupeIdParam)},
       base AS (
         SELECT
@@ -1511,6 +1539,82 @@ export class ParlementairesService {
       LEFT JOIN dossiers_legislatifs d ON d.id = g.dossier_id
       ORDER BY (g.dossier_id IS NULL), g.dernier_vote DESC, g.dossier_id
       LIMIT ${limit} OFFSET ${offset}
+    ` : `
+      WITH base AS (
+        SELECT
+          v.position,
+          s.id AS scrutin_id, s.numero, s.chambre, s.session, s.date, s.titre, s.sort,
+          s.nature_vote, s.dossier_id
+        FROM votes v
+        JOIN scrutins s ON s.id = v.scrutin_id
+        WHERE ${conditions.join(' AND ')}
+      ),
+      groupes AS (
+        SELECT
+          dossier_id,
+          COUNT(*)::int AS nb_votes,
+          COUNT(*) FILTER (WHERE position = 'pour')::int AS pour,
+          COUNT(*) FILTER (WHERE position = 'contre')::int AS contre,
+          COUNT(*) FILTER (WHERE position = 'abstention')::int AS abstention,
+          COUNT(*) FILTER (WHERE position = 'absent')::int AS absent,
+          COUNT(*) FILTER (WHERE nature_vote = 'ensemble')::int AS sur_ensemble,
+          COUNT(*) FILTER (WHERE nature_vote = 'article')::int AS sur_articles,
+          COUNT(*) FILTER (WHERE nature_vote = 'amendement')::int AS sur_amendements,
+          COUNT(*) FILTER (WHERE nature_vote = 'motion')::int AS sur_motions,
+          MAX(date) AS dernier_vote
+        FROM base
+        GROUP BY dossier_id
+      ),
+      -- le dossier n'entre ni dans le tri ni dans les totaux : il n'est lu
+      -- que pour les lignes de la page, plus bas
+      page AS (
+        SELECT
+          g.*,
+          COUNT(*) OVER ()::int AS total,
+          (COUNT(*) FILTER (WHERE g.dossier_id IS NOT NULL) OVER ())::int AS total_dossiers,
+          (SUM(g.nb_votes) OVER ())::int AS total_votes
+        FROM groupes g
+        ORDER BY (g.dossier_id IS NULL), g.dernier_vote DESC, g.dossier_id
+        LIMIT ${limit} OFFSET ${offset}
+      ),
+      -- les votes des dossiers de la page (« sans dossier » compris s'il y figure)
+      votes_page AS (
+        SELECT b.*
+        FROM base b
+        JOIN page p ON p.dossier_id IS NOT DISTINCT FROM b.dossier_id
+      ),
+      ${CTE_GROUP_MAJORITY_EPOQUE(parlementaireId, groupeIdParam, {
+        scrutinIdsSubquery: 'SELECT scrutin_id FROM votes_page',
+      })},
+      majorites AS (
+        SELECT
+          vp.dossier_id,
+          COUNT(*) FILTER (WHERE ${dissident('vp')})::int AS dissidents,
+          COALESCE(
+            json_agg(
+              json_build_object(
+                'scrutinId', vp.scrutin_id, 'numero', vp.numero, 'chambre', vp.chambre, 'session', vp.session,
+                'date', vp.date, 'titre', vp.titre, 'sort', vp.sort,
+                'position', vp.position, 'groupePosition', gm.majority_position
+              ) ORDER BY vp.date DESC, vp.numero DESC
+            ) FILTER (WHERE vp.nature_vote = 'ensemble'),
+            '[]'
+          ) AS ensemble
+        FROM votes_page vp
+        LEFT JOIN group_majority gm ON gm.scrutin_id = vp.scrutin_id AND gm.rn = 1
+        GROUP BY vp.dossier_id
+      )
+      SELECT
+        p.*,
+        d.uid AS dossier_uid,
+        d.titre AS dossier_titre,
+        d.titre_court AS dossier_titre_court,
+        m.dissidents,
+        m.ensemble
+      FROM page p
+      JOIN majorites m ON m.dossier_id IS NOT DISTINCT FROM p.dossier_id
+      LEFT JOIN dossiers_legislatifs d ON d.id = p.dossier_id
+      ORDER BY (p.dossier_id IS NULL), p.dernier_vote DESC, p.dossier_id
     `;
 
     const rows = await this.prisma.$queryRawUnsafe<GroupeRow[]>(sql, ...params);
