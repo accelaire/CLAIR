@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Database, RefreshCw, Server, FileJson, ExternalLink, Sparkles, HelpCircle, Scale } from 'lucide-react';
+import { Database, RefreshCw, Server, FileJson, ExternalLink, Sparkles, HelpCircle, Scale, ShieldCheck } from 'lucide-react';
 
 export const metadata: Metadata = {
   title: 'Méthodologie',
@@ -656,6 +656,71 @@ export default function MethodologiePage() {
               <li>
                 <strong>Gouvernement en cours</strong> : ses lois les plus récentes sont encore dans le délai ; ses chiffres
                 ne se comparent pas à ceux d&apos;un gouvernement terminé.
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      {/* Déclarations HATVP (G4, #127) : SPEC-DECLARATIONS-HATVP, définitions de l'API (declarations-hatvp.service.ts). */}
+      <div id="declarations-hatvp" className="mx-auto mt-16 max-w-4xl scroll-mt-20">
+        <h2 className="flex items-center gap-2 text-2xl font-bold">
+          <ShieldCheck className="h-6 w-6" />
+          Déclarations HATVP
+        </h2>
+        <p className="mt-4 text-muted-foreground">
+          Les députés, les sénateurs et les membres du Gouvernement déclarent leurs intérêts et leur patrimoine à la Haute
+          Autorité pour la transparence de la vie publique (HATVP). La HATVP publie en open data, sous Licence Ouverte, la
+          liste des déclarations et le contenu de celles qu&apos;elle rend publiques. CLAIR les relit chaque nuit.
+        </p>
+
+        <div className="mt-8 space-y-6">
+          <div className="rounded-lg border p-6">
+            <h3 className="font-semibold">Ce que CLAIR montre, et pourquoi</h3>
+            <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
+              <li>
+                <strong>Seulement ce que la HATVP publie aujourd&apos;hui</strong> : la HATVP retire les déclarations à la fin
+                des fonctions. CLAIR les retire aussi, à la synchronisation suivante, sans en garder de copie.
+              </li>
+              <li>
+                <strong>Déclarations d&apos;intérêts</strong> : rendues publiques et réutilisables par la loi (Code électoral,
+                art. LO 135-2 pour les parlementaires ; loi du 11 octobre 2013, art. 5, pour les membres du Gouvernement).
+                CLAIR en reprend le contenu section par section, tel que le déclarant l&apos;a saisi, sans le corriger, le
+                résumer ni l&apos;interpréter. Chaque déclaration renvoie à son document officiel sur hatvp.fr.
+              </li>
+              <li>
+                <strong>Patrimoine d&apos;un parlementaire</strong> : la loi ne le rend pas public. Il est seulement consultable
+                en préfecture par les électeurs (Code électoral, art. LO 135-2), et le publier est puni (loi du 11 octobre
+                2013, art. 26). CLAIR n&apos;en montre que la date de dépôt.
+              </li>
+              <li>
+                <strong>Patrimoine d&apos;un membre du Gouvernement</strong> : la HATVP le publie. CLAIR donne le lien vers son
+                document officiel, sans en reprendre le contenu, dont la loi ne prévoit la réutilisation que pour les
+                déclarations d&apos;intérêts.
+              </li>
+              <li>
+                <strong>Ce que la HATVP ne publie pas</strong> (adresses, noms des proches) apparaît comme « non publié par la
+                HATVP ». CLAIR ne reprend jamais le nom du conjoint.
+              </li>
+            </ul>
+          </div>
+
+          <div className="rounded-lg border p-6">
+            <h3 className="font-semibold">À qui appartient une déclaration</h3>
+            <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
+              <li>
+                <strong>Parlementaires</strong> : par l&apos;identifiant de l&apos;Assemblée ou du Sénat que la HATVP publie
+                avec la déclaration. À défaut, par le nom exact, s&apos;il est seul parmi les élus de la chambre et du
+                département dont le mandat court ou a pris fin depuis moins de deux ans.
+              </li>
+              <li>
+                <strong>Membres du Gouvernement</strong> : par le nom exact, s&apos;il est seul parmi les membres en fonction
+                ou partis depuis moins de deux ans.
+              </li>
+              <li>
+                <strong>Jamais par un nom porté par plusieurs personnes</strong> : une déclaration qu&apos;on ne sait pas
+                rattacher sûrement n&apos;est pas montrée. La date de naissance publiée n&apos;est pas une clé, car elle est
+                parfois mal saisie.
               </li>
             </ul>
           </div>

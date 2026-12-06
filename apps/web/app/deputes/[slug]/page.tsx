@@ -3,6 +3,7 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import { fetchRessource, fetchFromApi } from '@/lib/api-server';
 import { membreAvecQuestions, type QuestionsDuMembre } from '@/lib/questions';
 import type { ApplicationDuMembre } from '@/lib/application-lois';
+import type { ReponseDeclarations } from '@/lib/declarations-hatvp';
 import { chambreDeLaFiche } from '@/lib/chambre-de-la-fiche';
 import { REVALIDATE_LISTE_S } from '@/lib/liste-ssr';
 import { PersonJsonLd, BreadcrumbJsonLd } from '@/components/seo/JsonLd';
@@ -59,6 +60,16 @@ async function getQuestionsRecues(fonctions: Parameters<typeof membreAvecQuestio
  * L'application des lois issues de ses projets de ministre (depuis juin 2017,
  * comme les questions reçues). Une panne retire le bloc, pas la fiche.
  */
+/**
+ * Ses déclarations HATVP (G4), avec le contenu de la plus récente déclaration
+ * d'intérêts ; les versions précédentes se chargent à la demande. Seulement si
+ * la fiche en liste. Une panne retire le contenu, pas la liste.
+ */
+async function getDeclarationsHatvp(slug: string, nombre: number) {
+  if (nombre === 0) return null;
+  return fetchFromApi<ReponseDeclarations>(`/deputes/${encodeURIComponent(slug)}/declarations?contenu=dernier`);
+}
+
 async function getApplicationLois(fonctions: Parameters<typeof membreAvecQuestions>[0]) {
   const membre = membreAvecQuestions(fonctions);
   if (!membre) return null;
@@ -134,9 +145,10 @@ export default async function DeputeDetailPage({
     notFound();
   }
 
-  const [questionsRecues, applicationLois] = await Promise.all([
+  const [questionsRecues, applicationLois, declarationsHatvp] = await Promise.all([
     getQuestionsRecues(data.fonctionsGouvernementales),
     getApplicationLois(data.fonctionsGouvernementales),
+    getDeclarationsHatvp(data.slug, data.declarations?.length ?? 0),
   ]);
 
   // Pour un ancien parlementaire, pas de `jobTitle` ni de `worksFor` : dans
@@ -196,7 +208,13 @@ export default async function DeputeDetailPage({
           />
         </>
       )}
-      <PageClient initialData={data ?? undefined} initialVotes={votes ?? undefined} questionsRecues={questionsRecues ?? undefined} applicationLois={applicationLois ?? undefined} />
+      <PageClient
+        initialData={data ?? undefined}
+        initialVotes={votes ?? undefined}
+        questionsRecues={questionsRecues ?? undefined}
+        applicationLois={applicationLois ?? undefined}
+        declarationsHatvp={declarationsHatvp ?? undefined}
+      />
     </>
   );
 }

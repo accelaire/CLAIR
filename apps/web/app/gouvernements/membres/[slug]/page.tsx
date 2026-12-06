@@ -9,8 +9,12 @@ import { BilanEntreeDeplie, EntreeParcours } from '@/components/gouvernements/pa
 import { StatsGouvernement } from '@/components/parlementaire/stats-parlementaire';
 import { TitresFiche, titresDeLaFiche } from '@/components/parlementaire/titres-fiche';
 import { QuestionsMembre } from '@/components/questions/questions-membre';
-import { ApplicationMembre, LoisDuMembre } from '@/components/application-lois/application-membre';
+import { ApplicationMembre } from '@/components/application-lois/application-membre';
+import { ListeLoisApplication } from '@/components/application-lois/lois-application';
 import type { ApplicationDuMembre } from '@/lib/application-lois';
+import type { ReponseDeclarations } from '@/lib/declarations-hatvp';
+import { DeclarationsHatvp } from '@/components/declarations-hatvp/declarations-hatvp';
+import { OngletsMembre } from '@/components/gouvernements/onglets-membre';
 import { cumulerStatsQuestions, totalRecues, type QuestionsDuMembre } from '@/lib/questions';
 import { QuestionsRecuesListe } from '@/components/questions/questions-recues';
 import {
@@ -42,6 +46,14 @@ async function getMembre(slug: string) {
 /** Ses questions reçues ; une panne de ce calcul ne fait pas tomber la page, qui perd seulement le bloc. */
 async function getQuestions(slug: string) {
   return fetchFromApi<QuestionsDuMembre>(`/gouvernements/membres/${encodeURIComponent(slug)}/questions`);
+}
+
+/**
+ * Ses déclarations HATVP (G4), avec le contenu de la plus récente déclaration
+ * d'intérêts ; une panne retire seulement le bloc.
+ */
+async function getDeclarationsHatvp(slug: string) {
+  return fetchFromApi<ReponseDeclarations>(`/gouvernements/membres/${encodeURIComponent(slug)}/declarations?contenu=dernier`);
 }
 
 /** L'application des lois issues de ses projets ; une panne retire seulement le bloc. */
@@ -88,7 +100,11 @@ export default async function MembrePage({ params }: { params: { slug: string } 
   const m = reponse.data;
   const fiche = lienFiche(m);
   if (fiche) permanentRedirect(fiche);
-  const [questions, applicationLois] = await Promise.all([getQuestions(m.slug), getApplicationLois(m.slug)]);
+  const [questions, applicationLois, declarationsHatvp] = await Promise.all([
+    getQuestions(m.slug),
+    getApplicationLois(m.slug),
+    getDeclarationsHatvp(m.slug),
+  ]);
   const questionsParPoste = new Map((questions?.data.postes ?? []).map((p) => [p.uid, p.questions]));
 
   const { fonctions, entrees, enCours, ancien, nbGouvernements } = lecture(m);
@@ -203,32 +219,7 @@ export default async function MembrePage({ params }: { params: { slug: string } 
         </ol>
       </section>
 
-      {/* Ses lois et leurs mesures : une liste, en bas de page avec les autres. */}
-      {applicationLois && (
-        <div className="mt-10">
-          <LoisDuMembre reponse={applicationLois} />
-        </div>
-      )}
-
-      {/* La liste des questions reçues, en bas de page comme les listes d'une
-          fiche : les liens du bloc « Questions reçues » y mènent. */}
-      {questions?.data.total && totalRecues(questions.data.total) > 0 && (
-        <section id="questions-recues" aria-labelledby="titre-liste-questions-recues" className="mt-10 scroll-mt-20">
-          <h2 id="titre-liste-questions-recues" className="mb-4 text-xl font-semibold">
-            Les questions reçues
-          </h2>
-          <QuestionsRecuesListe
-            portee={{ membre: m.slug }}
-            parNature={{
-              ecrite: questions.data.total.ecrites.recues,
-              orale: questions.data.total.orales.recues,
-              gouvernement: questions.data.total.gouvernement.recues,
-            }}
-          />
-        </section>
-      )}
-
-      <div className="mt-10 space-y-2 text-xs text-muted-foreground">
+      <div className="mt-8 space-y-2 text-xs text-muted-foreground">
         <p>
           Personne <span className="font-mono">{m.acteurUid}</span> dans la source. Les dates sont celles qu&apos;elle publie, en
           général celles de la publication au Journal officiel. Les postes reconduits d&apos;un gouvernement à l&apos;autre (même
@@ -247,6 +238,36 @@ export default async function MembrePage({ params }: { params: { slug: string } 
         )}
         {m.photo && <CreditPhoto photo={m.photo} />}
       </div>
+
+      {/* Ses listes en onglets, comme sur une fiche : celle des questions reçues
+          défile à l'infini. Les liens du bloc « Questions reçues » y mènent ;
+          la HATVP retire les déclarations d'un ancien ministre à la fin de ses
+          fonctions. */}
+      <OngletsMembre
+        panneaux={{
+          'questions-recues': questions?.data.total && totalRecues(questions.data.total) > 0 ? (
+            <QuestionsRecuesListe
+              portee={{ membre: m.slug }}
+              parNature={{
+                ecrite: questions.data.total.ecrites.recues,
+                orale: questions.data.total.orales.recues,
+                gouvernement: questions.data.total.gouvernement.recues,
+              }}
+            />
+          ) : null,
+          application:
+            applicationLois && applicationLois.data.lois.length > 0 ? (
+              <ListeLoisApplication lois={applicationLois.data.lois} role />
+            ) : null,
+          declarations: declarationsHatvp && declarationsHatvp.data.declarations.length > 0 ? (
+            <DeclarationsHatvp
+              declarations={declarationsHatvp.data.declarations}
+              source={declarationsHatvp.source}
+              cheminApi={`/gouvernements/membres/${m.slug}/declarations`}
+            />
+          ) : null,
+        }}
+      />
     </div>
   );
 }
