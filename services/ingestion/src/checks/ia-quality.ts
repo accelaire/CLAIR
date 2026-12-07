@@ -514,8 +514,30 @@ function sansNegations(contexte: string): string {
     // faisaient signaler des inversions sur des groupes qui avaient voté pour.
     // Passif seulement : « ont rejeté le texte » est le vote d'un groupe.
     .replace(/(?<![\p{L}])(?:(?:a|ont|avait|avaient|ayant)\s+été|est|sont|fut|furent)\s+(?:rejet|approuv|adopt)\p{L}*/giu, ' ')
-    .replace(/(?<![\p{L}])amendements?(?![\p{L}])[^.;!?]{0,60}?(?<![\p{L}])rejet\p{L}*/giu, ' ');
+    .replace(/(?<![\p{L}])amendements?(?![\p{L}])[^.;!?]{0,60}?(?<![\p{L}])rejet\p{L}*/giu, ' ')
+    .replace(VOTE_SUR_UNE_PARTIE, ' ')
+    // « sans s'opposer au texte », « sans marquer de soutien clair ».
+    .replace(/(?<![\p{L}])sans(?![\p{L}])[^,.;!?]{0,40}/giu, ' ')
+    // « des groupes de bords politiques opposés » qualifie les groupes, pas leur vote.
+    .replace(/(?<![\p{L}])bords?\s+(?:politiques?\s+)?oppos\p{L}*/giu, ' ');
 }
+
+/**
+ * Vote sur une partie du texte : « le RN a voté contre cet article tout en
+ * votant pour l'ensemble », « LFI a rejeté un amendement », « SOC a voté pour
+ * la majorité des articles ». L'agrégat ne compte que les votes sur l'ensemble :
+ * comparée à lui, la phrase passait pour une inversion. C'étaient 23 des 41
+ * signalements du 2026-12-07, tous justes à la relecture.
+ *
+ * Le texte ne doit pas être nommé entre le verbe et l'article : « ont voté pour
+ * le texte et ses articles clés » parle du texte, et reste comparé.
+ */
+const VOTE_SUR_UNE_PARTIE = new RegExp(
+  String.raw`(?:${FAV_PATTERN.source}|${OPP_PATTERN.source})` +
+  String.raw`(?:(?!(?<![\p{L}])(?:textes?|lois?|ensemble|projets?|propositions?|résolutions?|traités?)(?![\p{L}]))[^.;!?]){0,50}?` +
+  String.raw`(?<![\p{L}])(?:articles?|art\.|amendements?|sous-amendements?|motions?|alinéas?)(?![\p{L}])`,
+  'giu',
+);
 
 /**
  * `strict` évite de centrer la fenêtre de contexte sur un alias qui a matché à

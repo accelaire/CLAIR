@@ -391,3 +391,55 @@ describe('checkInversions — passif', () => {
     expect(issues[0]!.describedAs).toBe('OPPOSED');
   });
 });
+
+describe('checkInversions — vote sur une partie du texte', () => {
+  // Phrases relevées en prod le 2026-12-07 : justes, mais comparées aux seuls
+  // votes sur l'ensemble.
+  const rn = groupeVote('RN', 'Rassemblement National', 90, 0, 0);
+  const soc = groupeVote('SOC', 'Socialistes et apparentés', 0, 63, 0);
+  const lfi = groupeVote('LFI-NFP', 'La France insoumise - Nouveau Front Populaire', 0, 114, 0);
+  const gest = groupeVote('GEST', 'Écologiste - Solidarité et Territoires', 18, 0, 0);
+
+  it('ne compare pas un vote contre un article au vote sur l’ensemble', () => {
+    const texte = 'Le Rassemblement National [extrême droite] s’est opposé à cet article tout en votant pour l’ensemble du texte.';
+    expect(checkInversions(texte, [rn])).toHaveLength(0);
+  });
+
+  it('ne compare pas un vote pour des articles au vote sur l’ensemble', () => {
+    expect(checkInversions('Le groupe SOC [centre gauche] a aussi voté pour la majorité des articles.', [soc])).toHaveLength(0);
+    const texte = 'La France insoumise - Nouveau Front Populaire [gauche] a voté pour l’article 8 tout en rejetant le reste du projet.';
+    expect(checkInversions(texte, [lfi])).toHaveLength(0);
+  });
+
+  it('ne compare pas le rejet d’un amendement au vote sur l’ensemble', () => {
+    const texte = 'Les écologistes du groupe GEST [centre gauche] ont rejeté un amendement visant à rétablir l’accès au RSA.';
+    expect(checkInversions(texte, [gest])).toHaveLength(0);
+  });
+
+  it('compare toujours une phrase qui nomme le texte avant ses articles', () => {
+    // `indices-locatifs` : SOC-A, ECOLO et GDR-NUPES avaient voté contre.
+    const socA = groupeVote('SOC-A', 'Socialistes et apparentés', 0, 29, 0);
+    const texte = 'À l’inverse, les groupes RN [extrême droite], SOC-A [centre gauche] et LIOT [centre] ont tous voté pour le texte et ses articles clés.';
+    const issues = checkInversions(texte, [socA]);
+    expect(issues).toHaveLength(1);
+    expect(issues[0]!.describedAs).toBe('FAVORABLE');
+  });
+
+  it('signale toujours un groupe qui a voté contre le texte', () => {
+    expect(checkInversions('Le Rassemblement National [extrême droite] a voté contre le texte.', [rn])).toHaveLength(1);
+  });
+});
+
+describe('checkInversions — « sans » et « bords opposés »', () => {
+  it('ne lit pas « sans s’opposer au texte » comme une opposition', () => {
+    const ump = groupeVote('UMP', 'Groupe Les Républicains', 128, 0, 0);
+    const texte = 'L’UMP [droite] s’est abstenu une fois sur un point, sans s’opposer au texte globalement.';
+    expect(checkInversions(texte, [ump])).toHaveLength(0);
+  });
+
+  it('ne lit pas « bords politiques opposés » comme un vote', () => {
+    const rn = groupeVote('RN', 'Rassemblement National', 66, 0, 0);
+    const texte = 'À l’Assemblée, tous les groupes, y compris ceux de bords politiques opposés comme le RN [extrême droite], ont voté à l’unanimité pour le report.';
+    expect(checkInversions(texte, [rn])).toHaveLength(0);
+  });
+});
