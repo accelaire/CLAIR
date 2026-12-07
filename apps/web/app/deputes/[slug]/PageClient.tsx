@@ -13,6 +13,7 @@ import { aucunFiltre } from '@/lib/liste-ssr';
 import { useParams, useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
+import { LigneSources, SOURCE_AN, SOURCE_SENAT, sourceLexImpact } from '@/components/ui/ligne-sources';
 import { useOngletAncre } from '@/lib/use-onglet-ancre';
 import { BarreOngletsFiche, ongletsVisibles, type ListesFiche } from '@/components/parlementaire/onglets-fiche';
 import {
@@ -615,6 +616,17 @@ export default function PageClient({
     mandats: depute.mandatsParlementaires,
   });
   const gouvernementEnCours = fonctionEnCours(depute.fonctionsGouvernementales, depute.sexe);
+  // Les sources de la ligne d'en-tête : ses fonctions au Gouvernement viennent de
+  // l'Assemblée (AMO30), leur bilan et ses questions reçues des deux chambres,
+  // l'application de ses lois de LexImpact.
+  const fonctionsGouvernement = depute.fonctionsGouvernementales ?? [];
+  const aGouvernement = fonctionsGouvernement.length > 0;
+  const sourcesFiche = [
+    SOURCE_AN,
+    ...(aGouvernement ? [SOURCE_AN] : []),
+    ...(questionsRecues || fonctionsGouvernement.some((f) => f.bilan) ? [SOURCE_AN, SOURCE_SENAT] : []),
+    ...(applicationLois?.data.chefDeFile || applicationLois?.data.cosignataire ? [sourceLexImpact(applicationLois.source.url)] : []),
+  ];
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -761,10 +773,8 @@ export default function PageClient({
             )}
           </div>
 
-          {/* Source */}
-          <p className="mt-4 text-xs text-muted-foreground">
-            Source : <a href="https://data.assemblee-nationale.fr" target="_blank" rel="noopener noreferrer" className="underline hover:text-foreground">data.assemblee-nationale.fr</a>
-          </p>
+          {/* Sources : celles des chiffres de toute la fiche, ses blocs du Gouvernement n'ayant pas de note. */}
+          <LigneSources className="mt-4 text-xs text-muted-foreground" sources={sourcesFiche} methodologie={aGouvernement ? '/methodologie#gouvernements' : undefined} />
         </div>
       </div>
 

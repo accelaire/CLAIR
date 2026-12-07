@@ -1,6 +1,6 @@
 import { ArrowRight, HelpCircle } from 'lucide-react';
 import { totalRecues, type QuestionsDuMembre } from '@/lib/questions';
-import { NoteQuestions, ResumeQuestions } from './questions-postes';
+import { ResumeQuestions } from './questions-postes';
 import { LienQuestionsRecues } from './lien-questions-recues';
 
 /**
@@ -41,8 +41,8 @@ export function QuestionsMembre({
           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
         </LienQuestionsRecues>
       </div>
+      {/* Comme les blocs d'une fiche, sans note : définitions dans les bulles et sur la page de méthodologie. */}
       <ResumeQuestions stats={total} termine={unPosteTermine} />
-      <NoteQuestions dateCalcul={reponse.dateCalcul} source={reponse.source} />
     </section>
   );
 }

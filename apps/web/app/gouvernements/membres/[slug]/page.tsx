@@ -15,6 +15,7 @@ import type { ApplicationDuMembre } from '@/lib/application-lois';
 import type { ReponseDeclarations } from '@/lib/declarations-hatvp';
 import { DeclarationsHatvp } from '@/components/declarations-hatvp/declarations-hatvp';
 import { OngletsMembre } from '@/components/gouvernements/onglets-membre';
+import { LigneSources, SOURCE_AN, SOURCE_SENAT, sourceLexImpact } from '@/components/ui/ligne-sources';
 import { cumulerStatsQuestions, totalRecues, type QuestionsDuMembre } from '@/lib/questions';
 import { QuestionsRecuesListe } from '@/components/questions/questions-recues';
 import {
@@ -116,8 +117,6 @@ export default async function MembrePage({ params }: { params: { slug: string } 
   // Fil d'Ariane : la personne sous sa fonction la plus récente.
   const rattachement = rattachementDuMembre(m);
   const parent = rattachement ?? { nom: 'Gouvernements', href: '/gouvernements' };
-  const bilanAvant2017 = m.postes.some((p) => !p.bilan);
-  const unBilan = m.postes.some((p) => p.bilan);
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -187,13 +186,25 @@ export default async function MembrePage({ params }: { params: { slug: string } 
             )}
           </div>
 
-          <p className="mt-4 text-xs text-muted-foreground">
-            Source :{' '}
-            <a href={reponse.source.url} target="_blank" rel="noopener noreferrer" className="underline hover:text-foreground">
-              {reponse.source.nom}
-            </a>
-            . Pas de fiche de député ou de sénateur sur CLAIR.
-          </p>
+          {/* Comme l'en-tête d'une fiche : les sources des chiffres de la page
+              (ses blocs n'ont pas de note), puis la méthodologie. Ses postes
+              viennent de l'Assemblée (AMO30), leur bilan et ses questions reçues
+              des deux chambres, l'application de ses lois de LexImpact. Le crédit
+              de la photo, exigé par sa licence, juste en dessous. */}
+          <div className="mt-4 space-y-1 text-xs text-muted-foreground">
+            <LigneSources
+              className=""
+              sources={[
+                { ...SOURCE_AN, url: reponse.source.url },
+                ...((questions && totalRecues(questions.data.total) > 0) || m.postes.some((p) => p.bilan) ? [SOURCE_SENAT] : []),
+                ...(applicationLois?.data.chefDeFile || applicationLois?.data.cosignataire
+                  ? [sourceLexImpact(applicationLois.source.url)]
+                  : []),
+              ]}
+              methodologie="/methodologie#gouvernements"
+            />
+            {m.photo && <CreditPhoto photo={m.photo} />}
+          </div>
         </div>
       </div>
 
@@ -221,26 +232,6 @@ export default async function MembrePage({ params }: { params: { slug: string } 
           ))}
         </ol>
       </section>
-
-      <div className="mt-8 space-y-2 text-xs text-muted-foreground">
-        <p>
-          Personne <span className="font-mono">{m.acteurUid}</span> dans la source. Les dates sont celles qu&apos;elle publie, en
-          général celles de la publication au Journal officiel. Les postes reconduits d&apos;un gouvernement à l&apos;autre (même
-          portefeuille, même rang, sans interruption) sont regroupés par CLAIR.
-        </p>
-        {reponse.sourceBilan && unBilan && (
-          <p>
-            Bilan :{' '}
-            <a href={reponse.sourceBilan.url} target="_blank" rel="noopener noreferrer" className="underline hover:text-foreground">
-              {reponse.sourceBilan.nom}
-            </a>
-            . Un projet de loi est rattaché au poste de chacun de ses signataires ; son stade est celui que le texte a atteint.
-            Les projets que le Premier ministre signe au nom du gouvernement sont sur la page de chaque gouvernement.
-            {bilanAvant2017 && ' Pas de données de bilan avant juin 2017.'}
-          </p>
-        )}
-        {m.photo && <CreditPhoto photo={m.photo} />}
-      </div>
 
       {/* Ses listes en onglets, comme sur une fiche : celle des questions reçues
           défile à l'infini. Les liens du bloc « Questions reçues » y mènent ;
@@ -277,7 +268,7 @@ export default async function MembrePage({ params }: { params: { slug: string } 
 
 /**
  * Crédit d'une photo de Wikimedia Commons, exigé par la plupart de ses
- * licences : avec les notes de bas de page, comme les autres sources.
+ * licences : dans l'en-tête, sous la source.
  */
 function CreditPhoto({ photo }: { photo: PhotoCommons }) {
   const lien = 'underline hover:text-foreground';
@@ -294,8 +285,8 @@ function CreditPhoto({ photo }: { photo: PhotoCommons }) {
       , via{' '}
       <a href={photo.source} target="_blank" rel="noopener noreferrer" className={lien}>
         Wikimedia Commons
-      </a>{' '}
-      (image principale de la personne sur Wikidata).
+      </a>
+      .
     </p>
   );
 }

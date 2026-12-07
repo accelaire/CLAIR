@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Database, RefreshCw, Server, FileJson, ExternalLink, Sparkles, HelpCircle, Scale, ShieldCheck } from 'lucide-react';
+import { Database, RefreshCw, Server, FileJson, ExternalLink, Sparkles, HelpCircle, Landmark, Scale, ShieldCheck } from 'lucide-react';
 
 export const metadata: Metadata = {
   title: 'Méthodologie',
@@ -526,6 +526,55 @@ export default function MethodologiePage() {
             <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
               <li>Mistral AI (résumés + embeddings)</li>
               <li>Connecteurs sources (open data + scraping)</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      {/* Gouvernements (G1, #103) : ce que disaient les notes des pages de membres. */}
+      <div id="gouvernements" className="mx-auto mt-16 max-w-4xl scroll-mt-20">
+        <h2 className="flex items-center gap-2 text-2xl font-bold">
+          <Landmark className="h-6 w-6" />
+          Gouvernements et ministres
+        </h2>
+        <p className="mt-4 text-muted-foreground">
+          Les gouvernements depuis 2007, leurs membres et leurs postes viennent de l&apos;open data de l&apos;Assemblée
+          nationale (fichier « acteurs, mandats et organes », AMO30). Les dates sont celles qu&apos;il publie, en général
+          celles de la publication au Journal officiel.
+        </p>
+
+        <div className="mt-8 space-y-6">
+          <div className="rounded-lg border p-6">
+            <h3 className="font-semibold">Parcours d&apos;un ministre</h3>
+            <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
+              <li>
+                <strong>Postes reconduits</strong> : un poste repris d&apos;un gouvernement à l&apos;autre (même domaine, même
+                rang protocolaire, sans interruption de plus de 45 jours) forme une seule étape du parcours. Le regroupement
+                est fait par CLAIR ; chaque poste garde ses dates dans l&apos;API.
+              </li>
+              <li>
+                <strong>Une page par personne</strong> : un ministre qui a une fiche de député ou de sénateur sur CLAIR y
+                retrouve son parcours au Gouvernement. Les autres ont une page de membre du Gouvernement.
+              </li>
+            </ul>
+          </div>
+
+          <div className="rounded-lg border p-6">
+            <h3 className="font-semibold">Bilan</h3>
+            <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
+              <li>
+                <strong>Depuis juin 2017</strong> (gouvernement Philippe II) : les signataires des projets de loi ne sont pas
+                connus avant. Les postes plus anciens n&apos;ont pas de bilan.
+              </li>
+              <li>
+                <strong>Projets de loi</strong> : un projet est rattaché au poste de chacun de ses signataires ; son stade
+                (déposé, examiné, adopté, promulgué) est celui que le texte a atteint. Les projets que le Premier ministre
+                signe au nom du gouvernement sont sur la page de ce gouvernement.
+              </li>
+              <li>
+                <strong>Sources</strong> : les dossiers législatifs, les scrutins et les comptes rendus de l&apos;Assemblée
+                nationale, et ceux du Sénat (base DOSLEG pour les projets déposés au Sénat).
+              </li>
             </ul>
           </div>
         </div>
