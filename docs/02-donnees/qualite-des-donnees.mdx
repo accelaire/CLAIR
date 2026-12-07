@@ -113,6 +113,12 @@ Code : `services/ingestion/src/checks/data-quality.ts`. Le contrôle réussit si
 | Lois dont le gouvernement publié par la source diffère du gouvernement en fonction à leur date |
 | Mesures d'application dont l'état n'est pas appliqué, en attente ou sans objet |
 | Baromètre de l'application des lois inchangé depuis plus de 3 jours |
+| Personnes listées par la HATVP comme député ou sénateur, sans fiche rattachée |
+| Personnes listées par la HATVP comme membre du Gouvernement, sans membre rattaché |
+| Patrimoines de parlementaires avec un document ou un contenu (consultables en préfecture seulement) |
+| Déclarations HATVP avec un contenu qui ne sont pas des déclarations d'intérêts |
+| Déclarations HATVP dont le contenu reprend le nom du conjoint |
+| Liste des déclarations de la HATVP inchangée depuis plus de 30 jours |
 | Questions au Gouvernement de chambre, nature ou statut hors des valeurs prévues |
 | Questions datées avant juin 2017 ou plus de 14 jours dans le futur (date mal lue ; les chambres publient d'avance le prochain Journal officiel) |
 | Questions répondues sans date de réponse, ou porteuses d'une réponse sans être répondues |
@@ -148,6 +154,8 @@ Code : `services/ingestion/src/checks/data-quality.ts`. Le contrôle réussit si
 | Pétitions du Sénat | 850 |
 | Lois suivies par le baromètre de l'application des lois | 2 000 |
 | Textes d'application trouvés dans l'index LEGI (%) | 98 |
+| Déclarations HATVP des parlementaires et des membres du Gouvernement | 3 000 |
+| Déclarations d'intérêts publiées dont le contenu a été retrouvé dans le XML de la HATVP (%) | 98 |
 | Interventions | 500 000 |
 | Liens débat → scrutin (Assemblée) | 130 000 |
 | Scrutins de l'Assemblée dont on montre le débat | 11 500 |

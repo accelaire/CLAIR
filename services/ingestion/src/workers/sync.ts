@@ -27,6 +27,7 @@ import { syncSenatFonctions } from './senat-fonctions';
 import { calculerParcoursPetitions, syncPetitions } from './petitions';
 import { rapprocherPetitionsTextes } from './petitions-textes';
 import { lierApplicationLois, syncApplicationLois } from './application-lois';
+import { syncDeclarationsHatvp } from './declarations-hatvp';
 import { syncBilanGouvernement } from './bilan-gouvernement';
 import { lierQuestions, syncQuestionsAN, syncQuestionsSenat } from './questions';
 import { syncGouvernements } from './gouvernements';
@@ -3633,6 +3634,7 @@ export interface SmartSyncOptions {
   includeInterventions?: boolean;
   includeDossiers?: boolean;
   includeLobbying?: boolean;
+  includeDeclarations?: boolean; // Déclarations HATVP des parlementaires et des membres du Gouvernement
   includeCommissions?: boolean;
   includeSenatHisto?: boolean; // Anciens sénateurs (ODSEN)
   includeGouvernements?: boolean; // Gouvernements, postes ministériels, présidences de la République et de l'Assemblée (AMO30)
@@ -3779,8 +3781,10 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
       //     Le fichier est régénéré vers 05:05 UTC : la nuit lit celui de la veille.
       'leximpact:application_lois',
       'clair:application_lois_liaison',
-      // 7. Lobbying
+      // 7. Lobbying, puis les déclarations HATVP : après les parlementaires (1)
+      //    et les gouvernements (2d), auxquels elles se rattachent.
       'hatvp:lobbyistes',
+      'hatvp:declarations',
       // 8. Réunions / Agenda (nécessite commissions + parlementaires)
       'assemblee_nationale:reunions',
       // 9. Séances publiques ODJ (enrichissement CSV — doit venir après reunions)
@@ -3829,6 +3833,7 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
       ...(options.includeQuestions ? ['assemblee_nationale:questions', 'senat:questions', 'clair:questions_liaison'] : []),
       ...(options.includeApplicationLois ? ['leximpact:application_lois', 'clair:application_lois_liaison'] : []),
       ...(options.includeLobbying ? ['hatvp:lobbyistes'] : []),
+      ...(options.includeDeclarations ? ['hatvp:declarations'] : []),
       ...(options.includeReunions ? ['assemblee_nationale:reunions'] : []),
       ...(options.includeSeancesODJ ? ['assemblee_nationale:seances_odj'] : []),
       ...(options.includeSenatAgenda ? ['senat:agenda'] : []),
@@ -4046,6 +4051,20 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
           case 'senat:dossiers': {
             const senatDossiersResult = await syncDossiersSenat({ limit: options.dossiersLimit });
             syncResult = { created: senatDossiersResult.created, updated: senatDossiersResult.updated };
+            break;
+          }
+
+          case 'hatvp:declarations': {
+            const declarations = await syncDeclarationsHatvp();
+            syncResult = {
+              created: declarations.declarants.crees + declarations.ecritures.crees,
+              updated: declarations.declarants.modifiees + declarations.declarants.supprimees
+                + declarations.ecritures.modifiees + declarations.ecritures.supprimees,
+            };
+            await prisma.syncLog.update({
+              where: { id: syncLog.id },
+              data: { metadata: declarations as unknown as Prisma.InputJsonValue },
+            });
             break;
           }
 
@@ -4969,20 +4988,6 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
       logger.info({ duration: `${((Date.now() - vacuumStart) / 1000).toFixed(1)}s` }, 'VACUUM ANALYZE completed');
     } catch (error) {
       logger.error({ error: errorMessage(error) }, 'VACUUM ANALYZE failed (non-blocking)');
-    }
-  }
-
-  // Sync déclarations HATVP (avant l'enrichissement IA pour que les données soient disponibles)
-  if (results.sourcesChanged.length > 0) {
-    try {
-      const { syncDeclarationsHATVP } = await import('./declarations-sync.js');
-      const declResult = await syncDeclarationsHATVP();
-      logger.info({
-        matched: declResult.matched, created: declResult.created,
-        unmatched: declResult.unmatched, errors: declResult.errors,
-      }, 'HATVP declarations sync completed');
-    } catch (error) {
-      logger.error({ error: errorMessage(error) }, 'HATVP declarations sync failed (non-blocking)');
     }
   }
 

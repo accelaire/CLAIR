@@ -124,8 +124,6 @@ CREATE OR REPLACE TRIGGER mandats_parlementaires_updated_at BEFORE INSERT OR UPD
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at('stats_calculated_at');
 CREATE OR REPLACE TRIGGER mandats_updated_at BEFORE INSERT OR UPDATE ON mandats
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
-CREATE OR REPLACE TRIGGER declarations_hatvp_updated_at BEFORE INSERT OR UPDATE ON declarations_hatvp
-  FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
 
 -- Groupes : mêmes règles que les parlementaires pour les stats.
 CREATE OR REPLACE TRIGGER groupes_politiques_updated_at BEFORE INSERT OR UPDATE ON groupes_politiques
@@ -238,6 +236,11 @@ CREATE OR REPLACE TRIGGER petitions_textes_updated_at BEFORE INSERT OR UPDATE ON
 CREATE OR REPLACE TRIGGER lois_application_updated_at BEFORE INSERT OR UPDATE ON lois_application
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
 CREATE OR REPLACE TRIGGER mesures_application_updated_at BEFORE INSERT OR UPDATE ON mesures_application
+  FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
+-- Déclarations HATVP (G4, #127).
+CREATE OR REPLACE TRIGGER hatvp_declarants_updated_at BEFORE INSERT OR UPDATE ON hatvp_declarants
+  FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
+CREATE OR REPLACE TRIGGER hatvp_declarations_updated_at BEFORE INSERT OR UPDATE ON hatvp_declarations
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
 
 -- Scrutins, votes, débats, amendements. `source_hash` est l'empreinte de ce

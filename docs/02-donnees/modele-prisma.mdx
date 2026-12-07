@@ -2,12 +2,12 @@
 title: "Modèle de Données Prisma"
 sidebar_label: "Modèle Prisma"
 sidebar_icon: "database"
-description: Les 61 modèles Prisma, leurs conventions, les points de modélisation à connaître, la volumétrie en production, ce que l'API n'expose pas, et les migrations.
+description: Les 63 modèles Prisma, leurs conventions, les points de modélisation à connaître, la volumétrie en production, ce que l'API n'expose pas, et les migrations.
 ---
 
 La base est une base **PostgreSQL 17** décrite par un seul fichier : [`apps/api/prisma/schema.prisma`](https://github.com/accelaire/CLAIR/blob/master/apps/api/prisma/schema.prisma). C'est la source de vérité ; cette page en donne une lecture d'ensemble. Les diagrammes sont sur la page [Schémas ERD](/donnees/schemas-erd).
 
-Le schéma compte **61 modèles**, soit 61 tables, plus 2 tables de jointure créées implicitement par Prisma. Il n'y a ni comptes utilisateurs, ni tables d'authentification. La base de production ne contient aucune autre table que celles-ci, hors la table `_prisma_migrations` de Prisma (vérifié le 13 novembre 2026).
+Le schéma compte **63 modèles**, soit 63 tables, plus 2 tables de jointure créées implicitement par Prisma. Il n'y a ni comptes utilisateurs, ni tables d'authentification. La base de production ne contient aucune autre table que celles-ci, hors la table `_prisma_migrations` de Prisma (vérifié le 13 novembre 2026).
 
 ---
 
@@ -93,6 +93,13 @@ Les lois promulguées depuis le 19 juillet 2002 et les mesures réglementaires q
 - `lois_application` : une loi, identifiée par son `jorftext` (Légifrance). Son numéro est lu dans son titre. Les identifiants de dossier publiés par la source sont gardés tels quels (`dossier_legifrance`, `an_dossier_uid`, `senat_signet`) ; `dossier_an_id` et `dossier_senat_id` sont nos dossiers, recalculés à chaque passage (uid AN ou signet Sénat, sinon numéro de la loi contre `loi_numero` ; aucun lien dans une chambre où deux clés désignent deux dossiers différents). `gouvernement_id` : le gouvernement en fonction à la date de la loi, le dernier nommé ce jour-là ou avant (`null` avant mai 2007). `mesures_attendues` (hors « sans objet ») et `mesures_appliquees` sont les comptes publiés ; le taux n'est pas stocké. Une loi d'application directe n'attend aucune mesure, une loi sans échéancier n'en dit rien : ni l'une ni l'autre n'a de taux.
 - `mesures_application` : une mesure, unique par loi et `ordre`. Article, base légale, objet et observation de la DILA tels que publiés ; `etat` vaut `appliquee`, `en_attente` ou `sans_objet` ; `texte_cid` est le texte d'application (`JORFTEXT…`, titre et date dans `legi_textes`) ; `delai_jours` va de la date de la loi à la parution de ce texte au Journal officiel. `date_prevue` n'est rempli que lorsque `date_prevue_source` est une date.
 
+### 6 quinquies. Déclarations HATVP
+
+Les déclarations d'intérêts et de situation patrimoniale des parlementaires et des membres du Gouvernement, d'après l'open data de la HATVP (Licence Ouverte) : `liste.csv` (la liste des déclarations) et `declarations.xml` (le contenu de celles qu'elle publie). **Miroir** : une déclaration que la HATVP retire (fin des fonctions) est supprimée à la synchronisation suivante, sans copie. Deux tables, écrites chaque nuit par différence :
+
+- `hatvp_declarants` : une personne, identifiée par sa page sur hatvp.fr (`url_dossier`). `parlementaire_id` et `membre_gouvernement_id` sont recalculés à chaque passage, jamais par un nom porté par plusieurs personnes : l'identifiant AN ou Sénat publié par la HATVP, sinon le nom exact s'il est seul parmi les élus de la chambre et du département (mandat en cours ou fini depuis moins de deux ans) ; pour un membre du Gouvernement, le nom exact s'il est seul parmi les membres en fonction ou partis depuis moins de deux ans. `liaison` : `identifiant`, `nom_unique`, ou `null` (non rattachée, jamais servie).
+- `hatvp_declarations` : une déclaration listée, publiée ou non encore publiée, unique par personne et `cle_source` (le nom du fichier publié, sinon type, date de dépôt et rang). `statut` tel que publié ; `document` : le PDF en ligne, **jamais** pour le patrimoine d'un parlementaire (consultable en préfecture seulement, Code électoral, art. LO 135-2) ; `contenu` : le contenu d'une déclaration d'intérêts publiée, section par section, textes tels que saisis, sans le nom du conjoint. Le patrimoine d'un membre du Gouvernement a son document, pas son contenu (la loi n'en prévoit pas la réutilisation). Le XML n'a pas de clé commune avec la liste : la jointure se fait sur la personne, le type et la date de dépôt (à un jour près).
+
 ### 7. Statistiques pré-calculées
 
 Elles sont calculées par le batch nocturne, jamais par l'API. La position majoritaire d'un groupe sur un scrutin n'existe que si une seule position est en tête : en cas d'égalité, le scrutin ne compte ni pour la loyauté (il sort du dénominateur), ni pour les alliances, ni pour les thématiques.
@@ -166,7 +173,6 @@ Volumétrie mesurée en production le **21 octobre 2026**.
 | `Mandat` | `mandats` | 47 507 | Fonctions dans les organes |
 | `GroupeAlliance` | `groupes_alliances` | 506 | Taux d'accord entre deux groupes |
 | `GroupeThematique` | `groupes_thematiques` | 752 | Position moyenne d'un groupe par thème |
-| `DeclarationHATVP` | `declarations_hatvp` | 4 943 | Déclarations d'intérêts et de patrimoine (liens vers la HATVP) |
 
 ### Gouvernements et présidence
 
@@ -210,6 +216,15 @@ Volumétrie du fichier du 4 décembre 2026.
 | :--- | :--- | ---: | :--- |
 | `LoiApplication` | `lois_application` | 2 072 | Lois promulguées depuis le 19 juillet 2002 : 788 attendent des mesures, 1 191 d'application directe, 93 sans échéancier |
 | `MesureApplication` | `mesures_application` | 15 278 | Mesures attendues : 12 817 appliquées, 1 755 en attente, 706 sans objet |
+
+### Déclarations HATVP
+
+Volumétrie de la liste du 2 décembre 2026 (base locale, la production est remplie à la mise en ligne).
+
+| Modèle | Table | Lignes | Contenu |
+| :--- | :--- | ---: | :--- |
+| `HatvpDeclarant` | `hatvp_declarants` | 985 | Personnes : 921 rattachées par leur identifiant AN ou Sénat, 63 par leur nom, seul dans le périmètre |
+| `HatvpDeclaration` | `hatvp_declarations` | 3 861 | Déclarations listées, dont 1 638 déclarations d'intérêts publiées (1 629 avec leur contenu) |
 
 ### Travail législatif
 
@@ -342,6 +357,8 @@ L'API renvoie l'essentiel de la base, souvent la ligne entière sur les routes d
 | `reponses_gouvernement` | toutes | L'API en donne le nombre par poste et par chambre |
 | `questions` | `empreinte`, `parlementaire_id`, `poste_id` | La fiche de l'auteur et le poste sont imbriqués (`auteur.parlementaire`, `poste`). Les listes ne donnent ni le texte ni la réponse : `/questions/:uid` les donne |
 | `lois_application` | `legislature`, `dossier_legifrance`, `an_dossier_uid`, `senat_signet`, `gouvernement_source`, `commission_organe_uid`, `commission_libelle`, `mots_cles` | L'API donne nos dossiers et notre gouvernement, pas les identifiants bruts de la source |
+| `hatvp_declarants` | `liaison`, et toute la personne quand elle n'est pas rattachée | Une personne sans fiche ni membre du Gouvernement n'est servie nulle part |
+| `hatvp_declarations` | `cle_source`, `departement`, `uuid_xml` ; `date_publication`, `document` et `contenu` hors déclaration publiée | `publication` dit l'état (publiée, consultable en préfecture, à venir, en cours) ; `document` est servi en adresse complète sur hatvp.fr |
 | `questions_attributions` | `ministere_ref` | Identifiant de ministère propre à chaque chambre (organe de l'Assemblée, ministère du Sénat) ; l'API donne le libellé et le poste |
 
 Méthode : liste relevée le 1er octobre 2026 en interrogeant toutes les routes GET documentées avec des paramètres réels (plus de 500 appels), puis revue dans le code le 21 octobre 2026, après l'ajout des métadonnées de séance des amendements. Les colonnes renvoyées sous un autre nom (par exemple `cible_types.label` en `cibleNom`, `groupes_thematiques.position_moyenne` en `position`) comptent comme exposées.

@@ -16,7 +16,7 @@ import { defautsBio, signatureEditoriale } from '../llm/bio-parlementaire.js';
 import { chargerFonctionsHorsChambre, jourCivil } from './fonctions-hors-chambre.js';
 import { fetchWikipediaBio } from '../sources/wikipedia/client.js';
 import { fetchWikidataFacts } from '../sources/wikidata/client.js';
-import { DECLARATION_TYPES } from '../sources/hatvp/declarations-client.js';
+import { estPatrimoine, LIBELLES_DOCUMENT, TYPES_PARLEMENTAIRES } from '../sources/hatvp/declarations-normalisation.js';
 import { logger } from '../utils/logger.js';
 import { isRecord, readString, type JsonRecord } from '../utils/json.js';
 import { errorMessage } from '../utils/errors.js';
@@ -349,15 +349,17 @@ export async function enrichParlementairesIA(
             take: 10,
           });
 
-          // Fetch HATVP declarations
-          const declarations = await prisma.declarationHATVP.findMany({
-            where: { parlementaireId: parl.id },
+          // Déclarations HATVP, telles que la HATVP les liste aujourd'hui (G4, #127)
+          const declarations = await prisma.hatvpDeclaration.findMany({
+            where: { declarant: { parlementaireId: parl.id } },
             select: {
+              typeMandat: true,
               typeDocument: true,
               datePublication: true,
-              urlDossier: true,
+              document: true,
+              declarant: { select: { urlDossier: true } },
             },
-            orderBy: { datePublication: 'desc' },
+            orderBy: [{ datePublication: { sort: 'desc', nulls: 'last' } }, { dateDepot: { sort: 'desc', nulls: 'last' } }, { id: 'asc' }],
           });
 
           // Bio Wikipédia et faits structurés Wikidata (sourcés et traçables).
@@ -421,12 +423,19 @@ export async function enrichParlementairesIA(
               description: a.actionDescription.texte,
               secteurs: a.secteurs.map(s => s.secteur.label),
             })),
-            declarations: declarations.map(d => ({
-              type: d.typeDocument,
-              label: DECLARATION_TYPES[d.typeDocument] || d.typeDocument,
-              datePublication: d.datePublication?.toISOString().split('T')[0],
-              urlDossier: d.urlDossier,
-            })),
+            // Le patrimoine d'un parlementaire n'est pas publié : consultable en
+            // préfecture seulement (Code électoral, art. LO 135-2). Pas de date
+            // de « publication » pour lui.
+            declarations: declarations.map(d => {
+              const prefecture = TYPES_PARLEMENTAIRES.includes(d.typeMandat) && estPatrimoine(d.typeDocument);
+              const libelle = LIBELLES_DOCUMENT[d.typeDocument] ?? d.typeDocument;
+              return {
+                type: d.typeDocument,
+                label: prefecture ? `${libelle} (déposée, consultable en préfecture, non publiée)` : libelle,
+                datePublication: d.document ? d.datePublication?.toISOString().split('T')[0] : null,
+                urlDossier: `https://www.hatvp.fr${d.declarant.urlDossier}`,
+              };
+            }),
             wikipediaBio: wikiBio?.extract,
             wikidataFacts: wikidata && {
               description: wikidata.description,

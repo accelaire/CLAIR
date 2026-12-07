@@ -28,7 +28,7 @@ Le passage **intraday** ne rafraîchit que ce qui change dans la journée : l'ag
   title="Déroulé du batch nocturne"
   chart={`flowchart TD
     A[Cron Railway] --> B[Événements institutionnels<br/>liste curée dans le code]
-    B --> C{Pour chacune des 30 sources,<br/>dans l'ordre}
+    B --> C{Pour chacune des 34 sources,<br/>dans l'ordre}
     C -->|ETag / Last-Modified inchangés| D[Ignorée<br/>sync_logs : skipped]
     C -->|changée, ou source « toujours »| E[Synchronisée<br/>sync_logs : started puis completed / failed]
     D --> C
@@ -36,7 +36,7 @@ Le passage **intraday** ne rafraîchit que ce qui change dans la journée : l'ag
     C -->|fin de la boucle| F[Rattachements entre entités]
     F --> G[Statistiques]
     G --> H[Sujets, liens, compteurs, VACUUM ANALYZE]
-    H --> I[Déclarations HATVP, statut des sujets]
+    H --> I[Statut des sujets]
     I --> J[Enrichissement IA]
     J --> K[Pause de 120 s, puis reconstruction<br/>du cache de la page d'accueil]
 `}
@@ -48,7 +48,7 @@ La liste des repères de l'agenda (élections, bornes de session, suspensions, �
 
 ### 2. Les sources, dans cet ordre
 
-L'ordre suit les dépendances : les commissions avant les députés (dont les mandats pointent vers les commissions), les parlementaires avant les votes, les anciens sénateurs avant les scrutins (les votes historiques ont besoin de l'annuaire), les gouvernements après les parlementaires (un ministre est rattaché à sa fiche), le bilan des gouvernements après les dossiers, les scrutins et les débats qu'il lit, les questions au Gouvernement après le bilan (fiches, postes ministériels, et réponses en séance rattachées à leur poste), l'application des lois après les dossiers et les gouvernements auxquels elle rattache chaque loi, les pétitions après les commissions, les dossiers et l'agenda de l'Assemblée qui donnent leur parcours, les candidatures en dernier (le rattachement d'un candidat à sa fiche lit le corpus).
+L'ordre suit les dépendances : les commissions avant les députés (dont les mandats pointent vers les commissions), les parlementaires avant les votes, les anciens sénateurs avant les scrutins (les votes historiques ont besoin de l'annuaire), les gouvernements après les parlementaires (un ministre est rattaché à sa fiche), le bilan des gouvernements après les dossiers, les scrutins et les débats qu'il lit, les questions au Gouvernement après le bilan (fiches, postes ministériels, et réponses en séance rattachées à leur poste), l'application des lois après les dossiers et les gouvernements auxquels elle rattache chaque loi, les déclarations HATVP après les parlementaires et les gouvernements auxquels elles rattachent chaque personne, les pétitions après les commissions, les dossiers et l'agenda de l'Assemblée qui donnent leur parcours, les candidatures en dernier (le rattachement d'un candidat à sa fiche lit le corpus).
 
 1. `assemblee_nationale:commissions`
 2. `assemblee_nationale:deputes`
@@ -71,18 +71,19 @@ L'ordre suit les dépendances : les commissions avant les députés (dont les ma
 19. `leximpact:application_lois`
 20. `clair:application_lois_liaison`
 21. `hatvp:lobbyistes`
-22. `assemblee_nationale:reunions`
-23. `assemblee_nationale:seances_odj`
-24. `senat:agenda`
-25. `senat:reunions`
-26. `senat:dossier_commissions`
-27. `datagouv:petitions_an`
-28. `datagouv:petitions_senat`
-29. `clair:petitions_parcours`
-30. `clair:petitions_textes`
-31. `senat:videos`
-32. `assemblee_nationale:videos`
-33. `interieur:candidatures`
+22. `hatvp:declarations`
+23. `assemblee_nationale:reunions`
+24. `assemblee_nationale:seances_odj`
+25. `senat:agenda`
+26. `senat:reunions`
+27. `senat:dossier_commissions`
+28. `datagouv:petitions_an`
+29. `datagouv:petitions_senat`
+30. `clair:petitions_parcours`
+31. `clair:petitions_textes`
+32. `senat:videos`
+33. `assemblee_nationale:videos`
+34. `interieur:candidatures`
 
 Le détail de chaque source est sur la page [Sources de données](/donnees/sources-de-donnees). Les résultats des élections et les mandats locaux des candidats ne sont dans aucun des deux batchs : ils se lancent à la main (voir [Commandes CLI](/donnees/commandes-cli)).
 
@@ -117,9 +118,8 @@ Avec `--all`, les événements institutionnels et les sources « toujours » com
 2. **Sujets** : génération incrémentale (regroupement des dossiers AN et Sénat), liens « construction » (documents officiels), liens « contexte » (vie-publique.fr et Wikipédia, en incrémental ; sauf `--skip-ia`).
 3. **Compteurs dénormalisés** des sujets (`dossier_count`, `scrutin_count`, `date_dernier_vote`).
 4. **`VACUUM ANALYZE`** sur `scrutins`, `amendements`, `_AmendementCosignataires`, `dossiers_legislatifs`, `parlementaires`, `votes`, `interventions`, `questions`.
-5. **Déclarations HATVP** des parlementaires.
-6. **Statut des sujets**, recalculé à partir de l'état de leurs dossiers.
-7. **Enrichissement IA** (sauf `--skip-ia`), en cascade : scrutins, dossiers, sujets, descriptions d'amendements par groupe, puis les fiches parlementaires en trois temps : les fiches encore absentes des parlementaires en exercice, jusqu'à 200 fiches devenues périmées (un fait qu'elles affirment a changé, ou le prompt a changé de version), et 25 fiches tirées au hasard parmi celles non rafraîchies depuis 25 jours, anciens parlementaires compris (ce que nos données ignorent, un ancien député devenu maire par exemple, ne périme aucune empreinte). Voir [Enrichissement IA](/donnees/enrichissement-ia).
+5. **Statut des sujets**, recalculé à partir de l'état de leurs dossiers.
+6. **Enrichissement IA** (sauf `--skip-ia`), en cascade : scrutins, dossiers, sujets, descriptions d'amendements par groupe, puis les fiches parlementaires en trois temps : les fiches encore absentes des parlementaires en exercice, jusqu'à 200 fiches devenues périmées (un fait qu'elles affirment a changé, ou le prompt a changé de version), et 25 fiches tirées au hasard parmi celles non rafraîchies depuis 25 jours, anciens parlementaires compris (ce que nos données ignorent, un ancien député devenu maire par exemple, ne périme aucune empreinte). Voir [Enrichissement IA](/donnees/enrichissement-ia).
 
 ### 5. Cache de la page d'accueil
 
@@ -149,7 +149,7 @@ En fin de batch, la CLI attend 120 s, puis appelle `POST /api/v1/homepage/warm` 
 | `parents-amendements.ts`, `metadonnees-amendements-senat.ts`, `article-vise-senat.ts` | Sous-amendements, discussions et article visé des amendements |
 | `sujet-generator.ts`, `sujet-links-generator.ts` | Sujets et leurs liens sortants |
 | `ia-enrichment.ts`, `parlementaire-enrichment.ts` | Enrichissement IA |
-| `declarations-sync.ts` | Déclarations HATVP |
+| `declarations-hatvp.ts` | Déclarations HATVP des parlementaires et des membres du Gouvernement (liste et contenu des déclarations d'intérêts), écrites par différence en miroir de la HATVP ; rattachement à la fiche et au membre du Gouvernement |
 | `senat-fonctions.ts`, `senat-dossier-commissions.ts` | Fonctions datées des sénateurs (bureau, commissions, groupes), présidences du Sénat, et saisines des commissions du Sénat |
 | `gouvernements.ts` | Gouvernements, postes ministériels, présidences de la République et de l'Assemblée (archive AMO30), rattachement à la fiche |
 | `photos-gouvernement.ts`, `photos-senat.ts` | Photos des membres du Gouvernement sans fiche (Wikidata et Wikimedia Commons, avec crédit) et des anciens sénateurs (senat.fr) |

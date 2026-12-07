@@ -9,8 +9,13 @@ import { BilanEntreeDeplie, EntreeParcours } from '@/components/gouvernements/pa
 import { StatsGouvernement } from '@/components/parlementaire/stats-parlementaire';
 import { TitresFiche, titresDeLaFiche } from '@/components/parlementaire/titres-fiche';
 import { QuestionsMembre } from '@/components/questions/questions-membre';
-import { ApplicationMembre, LoisDuMembre } from '@/components/application-lois/application-membre';
+import { ApplicationMembre } from '@/components/application-lois/application-membre';
+import { ListeLoisApplication } from '@/components/application-lois/lois-application';
 import type { ApplicationDuMembre } from '@/lib/application-lois';
+import type { ReponseDeclarations } from '@/lib/declarations-hatvp';
+import { DeclarationsHatvp } from '@/components/declarations-hatvp/declarations-hatvp';
+import { OngletsMembre } from '@/components/gouvernements/onglets-membre';
+import { LigneSources, SOURCE_AN, SOURCE_SENAT, sourceLexImpact } from '@/components/ui/ligne-sources';
 import { cumulerStatsQuestions, totalRecues, type QuestionsDuMembre } from '@/lib/questions';
 import { QuestionsRecuesListe } from '@/components/questions/questions-recues';
 import {
@@ -44,6 +49,14 @@ async function getQuestions(slug: string) {
   return fetchFromApi<QuestionsDuMembre>(`/gouvernements/membres/${encodeURIComponent(slug)}/questions`);
 }
 
+/**
+ * Ses déclarations HATVP (G4), avec le contenu de la plus récente déclaration
+ * d'intérêts ; une panne retire seulement le bloc.
+ */
+async function getDeclarationsHatvp(slug: string) {
+  return fetchFromApi<ReponseDeclarations>(`/gouvernements/membres/${encodeURIComponent(slug)}/declarations?contenu=dernier`);
+}
+
 /** L'application des lois issues de ses projets ; une panne retire seulement le bloc. */
 async function getApplicationLois(slug: string) {
   return fetchFromApi<ApplicationDuMembre>(`/gouvernements/membres/${encodeURIComponent(slug)}/application-lois`);
@@ -65,9 +78,12 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   const m = reponse.data;
   const { enCours, debut, ancien, nbGouvernements } = lecture(m);
   const nom = nomComplet(m);
-  const title = `${nom} : parcours et bilan au Gouvernement`;
+  // Au format des fiches (« Élisabeth Borne, députée — votes et activité ») :
+  // le nom, sa fonction, puis ce que la page donne.
+  const fonction = enCours ? enCours.dansUnTitre : ancien.charAt(0).toLowerCase() + ancien.slice(1);
+  const title = `${nom}, ${fonction} — parcours et bilan au Gouvernement`;
   const description =
-    `${nom}, ${enCours ? enCours.dansUnTitre : ancien.charAt(0).toLowerCase() + ancien.slice(1)} : ` +
+    `${nom}, ${fonction} : ` +
     `${nombre(m.postes.length, 'poste ministériel', 'postes ministériels')}` +
     (nbGouvernements > 0 ? ` dans ${nombre(nbGouvernements, 'gouvernement')}` : '') +
     (debut ? ` depuis ${debut.slice(0, 4)}` : '') +
@@ -88,7 +104,11 @@ export default async function MembrePage({ params }: { params: { slug: string } 
   const m = reponse.data;
   const fiche = lienFiche(m);
   if (fiche) permanentRedirect(fiche);
-  const [questions, applicationLois] = await Promise.all([getQuestions(m.slug), getApplicationLois(m.slug)]);
+  const [questions, applicationLois, declarationsHatvp] = await Promise.all([
+    getQuestions(m.slug),
+    getApplicationLois(m.slug),
+    getDeclarationsHatvp(m.slug),
+  ]);
   const questionsParPoste = new Map((questions?.data.postes ?? []).map((p) => [p.uid, p.questions]));
 
   const { fonctions, entrees, enCours, ancien, nbGouvernements } = lecture(m);
@@ -97,8 +117,6 @@ export default async function MembrePage({ params }: { params: { slug: string } 
   // Fil d'Ariane : la personne sous sa fonction la plus récente.
   const rattachement = rattachementDuMembre(m);
   const parent = rattachement ?? { nom: 'Gouvernements', href: '/gouvernements' };
-  const bilanAvant2017 = m.postes.some((p) => !p.bilan);
-  const unBilan = m.postes.some((p) => p.bilan);
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -168,13 +186,25 @@ export default async function MembrePage({ params }: { params: { slug: string } 
             )}
           </div>
 
-          <p className="mt-4 text-xs text-muted-foreground">
-            Source :{' '}
-            <a href={reponse.source.url} target="_blank" rel="noopener noreferrer" className="underline hover:text-foreground">
-              {reponse.source.nom}
-            </a>
-            . Pas de fiche de député ou de sénateur sur CLAIR.
-          </p>
+          {/* Comme l'en-tête d'une fiche : les sources des chiffres de la page
+              (ses blocs n'ont pas de note), puis la méthodologie. Ses postes
+              viennent de l'Assemblée (AMO30), leur bilan et ses questions reçues
+              des deux chambres, l'application de ses lois de LexImpact. Le crédit
+              de la photo, exigé par sa licence, juste en dessous. */}
+          <div className="mt-4 space-y-1 text-xs text-muted-foreground">
+            <LigneSources
+              className=""
+              sources={[
+                { ...SOURCE_AN, url: reponse.source.url },
+                ...((questions && totalRecues(questions.data.total) > 0) || m.postes.some((p) => p.bilan) ? [SOURCE_SENAT] : []),
+                ...(applicationLois?.data.chefDeFile || applicationLois?.data.cosignataire
+                  ? [sourceLexImpact(applicationLois.source.url)]
+                  : []),
+              ]}
+              methodologie="/methodologie#gouvernements"
+            />
+            {m.photo && <CreditPhoto photo={m.photo} />}
+          </div>
         </div>
       </div>
 
@@ -203,57 +233,42 @@ export default async function MembrePage({ params }: { params: { slug: string } 
         </ol>
       </section>
 
-      {/* Ses lois et leurs mesures : une liste, en bas de page avec les autres. */}
-      {applicationLois && (
-        <div className="mt-10">
-          <LoisDuMembre reponse={applicationLois} />
-        </div>
-      )}
-
-      {/* La liste des questions reçues, en bas de page comme les listes d'une
-          fiche : les liens du bloc « Questions reçues » y mènent. */}
-      {questions?.data.total && totalRecues(questions.data.total) > 0 && (
-        <section id="questions-recues" aria-labelledby="titre-liste-questions-recues" className="mt-10 scroll-mt-20">
-          <h2 id="titre-liste-questions-recues" className="mb-4 text-xl font-semibold">
-            Les questions reçues
-          </h2>
-          <QuestionsRecuesListe
-            portee={{ membre: m.slug }}
-            parNature={{
-              ecrite: questions.data.total.ecrites.recues,
-              orale: questions.data.total.orales.recues,
-              gouvernement: questions.data.total.gouvernement.recues,
-            }}
-          />
-        </section>
-      )}
-
-      <div className="mt-10 space-y-2 text-xs text-muted-foreground">
-        <p>
-          Personne <span className="font-mono">{m.acteurUid}</span> dans la source. Les dates sont celles qu&apos;elle publie, en
-          général celles de la publication au Journal officiel. Les postes reconduits d&apos;un gouvernement à l&apos;autre (même
-          portefeuille, même rang, sans interruption) sont regroupés par CLAIR.
-        </p>
-        {reponse.sourceBilan && unBilan && (
-          <p>
-            Bilan :{' '}
-            <a href={reponse.sourceBilan.url} target="_blank" rel="noopener noreferrer" className="underline hover:text-foreground">
-              {reponse.sourceBilan.nom}
-            </a>
-            . Un projet de loi est rattaché au poste de chacun de ses signataires ; son stade est celui que le texte a atteint.
-            Les projets que le Premier ministre signe au nom du gouvernement sont sur la page de chaque gouvernement.
-            {bilanAvant2017 && ' Pas de données de bilan avant juin 2017.'}
-          </p>
-        )}
-        {m.photo && <CreditPhoto photo={m.photo} />}
-      </div>
+      {/* Ses listes en onglets, comme sur une fiche : celle des questions reçues
+          défile à l'infini. Les liens du bloc « Questions reçues » y mènent ;
+          la HATVP retire les déclarations d'un ancien ministre à la fin de ses
+          fonctions. */}
+      <OngletsMembre
+        panneaux={{
+          'questions-recues': questions?.data.total && totalRecues(questions.data.total) > 0 ? (
+            <QuestionsRecuesListe
+              portee={{ membre: m.slug }}
+              parNature={{
+                ecrite: questions.data.total.ecrites.recues,
+                orale: questions.data.total.orales.recues,
+                gouvernement: questions.data.total.gouvernement.recues,
+              }}
+            />
+          ) : null,
+          application:
+            applicationLois && applicationLois.data.lois.length > 0 ? (
+              <ListeLoisApplication lois={applicationLois.data.lois} role />
+            ) : null,
+          declarations: declarationsHatvp && declarationsHatvp.data.declarations.length > 0 ? (
+            <DeclarationsHatvp
+              declarations={declarationsHatvp.data.declarations}
+              source={declarationsHatvp.source}
+              cheminApi={`/gouvernements/membres/${m.slug}/declarations`}
+            />
+          ) : null,
+        }}
+      />
     </div>
   );
 }
 
 /**
  * Crédit d'une photo de Wikimedia Commons, exigé par la plupart de ses
- * licences : avec les notes de bas de page, comme les autres sources.
+ * licences : dans l'en-tête, sous la source.
  */
 function CreditPhoto({ photo }: { photo: PhotoCommons }) {
   const lien = 'underline hover:text-foreground';
@@ -270,8 +285,8 @@ function CreditPhoto({ photo }: { photo: PhotoCommons }) {
       , via{' '}
       <a href={photo.source} target="_blank" rel="noopener noreferrer" className={lien}>
         Wikimedia Commons
-      </a>{' '}
-      (image principale de la personne sur Wikidata).
+      </a>
+      .
     </p>
   );
 }

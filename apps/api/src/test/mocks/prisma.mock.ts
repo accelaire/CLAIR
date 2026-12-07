@@ -61,6 +61,7 @@ export interface MockPrismaClient {
   membreGouvernement: MockPrismaModel;
   gouvernement: MockPrismaModel;
   question: MockPrismaModel;
+  hatvpDeclaration: MockPrismaModel;
   $connect: Mock;
   $disconnect: Mock;
   $transaction: Mock;
@@ -96,6 +97,8 @@ export function createMockPrismaClient(): MockPrismaClient {
     gouvernement: { ...createMockModel(), findMany: vi.fn(async () => []) },
     // La fiche compte les questions de l'auteur par nature : aucune par défaut.
     question: { ...createMockModel(), groupBy: vi.fn(async () => []), findMany: vi.fn(async () => []), count: vi.fn(async () => 0) },
+    // Déclarations HATVP de la fiche (G4) : aucune par défaut.
+    hatvpDeclaration: { ...createMockModel(), findMany: vi.fn(async () => []) },
     $connect: vi.fn(),
     $disconnect: vi.fn(),
     $transaction: vi.fn(),

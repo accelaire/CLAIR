@@ -37,7 +37,19 @@ const AIDE = {
   delai:
     'Médiane du nombre de jours entre la publication de la question au Journal officiel et celle de sa réponse, sur les questions répondues.',
   attente: 'Questions sans réponse à ce jour. Au-delà de deux mois, le délai réglementaire est dépassé.',
+  seance: 'Posées et répondues le même jour, en séance : ni taux de réponse ni délai.',
 } as const;
+
+/** Les questions signalées par un président de groupe (Assemblée), ajoutées à la bulle « En attente ». */
+function aideSignalement(s: StatsNatureQuestions): string {
+  const { signalees, reponduesDansLesDixJours, delaiMedianJours } = s.signalement;
+  if (signalees === 0) return '';
+  return (
+    ` Signalement (Assemblée) : ${fr(signalees)} signalée${signalees > 1 ? 's' : ''} par un président de groupe, ` +
+    `${fr(reponduesDansLesDixJours)} répondue${reponduesDansLesDixJours > 1 ? 's' : ''} dans les dix jours` +
+    (delaiMedianJours !== null ? `, délai médian ${delaiEnJours(delaiMedianJours)}.` : '.')
+  );
+}
 
 function Chiffre({ libelle, valeur, detail, aide }: { libelle: string; valeur: ReactNode; detail?: ReactNode; aide?: string }) {
   return (
@@ -104,7 +116,7 @@ function BlocNature({
           />
           <Chiffre
             libelle="En attente"
-            aide={AIDE.attente}
+            aide={AIDE.attente + aideSignalement(s)}
             valeur={fr(s.enAttente)}
             detail={
               s.enAttenteHorsDelai > 0 ? (
@@ -121,13 +133,6 @@ function BlocNature({
           />
         </dl>
       )}
-      {s.signalement.signalees > 0 && (
-        <p className="mt-2 border-t pt-2 text-xs text-muted-foreground">
-          {fr(s.signalement.signalees)} signalée{s.signalement.signalees > 1 ? 's' : ''} par un président de groupe (Assemblée) :{' '}
-          {fr(s.signalement.reponduesDansLesDixJours)} répondue{s.signalement.reponduesDansLesDixJours > 1 ? 's' : ''} dans les dix jours
-          {s.signalement.delaiMedianJours !== null && <>, délai médian {delaiEnJours(s.signalement.delaiMedianJours)}</>}.
-        </p>
-      )}
     </section>
   );
 }
@@ -143,14 +148,16 @@ export function ResumeQuestions({ stats, termine }: { stats: StatsQuestions; ter
       <BlocNature titre="Questions écrites" nature="ecrite" s={stats.ecrites} termine={termine} />
       <BlocNature titre="Questions orales sans débat" nature="orale" s={stats.orales} termine={termine} />
       <section className="rounded-xl border bg-card p-4 md:col-span-2">
-        <h3 className="text-sm font-semibold">Questions au Gouvernement en séance</h3>
+        <h3 className="flex items-center gap-1 text-sm font-semibold">
+          Questions au Gouvernement en séance
+          <DidacticielTooltip content={AIDE.seance} learnMoreHref={METHODOLOGIE} />
+        </h3>
         <p className="mt-1 text-sm">
           <span className="text-lg font-semibold">
             {qg.recues > 0 ? <LienQuestionsRecues demande={{ nature: 'gouvernement' }}>{fr(qg.recues)}</LienQuestionsRecues> : 0}
           </span>{' '}
           <span className="text-muted-foreground">
-            ({fr(qg.parChambre.assemblee)} à l’Assemblée, {fr(qg.parChambre.senat)} au Sénat). Posées et répondues le même jour, en séance :
-            ni taux ni délai.
+            ({fr(qg.parChambre.assemblee)} à l’Assemblée, {fr(qg.parChambre.senat)} au Sénat)
           </span>
         </p>
       </section>
@@ -209,24 +216,18 @@ export function LigneQuestionsPoste({ stats, termine }: { stats: StatsQuestions 
   return <p>{morceaux.join(' · ')}</p>;
 }
 
-/** La note de bas de bloc : définitions, jour de calcul, source. */
+/** La note de bas de bloc : source et jour de calcul. Les définitions sont sur la page de méthodologie. */
 export function NoteQuestions({ dateCalcul, source }: { dateCalcul: string; source: SourceQuestions }) {
   return (
     <p className="mt-4 text-xs text-muted-foreground">
-      Une question compte pour le poste qui y a répondu ; en attente, pour celui de son dernier attributaire ; close sans réponse, pour
-      celui en fonction à sa clôture. Taux de réponse : répondues sur répondues et en attente depuis plus de deux mois, le délai que
-      donne le règlement des deux chambres (un mois, renouvelable une fois). Les questions caduques, closes sans réponse par la fin de
-      la législature ou un changement de gouvernement, sont hors de ce taux et comptées à côté ; pour un poste terminé, le taux les
-      compte en non-réponses. Délai : de la publication de la question au Journal officiel à celle de la réponse. Calculé le{' '}
-      {dateLongue(dateCalcul)}.{' '}
-      <Link href="/methodologie#questions" className="underline hover:text-foreground">
-        Méthodologie
-      </Link>
-      . Source :{' '}
+      Source :{' '}
       <a href={source.url} target="_blank" rel="noopener noreferrer" className="underline hover:text-foreground">
         {source.nom}
       </a>
-      .
+      , calculé le {dateLongue(dateCalcul)} ·{' '}
+      <Link href="/methodologie#questions" className="underline hover:text-foreground">
+        Méthodologie
+      </Link>
     </p>
   );
 }

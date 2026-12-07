@@ -3,6 +3,7 @@ import { GouvernementsService } from './gouvernements.service';
 import { gouvernementDetailSchema } from './gouvernements.schema';
 import { ApiError } from '../../utils/errors';
 import { DEFINITIONS_APPLICATION } from '../application-lois/application-lois-stats';
+import { DeclarationsHatvpService, DEFINITIONS_DECLARATIONS } from '../declarations-hatvp/declarations-hatvp.service';
 
 const DEFINITIONS_QUESTIONS =
   'Une question compte pour le poste qui y a répondu ; en attente, pour celui de son dernier attributaire à ce jour ; ' +
@@ -21,6 +22,7 @@ const DEFINITIONS_QUESTIONS =
 
 export const gouvernementsRoutes: FastifyPluginAsync = async (fastify) => {
   const service = new GouvernementsService(fastify.prisma, fastify.redis);
+  const declarationsHatvp = new DeclarationsHatvpService(fastify.prisma, fastify.redis);
 
   fastify.get('/', {
     schema: {
@@ -103,6 +105,43 @@ export const gouvernementsRoutes: FastifyPluginAsync = async (fastify) => {
       const application = await service.getApplicationDuMembre(slug);
       if (!application) throw new ApiError(404, 'Membre du Gouvernement non trouvé');
       return application;
+    },
+  });
+
+  fastify.get('/membres/:slug/declarations', {
+    schema: {
+      tags: ['Gouvernements', 'Déclarations HATVP'],
+      summary: 'Déclarations HATVP d’un membre du Gouvernement',
+      description:
+        'Ses déclarations d’intérêts et de situation patrimoniale telles que la HATVP les liste : celles de sa ' +
+        'fonction au Gouvernement et, s’il est parlementaire, celles de son mandat ; les plus récentes d’abord. La ' +
+        'HATVP retire les déclarations d’un ancien ministre à la fin de ses fonctions. ' + DEFINITIONS_DECLARATIONS,
+      params: {
+        type: 'object',
+        required: ['slug'],
+        properties: { slug: { type: 'string' } },
+      },
+      querystring: {
+        type: 'object',
+        properties: {
+          contenu: {
+            type: 'string',
+            enum: ['tous', 'dernier'],
+            default: 'tous',
+            description: '`dernier` : le contenu de la seule déclaration d’intérêts la plus récente de chaque fonction',
+          },
+        },
+      },
+    },
+    handler: async (request) => {
+      const { slug } = gouvernementDetailSchema.parse(request.params);
+      const membre = await fastify.prisma.membreGouvernement.findUnique({
+        where: { slug },
+        select: { id: true, parlementaireId: true },
+      });
+      if (!membre) throw new ApiError(404, 'Membre du Gouvernement non trouvé');
+      const { contenu } = request.query as { contenu?: 'tous' | 'dernier' };
+      return declarationsHatvp.duMembre(membre, contenu === 'dernier' ? 'dernier' : 'tous');
     },
   });
 

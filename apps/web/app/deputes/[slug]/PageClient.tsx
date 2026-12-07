@@ -13,6 +13,7 @@ import { aucunFiltre } from '@/lib/liste-ssr';
 import { useParams, useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
+import { LigneSources, SOURCE_AN, SOURCE_SENAT, sourceLexImpact } from '@/components/ui/ligne-sources';
 import { useOngletAncre } from '@/lib/use-onglet-ancre';
 import { BarreOngletsFiche, ongletsVisibles, type ListesFiche } from '@/components/parlementaire/onglets-fiche';
 import {
@@ -25,12 +26,8 @@ import {
   Globe,
   Vote,
   ArrowLeft,
-  ChevronDown,
-  ChevronUp,
   Loader2,  AlertTriangle,
   Sparkles,
-  Shield,
-  ExternalLink,
   Info,
 } from 'lucide-react';
 import { api } from '@/lib/api';
@@ -46,6 +43,8 @@ import { QuestionsMembre } from '@/components/questions/questions-membre';
 import { ApplicationMembre } from '@/components/application-lois/application-membre';
 import { ListeLoisApplication } from '@/components/application-lois/lois-application';
 import type { ApplicationDuMembre } from '@/lib/application-lois';
+import type { DeclarationHatvp, ReponseDeclarations } from '@/lib/declarations-hatvp';
+import { DeclarationsHatvp } from '@/components/declarations-hatvp/declarations-hatvp';
 import { VotePositionBadge } from '@/components/parlementaire/vote-position-badge';
 import { VotesParDossier, type PageGroupesVotes } from '@/components/parlementaire/votes-par-dossier';
 import { AmendementsParDossier } from '@/components/parlementaire/amendements-par-dossier';
@@ -132,14 +131,8 @@ export interface DeputeDetail {
     groupe: { slug: string; nom: string; couleur: string | null; legislature: number | null } | null;
     circonscription: { nom: string; departement: string; numero: number } | null;
   }>;
-  // Déclarations HATVP
-  declarations?: Array<{
-    id: string;
-    typeDocument: string;
-    datePublication: string | null;
-    urlDossier: string | null;
-    statut: string | null;
-  }>;
+  // Déclarations HATVP, telles que la HATVP les liste aujourd'hui (sans le contenu)
+  declarations?: DeclarationHatvp[];
 }
 
 interface VoteItem {
@@ -525,6 +518,7 @@ export default function PageClient({
   initialVotes,
   questionsRecues,
   applicationLois,
+  declarationsHatvp,
 }: {
   initialData?: DeputeDetail;
   initialVotes?: PageVotes;
@@ -532,11 +526,12 @@ export default function PageClient({
   questionsRecues?: QuestionsDuMembre;
   /** Lois issues de ses projets de ministre et leur application (G3) */
   applicationLois?: ApplicationDuMembre;
+  /** Déclarations HATVP, avec le contenu de la plus récente (G4), lues côté serveur */
+  declarationsHatvp?: ReponseDeclarations;
 }) {
   const params = useParams();
   const router = useRouter();
   const slug = params.slug as string;
-  const [showAllDeclarations, setShowAllDeclarations] = useState(false);
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['depute', slug],
@@ -557,7 +552,14 @@ export default function PageClient({
         gouvernement: questionsRecues.data.total.gouvernement.recues,
       }
     : undefined;
-  const onglets = ongletsVisibles(data?.listes, totalRecues(questionsRecues?.data.total), applicationLois?.data.lois.length ?? 0);
+  // La liste servie côté serveur (avec le contenu de la plus récente) ; à défaut, celle de la fiche.
+  const declarations = declarationsHatvp?.data.declarations ?? data?.declarations ?? [];
+  const onglets = ongletsVisibles(
+    data?.listes,
+    totalRecues(questionsRecues?.data.total),
+    applicationLois?.data.lois.length ?? 0,
+    declarations.length,
+  );
   const { actif: activeTab, choisir: setActiveTab, barre: barreOnglets } = useOngletAncre(
     onglets,
     onglets[0] ?? 'votes',
@@ -614,6 +616,17 @@ export default function PageClient({
     mandats: depute.mandatsParlementaires,
   });
   const gouvernementEnCours = fonctionEnCours(depute.fonctionsGouvernementales, depute.sexe);
+  // Les sources de la ligne d'en-tête : ses fonctions au Gouvernement viennent de
+  // l'Assemblée (AMO30), leur bilan et ses questions reçues des deux chambres,
+  // l'application de ses lois de LexImpact.
+  const fonctionsGouvernement = depute.fonctionsGouvernementales ?? [];
+  const aGouvernement = fonctionsGouvernement.length > 0;
+  const sourcesFiche = [
+    SOURCE_AN,
+    ...(aGouvernement ? [SOURCE_AN] : []),
+    ...(questionsRecues || fonctionsGouvernement.some((f) => f.bilan) ? [SOURCE_AN, SOURCE_SENAT] : []),
+    ...(applicationLois?.data.chefDeFile || applicationLois?.data.cosignataire ? [sourceLexImpact(applicationLois.source.url)] : []),
+  ];
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -760,10 +773,8 @@ export default function PageClient({
             )}
           </div>
 
-          {/* Source */}
-          <p className="mt-4 text-xs text-muted-foreground">
-            Source : <a href="https://data.assemblee-nationale.fr" target="_blank" rel="noopener noreferrer" className="underline hover:text-foreground">data.assemblee-nationale.fr</a>
-          </p>
+          {/* Sources : celles des chiffres de toute la fiche, ses blocs du Gouvernement n'ayant pas de note. */}
+          <LigneSources className="mt-4 text-xs text-muted-foreground" sources={sourcesFiche} methodologie={aGouvernement ? '/methodologie#gouvernements' : undefined} />
         </div>
       </div>
 
@@ -854,71 +865,6 @@ export default function PageClient({
         </div>
       )}
 
-      {/* Déclarations HATVP */}
-      {depute.declarations && depute.declarations.length > 0 && (
-        <div className="mb-8">
-          <div className="flex items-center gap-2 mb-4">
-            <Shield className="h-5 w-5 text-emerald-500" />
-            <h2 className="text-xl font-semibold">Transparence HATVP</h2>
-          </div>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {(showAllDeclarations ? depute.declarations : depute.declarations.slice(0, 4)).map((d) => {
-              const labels: Record<string, string> = {
-                di: "Déclaration d'intérêts",
-                dia: "Déclaration d'intérêts et d'activités",
-                diam: "Déclaration d'intérêts (modification)",
-                dsp: 'Déclaration de patrimoine',
-                dspm: 'Déclaration de patrimoine (modification)',
-                dspfm: 'Déclaration de patrimoine (fin de mandat)',
-              };
-              return (
-                <div key={d.id} className="flex items-center gap-3 rounded-lg border bg-card p-3">
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium">{labels[d.typeDocument] || d.typeDocument}</p>
-                    {d.datePublication && (
-                      <p className="text-xs text-muted-foreground">
-                        Publiée le {new Date(d.datePublication).toLocaleDateString('fr-FR')}
-                      </p>
-                    )}
-                  </div>
-                  {d.urlDossier && (
-                    <a
-                      href={d.urlDossier}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex-shrink-0 rounded-lg border p-2 hover:bg-accent transition-colors"
-                      title="Voir sur hatvp.fr"
-                    >
-                      <ExternalLink className="h-4 w-4" />
-                    </a>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-          {depute.declarations.length > 4 && (
-            <div className="mt-2">
-              <button
-                onClick={() => setShowAllDeclarations(!showAllDeclarations)}
-                className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
-              >
-                {showAllDeclarations ? (
-                  <>
-                    <ChevronUp className="h-3.5 w-3.5" />
-                    Réduire
-                  </>
-                ) : (
-                  <>
-                    <ChevronDown className="h-3.5 w-3.5" />
-                    Voir {depute.declarations.length - 4} de plus
-                  </>
-                )}
-              </button>
-            </div>
-          )}
-        </div>
-      )}
-
       {/* Placé avant les onglets, et non en pied de page : les listes de
           votes, d'interventions et d'amendements défilent à l'infini, donc
           il n'y a pas de pied de page à atteindre. */}
@@ -948,6 +894,13 @@ export default function PageClient({
               <QuestionsRecuesListe portee={{ membre: questionsRecues.data.membre.slug }} parNature={recuesParNature} />
             )}
             {activeTab === 'application' && applicationLois && <ListeLoisApplication lois={applicationLois.data.lois} role />}
+            {activeTab === 'declarations' && (
+              <DeclarationsHatvp
+                declarations={declarations}
+                source={declarationsHatvp?.source ?? null}
+                cheminApi={`/deputes/${depute.slug}/declarations`}
+              />
+            )}
           </div>
         </>
       )}
