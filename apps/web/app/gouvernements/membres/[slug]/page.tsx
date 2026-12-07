@@ -77,9 +77,12 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   const m = reponse.data;
   const { enCours, debut, ancien, nbGouvernements } = lecture(m);
   const nom = nomComplet(m);
-  const title = `${nom} : parcours et bilan au Gouvernement`;
+  // Au format des fiches (« Élisabeth Borne, députée — votes et activité ») :
+  // le nom, sa fonction, puis ce que la page donne.
+  const fonction = enCours ? enCours.dansUnTitre : ancien.charAt(0).toLowerCase() + ancien.slice(1);
+  const title = `${nom}, ${fonction} — parcours et bilan au Gouvernement`;
   const description =
-    `${nom}, ${enCours ? enCours.dansUnTitre : ancien.charAt(0).toLowerCase() + ancien.slice(1)} : ` +
+    `${nom}, ${fonction} : ` +
     `${nombre(m.postes.length, 'poste ministériel', 'postes ministériels')}` +
     (nbGouvernements > 0 ? ` dans ${nombre(nbGouvernements, 'gouvernement')}` : '') +
     (debut ? ` depuis ${debut.slice(0, 4)}` : '') +
