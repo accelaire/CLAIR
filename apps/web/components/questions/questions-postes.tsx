@@ -1,15 +1,12 @@
 import type { ReactNode } from 'react';
-import Link from 'next/link';
 import { DidacticielTooltip } from '@/components/ui/didacticiel-tooltip';
 import { LienQuestionsRecues } from './lien-questions-recues';
-import { dateLongue } from '@/lib/gouvernements';
 import {
   delaiEnJours,
   pourcentage,
   tauxAffiche,
   totalRecues,
   type NatureQuestion,
-  type SourceQuestions,
   type StatsNatureQuestions,
   type StatsQuestions,
 } from '@/lib/questions';
@@ -214,20 +211,4 @@ export function LigneQuestionsPoste({ stats, termine }: { stats: StatsQuestions 
   if (stats.orales.recues > 0) morceaux.push(`${pluriel(stats.orales.recues, 'orale')} sans débat`);
   if (stats.gouvernement.recues > 0) morceaux.push(`${fr(stats.gouvernement.recues)} en séance`);
   return <p>{morceaux.join(' · ')}</p>;
-}
-
-/** La note de bas de bloc : source et jour de calcul. Les définitions sont sur la page de méthodologie. */
-export function NoteQuestions({ dateCalcul, source }: { dateCalcul: string; source: SourceQuestions }) {
-  return (
-    <p className="mt-4 text-xs text-muted-foreground">
-      Source :{' '}
-      <a href={source.url} target="_blank" rel="noopener noreferrer" className="underline hover:text-foreground">
-        {source.nom}
-      </a>
-      , calculé le {dateLongue(dateCalcul)} ·{' '}
-      <Link href="/methodologie#questions" className="underline hover:text-foreground">
-        Méthodologie
-      </Link>
-    </p>
-  );
 }

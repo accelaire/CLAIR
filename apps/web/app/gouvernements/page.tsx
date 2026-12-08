@@ -4,6 +4,7 @@ import { Gavel, Landmark, Users } from 'lucide-react';
 import { fetchRessource } from '@/lib/api-server';
 import { BreadcrumbJsonLd } from '@/components/seo/JsonLd';
 import { Portrait } from '@/components/gouvernements/portrait';
+import { LigneSources, SOURCE_AN } from '@/components/ui/ligne-sources';
 import {
   aujourdhui,
   de,
@@ -170,15 +171,13 @@ export default async function GouvernementsPage() {
             </p>
           </div>
         </div>
+        {/* Comme l'en-tête d'une fiche : la source, la méthodologie explique le reste. */}
         {reponse?.source && (
-          <p className="mt-3 text-xs text-muted-foreground">
-            Les gouvernements, leurs membres et leurs dates sont publiés par l&apos;Assemblée nationale dans son open data,
-            avec l&apos;historique de ses députés : un même fichier pour les deux (
-            <a href={reponse.source.url} target="_blank" rel="noopener noreferrer" className="underline hover:text-foreground">
-              {reponse.source.nom}
-            </a>
-            ). Les dates sont celles qu&apos;il publie, en général celles du Journal officiel.
-          </p>
+          <LigneSources
+            className="mt-3 text-xs text-muted-foreground"
+            sources={[{ ...SOURCE_AN, url: reponse.source.url }]}
+            methodologie="/methodologie#gouvernements"
+          />
         )}
       </div>
 

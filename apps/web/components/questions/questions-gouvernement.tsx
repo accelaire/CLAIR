@@ -2,7 +2,7 @@ import { ArrowRight } from 'lucide-react';
 import { Nom } from '@/components/gouvernements/bilan-gouvernement';
 import { dateLongue, libellePoste, nombre, nomComplet } from '@/lib/gouvernements';
 import { totalRecues, type PosteAvecQuestions, type QuestionsDuGouvernement, type StatsQuestions } from '@/lib/questions';
-import { LigneQuestionsPoste, NoteQuestions, ResumePoste, ResumeQuestions } from './questions-postes';
+import { LigneQuestionsPoste, ResumePoste, ResumeQuestions } from './questions-postes';
 import { LienQuestionsRecues } from './lien-questions-recues';
 import { QuestionsRecuesListe } from './questions-recues';
 
@@ -136,8 +136,6 @@ export function QuestionsGouvernement({ reponse }: { reponse: QuestionsDuGouvern
           );
         })}
       </div>
-
-      <NoteQuestions dateCalcul={reponse.dateCalcul} source={reponse.source} />
 
       {/* La liste, au bout de l'onglet : une liste sans fin ne laisse rien après elle. */}
       <h3 className="mb-3 mt-8 text-sm font-semibold">Les questions reçues</h3>
