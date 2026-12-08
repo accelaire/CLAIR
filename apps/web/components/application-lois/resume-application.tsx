@@ -1,17 +1,15 @@
 import type { ReactNode } from 'react';
-import Link from 'next/link';
 import { DidacticielTooltip } from '@/components/ui/didacticiel-tooltip';
-import { dateLongue } from '@/lib/gouvernements';
 import {
   METHODOLOGIE_APPLICATION,
   enJours,
   part,
-  type SourceApplication,
   type StatsApplication,
 } from '@/lib/application-lois';
 
 // L'application des lois d'un gouvernement ou d'un membre du Gouvernement :
-// chiffres, puis note de méthode. Sans état ni hook, rendu côté serveur.
+// les chiffres, leurs définitions dans les bulles. Sans état ni hook, rendu
+// côté serveur.
 
 const fr = (n: number) => n.toLocaleString('fr-FR');
 
@@ -107,21 +105,5 @@ export function ResumeApplication({ stats, enCours, phrase }: { stats: StatsAppl
         </dl>
       )}
     </div>
-  );
-}
-
-/** La note de bas de bloc : source et jour de calcul. Les définitions sont sur la page de méthodologie. */
-export function NoteApplication({ dateCalcul, source }: { dateCalcul: string; source: SourceApplication }) {
-  return (
-    <p className="mt-4 text-xs text-muted-foreground">
-      Source :{' '}
-      <a href={source.url} target="_blank" rel="noopener noreferrer" className="underline hover:text-foreground">
-        {source.nom}
-      </a>
-      {source.miseAJour && <>, fichier du {dateLongue(source.miseAJour)}</>} ({source.licence}), calculé le {dateLongue(dateCalcul)} ·{' '}
-      <Link href={METHODOLOGIE_APPLICATION} className="underline hover:text-foreground">
-        Méthodologie
-      </Link>
-    </p>
   );
 }

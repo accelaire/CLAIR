@@ -531,7 +531,7 @@ export default function MethodologiePage() {
         </div>
       </div>
 
-      {/* Gouvernements (G1, #103) : ce que disaient les notes des pages de membres. */}
+      {/* Gouvernements (G1, #103) : ce que disaient les notes des pages de membres et de gouvernements. */}
       <div id="gouvernements" className="mx-auto mt-16 max-w-4xl scroll-mt-20">
         <h2 className="flex items-center gap-2 text-2xl font-bold">
           <Landmark className="h-6 w-6" />
@@ -544,6 +544,24 @@ export default function MethodologiePage() {
         </p>
 
         <div className="mt-8 space-y-6">
+          <div className="rounded-lg border p-6">
+            <h3 className="font-semibold">Composition d&apos;un gouvernement</h3>
+            <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
+              <li>
+                <strong>Fins de poste</strong> : un membre sorti reste en fonction jusqu&apos;à la nomination de son
+                successeur, d&apos;où des postes qui finissent le lendemain de la fin du gouvernement.
+              </li>
+              <li>
+                <strong>Domaines</strong> : le classement des portefeuilles par domaine (Économie, Justice, Armées…) est
+                fait par CLAIR, la source n&apos;en donne pas.
+              </li>
+              <li>
+                <strong>Identifiants</strong> : chaque gouvernement garde celui de la source (<span className="font-mono">PO…</span>),
+                chaque poste celui de son mandat (<span className="font-mono">PM…</span>). L&apos;API les reprend.
+              </li>
+            </ul>
+          </div>
+
           <div className="rounded-lg border p-6">
             <h3 className="font-semibold">Parcours d&apos;un ministre</h3>
             <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
@@ -572,8 +590,13 @@ export default function MethodologiePage() {
                 signe au nom du gouvernement sont sur la page de ce gouvernement.
               </li>
               <li>
+                <strong>49.3 et motions de censure</strong> : une motion de censure compte pour le gouvernement en fonction le
+                jour du vote.
+              </li>
+              <li>
                 <strong>Sources</strong> : les dossiers législatifs, les scrutins et les comptes rendus de l&apos;Assemblée
-                nationale, et ceux du Sénat (base DOSLEG pour les projets déposés au Sénat).
+                nationale, et ceux du Sénat. Pour un projet déposé d&apos;abord au Sénat, l&apos;Assemblée ne nomme que le
+                Premier ministre : ses ministres viennent alors de la base DOSLEG du Sénat.
               </li>
             </ul>
           </div>

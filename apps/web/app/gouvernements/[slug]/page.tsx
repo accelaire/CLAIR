@@ -12,6 +12,7 @@ import { QuestionsGouvernement } from '@/components/questions/questions-gouverne
 import { totalRecues, type QuestionsDuGouvernement } from '@/lib/questions';
 import { ApplicationGouvernement } from '@/components/application-lois/application-gouvernement';
 import { part, type ApplicationDuGouvernement } from '@/lib/application-lois';
+import { LigneSources, SOURCE_AN, SOURCE_SENAT, sourceLexImpact } from '@/components/ui/ligne-sources';
 import {
   RANGS,
   aujourdhui,
@@ -260,6 +261,19 @@ export default async function GouvernementPage({ params }: { params: { slug: str
             </>
           )}
         </p>
+        {/* Comme l'en-tête d'une fiche : les sources des chiffres de la page (ses
+            onglets n'ont pas de note), puis la méthodologie. La composition vient
+            de l'Assemblée (AMO30), le bilan et les questions des deux chambres,
+            l'application des lois de LexImpact. */}
+        <LigneSources
+          className="mt-2 text-xs text-muted-foreground"
+          sources={[
+            { ...SOURCE_AN, url: reponse.source.url },
+            ...(bilan || totalQuestions > 0 ? [SOURCE_SENAT] : []),
+            ...(application && app ? [sourceLexImpact(application.source.url)] : []),
+          ]}
+          methodologie="/methodologie#gouvernements"
+        />
       </header>
 
       <div className="grid gap-8 lg:grid-cols-[300px_1fr]">
@@ -361,30 +375,6 @@ export default async function GouvernementPage({ params }: { params: { slug: str
           <Onglets onglets={onglets} etiquette={`Gouvernement ${g.nom}`} />
         </div>
       </div>
-
-      <p className="mt-10 text-xs text-muted-foreground">
-        Source :{' '}
-        <a href={reponse.source.url} target="_blank" rel="noopener noreferrer" className="underline hover:text-foreground">
-          {reponse.source.nom}
-        </a>
-        , gouvernement <span className="font-mono">{g.uid}</span>. Chaque poste porte l&apos;identifiant de son mandat
-        (<span className="font-mono">PM…</span>) dans cette source. Les dates sont celles qu&apos;elle publie, en général
-        celles de la publication au Journal officiel ; un membre sorti reste en fonction jusqu&apos;à la nomination de
-        son successeur, d&apos;où des fins de poste au lendemain de la fin du gouvernement. Le classement des
-        portefeuilles par domaine est celui de CLAIR : la source n&apos;en donne pas.
-      </p>
-      {reponse.sourceBilan && bilan && (
-        <p className="mt-2 text-xs text-muted-foreground">
-          Bilan :{' '}
-          <a href={reponse.sourceBilan.url} target="_blank" rel="noopener noreferrer" className="underline hover:text-foreground">
-            {reponse.sourceBilan.nom}
-          </a>
-          . Un projet est rattaché au poste de chacun de ses signataires ; l&apos;Assemblée ne nomme que le Premier
-          ministre pour un projet déposé d&apos;abord au Sénat, ses ministres viennent alors de la base DOSLEG du Sénat.
-          Le stade est celui que le texte a atteint : promulgué, adopté définitivement, examiné en séance, ou déposé sans
-          jamais l&apos;être. Une motion de censure vise le gouvernement en fonction le jour du vote.
-        </p>
-      )}
     </div>
   );
 }
