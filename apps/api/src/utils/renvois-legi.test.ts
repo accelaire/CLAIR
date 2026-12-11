@@ -2,8 +2,10 @@
 // Tests — renvois au droit en vigueur dans le dispositif des amendements
 // =============================================================================
 
+import { createHash } from 'node:crypto';
+import type { PrismaClient } from '@prisma/client';
 import { describe, it, expect } from 'vitest';
-import { avecRenvois, renvoisDuTexte, urlLegifrance } from './renvois-legi';
+import { avecRenvois, intituleLisible, renvoisDuTexte, renvoisDuTitre, urlLegifrance } from './renvois-legi';
 
 const DISPOSITIF = 'L’article L. 242‑1 du code de la sécurité sociale est ainsi modifié :';
 const DEPOT = new Date('2024-10-13T00:00:00.000Z');
@@ -141,5 +143,55 @@ describe('avecRenvois', () => {
     const a = lu(null);
     expect(a.renvois).toEqual([]);
     expect(a.renvoisExpose).toEqual([]);
+  });
+});
+
+describe('intituleLisible', () => {
+  it('nature en minuscules après la capitale, sans renvoi de note', () => {
+    expect(intituleLisible("LOI n° 75-17 du 17 janvier 1975 relative à l'interruption volontaire de la grossesse (1)"))
+      .toBe("Loi n° 75-17 du 17 janvier 1975 relative à l'interruption volontaire de la grossesse");
+    expect(intituleLisible('LOI ORGANIQUE n° 2010-837 du 23 juillet 2010 relative…')).toBe('Loi organique n° 2010-837 du 23 juillet 2010 relative…');
+    expect(intituleLisible('Constitution du 4 octobre 1958')).toBe('Constitution du 4 octobre 1958');
+  });
+});
+
+describe('renvoisDuTitre', () => {
+  const TITRE = "la motion de censure déposée en application de l'article 49, alinéa 3, de la Constitution par M. X.";
+  const VOTE = new Date('2024-12-04T19:30:00.000Z');
+  const debut = TITRE.indexOf('article 49');
+  const fin = TITRE.indexOf(' par M.');
+  const RENVOIS = [{
+    debut, fin, type: 'article', article: 'LEGIARTI000019241062', cid: 'JORFTEXT000000571356',
+    nature: 'CONSTITUTION', num: '49', alinea: 3,
+  }];
+  const md5 = (t: string) => createHash('md5').update(t, 'utf8').digest('hex');
+  const requetes: unknown[][] = [];
+  const prisma = {
+    $queryRaw: async (_sql: TemplateStringsArray, ...valeurs: unknown[]) => {
+      requetes.push(valeurs);
+      return [{ cid: 'JORFTEXT000000571356', titre: 'Constitution du 4 octobre 1958' }];
+    },
+  } as unknown as PrismaClient;
+
+  it('sert numéro, alinéa, intitulé et lien à la date du vote', async () => {
+    const renvois = await renvoisDuTitre(prisma, {
+      titre: TITRE, date: VOTE, renvoisLegi: { renvois: RENVOIS, empreinteTitre: md5(TITRE) },
+    });
+    expect(renvois).toEqual([{
+      debut, fin, type: 'article', article: 'LEGIARTI000019241062', texte: 'JORFTEXT000000571356',
+      nature: 'CONSTITUTION', numero: '49', alinea: 3, intitule: 'Constitution du 4 octobre 1958',
+      url: 'https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000019241062/2024-12-04',
+    }]);
+    expect(TITRE.slice(debut, fin)).toBe('article 49, alinéa 3, de la Constitution');
+    expect(requetes.at(-1)).toContainEqual('2024-12-04');
+  });
+
+  it('titre changé depuis le calcul, ou jamais lu : rien, sans requête', async () => {
+    const avant = requetes.length;
+    expect(await renvoisDuTitre(prisma, {
+      titre: TITRE, date: VOTE, renvoisLegi: { renvois: RENVOIS, empreinteTitre: md5('un autre titre') },
+    })).toEqual([]);
+    expect(await renvoisDuTitre(prisma, { titre: TITRE, date: VOTE, renvoisLegi: null })).toEqual([]);
+    expect(requetes.length).toBe(avant);
   });
 });

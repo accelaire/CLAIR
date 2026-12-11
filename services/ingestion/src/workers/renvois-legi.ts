@@ -28,6 +28,7 @@
 // n'en garde que les articles dont le texte est nommé (`texteNomme`).
 // =============================================================================
 
+import { createHash } from 'node:crypto';
 import { PrismaClient } from '@prisma/client';
 import type {
   LegiArticleInfo,
@@ -39,7 +40,7 @@ import type {
 import { articleKeyFromArticleVise } from '../sources/assemblee-nationale/textes-client.js';
 import { articleLookupKeys } from '../utils/article-scrutin.js';
 import { logger } from '../utils/logger.js';
-import { VERSION_DETECTION } from '../utils/version-renvois-legi.js';
+import { VERSION_DETECTION, VERSION_DETECTION_TITRES } from '../utils/version-renvois-legi.js';
 
 const prisma = new PrismaClient();
 
@@ -88,6 +89,10 @@ export interface RenvoiLegi {
   cid: string;
   /** Nature LEGI du texte (CODE, LOI…), si l'index la connaît. */
   nature: string | null;
+  /** Numéro de l'article cité (« 49 », « L121-1 ») : titres des scrutins seulement (`precis`). */
+  num?: string;
+  /** Alinéa cité de l'article (3 pour « article 49, alinéa 3 ») : titres des scrutins seulement (`precis`). */
+  alinea?: number;
 }
 
 // =============================================================================
@@ -276,8 +281,10 @@ export async function texteCourant(
 export async function detecterRenvois(
   t: Tisseuse,
   resolveur: ResolveurLegi,
-  { texte, date, contexte, texteNomme = false }: {
+  { texte, date, contexte, texteNomme = false, precis = false }: {
     texte: string; date: string; contexte?: TextAstText; texteNomme?: boolean;
+    /** Garder le numéro et l'alinéa de l'article cité (`num`, `alinea`). */
+    precis?: boolean;
   },
 ): Promise<RenvoiLegi[]> {
   const transformation = t.simplifyPlainText(texte);
@@ -296,6 +303,11 @@ export async function detecterRenvois(
           debut: position.start, fin: position.stop, type: 'article', article: lien.articleId,
           cid, nature: resolveur.natureDe(cid),
         };
+        if (precis) {
+          if (lien.article.num) renvoi.num = lien.article.num;
+          const alinea = alineaCite(lien.reference);
+          if (alinea !== undefined) renvoi.alinea = alinea;
+        }
       }
     } else if (lien.type === 'external_text' && lien.text.cid) {
       const cid = lien.text.cid;
@@ -306,6 +318,24 @@ export async function detecterRenvois(
     if (renvoi && renvoi.fin > renvoi.debut) renvois.push(renvoi);
   }
   return sansChevauchement(renvois);
+}
+
+/**
+ * Alinéa cité dans une référence de tisseuse : un nœud `{ type: 'alinéa',
+ * index }` sous l'article (« l'article 49, alinéa 3, de la Constitution »).
+ * Un seul : « alinéas 2 et 3 » ne désigne pas un alinéa.
+ */
+export function alineaCite(reference: unknown): number | undefined {
+  const trouves: number[] = [];
+  const parcourir = (n: unknown): void => {
+    if (!n || typeof n !== 'object') return;
+    if (Array.isArray(n)) { n.forEach(parcourir); return; }
+    const o = n as Record<string, unknown>;
+    if (o.type === 'alinéa' && Number.isInteger(o.index)) trouves.push(o.index as number);
+    for (const [cle, v] of Object.entries(o)) if (cle !== 'position') parcourir(v);
+  };
+  parcourir(reference);
+  return trouves.length === 1 && trouves[0]! > 0 ? trouves[0] : undefined;
 }
 
 /**
@@ -440,6 +470,167 @@ async function articlesAmendes(lot: AmendementATraiter[]): Promise<{
   return { cleParAmendement, contenuParCle };
 }
 
+// =============================================================================
+// TITRES DES SCRUTINS
+// =============================================================================
+
+/**
+ * Natures dont un titre de scrutin peut citer le texte entier. Pas les codes
+ * (« modifiant le code de la santé publique » : un lien vers tout le code
+ * n'apprend rien au lecteur) ni la Constitution seule, dont seuls les articles
+ * comptent.
+ */
+const NATURES_TEXTE_TITRE: ReadonlySet<string> = new Set([
+  'LOI', 'LOI_ORGANIQUE', 'LOI_CONSTIT', 'ORDONNANCE', 'DECRET', 'DECRET_LOI',
+]);
+
+/** Une réécriture du titre avant analyse : `[debut, fin)` du titre devient `par`. */
+interface Reecriture { debut: number; fin: number; par: string }
+
+/**
+ * Réécritures du titre qui le rendent lisible par tisseuse (mesuré le
+ * 06/12/2026 sur les titres de la prod) :
+ *  - elle ne lit « article 34-1 de la Constitution » que précédé d'un
+ *    déterminant (« l'article ») et ne connaît pas l'abréviation « art. » :
+ *    « (art. 34-1 de la Constitution) », fin habituelle des titres de
+ *    résolution de l'Assemblée, ne donnait que la Constitution (146 titres) ;
+ *  - sans virgule autour de l'alinéa (« l'article 49, alinéa 3 de la
+ *    Constitution », « l'article 49 alinéa 3 »), elle ne lit rien (8 titres).
+ * On garde de quoi ramener les positions dans le titre d'origine.
+ */
+const REECRITURES_TITRE: ReadonlyArray<{ motif: RegExp; par: string }> = [
+  { motif: /(?<=(?:^|[([«,;:])\s*)(?:art\.|article)(?=\s+(?:\d|premier\b|1er\b))/giu, par: "l'article" },
+  { motif: /(?<=\barticle\s+[\w-]+)(?=\s+alinéa\b)/giu, par: ',' },
+  { motif: /(?<=\balinéa\s+(?:\d+|premier|[a-zé]+ième))(?=\s+de\s+la\s+Constitution\b)/giu, par: ',' },
+];
+
+export function preparerTitre(titre: string): { texte: string; reecritures: Reecriture[] } {
+  const trouvees: Reecriture[] = [];
+  for (const { motif, par } of REECRITURES_TITRE) {
+    for (const m of titre.matchAll(motif)) trouvees.push({ debut: m.index, fin: m.index + m[0].length, par });
+  }
+  trouvees.sort((a, b) => a.debut - b.debut || a.fin - b.fin);
+  const reecritures: Reecriture[] = [];
+  let texte = '';
+  let curseur = 0;
+  for (const r of trouvees) {
+    if (r.debut < curseur) continue;
+    texte += titre.slice(curseur, r.debut) + r.par;
+    reecritures.push(r);
+    curseur = r.fin;
+  }
+  return { texte: texte + titre.slice(curseur), reecritures };
+}
+
+/**
+ * Position dans le titre d'origine d'une position du texte réécrit. Un début
+ * tombé dans une réécriture revient au début du passage réécrit ; une fin, à
+ * sa fin.
+ */
+export function positionDOrigine(pos: number, reecritures: Reecriture[], cote: 'debut' | 'fin'): number {
+  let decalage = 0;
+  for (const r of reecritures) {
+    const debutReecrit = r.debut + decalage;
+    const finReecrite = debutReecrit + r.par.length;
+    if (pos < debutReecrit || (cote === 'fin' && pos === debutReecrit)) break;
+    if (pos < finReecrite || (cote === 'fin' && pos === finReecrite)) return cote === 'debut' ? r.debut : r.fin;
+    decalage += r.par.length - (r.fin - r.debut);
+  }
+  return pos - decalage;
+}
+
+/**
+ * Le passage souligné dans le titre : le mot « article » compris (tisseuse
+ * commence parfois au numéro, « de l'article 49, alinéa 3 »), sans
+ * déterminant (« la loi n° … » → « loi n° … »), et arrêté à la date d'un texte
+ * numéroté : le titre d'une ordonnance court parfois sur trente mots, qui
+ * suivent dans le titre du scrutin et n'ont pas à être soulignés.
+ */
+export function cadrerPassage(titre: string, debut: number, fin: number): { debut: number; fin: number } {
+  const avant = /\b(?:articles?|art\.)\s+$/iu.exec(titre.slice(Math.max(0, debut - 12), debut));
+  if (avant) debut -= avant[0].length;
+  const determinant = /^(?:l['’]|la |le |les )/iu.exec(titre.slice(debut, fin));
+  if (determinant) debut += determinant[0].length;
+  const numerote = /\bn[°o]s?\s*[\w.-]*\d[\w.-]*(?:\s+du\s+\d{1,2}(?:er)?\s+\p{L}+\s+\d{4})?/iu
+    .exec(titre.slice(debut, fin));
+  if (numerote) fin = debut + numerote.index + numerote[0].length;
+  return { debut, fin };
+}
+
+/**
+ * Renvois du titre d'un scrutin, en positions dans ce titre : les articles
+ * cités avec leur texte (« l'article 49, alinéa 3, de la Constitution »),
+ * numéro et alinéa compris, et les lois, ordonnances et décrets cités par leur
+ * numéro. Un article sans texte nommé (« l'article 12 du projet de loi ») est
+ * un article du texte en discussion : il n'est pas relié.
+ */
+export async function renvoisDuTitre(
+  t: Tisseuse, resolveur: ResolveurLegi, titre: string, date: string,
+): Promise<RenvoiLegi[]> {
+  const { texte, reecritures } = preparerTitre(titre);
+  const trouves = await detecterRenvois(t, resolveur, { texte, date, texteNomme: true, precis: true });
+  const renvois: RenvoiLegi[] = [];
+  for (const r of trouves) {
+    if (r.type === 'texte' && !NATURES_TEXTE_TITRE.has(r.nature ?? '')) continue;
+    const finLue = positionDOrigine(r.fin, reecritures, 'fin');
+    const { debut, fin } = cadrerPassage(titre, positionDOrigine(r.debut, reecritures, 'debut'), finLue);
+    if (fin <= debut) continue;
+    renvois.push({ ...r, debut, fin });
+    // Le titre d'une loi citée peut citer à son tour (« loi organique n°
+    // 2010-837 du 23 juillet 2010 relative à l'application du cinquième alinéa
+    // de l'article 13 de la Constitution ») : tisseuse le lit comme un tout.
+    // La fin du passage, qui n'est plus soulignée, est relue seule.
+    if (finLue > fin) {
+      for (const interne of await renvoisDuTitre(t, resolveur, titre.slice(fin, finLue), date)) {
+        renvois.push({ ...interne, debut: interne.debut + fin, fin: interne.fin + fin });
+      }
+    }
+  }
+  return sansChevauchement(renvois);
+}
+
+/** Empreinte du titre analysé : l'API ne sert les renvois que d'un titre inchangé. */
+export function empreinteTitre(titre: string): string {
+  return createHash('md5').update(titre, 'utf8').digest('hex');
+}
+
+interface ScrutinATraiter { id: string; titre: string; date: string }
+
+/**
+ * Scrutins dont le titre est à (re)lire : jamais lus, titre changé depuis,
+ * calculés par une version antérieure, ou de moins de 45 jours (la DILA
+ * consolide une loi nouvelle avec retard) ; tous avec `tout`.
+ */
+async function lireLotScrutins(apres: string, tout: boolean): Promise<ScrutinATraiter[]> {
+  return prisma.$queryRaw<ScrutinATraiter[]>`
+    SELECT s.id, s.titre, s.date::date::text AS date
+    FROM scrutins s
+    LEFT JOIN scrutins_renvois r ON r.scrutin_id = s.id
+    WHERE s.id > ${apres}
+      AND (
+        ${tout}
+        OR r.scrutin_id IS NULL
+        OR r.version < ${VERSION_DETECTION_TITRES}
+        OR r.empreinte_titre <> md5(s.titre)
+        OR s.date > now() - make_interval(days => ${JOURS_RECALCUL_RECENTS}::int)
+      )
+    ORDER BY s.id
+    LIMIT ${TAILLE_LOT}`;
+}
+
+async function ecrireLotScrutins(
+  lignes: Array<{ scrutinId: string; renvois: RenvoiLegi[]; empreinte: string }>,
+): Promise<void> {
+  if (lignes.length === 0) return;
+  await prisma.$executeRaw`
+    INSERT INTO scrutins_renvois (scrutin_id, version, renvois, empreinte_titre)
+    SELECT "scrutinId", ${VERSION_DETECTION_TITRES}, renvois, empreinte
+    FROM json_to_recordset(${JSON.stringify(lignes)}::json)
+      AS x("scrutinId" text, renvois jsonb, empreinte text)
+    ON CONFLICT (scrutin_id) DO UPDATE SET version = EXCLUDED.version, renvois = EXCLUDED.renvois,
+      empreinte_titre = EXCLUDED.empreinte_titre, calcule_le = now()`;
+}
+
 export interface RenvoisLegiOptions {
   /** Nombre maximum d'amendements traités. */
   limite?: number;
@@ -451,8 +642,10 @@ export interface RenvoisLegiOptions {
    * 0 pour aucun). Sans effet avec `tout`.
    */
   rattrapage?: number;
-  /** Ne traiter que cet amendement (uid). */
+  /** Ne traiter que cet amendement (uid), sans les titres des scrutins. */
   uid?: string;
+  /** Ne traiter que les amendements, ou que les titres des scrutins. */
+  seulement?: 'amendements' | 'scrutins';
   /** Calculer sans écrire. */
   dryRun?: boolean;
 }
@@ -474,6 +667,8 @@ export interface RenvoisLegiResultat extends CompteRenvois {
   titresEcartes: number;
   /** Lignes effacées : amendements qui n'ont plus de dispositif. */
   effaces: number;
+  /** Titres de scrutins lus, et leurs liens. */
+  scrutins: CompteRenvois & { lus: number; erreurs: number };
 }
 
 function compter(compte: CompteRenvois, renvois: RenvoiLegi[]): void {
@@ -492,6 +687,7 @@ export async function synchroniserRenvoisLegi(options: RenvoisLegiOptions = {}):
     amendements: 0, rattrapes: 0, avecRenvoi: 0, renvois: { article: 0, texte: 0 },
     expose: { avecRenvoi: 0, renvois: { article: 0, texte: 0 } },
     avecContexte: 0, erreurs: 0, titresEcartes: resolveur.titresEcartes.length, effaces: 0,
+    scrutins: { lus: 0, erreurs: 0, avecRenvoi: 0, renvois: { article: 0, texte: 0 } },
   };
   // Texte courant de chaque article amendé, calculé une fois par article.
   const contextes = new Map<string, Promise<TextAstText | undefined>>();
@@ -553,11 +749,42 @@ export async function synchroniserRenvoisLegi(options: RenvoisLegiOptions = {}):
     return traites;
   };
 
-  if (options.tout) {
-    await passer('tout', Infinity);
-  } else {
-    await passer('courant', Infinity);
-    await passer('rattrapage', options.rattrapage ?? RATTRAPAGE_PAR_PASSAGE);
+  if (options.seulement !== 'scrutins') {
+    if (options.tout) {
+      await passer('tout', Infinity);
+    } else {
+      await passer('courant', Infinity);
+      await passer('rattrapage', options.rattrapage ?? RATTRAPAGE_PAR_PASSAGE);
+    }
+  }
+  if (options.seulement !== 'amendements' && !options.uid) {
+    await passerScrutins(t, resolveur, options, resultat.scrutins);
+    logger.info({ ...resultat.scrutins, ms: Date.now() - debut }, 'Renvois LEGI : titres des scrutins lus');
   }
   return resultat;
+}
+
+/** Titres des scrutins : 24 000 en décembre 2026, une minute environ. */
+async function passerScrutins(
+  t: Tisseuse, resolveur: ResolveurLegi, options: RenvoisLegiOptions, compte: RenvoisLegiResultat['scrutins'],
+): Promise<void> {
+  let apres = '';
+  for (;;) {
+    const lot = await lireLotScrutins(apres, options.tout ?? false);
+    if (lot.length === 0) break;
+    apres = lot.at(-1)!.id;
+    const lignes: Array<{ scrutinId: string; renvois: RenvoiLegi[]; empreinte: string }> = [];
+    for (const s of lot) {
+      try {
+        const renvois = await renvoisDuTitre(t, resolveur, s.titre, s.date);
+        lignes.push({ scrutinId: s.id, renvois, empreinte: empreinteTitre(s.titre) });
+        compter(compte, renvois);
+      } catch (e) {
+        compte.erreurs++;
+        logger.warn({ scrutinId: s.id, erreur: String(e).slice(0, 300) }, 'Renvois LEGI : titre illisible');
+      }
+    }
+    if (!options.dryRun) await ecrireLotScrutins(lignes);
+    compte.lus += lot.length;
+  }
 }
