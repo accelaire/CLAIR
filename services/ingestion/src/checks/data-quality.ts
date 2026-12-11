@@ -7,7 +7,7 @@ import pLimit from 'p-limit';
 import { PrismaClient } from '@prisma/client';
 import { LEGISLATURE_AN_COURANTE } from '../workers/mandats';
 import { ORGANES_AN_HORS_MANDAT } from '../workers/mandats-an-sortants';
-import { VERSION_DETECTION } from '../utils/version-renvois-legi';
+import { VERSION_DETECTION, VERSION_DETECTION_TITRES } from '../utils/version-renvois-legi';
 import { CTE_LEGISLATURES_DOSSIER_SQL, CTE_TEXTE_DU_DOSSIER_SQL, dossierValantPourSql } from '../utils/legislatures-dossier-sql';
 import { QUALITE_GOUVERNEMENT_SQL } from '../utils/interventions';
 import {
@@ -2010,6 +2010,32 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
             WHERE a.dispositif IS NOT NULL AND a.date_depot IS NOT NULL
               AND a.created_at < now() - interval '2 days'
               AND (r.amendement_id IS NULL OR r.version < ${VERSION_DETECTION})`,
+  },
+  renvois_legi_titres_non_calcules: {
+    type: 'invariant',
+    label: 'Scrutins en base depuis 2 jours dont le titre actuel n\'a pas été lu par la version en cours',
+    min: 0,
+    max: 0,
+    // Chaque nuit relit les titres nouveaux ou changés. Il en reste : l'étape
+    // échoue, ou VERSION_DETECTION_TITRES a augmenté et la nuit n'est pas
+    // encore passée (`sync-renvois-legi --seulement scrutins`). L'API ne sert
+    // pas les renvois d'un titre qui a changé depuis.
+    query: `SELECT COUNT(*)::int AS value FROM scrutins s
+            LEFT JOIN scrutins_renvois r ON r.scrutin_id = s.id
+            WHERE s.created_at < now() - interval '2 days'
+              AND (r.scrutin_id IS NULL OR r.version < ${VERSION_DETECTION_TITRES}
+                OR r.empreinte_titre <> md5(s.titre))`,
+  },
+  renvois_legi_titres_constitution: {
+    type: 'threshold',
+    label: 'Titres de scrutins reliés à un article de la Constitution',
+    // 708 titres citent la Constitution en prod le 06/12/2026, presque tous
+    // pour un article (49.3, 47-1, 34-1…). Une chute dit qu'une montée de
+    // tisseuse ou un index vide a cassé la lecture des titres.
+    min: 500,
+    query: `SELECT COUNT(*)::int AS value FROM scrutins_renvois r
+            WHERE EXISTS (SELECT 1 FROM jsonb_array_elements(r.renvois) e
+              WHERE e->>'type' = 'article' AND e->>'nature' = 'CONSTITUTION')`,
   },
   renvois_legi_part_avec_lien: {
     type: 'threshold',

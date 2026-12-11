@@ -4796,13 +4796,14 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
     // au plus d'une version antérieure de la détection. Après les amendements, les
     // articles des textes (le contexte du dispositif) et l'index LEGI. Les
     // titres de l'index restent en mémoire jusqu'à la fin du batch (0,9 Go
-    // pour le processus seul, mesuré sur 3 000 amendements).
+    // pour le processus seul, mesuré sur 3 000 amendements). Puis les titres
+    // des scrutins nouveaux, modifiés ou récents, écrits plus haut.
     try {
       const { synchroniserRenvoisLegi } = await import('./renvois-legi.js');
       const renvois = await synchroniserRenvoisLegi();
-      logger.info(renvois, 'Renvois LEGI des amendements à jour');
+      logger.info(renvois, 'Renvois LEGI des amendements et des titres de scrutins à jour');
     } catch (error) {
-      logger.error({ error: errorMessage(error) }, 'Renvois LEGI des amendements : calcul échoué (non bloquant)');
+      logger.error({ error: errorMessage(error) }, 'Renvois LEGI : calcul échoué (non bloquant)');
     }
   }
 

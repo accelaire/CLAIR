@@ -2258,9 +2258,10 @@ program
 program
   .command('sync-renvois-legi')
   .description(
-    "Repérer dans le dispositif et l'exposé des amendements les textes et articles de loi cités, rattachés à " +
-      "l'index LEGI. Traite les amendements nouveaux, modifiés ou récents, puis --rattrapage amendements " +
-      "calculés par une version antérieure de la détection, sauf --tout",
+    "Repérer dans le dispositif et l'exposé des amendements, et dans le titre des scrutins, les textes et " +
+      "articles de loi cités, rattachés à l'index LEGI. Traite les amendements nouveaux, modifiés ou récents, " +
+      "puis --rattrapage amendements calculés par une version antérieure de la détection, puis les titres " +
+      "nouveaux, modifiés ou récents, sauf --tout",
   )
   .option('--limite <n>', "Nombre maximum d'amendements traités", (v: string) => parseInt(v, 10))
   .option('--tout', 'Tout recalculer, même ce qui est à jour')
@@ -2269,12 +2270,18 @@ program
     "Amendements d'une version antérieure de la détection repris en fin de passage (60 000 par défaut, 0 pour aucun)",
     (v: string) => parseInt(v, 10),
   )
-  .option('--uid <uid>', 'Ne traiter que cet amendement')
+  .option('--uid <uid>', 'Ne traiter que cet amendement (pas les titres des scrutins)')
+  .option('--seulement <cible>', 'Ne traiter que les amendements, ou que les scrutins (amendements | scrutins)')
   .option('--dry-run', 'Calculer sans rien écrire')
-  .action(async (options: { limite?: number; tout?: boolean; rattrapage?: number; uid?: string; dryRun?: boolean }) => {
+  .action(async (options: {
+    limite?: number; tout?: boolean; rattrapage?: number; uid?: string; seulement?: string; dryRun?: boolean;
+  }) => {
     try {
+      if (options.seulement !== undefined && options.seulement !== 'amendements' && options.seulement !== 'scrutins') {
+        throw new Error(`--seulement : « amendements » ou « scrutins », pas « ${options.seulement} »`);
+      }
       const { synchroniserRenvoisLegi } = await import('./workers/renvois-legi.js');
-      const r = await synchroniserRenvoisLegi(options);
+      const r = await synchroniserRenvoisLegi({ ...options, seulement: options.seulement as 'amendements' | 'scrutins' | undefined });
       console.log(`\nAmendements traités   : ${r.amendements}${options.dryRun ? ' (dry-run, rien écrit)' : ''}`);
       console.log(`  dont rattrapés       : ${r.rattrapes}`);
       console.log(`  lus avec leur article: ${r.avecContexte}`);
@@ -2283,6 +2290,8 @@ program
       console.log(`Exposé     : ${r.expose.avecRenvoi} amendements liés, ${r.expose.renvois.article} liens vers un article, ${r.expose.renvois.texte} vers un texte`);
       console.log(`Titres LEGI écartés   : ${r.titresEcartes}`);
       console.log(`Lignes effacées (amendement sans dispositif) : ${r.effaces}`);
+      console.log(`Titres de scrutins lus : ${r.scrutins.lus} (illisibles : ${r.scrutins.erreurs}), ${r.scrutins.avecRenvoi} liés, ` +
+        `${r.scrutins.renvois.article} liens vers un article, ${r.scrutins.renvois.texte} vers un texte`);
       process.exit(0);
     } catch (error) {
       logger.error({ error: errorMessage(error) }, 'sync-renvois-legi failed');

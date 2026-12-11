@@ -8,3 +8,9 @@
  */
 export const VERSION_DETECTION = 2;
 // 2 (11/2026) : l'exposé sommaire est lu aussi (`renvois_expose`).
+
+/**
+ * Version de la lecture des titres de scrutins (`scrutins_renvois`), à part :
+ * changer l'une ne relance pas l'autre.
+ */
+export const VERSION_DETECTION_TITRES = 1;
