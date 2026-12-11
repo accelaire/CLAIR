@@ -1511,6 +1511,7 @@ model Scrutin {
   votes              Vote[]
   interventionsLiees InterventionScrutin[]
   motionCensure      MotionCensure?
+  renvoisLegi        ScrutinRenvois?
 
   // Contenu enrichi par IA
   resumeIA      String?   @map("resume_ia")
@@ -2026,6 +2027,27 @@ model AmendementRenvois {
   updatedAt DateTime @default(now()) @map("updated_at")
 
   @@map("amendements_renvois")
+}
+
+/// Renvois au droit en vigueur dans le titre d'un scrutin (« l'article 49,
+/// alinéa 3, de la Constitution »), une ligne par scrutin lu (`sync-renvois-legi`)
+model ScrutinRenvois {
+  scrutinId      String   @id @map("scrutin_id")
+  scrutin        Scrutin  @relation(fields: [scrutinId], references: [id], onDelete: Cascade)
+  /// Tableau de { debut, fin, type: "article" | "texte", article?, cid, nature, num?, alinea? },
+  /// positions dans `scrutins.titre` (unités UTF-16), sans chevauchement
+  renvois        Json
+  /// md5 du titre lu : des renvois d'un autre titre ne sont pas servis
+  empreinteTitre String   @map("empreinte_titre")
+  /// Version de la lecture des titres qui a produit la ligne
+  version        Int
+  /// Dernier calcul, même sans changement du résultat
+  calculeLe      DateTime @default(now()) @map("calcule_le")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@map("scrutins_renvois")
 }
 
 // =============================================================================
