@@ -13,7 +13,7 @@ description: Scrutins publics de l'Assemblée et du Sénat, votes nominatifs (po
 | `GET` | `/api/v1/scrutins/importants` | Scrutins récents les plus importants |
 | `GET` | `/api/v1/scrutins/tags` | Tags thématiques des scrutins |
 | `GET` | `/api/v1/scrutins/annees`, `/periodes` | Années et périodes couvertes |
-| `GET` | `/api/v1/scrutins/:numero` | Détail d'un scrutin, avec ses votes. Pour une motion de censure, `motionCensure` donne le gouvernement visé (celui en fonction le jour du vote), l'alinéa, le premier signataire, les voix pour et la majorité requise, et le 49.3 auquel elle répond avec son texte ; `null` pour les autres scrutins |
+| `GET` | `/api/v1/scrutins/:numero` | Détail d'un scrutin, avec ses votes. Pour une motion de censure, `motionCensure` donne le gouvernement visé (celui en fonction le jour du vote), l'alinéa, le premier signataire, les voix pour et la majorité requise, et le 49.3 auquel elle répond avec son texte ; `null` pour les autres scrutins. `renvoisTitre` : les articles et textes de loi cités dans le titre (voir plus bas) |
 | `GET` | `/api/v1/scrutins/:numero/votes` | Votes nominatifs, filtrables par `position` et `groupe` |
 | `GET` | `/api/v1/scrutins/:numero/interventions` | Prises de parole qui ont précédé le vote |
 
@@ -43,6 +43,20 @@ Toutes les routes, avec leurs schémas de réponse : [explorateur de l'API](/api
 | `censure` | Motions de censure seulement : `toutes`, `alinea2` (motions spontanées) ou `alinea3` (en réponse à un 49.3). Assemblée, depuis juin 2017 |
 
 ---
+
+## ⚖️ Renvois au droit dans le titre
+
+Le détail d'un scrutin donne, dans `renvoisTitre`, les articles et textes de loi que cite son titre, avec leur adresse sur Légifrance : « la motion de censure déposée en application de l'article 49, alinéa 3, de la Constitution », « l'ensemble du projet de loi ratifiant l'ordonnance n° 2021-1605 du 8 décembre 2021 ». Un titre sans renvoi reconnu a un tableau vide.
+
+Chaque renvoi a les champs des renvois d'un amendement (`debut`, `fin`, `type`, `article`, `texte`, `nature`, `url`, voir [Dossiers et amendements](/guide/api-reference/dossiers-et-amendements)), en positions dans `titre` et à la date du vote, plus :
+
+| Champ | Contenu |
+| :--- | :--- |
+| `numero` | Numéro de l'article cité (`"49"`, `"34-1"`) ; `null` pour un texte |
+| `alinea` | Alinéa cité (`3` pour « l'article 49, alinéa 3 », `5` pour « le cinquième alinéa de l'article 13 ») ; `null` sinon |
+| `intitule` | Intitulé du texte cité dans la base LEGI, dans sa version en vigueur le jour du vote (« Loi n° 75-17 du 17 janvier 1975 relative à l'interruption volontaire de la grossesse ») |
+
+Un article n'est lié que si son texte est nommé : « l'article 12 du projet de loi » désigne le texte en discussion. Un code ou la Constitution cités en entier (« modifiant le code de la santé publique ») ne le sont pas. Pour un texte numéroté, le passage s'arrête à sa date : la suite de son intitulé n'en fait pas partie.
 
 ## ✅ Positions de vote
 

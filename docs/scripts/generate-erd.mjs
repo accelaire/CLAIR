@@ -130,8 +130,8 @@ const SECTIONS = [
   {
     titre: "Index de la base LEGI (DILA) et renvois des amendements",
     intro:
-      "Sans clé étrangère : `legi_articles.cid` désigne le `cid` commun aux versions d'un texte de `legi_textes`, qui n'est pas unique. `amendements_renvois` désigne articles et textes de l'index par leurs identifiants, dans son JSON.",
-    tables: ["legi_textes", "legi_articles", "amendements_renvois"],
+      "Sans clé étrangère : `legi_articles.cid` désigne le `cid` commun aux versions d'un texte de `legi_textes`, qui n'est pas unique. `amendements_renvois` et `scrutins_renvois` désignent articles et textes de l'index par leurs identifiants, dans leur JSON.",
+    tables: ["legi_textes", "legi_articles", "amendements_renvois", "scrutins_renvois"],
   },
   {
     titre: "Tables techniques",
