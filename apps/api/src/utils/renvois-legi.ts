@@ -8,11 +8,12 @@
 // Ici, ces renvois deviennent des liens Légifrance, en positions dans le texte
 // tel que l'API le renvoie.
 
-import type { Prisma } from '@prisma/client';
+import { createHash } from 'node:crypto';
+import type { Prisma, PrismaClient } from '@prisma/client';
 
 const LEGIFRANCE = 'https://www.legifrance.gouv.fr';
 
-/** Un renvoi tel que l'ingestion l'écrit dans `amendements_renvois.renvois`. */
+/** Un renvoi tel que l'ingestion l'écrit dans `amendements_renvois.renvois` ou `scrutins_renvois.renvois`. */
 interface RenvoiStocke {
   debut: number;
   fin: number;
@@ -20,6 +21,9 @@ interface RenvoiStocke {
   article?: string;
   cid: string;
   nature: string | null;
+  /** Titres des scrutins seulement. */
+  num?: string;
+  alinea?: number;
 }
 
 /** Un renvoi tel que l'API le renvoie. */
@@ -143,4 +147,62 @@ export function avecRenvois<T extends {
     renvois: renvoisDuTexte(dispositif, dateDepot, renvoisLegi.renvois),
     renvoisExpose: renvoisDuTexte(exposeSommaire, dateDepot, renvoisLegi.renvoisExpose),
   };
+}
+
+// =============================================================================
+// Titre des scrutins
+// =============================================================================
+
+/** Un renvoi du titre d'un scrutin, tel que l'API le renvoie. */
+export interface RenvoiTitre extends RenvoiDroit {
+  /** Numéro de l'article cité (« 49 », « 34-1 »). */
+  numero: string | null;
+  /** Alinéa cité (3 pour « article 49, alinéa 3 »). */
+  alinea: number | null;
+  /** Intitulé du texte cité, d'après la base LEGI (« Loi n° 75-17 du 17 janvier 1975 relative à… »). */
+  intitule: string | null;
+}
+
+/**
+ * Intitulé LEGI lisible : la DILA écrit la nature en capitales (« LOI n° … »,
+ * « LOI ORGANIQUE n° … ») et suffixe parfois un renvoi de note (« (1) »).
+ */
+export function intituleLisible(titre: string): string {
+  const sansNote = titre.replace(/\s*\(\d+\)\s*$/u, '').trim();
+  return sansNote.replace(/^[A-ZÀ-Ý]+(?: [A-ZÀ-Ý]+)*(?= )/u, (nature) => nature.charAt(0) + nature.slice(1).toLowerCase());
+}
+
+/**
+ * Renvois du titre d'un scrutin, prêts à servir, avec l'intitulé des textes
+ * cités (une requête sur l'index LEGI, la version en vigueur le jour du vote).
+ * Des renvois calculés sur un autre titre (corrigé par la source depuis) ne
+ * sont pas servis : l'empreinte du titre lu doit être celle du titre actuel.
+ */
+export async function renvoisDuTitre(
+  prisma: PrismaClient,
+  scrutin: { titre: string; date: Date; renvoisLegi: { renvois: unknown; empreinteTitre: string } | null },
+): Promise<RenvoiTitre[]> {
+  const { titre, date, renvoisLegi } = scrutin;
+  if (!renvoisLegi || renvoisLegi.empreinteTitre !== createHash('md5').update(titre, 'utf8').digest('hex')) return [];
+  const renvois = renvoisDuTexte(titre, date, renvoisLegi.renvois);
+  if (renvois.length === 0) return [];
+  const stockes = new Map(
+    (renvoisLegi.renvois as unknown[]).filter(estRenvoiStocke).map((r) => [`${r.debut}:${r.fin}`, r]),
+  );
+  const cids = [...new Set(renvois.map((r) => r.texte))];
+  const jour = date.toISOString().slice(0, 10);
+  const intitules = await prisma.$queryRaw<Array<{ cid: string; titre: string }>>`
+    SELECT DISTINCT ON (cid) cid, titre FROM legi_textes
+    WHERE cid = ANY(${cids}::text[]) AND titre <> ''
+    ORDER BY cid, (date_debut IS NULL OR date_debut <= ${jour}::date) DESC, date_debut DESC NULLS LAST`;
+  const intituleParCid = new Map(intitules.map((i) => [i.cid, intituleLisible(i.titre)]));
+  return renvois.map((r) => {
+    const stocke = stockes.get(`${r.debut}:${r.fin}`);
+    return {
+      ...r,
+      numero: r.type === 'article' && typeof stocke?.num === 'string' ? stocke.num : null,
+      alinea: r.type === 'article' && Number.isInteger(stocke?.alinea) ? stocke!.alinea! : null,
+      intitule: intituleParCid.get(r.texte) ?? null,
+    };
+  });
 }

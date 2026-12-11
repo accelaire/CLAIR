@@ -11,7 +11,7 @@ import { buildTextSearchCondition } from '../../utils/search';
 import { INTERVENTIONS_DE_FOND, jourDeSeanceSenat, journeeDeSeance } from '../../utils/interventions';
 import { defensesDesAmendements, numeroCite } from './defense-amendement';
 import { METADONNEES_AMENDEMENT_SELECT, avecNombreDeSousAmendements } from '../../utils/amendements';
-import { RENVOIS_SELECT, avecRenvois } from '../../utils/renvois-legi';
+import { RENVOIS_SELECT, avecRenvois, renvoisDuTitre } from '../../utils/renvois-legi';
 import {
   avecGroupeDuJour,
   joinMandatEpoque,
@@ -608,6 +608,7 @@ export const scrutinsRoutes: FastifyPluginAsync = async (fastify) => {
               dossier: { select: { uid: true } },
             },
           },
+          renvoisLegi: { select: { renvois: true, empreinteTitre: true } },
         },
       });
 
@@ -790,9 +791,13 @@ export const scrutinsRoutes: FastifyPluginAsync = async (fastify) => {
         absent: avecGroupeEpoque(votesAbsent),
       };
 
+      const { renvoisLegi: _renvoisLegi, ...champsDuScrutin } = scrutin;
       return {
         data: {
-          ...scrutin,
+          ...champsDuScrutin,
+          // Articles et textes de loi cités dans le titre (« l'article 49,
+          // alinéa 3, de la Constitution »), liens Légifrance à la date du vote.
+          renvoisTitre: await renvoisDuTitre(fastify.prisma, scrutin),
           // Chaque amendement porte la prise où il a été défendu, quand le
           // compte rendu permet de la reconnaître.
           amendements: (await avecNombreDeSousAmendements(fastify.prisma, scrutin.amendements.map(avecRenvois))).map((a) => {
