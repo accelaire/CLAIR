@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Vote } from 'lucide-react';
+import { ARTICLES_CONSTITUTION, ancreArticleConstitution, libelleArticle } from '@/lib/constitution';
 
 export const metadata: Metadata = {
   title: 'Le scrutin public',
   description:
-    'Comprendre les scrutins publics : types de vote, déroulement, lecture des résultats.',
+    'Comprendre les scrutins publics : types de vote, déroulement, lecture des résultats, articles de la Constitution cités dans les votes (49.3, motion de censure, résolutions…).',
 };
 
 export default function ScrutinPage() {
@@ -103,6 +104,29 @@ export default function ScrutinPage() {
                 &laquo; contre &raquo; parmi les suffrages exprimés.
               </p>
             </div>
+          </div>
+        </section>
+
+        {/* Constitution */}
+        <section id="constitution" className="mt-10 scroll-mt-20">
+          <h2 className="text-2xl font-bold">Les articles de la Constitution cités dans les votes</h2>
+          <p className="mt-4 text-muted-foreground">
+            Le titre d&apos;un vote dit souvent la procédure suivie : « motion de censure déposée en
+            application de l&apos;article 49, alinéa 3, de la Constitution », « proposition de résolution
+            (art. 34-1 de la Constitution) ». Ce que disent ces articles, en bref.
+          </p>
+          <div className="mt-6 grid gap-3 sm:grid-cols-2">
+            {ARTICLES_CONSTITUTION.map((a) => (
+              <div
+                key={ancreArticleConstitution(a)}
+                id={ancreArticleConstitution(a)}
+                className="scroll-mt-20 rounded-lg border bg-card p-4 target:border-primary/30 target:bg-primary/5"
+              >
+                <p className="text-xs font-medium text-muted-foreground">{libelleArticle(a.numero, a.alinea ?? null)}</p>
+                <h3 className="mt-0.5 font-semibold">{a.objet}</h3>
+                <p className="mt-2 text-sm text-muted-foreground">{a.explication}</p>
+              </div>
+            ))}
           </div>
         </section>
 

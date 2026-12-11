@@ -23,6 +23,8 @@ import { seanceDeLaPriseHref, seanceDuVoteHref, type SeanceDuVote } from '@/lib/
 import { useOngletAncre } from '@/lib/use-onglet-ancre';
 import { MotionCensureBandeau } from '@/components/gouvernements/contexte-gouvernemental';
 import type { MotionDuScrutin } from '@/lib/gouvernements';
+import { TitreScrutin } from '@/components/scrutins/TitreScrutin';
+import type { RenvoiTitre } from '@/lib/renvois-titre';
 
 // ── Types ──
 
@@ -52,6 +54,8 @@ export interface ScrutinDetail {
   legislature?: number | null;
   date: string;
   titre: string;
+  /** Articles et textes de loi cités dans le titre. */
+  renvoisTitre?: RenvoiTitre[];
   sort: string;
   typeVote: string;
   nombrePour: number;
@@ -564,7 +568,11 @@ export default function PageClient({ initialData }: { initialData?: { data: Scru
       </nav>
 
       {/* Title */}
-      <h1 className="text-xl md:text-2xl font-bold mb-6 leading-tight">{scrutin.titre}</h1>
+      <TitreScrutin
+        titre={scrutin.titre}
+        renvois={scrutin.renvoisTitre}
+        className="text-xl md:text-2xl font-bold mb-6 leading-tight"
+      />
 
       {/* Motion de censure : le gouvernement visé et le 49.3 auquel elle répond, avant le dossier. */}
       <MotionCensureBandeau motion={scrutin.motionCensure} />
