@@ -62,6 +62,7 @@ export interface MockPrismaClient {
   gouvernement: MockPrismaModel;
   question: MockPrismaModel;
   hatvpDeclaration: MockPrismaModel;
+  loiApplication: MockPrismaModel;
   $connect: Mock;
   $disconnect: Mock;
   $transaction: Mock;
@@ -97,6 +98,8 @@ export function createMockPrismaClient(): MockPrismaClient {
     gouvernement: { ...createMockModel(), findMany: vi.fn(async () => []) },
     // La fiche compte les questions de l'auteur par nature : aucune par défaut.
     question: { ...createMockModel(), groupBy: vi.fn(async () => []), findMany: vi.fn(async () => []), count: vi.fn(async () => 0) },
+    // Lois suivies par le baromètre de l'application des lois (G3) : aucune par défaut.
+    loiApplication: { ...createMockModel(), findMany: vi.fn(async () => []) },
     // Déclarations HATVP de la fiche (G4) : aucune par défaut.
     hatvpDeclaration: { ...createMockModel(), findMany: vi.fn(async () => []) },
     $connect: vi.fn(),

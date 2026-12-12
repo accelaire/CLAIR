@@ -3,11 +3,11 @@
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { X, GitCompareArrows, Trash2, Users } from 'lucide-react';
-import { SelectedParlementaire } from './useComparisonSelection';
+import { LISTES_COMPARABLES, type ListeComparable, type SelectedParlementaire } from './useComparisonSelection';
 
 interface ComparisonSelectionBarProps {
   selected: SelectedParlementaire[];
-  chambre: 'deputes' | 'senateurs';
+  liste: ListeComparable;
   onRemove: (slug: string) => void;
   onClear: () => void;
   compareUrl: string;
@@ -16,7 +16,7 @@ interface ComparisonSelectionBarProps {
 
 export function ComparisonSelectionBar({
   selected,
-  chambre,
+  liste,
   onRemove,
   onClear,
   compareUrl,
@@ -32,7 +32,7 @@ export function ComparisonSelectionBar({
     router.push(compareUrl);
   };
 
-  const chambreLabel = chambre === 'deputes' ? 'députés' : 'sénateurs';
+  const chambreLabel = LISTES_COMPARABLES[liste].pluriel;
 
   return (
     <div className="fixed bottom-0 left-0 right-0 z-50 animate-in slide-in-from-bottom duration-300">
@@ -56,7 +56,7 @@ export function ComparisonSelectionBar({
                       {p.photoUrl ? (
                         <Image
                           src={p.photoUrl}
-                          alt={`${p.prenom} ${p.nom}`}
+                          alt={[p.prenom, p.nom].filter(Boolean).join(' ')}
                           fill
                           className="object-cover"
                           unoptimized
@@ -68,7 +68,7 @@ export function ComparisonSelectionBar({
 
                     {/* Nom */}
                     <span className="text-sm font-medium whitespace-nowrap">
-                      {p.prenom} {p.nom}
+                      {[p.prenom, p.nom].filter(Boolean).join(' ')}
                     </span>
 
                     {/* Indicateur groupe */}
@@ -87,7 +87,7 @@ export function ComparisonSelectionBar({
                         onRemove(p.slug);
                       }}
                       className="rounded-full p-0.5 hover:bg-muted-foreground/20 transition-colors"
-                      aria-label={`Retirer ${p.prenom} ${p.nom}`}
+                      aria-label={`Retirer ${[p.prenom, p.nom].filter(Boolean).join(' ')}`}
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>

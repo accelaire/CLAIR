@@ -300,6 +300,36 @@ export class ApplicationLoisService {
     };
   }
 
+  /**
+   * Les comptes de `duMembre` pour plusieurs membres, en une requête, sans la
+   * liste des lois (le comparateur, G5). Même règle : un rôle par loi et par
+   * membre, le plus fort.
+   */
+  async desMembres(membreIds: readonly string[], aujourdhui: string = jourAParis(new Date())) {
+    const roles = membreIds.length
+      ? await this.prisma.$queryRaw<Array<{ membreId: string; loiId: string; role: 'chef_de_file' | 'cosignataire' }>>`
+          SELECT po.membre_id AS "membreId", l.id AS "loiId",
+                 CASE WHEN bool_or(s.role = 'chef_de_file') THEN 'chef_de_file' ELSE 'cosignataire' END AS role
+          FROM projets_loi_signataires s
+          JOIN postes_ministeriels po ON po.id = s.poste_id
+          JOIN projets_loi p ON p.id = s.projet_id
+          JOIN lois_application l ON l.dossier_an_id = p.dossier_id OR l.dossier_senat_id = p.dossier_id
+          WHERE po.membre_id = ANY(${[...membreIds]}::text[]) AND s.role IN ('chef_de_file', 'cosignataire')
+          GROUP BY po.membre_id, l.id
+        `
+      : [];
+    const stats = await this.stats.desGroupes(
+      roles.map((r) => ({ loiId: r.loiId, groupe: `${r.membreId}|${r.role}` })),
+      aujourdhui,
+    );
+    return new Map(
+      membreIds.map((id) => [
+        id,
+        { chefDeFile: stats.get(`${id}|chef_de_file`) ?? null, cosignataire: stats.get(`${id}|cosignataire`) ?? null },
+      ]),
+    );
+  }
+
   private async loisAvecComptes(lois: readonly LoiLue[], aujourdhui: string) {
     const stats = await this.stats.desGroupes(lois.map((l) => ({ loiId: l.id, groupe: l.id })), aujourdhui);
     return lois

@@ -1,8 +1,26 @@
 import { Prisma, PrismaClient } from '@prisma/client';
 import { Redis } from 'ioredis';
-import { BilanGouvernements, SOURCE_BILAN, couvertureBilan } from './gouvernements-bilan';
+import { BilanGouvernements, SOURCE_BILAN, compterProjets, couvertureBilan } from './gouvernements-bilan';
 import { photoMembre, selectionPhotoMembre, type PhotoMembreLue } from './photo-membre';
-import { QuestionsStats, SOURCE_QUESTIONS } from '../questions/questions-stats';
+import { QuestionsStats, SOURCE_QUESTIONS, statsQuestions } from '../questions/questions-stats';
+import {
+  aDesDonnees,
+  couverture,
+  couvertures,
+  joursCouverts,
+  joursExercice,
+  tableCouvertures,
+  type Indicateur,
+  type Intervalle,
+} from './couverture';
+import {
+  ComparaisonRequetes,
+  nombreDeChangements,
+  parMois,
+  part,
+  questionsComparees,
+  type Heritees,
+} from './gouvernements-comparaison';
 import { ApplicationLoisService } from '../application-lois/application-lois.service';
 import { statsApplication } from '../application-lois/application-lois-stats';
 import { jourAParis } from '../../utils/jour-paris';
@@ -166,6 +184,7 @@ export class GouvernementsService {
   private readonly bilan: BilanGouvernements;
   private readonly questions: QuestionsStats;
   private readonly application: ApplicationLoisService;
+  private readonly comparaison: ComparaisonRequetes;
 
   constructor(
     private prisma: PrismaClient,
@@ -174,6 +193,7 @@ export class GouvernementsService {
     this.bilan = new BilanGouvernements(prisma);
     this.questions = new QuestionsStats(prisma);
     this.application = new ApplicationLoisService(prisma);
+    this.comparaison = new ComparaisonRequetes(prisma);
   }
 
   /** Les 17 gouvernements nommés, du plus ancien au plus récent : base de toutes les réponses. */
@@ -282,9 +302,11 @@ export class GouvernementsService {
     const result = {
       data: gouvernements.reverse().map(({ id, ...g }) => ({
         ...g,
-        couverture: couvertureBilan(g.dateFin),
-        // Recours au 49.3 et motions de censure ; null sans données (avant juin 2017).
-        bilan: couvertureBilan(g.dateFin) === 'avant_2017' ? null : comptes.get(id) ?? { engagements: 0, motions: 0 },
+        couverture: couvertureBilan(g.dateDebut, g.dateFin),
+        // Indicateur par indicateur, d'après la table de couverture (couverture.ts).
+        couvertures: couvertures([{ debut: g.dateDebut, fin: g.dateFin }]),
+        // Recours au 49.3 et motions de censure ; null sans données.
+        bilan: aDesDonnees('censure', g.dateDebut, g.dateFin) ? comptes.get(id) ?? { engagements: 0, motions: 0 } : null,
       })),
       source: SOURCE_GOUVERNEMENTS,
     };
@@ -324,14 +346,17 @@ export class GouvernementsService {
       },
     });
 
-    const couverture = couvertureBilan(gouvernement.dateFin);
-    const bilan = couverture === 'avant_2017' ? null : await this.bilan.duGouvernement(id);
+    const couverture = couvertureBilan(gouvernement.dateDebut, gouvernement.dateFin);
+    // Le bilan réunit les textes et la censure : chacun se lit avec sa couverture (`couvertures`).
+    const avecBilan = (['textes', 'censure'] as const).some((ind) => aDesDonnees(ind, gouvernement.dateDebut, gouvernement.dateFin));
+    const bilan = avecBilan ? await this.bilan.duGouvernement(id) : null;
 
     const voisin = (g: (typeof gouvernements)[number] | undefined) => (g ? { slug: g.slug, nom: g.nom } : null);
     const result = {
       data: {
         ...gouvernement,
         couverture,
+        couvertures: couvertures([{ debut: gouvernement.dateDebut, fin: gouvernement.dateFin }]),
         bilan,
         precedent: voisin(gouvernements[index - 1]),
         suivant: voisin(gouvernements[index + 1]),
@@ -361,21 +386,40 @@ export class GouvernementsService {
 
   /**
    * Tous les membres du Gouvernement depuis 2007, par ordre alphabétique : leur
-   * fiche quand ils en ont une, sinon leur page de membre. Sert au sitemap et
-   * aux réutilisateurs qui veulent la liste sans parcourir chaque gouvernement.
+   * fiche quand ils en ont une, sinon leur page de membre, et leurs postes du
+   * plus récent au plus ancien : la liste des ministres les filtre par domaine
+   * et par gouvernement sans autre appel. Sert aussi au sitemap et aux
+   * réutilisateurs qui veulent la liste sans parcourir chaque gouvernement.
    */
   async getMembres() {
-    const cacheKey = 'gouvernement:membres';
+    // `v2` : la forme a changé (G5) ; une réponse en cache sans `postes` ne doit pas être resservie.
+    const cacheKey = 'gouvernement:membres:v2';
     const cached = await this.redis.get(cacheKey);
     if (cached) return JSON.parse(cached);
 
-    const membres = await this.prisma.membreGouvernement.findMany({
-      orderBy: [{ nom: 'asc' }, { prenom: 'asc' }, { slug: 'asc' }],
-      select: {
-        ...selectionPersonne,
-        postes: { select: { dateDebut: true, dateFin: true } },
-      },
-    });
+    const [membres, reperes] = await Promise.all([
+      this.prisma.membreGouvernement.findMany({
+        orderBy: [{ nom: 'asc' }, { prenom: 'asc' }, { slug: 'asc' }],
+        select: {
+          ...selectionPersonne,
+          postes: {
+            // Le plus récent d'abord.
+            orderBy: [{ dateDebut: 'desc' }, { rangProtocolaire: 'asc' }, { uid: 'asc' }],
+            select: {
+              dateDebut: true,
+              dateFin: true,
+              domaine: true,
+              qualite: true,
+              qualiteAccordee: true,
+              intitule: true,
+              intituleCourt: true,
+              gouvernementId: true,
+            },
+          },
+        },
+      }),
+      this.reperesGouvernements(),
+    ]);
     const result = {
       data: membres.map(({ postes, ...identite }) => {
         const enFonction = postes.some((p) => p.dateFin === null);
@@ -388,8 +432,18 @@ export class GouvernementsService {
           dateDebut: debuts[0] ?? null,
           // null tant qu'un poste est en cours.
           dateFin: enFonction ? null : fins.at(-1) ?? null,
+          postes: postes.map((p) => ({
+            qualite: p.qualiteAccordee ?? p.qualite,
+            intitule: p.intitule,
+            intituleCourt: p.intituleCourt,
+            domaine: p.domaine,
+            gouvernement: reperes.get(p.gouvernementId) ?? null,
+            dateDebut: jour(p.dateDebut),
+            dateFin: jourOuNull(p.dateFin),
+          })),
         };
       }),
+      domaines: DOMAINES,
       source: SOURCE_GOUVERNEMENTS,
     };
     await this.redis.setex(cacheKey, this.CACHE_TTL, JSON.stringify(result));
@@ -506,13 +560,14 @@ export class GouvernementsService {
         membre: { select: selectionPersonne },
       },
     });
-    const couverture = couvertureBilan(g.dateFin);
+    const couverture = couvertureBilan(g.dateDebut, g.dateFin);
+    const couvertureQuestions = couvertures([{ debut: g.dateDebut, fin: g.dateFin }], dateCalcul).questions;
     // Rangés par domaine, comme les textes portés : un domaine connu, sinon
     // « autres ». Chaque domaine a ses statistiques (sa médiane comprise).
     const connus = new Set<string>(DOMAINES.map((d) => d.cle));
     const domaineDe = (d: string | null) => (d && connus.has(d) ? d : 'autres');
     const stats =
-      couverture === 'avant_2017'
+      couvertureQuestions.etat === 'aucune'
         ? null
         : await this.questions.desGroupes(
             postes.map((p) => ({ posteId: p.id, groupe: domaineDe(p.domaine) })),
@@ -524,6 +579,8 @@ export class GouvernementsService {
       data: {
         gouvernement: { uid: g.uid, slug: g.slug, nom: g.nom, dateDebut: g.dateDebut, dateFin: g.dateFin, enCours: g.enCours },
         couverture,
+        // Ce que couvrent les questions de ce gouvernement (couverture.ts).
+        couvertureQuestions,
         total: stats?.total ?? null,
         // Dans l'ordre de présentation d'un gouvernement ; postes : leurs `uid`.
         domaines: [...DOMAINES, { cle: 'autres', libelle: 'Autres portefeuilles' }]
@@ -669,7 +726,7 @@ export class GouvernementsService {
     if (!membre) return null;
 
     const { postes, ...identite } = membre;
-    const couverts = postes.filter((p) => couvertureBilan(jourOuNull(p.dateFin)) === 'depuis_2017');
+    const couverts = postes.filter((p) => aDesDonnees('questions', jour(p.dateDebut), jourOuNull(p.dateFin), dateCalcul));
     const [reperes, stats] = await Promise.all([
       this.reperesGouvernements(),
       couverts.length > 0 ? this.questions.desPostes(couverts.map((p) => p.id), dateCalcul) : Promise.resolve(null),
@@ -695,6 +752,291 @@ export class GouvernementsService {
     };
     await this.redis.setex(cacheKey, this.CACHE_TTL, JSON.stringify(result));
     return result;
+  }
+
+  // ===========================================================================
+  // Comparer (G5, #157) : gouvernements, membres. Chaque bloc
+  // porte sa couverture (couverture.ts) ; `valeurs` vaut null quand elle est
+  // « aucune » : pas de données, et non zéro.
+  // ===========================================================================
+
+  /**
+   * Les chiffres de 2 à 4 gouvernements, côte à côte, dans l'ordre demandé.
+   * `{ inconnus }` quand un slug ne désigne aucun gouvernement.
+   */
+  async comparerGouvernements(slugs: readonly string[]) {
+    const dateCalcul = jourAParis(new Date());
+    const demandes = [...new Set(slugs)];
+    const cacheKey = `gouvernements:comparer:${[...demandes].sort().join(',')}:${dateCalcul}`;
+    const cached = await this.redis.get(cacheKey);
+    let calcul: { parSlug: Record<string, unknown>; sources: unknown } | { inconnus: string[] };
+    if (cached) {
+      calcul = JSON.parse(cached);
+    } else {
+      calcul = await this.calculerComparaisonGouvernements(demandes, dateCalcul);
+      if (!('inconnus' in calcul)) await this.redis.setex(cacheKey, this.CACHE_TTL, JSON.stringify(calcul));
+    }
+    if ('inconnus' in calcul) return calcul;
+    const { parSlug, sources } = calcul;
+    return { data: demandes.map((s) => parSlug[s]), dateCalcul, couvertures: tableCouvertures(), sources };
+  }
+
+  private async calculerComparaisonGouvernements(slugs: readonly string[], dateCalcul: string) {
+    const tous = await this.gouvernementsNommes();
+    const inconnus = slugs.filter((s) => !tous.some((g) => g.slug === s));
+    if (inconnus.length > 0) return { inconnus };
+    const choisis = slugs.map((s) => tous.find((g) => g.slug === s)!);
+
+    const intervalle = (g: (typeof choisis)[number]): Intervalle[] => [{ debut: g.dateDebut, fin: g.dateFin }];
+    const couvre = (ind: Indicateur, g: (typeof choisis)[number]) => couverture(ind, intervalle(g), dateCalcul);
+    const avec = (ind: Indicateur) => choisis.filter((g) => couvre(ind, g).etat !== 'aucune');
+
+    const postes = await this.prisma.posteMinisteriel.findMany({
+      where: { gouvernementId: { in: choisis.map((g) => g.id) } },
+      select: {
+        id: true,
+        gouvernementId: true,
+        dateDebut: true,
+        dateFin: true,
+        membreId: true,
+        membre: { select: { parlementaireId: true } },
+      },
+    });
+    const postesDe = (ids: ReadonlyArray<{ id: string }>) => {
+      const voulus = new Set(ids.map((g) => g.id));
+      return postes.filter((p) => voulus.has(p.gouvernementId));
+    };
+    const debutDe = new Map(choisis.map((g) => [g.id, g.dateDebut]));
+    const questionsCouvertes = postesDe(avec('questions'));
+
+    const [textes, censure, reponses, questions, heritees, application, sourceApplication] = await Promise.all([
+      this.comparaison.textesDesGouvernements(avec('textes').map((g) => g.id)),
+      this.comparaison.censureDesGouvernements(avec('censure').map((g) => g.id)),
+      this.comparaison.reponsesEnSeance(postesDe(avec('reponsesSeance')).map((p) => ({ posteId: p.id, groupe: p.gouvernementId }))),
+      this.questions.desGroupes(questionsCouvertes.map((p) => ({ posteId: p.id, groupe: p.gouvernementId })), dateCalcul),
+      this.comparaison.questionsHeritees(
+        questionsCouvertes.map((p) => ({ posteId: p.id, groupe: p.gouvernementId, debut: debutDe.get(p.gouvernementId)! })),
+      ),
+      this.application.desGouvernements(avec('application'), dateCalcul),
+      this.application.source(),
+    ]);
+
+    const parSlug: Record<string, unknown> = {};
+    for (const g of choisis) {
+      const jours = joursExercice(intervalle(g), dateCalcul);
+      const siens = postes.filter((p) => p.gouvernementId === g.id);
+      // `valeurs` reçoit les jours couverts par l'indicateur : la base de ses rapports au mois.
+      const bloc = <T>(ind: Indicateur, valeurs: (jours: number) => T) => {
+        const c = couvre(ind, g);
+        return { couverture: c, valeurs: c.etat === 'aucune' ? null : valeurs(joursCouverts(ind, intervalle(g), dateCalcul)) };
+      };
+      parSlug[g.slug] = {
+        gouvernement: {
+          uid: g.uid,
+          slug: g.slug,
+          nom: g.nom,
+          dateDebut: g.dateDebut,
+          dateFin: g.dateFin,
+          enCours: g.enCours,
+          premierMinistre: g.premierMinistre,
+          presidence: g.presidence,
+        },
+        /** Jours d'exercice, premier et dernier compris (jusqu'à `dateCalcul` pour un gouvernement en fonction) */
+        jours,
+        composition: bloc('composition', () => ({
+          membres: g.nbMembres,
+          femmes: g.nbFemmes,
+          partFemmes: part(g.nbFemmes, g.nbMembres),
+          postes: g.nbPostes,
+          changements: nombreDeChangements(
+            g,
+            siens.map((p) => ({ dateDebut: jour(p.dateDebut), dateFin: jourOuNull(p.dateFin) })),
+          ),
+          membresAvecFiche: new Set(siens.filter((p) => p.membre.parlementaireId !== null).map((p) => p.membreId)).size,
+        })),
+        textes: bloc('textes', (j) => {
+          const t = textes.get(g.id) ?? compterProjets([]);
+          return { ...t, portesParMois: parMois(t.portes, j) };
+        }),
+        censure: bloc('censure', (j) => {
+          const c = censure.get(g.id) ?? { engagements: 0, motions: 0, motionsAdoptees: 0 };
+          return { ...c, engagementsParMois: parMois(c.engagements, j) };
+        }),
+        questions: bloc('questions', (j) =>
+          questionsComparees(questions.parGroupe.get(g.id) ?? statsQuestions([]), heritees.get(g.id) ?? {}, j),
+        ),
+        reponsesSeance: bloc('reponsesSeance', (j) => {
+          const total = reponses.get(g.id) ?? 0;
+          return { total, parMois: parMois(total, j) };
+        }),
+        application: bloc('application', () => application.get(g.slug) ?? statsApplication(undefined)),
+      };
+    }
+    return {
+      parSlug,
+      sources: {
+        composition: SOURCE_GOUVERNEMENTS,
+        bilan: SOURCE_BILAN,
+        questions: SOURCE_QUESTIONS,
+        application: sourceApplication,
+      },
+    };
+  }
+
+  /**
+   * Les chiffres de 2 à 4 membres du Gouvernement, sur l'ensemble de leurs
+   * postes et poste par poste, dans l'ordre demandé. Seuls les postes au
+   * Gouvernement : le bilan d'un parlementaire se compare sur sa fiche (D6).
+   * `{ inconnus }` quand un slug ne désigne aucun membre.
+   */
+  async comparerMembres(slugs: readonly string[]) {
+    const dateCalcul = jourAParis(new Date());
+    const demandes = [...new Set(slugs)];
+    const cacheKey = `gouvernements:membres:comparer:${[...demandes].sort().join(',')}:${dateCalcul}`;
+    const cached = await this.redis.get(cacheKey);
+    let calcul: { parSlug: Record<string, unknown>; sources: unknown } | { inconnus: string[] };
+    if (cached) {
+      calcul = JSON.parse(cached);
+    } else {
+      calcul = await this.calculerComparaisonMembres(demandes, dateCalcul);
+      if (!('inconnus' in calcul)) await this.redis.setex(cacheKey, this.CACHE_TTL, JSON.stringify(calcul));
+    }
+    if ('inconnus' in calcul) return calcul;
+    const { parSlug, sources } = calcul;
+    return { data: demandes.map((s) => parSlug[s]), dateCalcul, couvertures: tableCouvertures(), sources };
+  }
+
+  private async calculerComparaisonMembres(slugs: readonly string[], dateCalcul: string) {
+    const membres = await this.prisma.membreGouvernement.findMany({
+      where: { slug: { in: [...slugs] } },
+      select: {
+        id: true,
+        ...selectionPersonne,
+        postes: {
+          orderBy: [{ dateDebut: 'desc' }, { uid: 'asc' }],
+          select: {
+            id: true,
+            uid: true,
+            qualite: true,
+            qualiteAccordee: true,
+            rangProtocolaire: true,
+            intitule: true,
+            intituleCourt: true,
+            domaine: true,
+            dateDebut: true,
+            dateFin: true,
+            gouvernementId: true,
+          },
+        },
+      },
+    });
+    const inconnus = slugs.filter((s) => !membres.some((m) => m.slug === s));
+    if (inconnus.length > 0) return { inconnus };
+
+    type Poste = (typeof membres)[number]['postes'][number];
+    const intervalle = (p: Poste): Intervalle => ({ debut: jour(p.dateDebut), fin: jourOuNull(p.dateFin) });
+    const couvert = (ind: Indicateur, p: Poste) => couverture(ind, [intervalle(p)], dateCalcul).etat !== 'aucune';
+    const tousPostes = membres.flatMap((m) => m.postes.map((p) => ({ ...p, membreId: m.id })));
+    const questionsCouvertes = tousPostes.filter((p) => couvert('questions', p));
+    const postesPM = tousPostes.filter((p) => p.rangProtocolaire === 1 && couvert('censure', p));
+    const ids = membres.map((m) => m.id);
+
+    const [reperes, textes, reponses, questions, heritees, application, bilansPM, sourceApplication] = await Promise.all([
+      this.reperesGouvernements(),
+      this.comparaison.textesDesMembres(ids),
+      this.comparaison.reponsesEnSeance(
+        tousPostes.filter((p) => couvert('reponsesSeance', p)).map((p) => ({ posteId: p.id, groupe: p.membreId })),
+      ),
+      this.questions.desGroupes(questionsCouvertes.map((p) => ({ posteId: p.id, groupe: p.membreId })), dateCalcul, { parPoste: true }),
+      // Par poste : une question est héritée si elle précède le début du poste.
+      this.comparaison.questionsHeritees(questionsCouvertes.map((p) => ({ posteId: p.id, groupe: p.id, debut: jour(p.dateDebut) }))),
+      this.application.desMembres(ids, dateCalcul),
+      this.bilan.desPostes(postesPM.map((p) => p.id), false),
+      this.application.source(),
+    ]);
+
+    const somme = (liste: ReadonlyArray<{ ecrite?: Heritees; orale?: Heritees } | undefined>) => {
+      const total = (nature: 'ecrite' | 'orale'): Heritees => ({
+        recues: liste.reduce((n, h) => n + (h?.[nature]?.recues ?? 0), 0),
+        caduques: liste.reduce((n, h) => n + (h?.[nature]?.caduques ?? 0), 0),
+      });
+      return { ecrite: total('ecrite'), orale: total('orale') };
+    };
+
+    const parSlug: Record<string, unknown> = {};
+    for (const m of membres) {
+      const { id, postes, ...identite } = m;
+      const intervalles = postes.map(intervalle);
+      const jours = joursExercice(intervalles, dateCalcul);
+      const bloc = <T>(ind: Indicateur, valeurs: (jours: number) => T, sur: readonly Intervalle[] = intervalles) => {
+        const c = couverture(ind, sur, dateCalcul);
+        return { couverture: c, valeurs: c.etat === 'aucune' ? null : valeurs(joursCouverts(ind, sur, dateCalcul)) };
+      };
+      const siensPM = postes.filter((p) => p.rangProtocolaire === 1);
+      parSlug[m.slug] = {
+        membre: personne(identite),
+        /** Jours au Gouvernement, sans compter deux fois des postes simultanés */
+        jours,
+        postes: postes.map((p) => ({
+          uid: p.uid,
+          qualite: p.qualiteAccordee ?? p.qualite,
+          rangProtocolaire: p.rangProtocolaire,
+          intitule: p.intitule,
+          intituleCourt: p.intituleCourt,
+          domaine: p.domaine,
+          dateDebut: jour(p.dateDebut),
+          dateFin: jourOuNull(p.dateFin),
+          gouvernement: reperes.get(p.gouvernementId) ?? null,
+          questions: couvert('questions', p)
+            ? questionsComparees(
+                questions.parPoste.get(p.id) ?? statsQuestions([]),
+                heritees.get(p.id) ?? {},
+                joursCouverts('questions', [intervalle(p)], dateCalcul),
+              )
+            : null,
+        })),
+        textes: bloc('textes', (j) => {
+          const t = textes.get(id) ?? { chefDeFile: compterProjets([]), cosignataire: 0 };
+          return { ...t, portesParMois: parMois(t.chefDeFile.portes, j) };
+        }),
+        reponsesSeance: bloc('reponsesSeance', (j) => {
+          const total = reponses.get(id) ?? 0;
+          return { total, parMois: parMois(total, j) };
+        }),
+        questions: bloc('questions', (j) =>
+          questionsComparees(
+            questions.parGroupe.get(id) ?? statsQuestions([]),
+            somme(postes.map((p) => heritees.get(p.id))),
+            j,
+          ),
+        ),
+        // Les lois issues de ses projets : couvertes comme ses textes.
+        application: bloc('textes', () => application.get(id) ?? { chefDeFile: null, cosignataire: null }),
+        // null s'il n'a jamais été Premier ministre.
+        premierMinistre:
+          siensPM.length === 0
+            ? null
+            : bloc(
+                'censure',
+                () => {
+                  const bilans = siensPM.flatMap((p) => {
+                    const pm = bilansPM.get(p.id)?.premierMinistre;
+                    return pm ? [pm] : [];
+                  });
+                  return {
+                    engagements: bilans.reduce((n, b) => n + b.engagements, 0),
+                    motions: bilans.reduce((n, b) => n + b.motions, 0),
+                    motionsAdoptees: bilans.reduce((n, b) => n + b.motionsAdoptees, 0),
+                  };
+                },
+                siensPM.map(intervalle),
+              ),
+      };
+    }
+    return {
+      parSlug,
+      sources: { composition: SOURCE_GOUVERNEMENTS, bilan: SOURCE_BILAN, questions: SOURCE_QUESTIONS, application: sourceApplication },
+    };
   }
 
   /** Les gouvernements qui répondent à la recherche (cf. `gouvernementsRecherches`), le plus récent d'abord. */
@@ -825,7 +1167,7 @@ export class GouvernementsService {
     ]);
     if (postes.length === 0 && presidences.length === 0) return [];
 
-    const couverts = postes.filter((p) => couvertureBilan(jourOuNull(p.dateFin)) === 'depuis_2017').map((p) => p.id);
+    const couverts = postes.filter((p) => aDesDonnees('questions', jour(p.dateDebut), jourOuNull(p.dateFin))).map((p) => p.id);
     const [gouvernementsNommes, bilans, questions] = await Promise.all([
       postes.length > 0 ? this.gouvernementsNommes() : Promise.resolve([]),
       this.bilan.desPostes(postes.map((p) => p.id), false),

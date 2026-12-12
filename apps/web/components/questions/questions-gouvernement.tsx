@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { Nom } from '@/components/gouvernements/bilan-gouvernement';
 import { dateLongue, libellePoste, nombre, nomComplet } from '@/lib/gouvernements';
@@ -84,12 +85,18 @@ export function QuestionsGouvernement({ reponse }: { reponse: QuestionsDuGouvern
                   <span className="font-normal text-muted-foreground">({nombre(sec.postes.length, 'poste')})</span>
                 </h3>
                 {sec.cle !== 'tous' && sec.cle !== 'autres' && (
-                  <LienQuestionsRecues
-                    demande={{ partie: { domaine: sec.cle, libelle: sec.libelle } }}
-                    className="text-xs text-primary hover:underline"
-                  >
-                    Ses questions
-                  </LienQuestionsRecues>
+                  <span className="flex gap-3">
+                    {/* Les titulaires de ce portefeuille dans tous les gouvernements, à comparer depuis la liste des ministres. */}
+                    <Link href={`/gouvernements/membres?portefeuille=${sec.cle}`} className="text-xs text-primary hover:underline">
+                      Tous ses titulaires
+                    </Link>
+                    <LienQuestionsRecues
+                      demande={{ partie: { domaine: sec.cle, libelle: sec.libelle } }}
+                      className="text-xs text-primary hover:underline"
+                    >
+                      Ses questions
+                    </LienQuestionsRecues>
+                  </span>
                 )}
               </div>
               {!seul && sec.questions && (

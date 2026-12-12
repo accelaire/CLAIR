@@ -840,7 +840,12 @@ export default function PageClient({
         </div>
       )}
 
-      <FicheCompareCallout variant="parlementaire" chambre="senat" slug={senateur.slug} />
+      <FicheCompareCallout
+        variant="parlementaire"
+        chambre="senat"
+        slug={senateur.slug}
+        ministre={fonctionsGouvernement.find((f) => f.type === 'poste_ministeriel' && f.membreSlug)?.membreSlug}
+      />
 
       {/* Fiche enrichie par IA */}
       {senateur.resumeIA && (

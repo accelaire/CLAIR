@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { FicheCompareCallout } from '@/components/FicheCompareCallout';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
 import { fetchFromApi, fetchRessource } from '@/lib/api-server';
@@ -35,7 +36,14 @@ import {
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://clair.vote';
 
+// Rendue à la demande puis conservée, au lieu d'être rejouée à chaque visite :
+// sans `generateStaticParams`, `revalidate` ne suffit pas, la page répondait
+// `no-store` à chaque passage. Motif et garde-fous dans `lib/liste-ssr` (aucun
+// `useSearchParams` dans l'arbre de la page, vérifié import par import).
 export const revalidate = 3600;
+export function generateStaticParams() {
+  return [];
+}
 
 type Reponse = { data: GouvernementDetail; domaines?: Domaine[]; source: SourceGouvernements; sourceBilan?: SourceGouvernements };
 
@@ -349,7 +357,7 @@ export default async function GouvernementPage({ params }: { params: { slug: str
               </>
             )}
             {g.couverture === 'avant_2017' && (
-              <p className="mt-4 text-xs text-muted-foreground">Pas de données de bilan avant juin 2017.</p>
+              <p className="mt-4 text-xs text-muted-foreground">Pas de données de bilan pour ce gouvernement.</p>
             )}
           </div>
 
@@ -369,6 +377,7 @@ export default async function GouvernementPage({ params }: { params: { slug: str
               </Link>
             )}
           </nav>
+          <FicheCompareCallout variant="gouvernement" slug={g.slug} className="mt-4" />
         </aside>
 
         <div className="min-w-0">

@@ -91,7 +91,7 @@ function SenateursPageContent({ initialSenateurs, initialPage = 1 }: PageClientP
     clear,
     canCompare,
     compareUrl,
-  } = useComparisonSelection({ chambre: 'senateurs' });
+  } = useComparisonSelection({ liste: 'senateurs' });
 
   // Mode comparaison actif si explicitement activé, si des éléments sont sélectionnés, ou si on a un compareSlug
   const isCompareActive = compareMode || selected.length > 0 || !!compareSlug;
@@ -477,7 +477,7 @@ function SenateursPageContent({ initialSenateurs, initialPage = 1 }: PageClientP
       {/* Barre de sélection pour comparaison */}
       <ComparisonSelectionBar
         selected={selected}
-        chambre="senateurs"
+        liste="senateurs"
         onRemove={remove}
         onClear={clear}
         compareUrl={compareUrl}

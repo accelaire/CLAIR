@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import { creditPhoto, initiales, nomComplet, photoDe, type PersonneGouvernement } from '@/lib/gouvernements';
 
-const TAILLES = { sm: 'h-9 w-9 text-xs', md: 'h-12 w-12 text-sm', lg: 'h-20 w-20 text-xl', xl: 'h-48 w-48 text-5xl' } as const;
+const TAILLES = { sm: 'h-9 w-9 text-xs', md: 'h-12 w-12 text-sm', carte: 'h-16 w-16 text-lg', lg: 'h-20 w-20 text-xl', xl: 'h-48 w-48 text-5xl' } as const;
 
 /**
  * La photo de la fiche quand la personne en a une, sinon celle de Wikidata,
@@ -10,8 +10,26 @@ const TAILLES = { sm: 'h-9 w-9 text-xs', md: 'h-12 w-12 text-sm', lg: 'h-20 w-20
  * page du membre l'affiche en toutes lettres.
  */
 export function Portrait({ personne, taille = 'sm' }: { personne: PersonneGouvernement; taille?: keyof typeof TAILLES }) {
-  const photo = photoDe(personne);
   const credit = !personne.parlementaire?.photoUrl && personne.photo ? creditPhoto(personne.photo) : undefined;
+  return <PortraitImage personne={personne} photo={photoDe(personne)} credit={credit} taille={taille} />;
+}
+
+/**
+ * Le portrait d'après une photo déjà choisie et son crédit déjà écrit : pour une
+ * liste qui ne transmet au navigateur que ces deux chaînes (la liste des
+ * ministres), pas les objets photo complets.
+ */
+export function PortraitImage({
+  personne,
+  photo,
+  credit,
+  taille = 'sm',
+}: {
+  personne: { prenom: string; nom: string };
+  photo: string | null;
+  credit?: string;
+  taille?: keyof typeof TAILLES;
+}) {
   return (
     <div
       className={`relative shrink-0 overflow-hidden rounded-full bg-muted font-semibold text-muted-foreground ${TAILLES[taille]}`}

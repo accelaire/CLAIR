@@ -542,6 +542,11 @@ export function aujourdhui(): string {
 }
 
 /** « 2 ans et 3 mois », « 4 mois », « 27 jours » : la durée entre deux dates civiles. */
+/** Durée d'un gouvernement en jours (au moins 1), pour les barres qui comparent les gouvernements entre eux. */
+export function joursDuGouvernement(g: { dateDebut: string; dateFin: string | null }, jour: string): number {
+  return Math.max(1, (Date.parse(g.dateFin ?? jour) - Date.parse(g.dateDebut)) / 86_400_000);
+}
+
 export function duree(debut: string, fin: string): string {
   const [a1, m1, j1] = debut.split('-').map(Number) as [number, number, number];
   const [a2, m2, j2] = fin.split('-').map(Number) as [number, number, number];

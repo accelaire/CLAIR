@@ -3,14 +3,20 @@
 import Link from 'next/link';
 import { BarChart3, GitCompareArrows, ArrowRight, type LucideIcon } from 'lucide-react';
 
-type Variant = 'parlementaire' | 'groupe';
+type Variant = 'parlementaire' | 'groupe' | 'gouvernement' | 'ministre';
 
 interface FicheCompareCalloutProps {
-  /** Type de fiche : un parlementaire propose 2 actions, un groupe une seule. */
+  /**
+   * Type de fiche : un parlementaire propose 2 actions (3 s'il a été ministre),
+   * un groupe, un gouvernement ou un membre du Gouvernement une seule.
+   */
   variant: Variant;
-  chambre: 'assemblee' | 'senat';
-  /** Slug du parlementaire ou du groupe, utilisé pour le deep-link + highlight. */
+  /** Chambre du parlementaire ou du groupe ; sans objet pour le Gouvernement. */
+  chambre?: 'assemblee' | 'senat';
+  /** Slug du parlementaire, du groupe, du gouvernement ou du membre, utilisé pour le deep-link + highlight. */
   slug: string;
+  /** Slug de membre du Gouvernement d'un parlementaire qui a été ministre : ouvre aussi le comparateur des ministres. */
+  ministre?: string | null;
   className?: string;
 }
 
@@ -31,12 +37,34 @@ interface CalloutAction {
  * résout elle-même le rang (via l'endpoint /parlementaires/:slug/rank) pour
  * sauter sur la bonne page et surligner la ligne.
  */
-export function FicheCompareCallout({ variant, chambre, slug, className = '' }: FicheCompareCalloutProps) {
+export function FicheCompareCallout({ variant, chambre = 'assemblee', slug, ministre, className = '' }: FicheCompareCalloutProps) {
   const route = chambre === 'assemblee' ? 'deputes' : 'senateurs';
   const membreLabel = chambre === 'assemblee' ? 'député' : 'sénateur';
 
+  // Les comparateurs du Gouvernement (G5) s'ouvrent, comme ceux des
+  // parlementaires, sur leur liste en mode comparaison, cette fiche cochée.
+  const comparerMinistre: CalloutAction = {
+    href: `/gouvernements/membres?compare=${ministre ?? slug}`,
+    icon: GitCompareArrows,
+    title: 'Comparer avec un autre ministre',
+    description: 'Textes portés, questions reçues, réponses en séance, côte à côte.',
+  };
+
+  const duGouvernement: Partial<Record<Variant, CalloutAction[]>> = {
+    gouvernement: [
+      {
+        href: `/gouvernements?compare=${slug}`,
+        icon: GitCompareArrows,
+        title: 'Comparer avec un autre gouvernement',
+        description: 'Composition, textes, 49.3, questions et application des lois, côte à côte.',
+      },
+    ],
+    ministre: [comparerMinistre],
+  };
+
   const actions: CalloutAction[] =
-    variant === 'parlementaire'
+    duGouvernement[variant] ??
+    (variant === 'parlementaire'
       ? [
           {
             href: `/classements?tab=parlementaires&chambre=${chambre}&highlight=${slug}`,
@@ -50,6 +78,7 @@ export function FicheCompareCallout({ variant, chambre, slug, className = '' }: 
             title: `Comparer avec un autre ${membreLabel}`,
             description: 'Mettez deux parcours côte à côte, indicateur par indicateur.',
           },
+          ...(ministre ? [comparerMinistre] : []),
         ]
       : [
           {
@@ -58,7 +87,7 @@ export function FicheCompareCallout({ variant, chambre, slug, className = '' }: 
             title: 'Voir son rang dans le classement des groupes',
             description: 'Présence, loyauté et cohésion face aux autres groupes.',
           },
-        ];
+        ]);
 
   return (
     <section className={`mb-8 rounded-xl border bg-card p-2 ${className}`}>

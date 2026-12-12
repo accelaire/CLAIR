@@ -76,6 +76,10 @@
  * faire taire le 500 n'est pas une réponse : ça sert le squelette à la place du
  * contenu, la panne décrite en tête de ce fichier.
  *
+ * `/gouvernements/:slug` et `/gouvernements/membres/:slug` sont sous ce régime
+ * depuis G5 (#157). Elles avaient `revalidate` sans `generateStaticParams` : ça
+ * ne suffit pas, elles répondaient `no-store` et se rendaient à chaque visite.
+ *
  * Ce régime déplace aussi un risque : une page en échec n'est plus une requête
  * ratée, c'est un résultat conservé et resservi. Un `notFound()` déclenché par
  * une panne passagère de l'API se figerait donc en 404 pour tout le monde. C'est
@@ -105,6 +109,13 @@
  *   n'existe qu'en réponse à une saisie (`q`, `slugs`). Sans paramètre il n'y a
  *   rien à rendre, donc rien à indexer — les passer en rendu à la demande
  *   coûterait sans rien produire.
+ *
+ * Les comparateurs du Gouvernement (`/gouvernements/comparer`,
+ * `/gouvernements/membres/comparer`), eux, sont rendus côté serveur : sans
+ * paramètre, le premier compare le gouvernement en fonction à son prédécesseur,
+ * une page indexable. Ils lisent `searchParams`, donc se rendent à la demande ;
+ * leur entrée de `vercel.json` les garde une heure au CDN, chaque combinaison à
+ * part. Même entrée pour `/gouvernements/membres`, la liste des ministres.
  */
 
 import type { Metadata } from 'next';

@@ -372,6 +372,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'weekly' as const,
       priority: 0.7,
     })),
+    // La liste des ministres et le comparateur des gouvernements (une seule adresse, sans paramètre) : G5, D9.
+    {
+      url: `${BASE_URL}/gouvernements/membres`,
+      lastModified: ingestion,
+      changeFrequency: 'weekly',
+      priority: 0.7,
+    },
+    {
+      url: `${BASE_URL}/gouvernements/comparer`,
+      changeFrequency: 'weekly',
+      priority: 0.6,
+    },
     // Sans `lastmod`, comme les gouvernements.
     ...membresSansFiche.map((slug) => ({
       url: `${BASE_URL}/gouvernements/membres/${slug}`,

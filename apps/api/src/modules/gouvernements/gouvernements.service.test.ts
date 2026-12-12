@@ -99,24 +99,40 @@ describe('GouvernementsService, membres', () => {
     service = new GouvernementsService(prisma as unknown as PrismaClient, redis as unknown as Redis);
   });
 
+  const poste = (debut: string, fin: string | null, domaine: string | null, gouvernementId: string) => ({
+    dateDebut: d(debut),
+    dateFin: fin ? d(fin) : null,
+    domaine,
+    qualite: 'ministre',
+    qualiteAccordee: null,
+    intitule: domaine === 'defense' ? 'Ministre des Armées' : 'Ministre',
+    intituleCourt: domaine === 'defense' ? 'Armées' : null,
+    gouvernementId,
+  });
+
   it('liste chaque membre avec son slug, sa fiche, son premier poste et la fin du dernier', async () => {
     prisma.membreGouvernement.findMany.mockResolvedValueOnce([
       {
         ...identite('sebastien-lecornu', 'Sébastien', 'Lecornu', 'sebastien-lecornu'),
+        // Le plus récent d'abord, comme la requête les ordonne.
         postes: [
-          { dateDebut: d('2022-05-20'), dateFin: d('2025-09-09') },
-          { dateDebut: d('2025-10-12'), dateFin: null },
+          poste('2025-10-12', null, 'defense', 'G2'),
+          poste('2022-05-20', '2025-09-09', 'outre-mer', 'G1'),
         ],
       },
       {
         ...identite('jean-dupont', 'Jean', 'Dupont', null),
         postes: [
-          { dateDebut: d('2017-05-17'), dateFin: d('2018-10-16') },
-          { dateDebut: d('2012-05-16'), dateFin: d('2014-03-31') },
+          poste('2017-05-17', '2018-10-16', null, 'G2'),
+          poste('2012-05-16', '2014-03-31', 'defense', 'G1'),
         ],
       },
     ]);
-    const { data } = await service.getMembres();
+    prisma.gouvernement.findMany.mockResolvedValueOnce([
+      { id: 'G1', uid: 'PO1', slug: 'borne', numero: 1, dateDebut: d('2022-05-16'), dateFin: d('2024-01-09'), postes: [] },
+      { id: 'G2', uid: 'PO2', slug: 'lecornu-2', numero: 2, dateDebut: d('2025-10-12'), dateFin: null, postes: [] },
+    ]);
+    const { data, domaines } = await service.getMembres();
     expect(data[0]).toMatchObject({
       slug: 'sebastien-lecornu',
       parlementaire: { slug: 'sebastien-lecornu', chambre: 'senat' },
@@ -126,6 +142,13 @@ describe('GouvernementsService, membres', () => {
       dateFin: null,
     });
     expect(data[1]).toMatchObject({ slug: 'jean-dupont', parlementaire: null, enFonction: false, dateDebut: '2012-05-16', dateFin: '2018-10-16' });
+    // Les postes du plus récent au plus ancien, chacun avec son gouvernement nommé.
+    expect(data[0].postes.map((p: { domaine: string | null; gouvernement: { slug: string } | null }) => [p.domaine, p.gouvernement?.slug])).toEqual([
+      ['defense', 'lecornu-2'],
+      ['outre-mer', 'borne'],
+    ]);
+    expect(data[0].postes[0]).toMatchObject({ qualite: 'ministre', intituleCourt: 'Armées', dateDebut: '2025-10-12', dateFin: null });
+    expect(domaines.map((x: { cle: string }) => x.cle)).toContain('outre-mer');
     expect(data[1].photo).toBeNull();
     // Ordre alphabétique total : le slug départage les homonymes.
     expect(prisma.membreGouvernement.findMany.mock.calls[0]![0].orderBy).toEqual([{ nom: 'asc' }, { prenom: 'asc' }, { slug: 'asc' }]);

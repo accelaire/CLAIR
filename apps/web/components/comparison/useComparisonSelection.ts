@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useCallback, useEffect } from 'react';
-import { useSearchParams } from 'next/navigation';
 
 export interface SelectedParlementaire {
   slug: string;
@@ -14,8 +13,22 @@ export interface SelectedParlementaire {
   } | null;
 }
 
+/**
+ * Les listes qui ouvrent un comparateur : la page de comparaison et le nom de
+ * ce qu'on compare. Les comparateurs du Gouvernement (G5) suivent le même
+ * parcours que ceux des parlementaires : cocher des cartes, puis comparer.
+ */
+export const LISTES_COMPARABLES = {
+  deputes: { chemin: '/deputes/comparer', pluriel: 'députés' },
+  senateurs: { chemin: '/senateurs/comparer', pluriel: 'sénateurs' },
+  gouvernements: { chemin: '/gouvernements/comparer', pluriel: 'gouvernements' },
+  ministres: { chemin: '/gouvernements/membres/comparer', pluriel: 'ministres' },
+} as const;
+
+export type ListeComparable = keyof typeof LISTES_COMPARABLES;
+
 export interface UseComparisonSelectionOptions {
-  chambre: 'deputes' | 'senateurs';
+  liste: ListeComparable;
   maxSelection?: number;
   storageKey?: string;
 }
@@ -26,6 +39,7 @@ export interface UseComparisonSelectionReturn {
   toggle: (parlementaire: SelectedParlementaire) => void;
   remove: (slug: string) => void;
   clear: () => void;
+  replace: (items: SelectedParlementaire[]) => void;
   canCompare: boolean;
   compareUrl: string;
   count: number;
@@ -35,15 +49,14 @@ const MAX_SELECTION = 4;
 const MIN_SELECTION = 2;
 
 export function useComparisonSelection({
-  chambre,
+  liste,
   maxSelection = MAX_SELECTION,
   storageKey,
 }: UseComparisonSelectionOptions): UseComparisonSelectionReturn {
-  const searchParams = useSearchParams();
   const [selected, setSelected] = useState<SelectedParlementaire[]>([]);
 
-  // Clé de stockage unique par chambre
-  const sessionKey = storageKey || `comparison-${chambre}`;
+  // Clé de stockage unique par liste
+  const sessionKey = storageKey || `comparison-${liste}`;
 
   // Charger depuis sessionStorage au montage
   useEffect(() => {
@@ -59,15 +72,6 @@ export function useComparisonSelection({
       // Ignorer les erreurs de parsing
     }
   }, [sessionKey]);
-
-  // Gérer le paramètre URL ?compare=slug pour présélection
-  useEffect(() => {
-    const compareSlug = searchParams.get('compare');
-    if (compareSlug) {
-      // On ne peut pas ajouter automatiquement car on n'a pas les infos complètes
-      // Cette logique sera gérée côté page avec les données chargées
-    }
-  }, [searchParams]);
 
   // Sauvegarder dans sessionStorage à chaque changement
   useEffect(() => {
@@ -112,8 +116,16 @@ export function useComparisonSelection({
     setSelected([]);
   }, []);
 
+  // Remplacer la sélection (retour d'une page de comparaison : « Ajouter »).
+  const replace = useCallback(
+    (items: SelectedParlementaire[]) => {
+      setSelected(items.slice(0, maxSelection));
+    },
+    [maxSelection]
+  );
+
   const canCompare = selected.length >= MIN_SELECTION;
-  const compareUrl = `/${chambre}/comparer?slugs=${selected.map((p) => p.slug).join(',')}`;
+  const compareUrl = `${LISTES_COMPARABLES[liste].chemin}?slugs=${selected.map((p) => p.slug).join(',')}`;
 
   return {
     selected,
@@ -121,6 +133,7 @@ export function useComparisonSelection({
     toggle,
     remove,
     clear,
+    replace,
     canCompare,
     compareUrl,
     count: selected.length,

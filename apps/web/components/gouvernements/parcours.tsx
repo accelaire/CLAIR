@@ -53,15 +53,30 @@ export function resumeBilanPoste(b: BilanPoste): string[] {
   return morceaux;
 }
 
-/** « Gouvernements Borne, Attal, Barnier et Bayrou », chacun lié à sa page. */
+/** Un lien vers un gouvernement, du style du lien du groupe dans le bloc Mandats d'une fiche. */
+const LIEN_GOUVERNEMENT = 'hover:text-foreground hover:underline';
+
+/**
+ * « Gouvernement Castex », ou « Gouvernements Borne, Attal, Barnier et Bayrou »,
+ * chacun lié à sa page : le mandat d'un ministre (Parcours d'un membre, bloc
+ * Mandats d'une fiche) mène au gouvernement où il a siégé.
+ */
 export function ListeGouvernements({ gouvernements }: { gouvernements: EntreeGouvernementale['gouvernements'] }) {
+  if (gouvernements.length === 1) {
+    const g = gouvernements[0]!;
+    return (
+      <Link href={`/gouvernements/${g.slug}`} className={LIEN_GOUVERNEMENT}>
+        Gouvernement {g.nom}
+      </Link>
+    );
+  }
   return (
     <>
-      {gouvernements.length > 1 ? 'Gouvernements ' : 'Gouvernement '}
+      Gouvernements{' '}
       {gouvernements.map((g, i) => (
         <span key={g.slug}>
           {i > 0 && (i === gouvernements.length - 1 ? ' et ' : ', ')}
-          <Link href={`/gouvernements/${g.slug}`} className="hover:text-foreground hover:underline">
+          <Link href={`/gouvernements/${g.slug}`} className={LIEN_GOUVERNEMENT}>
             {g.nom}
           </Link>
         </span>
