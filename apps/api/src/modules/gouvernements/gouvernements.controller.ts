@@ -1,6 +1,7 @@
 import { FastifyPluginAsync } from 'fastify';
 import { GouvernementsService } from './gouvernements.service';
-import { gouvernementDetailSchema } from './gouvernements.schema';
+import { COMPARER_MAX, COMPARER_MIN, comparerSchema, gouvernementDetailSchema } from './gouvernements.schema';
+import { DOMAINES } from './gouvernements.service';
 import { ApiError } from '../../utils/errors';
 import { DEFINITIONS_APPLICATION } from '../application-lois/application-lois-stats';
 import { DeclarationsHatvpService, DEFINITIONS_DECLARATIONS } from '../declarations-hatvp/declarations-hatvp.service';
@@ -20,9 +21,79 @@ const DEFINITIONS_QUESTIONS =
   'passer une question en attente hors délai. Les questions au Gouvernement, posées et répondues en séance, ne sont ' +
   'que comptées.';
 
+const DEFINITIONS_COMPARER =
+  'Chaque bloc (`composition`, `textes`, `censure`, `questions`, `reponsesSeance`, `application`) porte sa ' +
+  '`couverture` : `complete`, `partielle` (`perimetre` dit ce que couvrent les chiffres) ou `aucune` (`valeurs` vaut ' +
+  'alors null : pas de données, et non zéro). `couvertures` donne, pour chaque indicateur, ses sources et ses ' +
+  'périodes. Les définitions sont celles des pages d’un gouvernement et d’un membre. Ajouts du comparateur : les ' +
+  'rapports au mois d’exercice (`…ParMois`, `parMois`), null sous 90 jours ; aucun pourcentage sur moins de 20 ' +
+  'éléments (null, les nombres restent) ; `heritees` : questions reçues mais déposées avant la nomination (du ' +
+  'gouvernement, ou du poste pour un membre), et celles d’entre elles closes sans réponse. Un gouvernement en ' +
+  'fonction (`enCours`) a des chiffres provisoires : projets en navette, questions en attente.';
+
+/** Les couvertures d'un gouvernement, telles que ses pages les servent. */
+const DEFINITION_COUVERTURES =
+  '`couvertures` : pour chaque indicateur (composition, textes, censure, questions, réponses en séance, ' +
+  'application des lois), sa couverture sur les jours du gouvernement (`complete`, `partielle` avec son ' +
+  '`perimetre`, ou `aucune`), d’après la table de couverture que publie `/gouvernements/comparer`. `couverture` ' +
+  '(« avant_2017 » : aucun projet de loi connu) est gardé pour la compatibilité.';
+
+const slugsQuery = {
+  type: 'object',
+  required: ['slugs'],
+  properties: {
+    slugs: { type: 'string', description: `${COMPARER_MIN} à ${COMPARER_MAX} slugs distincts, séparés par des virgules` },
+  },
+} as const;
+
 export const gouvernementsRoutes: FastifyPluginAsync = async (fastify) => {
   const service = new GouvernementsService(fastify.prisma, fastify.redis);
   const declarationsHatvp = new DeclarationsHatvpService(fastify.prisma, fastify.redis);
+
+  /** Les slugs du comparateur ; 400 hors de 2 à 4 ou sur un slug inconnu. */
+  const lireSlugs = (query: unknown): string[] => {
+    const lu = comparerSchema.safeParse(query);
+    if (!lu.success) throw new ApiError(400, lu.error.issues.map((i) => i.message).join(' ; '));
+    return lu.data.slugs;
+  };
+  const sansInconnus = <R>(reponse: R | { inconnus: string[] }, quoi: string): R => {
+    if (reponse && typeof reponse === 'object' && 'inconnus' in reponse) {
+      throw new ApiError(400, `${quoi} inconnu(s) : ${reponse.inconnus.join(', ')}`);
+    }
+    return reponse as R;
+  };
+
+  fastify.get('/comparer', {
+    schema: {
+      tags: ['Gouvernements'],
+      summary: 'Comparer des gouvernements',
+      description:
+        `Les chiffres de ${COMPARER_MIN} à ${COMPARER_MAX} gouvernements, dans l’ordre demandé : composition (membres, ` +
+        'femmes, postes, changements de composition, membres ayant une fiche de parlementaire), textes portés (projets ' +
+        'de loi, comptés comme sur la page du gouvernement), 49.3 et motions de censure, questions reçues (écrites, ' +
+        'orales, au Gouvernement), réponses en séance, application des lois promulguées sous lui. ' +
+        DEFINITIONS_COMPARER + ' ' + DEFINITIONS_QUESTIONS + ' ' + DEFINITIONS_APPLICATION,
+      querystring: slugsQuery,
+    },
+    handler: async (request) => sansInconnus(await service.comparerGouvernements(lireSlugs(request.query)), 'Gouvernement(s)'),
+  });
+
+  fastify.get('/membres/comparer', {
+    schema: {
+      tags: ['Gouvernements'],
+      summary: 'Comparer des membres du Gouvernement',
+      description:
+        `Les chiffres de ${COMPARER_MIN} à ${COMPARER_MAX} membres du Gouvernement, dans l’ordre demandé, sur leurs ` +
+        'seuls postes au Gouvernement (le bilan d’un parlementaire se compare sur sa fiche) : postes (avec les ' +
+        'questions de chacun), projets de loi (chef de file, sinon cosignataire : un projet ne compte que dans un ' +
+        'rôle), réponses en séance, questions reçues, application des lois issues de leurs projets et, pour un ' +
+        'Premier ministre, 49.3 et motions de censure (`premierMinistre`, null pour qui ne l’a pas été). `jours` ne ' +
+        'compte pas deux fois des postes simultanés. Une question est héritée quand elle précède le début du poste. ' +
+        DEFINITIONS_COMPARER + ' ' + DEFINITIONS_QUESTIONS + ' ' + DEFINITIONS_APPLICATION,
+      querystring: slugsQuery,
+    },
+    handler: async (request) => sansInconnus(await service.comparerMembres(lireSlugs(request.query)), 'Membre(s) du Gouvernement'),
+  });
 
   fastify.get('/', {
     schema: {
@@ -33,7 +104,8 @@ export const gouvernementsRoutes: FastifyPluginAsync = async (fastify) => {
         'du plus récent au plus ancien : Premier ministre, présidence de la République au début du gouvernement ' +
         '(avec la fiche parlementaire ou le slug de membre du président, null sans page), ' +
         'dates telles que publiées par la source, nombre de postes et de membres, nombre de recours au 49.3 et de ' +
-        'motions de censure (`bilan`, null avant juin 2017).',
+        'motions de censure (`bilan`, null sans données). ' +
+        DEFINITION_COUVERTURES,
     },
     handler: async () => service.getGouvernements(),
   });
@@ -57,7 +129,9 @@ export const gouvernementsRoutes: FastifyPluginAsync = async (fastify) => {
       description:
         'Toutes les personnes qui ont occupé au moins un poste ministériel depuis mai 2007, par ordre alphabétique : ' +
         'slug de membre (`/gouvernements/membres/:slug`), fiche parlementaire quand elles en ont une (`parlementaire`), ' +
-        'nombre de postes, date du premier poste et fin du dernier (`dateFin` null pour un membre en fonction).',
+        'nombre de postes, date du premier poste et fin du dernier (`dateFin` null pour un membre en fonction), et ' +
+        'ses postes, le plus récent d’abord (`postes` : qualité, intitulé, gouvernement, dates, et `domaine`, clé de la ' +
+        `liste \`domaines\` de la réponse : ${DOMAINES.map((d) => d.cle).join(', ')} ; null hors classement).`,
     },
     handler: async () => service.getMembres(),
   });
@@ -195,8 +269,9 @@ export const gouvernementsRoutes: FastifyPluginAsync = async (fastify) => {
       description:
         'Les questions écrites, orales et au Gouvernement des parlementaires reçues par le gouvernement (`total`), ' +
         'par domaine de portefeuille (`domaines`, dans l’ordre de présentation d’un gouvernement, avec les `uid` de ' +
-        'leurs postes) et par chacun de ses postes, dans l’ordre protocolaire. Pour un gouvernement fini avant juin 2017, `couverture` ' +
-        'vaut « avant_2017 » et les statistiques null : pas de données, et non zéro. ' +
+        'leurs postes) et par chacun de ses postes, dans l’ordre protocolaire. `couvertureQuestions` : ce que couvrent ses ' +
+        'questions (`complete`, `partielle` avec son `perimetre`, ou `aucune` : statistiques null, pas de données, et non zéro). ' +
+        '`couverture` (« avant_2017 » : aucun projet de loi connu) est gardé pour la compatibilité. ' +
         DEFINITIONS_QUESTIONS,
       params: {
         type: 'object',
@@ -220,8 +295,8 @@ export const gouvernementsRoutes: FastifyPluginAsync = async (fastify) => {
         'Les postes ministériels dans l’ordre protocolaire, avec les dates de chaque titulaire (remaniements compris) ' +
         'avec le slug de membre de chaque titulaire et le lien vers sa fiche parlementaire quand il en a une. `bilan` (depuis juin 2017) : les projets de ' +
         'loi déposés, leur nature et leur stade (promulgué, adopté, examiné, déposé sans examen), les recours au 49.3 et ' +
-        'les motions de censure. Pour un gouvernement fini avant juin 2017, `bilan` vaut null et `couverture` ' +
-        '« avant_2017 » : pas de données, et non zéro.',
+        'les motions de censure. Pour un gouvernement sans données de bilan, `bilan` vaut null et `couverture` ' +
+        '« avant_2017 » : pas de données, et non zéro. ' + DEFINITION_COUVERTURES,
       params: {
         type: 'object',
         required: ['slug'],

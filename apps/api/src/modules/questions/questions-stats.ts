@@ -36,9 +36,6 @@ export const SOURCE_QUESTIONS = {
   url: 'https://data.assemblee-nationale.fr/travaux-parlementaires/questions',
 } as const;
 
-/** Les questions commencent avec la 15e législature (Sénat : 21 juin 2017). */
-export const DEBUT_QUESTIONS = '2017-06-21';
-
 export const NATURES_QUESTION = ['ecrite', 'orale', 'gouvernement'] as const;
 export type NatureQuestion = (typeof NATURES_QUESTION)[number];
 

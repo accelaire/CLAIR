@@ -1,6 +1,7 @@
 import { Prisma, PrismaClient } from '@prisma/client';
 import { photoMembre, selectionPhotoMembre } from './photo-membre';
 import { statutLoi } from '../application-lois/application-lois.service';
+import { aDesDonnees } from './couverture';
 
 // =============================================================================
 // Bilan des gouvernements (SPEC-BILAN-MINISTRE.md) : projets de loi et leurs
@@ -8,9 +9,6 @@ import { statutLoi } from '../application-lois/application-lois.service';
 // calculées chaque nuit par l'ingestion (`sync-bilan-gouvernement`) ; ici, on ne
 // fait que les lire et les compter.
 // =============================================================================
-
-/** Début des données de bilan : 15e législature, gouvernement Philippe II. */
-export const DEBUT_BILAN = '2017-06-21';
 
 export const SOURCE_BILAN = {
   nom:
@@ -33,9 +31,15 @@ export const NATURES_COMPTEES_A_PART: readonly Nature[] = ['ratification_ordonna
 
 const jour = (d: Date): string => d.toISOString().slice(0, 10);
 
-/** Un gouvernement fini avant juin 2017 n'a pas de données de bilan. */
-export function couvertureBilan(dateFin: string | null): 'depuis_2017' | 'avant_2017' {
-  return dateFin !== null && dateFin < DEBUT_BILAN ? 'avant_2017' : 'depuis_2017';
+/**
+ * Le champ `couverture` des pages d'un gouvernement (API publique depuis G1) :
+ * « avant_2017 » quand ses jours n'ont aucune donnée de bilan (les projets de
+ * loi), d'après la table de couverture (couverture.ts), seule règle du site. Le
+ * nom des valeurs est gardé pour les réutilisateurs ; le détail indicateur par
+ * indicateur est dans `couvertures`.
+ */
+export function couvertureBilan(debut: string, fin: string | null): 'depuis_2017' | 'avant_2017' {
+  return aDesDonnees('textes', debut, fin) ? 'depuis_2017' : 'avant_2017';
 }
 
 const zeros = <K extends string>(cles: readonly K[]) => Object.fromEntries(cles.map((c) => [c, 0])) as Record<K, number>;
@@ -390,7 +394,10 @@ export class BilanGouvernements {
 
     const resultat = new Map<string, BilanPoste>();
     for (const p of postes) {
-      if (couvertureBilan(p.dateFin ? jour(p.dateFin) : null) === 'avant_2017') continue;
+      // Rien à compter sur un poste sans aucune donnée de bilan : null, et non zéro.
+      const debut = jour(p.dateDebut);
+      const fin = p.dateFin ? jour(p.dateFin) : null;
+      if (!(['textes', 'reponsesSeance', 'censure'] as const).some((ind) => aDesDonnees(ind, debut, fin))) continue;
       const signes = signatures.filter((s) => s.posteId === p.id);
       const chef = signes.filter((s) => s.role === 'chef_de_file');
       const rep = reponses.filter((r) => r.posteId === p.id);
