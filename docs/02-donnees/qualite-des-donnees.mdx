@@ -81,6 +81,8 @@ Code : `services/ingestion/src/checks/data-quality.ts`. Le contrôle réussit si
 | Membres du gouvernement sans poste |
 | Membres du gouvernement rattachés à une fiche qui ne leur correspond plus (identifiant AN ou état civil) |
 | Fonctions gouvernementales encore dans `mandats` (elles viennent de `postes_ministeriels` et `presidences`) |
+| À la une : sujets au-delà des places (3 à chaud hors épinglés, 1 de fond) |
+| À la une : sujets sans entité de CLAIR, masqués, ou sans piste |
 | Réponses de membres du Gouvernement typées « question » (elles entreraient dans le compteur de questions posées de leur fiche) |
 | Votes exprimés pendant un poste ministériel (un membre du Gouvernement ne vote pas : un tel vote trahit une fiche mal liée ou des dates de poste fausses) |
 | Présidences qui se chevauchent au-delà du jour de passation |

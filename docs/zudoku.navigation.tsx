@@ -145,6 +145,13 @@ export const docsNavigation: ZudokuConfig["navigation"] = [
       },
       {
         type: "doc",
+        file: "02-donnees/a-la-une.mdx",
+        path: "/donnees/a-la-une",
+        label: "À la une",
+        icon: "newspaper",
+      },
+      {
+        type: "doc",
         file: "02-donnees/commandes-cli.mdx",
         path: "/donnees/commandes-cli",
         label: "Commandes CLI",
@@ -468,6 +475,10 @@ export const docsRedirects: ZudokuConfig["redirects"] = [
   {
     from: "/02-donnees",
     to: "/donnees",
+  },
+  {
+    from: "/02-donnees/a-la-une",
+    to: "/donnees/a-la-une",
   },
   {
     from: "/02-donnees/commandes-cli",

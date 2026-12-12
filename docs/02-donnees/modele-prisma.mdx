@@ -2,12 +2,12 @@
 title: "Modèle de Données Prisma"
 sidebar_label: "Modèle Prisma"
 sidebar_icon: "database"
-description: Les 63 modèles Prisma, leurs conventions, les points de modélisation à connaître, la volumétrie en production, ce que l'API n'expose pas, et les migrations.
+description: Les 69 modèles Prisma, leurs conventions, les points de modélisation à connaître, la volumétrie en production, ce que l'API n'expose pas, et les migrations.
 ---
 
 La base est une base **PostgreSQL 17** décrite par un seul fichier : [`apps/api/prisma/schema.prisma`](https://github.com/accelaire/CLAIR/blob/master/apps/api/prisma/schema.prisma). C'est la source de vérité ; cette page en donne une lecture d'ensemble. Les diagrammes sont sur la page [Schémas ERD](/donnees/schemas-erd).
 
-Le schéma compte **63 modèles**, soit 63 tables, plus 2 tables de jointure créées implicitement par Prisma. Il n'y a ni comptes utilisateurs, ni tables d'authentification. La base de production ne contient aucune autre table que celles-ci, hors la table `_prisma_migrations` de Prisma (vérifié le 13 novembre 2026).
+Le schéma compte **69 modèles**, soit 69 tables, plus 2 tables de jointure créées implicitement par Prisma. Il n'y a ni comptes utilisateurs, ni tables d'authentification. La base de production ne contient aucune autre table que celles-ci, hors la table `_prisma_migrations` de Prisma (vérifié le 13 novembre 2026 ; les six tables d'« À la une », ajoutées le 12 décembre 2026, y entrent avec leur migration).
 
 ---
 
@@ -146,7 +146,13 @@ Une pétition (`petitions`) est identifiée par sa chambre et son numéro de pla
 
 **Les textes visés** (`petitions_textes`, pétitions suivies) : aucune source ne dit quel texte une pétition vise. `relation = 'cite'` est un fait lu dans la pétition (numéro de loi ou de texte, lien officiel), recalculé chaque nuit. `relation = 'designe'` est un rapprochement automatique par Mistral, gardé seulement avec une phrase de la pétition (`extrait`) retrouvée mot pour mot ; il n'est refait que si la pétition ou les règles changent (`petitions.textes_empreinte`), parce que le modèle n'est pas déterministe. Le lien pointe le dossier principal du texte (celui de l'Assemblée quand il y en a un) ; le sujet se lit à travers lui.
 
-### 13. Élections sénatoriales
+### 13. À la une au Parlement
+
+Les sujets dont on parle et ce que le Parlement en fait ([#172](https://github.com/accelaire/CLAIR/issues/172), en mode fantôme : rien n'est servi par l'API). Un sujet (`une_sujets`) est ancré sur un texte de CLAIR (`cle` = `sujet:<slug>` ou `dossier:<uid>`) ou sur un scrutin (`scrutin:<id>`, motion de censure spontanée), et pointe ses entités par clé étrangère (`une_entites`). Sa chaleur et son état sont recalculés à chaque passage à partir des signaux (`une_signaux`), et chaque passage laisse son instantané (`une_passages`). `rattachement` dit comment un signal a été relié : par identifiant de la source, ou par similarité d'embedding (provisoire). Les règles sont sur la page [À la une au Parlement](/donnees/a-la-une).
+
+`embeddings` (vecteurs `mistral-embed`, réutilisés tant que le texte embarqué ne change pas) et `llm_appels` (jetons et coût estimé de chaque appel à un modèle) sont génériques : d'autres fonctions s'en serviront.
+
+### 14. Élections sénatoriales
 
 Chaque ingestion aligne les candidatures sur le fichier du ministère : une liste se reconnaît à son `source_uid`, une candidature à sa liste, son rôle et son rang, et toutes deux gardent leur `id` d'une ingestion à l'autre. Les tables de résultats ne s'y rattachent pourtant pas par clé étrangère, mais par des identifiants de la source, pour ne pas dépendre de la vie des lignes de candidature :
 
@@ -256,6 +262,19 @@ Volumétrie de la liste du 2 décembre 2026 (base locale, la production est remp
 | `PetitionReleve` | `petitions_releves` | 58 424 | Compteur de signatures relevé dans un fichier source, une ligne par changement ; rattrapé depuis les archives hebdomadaires (Assemblée depuis le 30 juillet 2025, Sénat depuis le 12 mars 2026) |
 | `PetitionTexte` | `petitions_textes` | 0 | Texte parlementaire qu'une pétition suivie cite (`cite`) ou désigne (`designe`, rapprochement automatique, phrase de la pétition à l'appui). Lot ajouté le 6 décembre 2026, compté après le premier calcul en production |
 
+### À la une au Parlement
+
+| Modèle | Table | Lignes | Contenu |
+| :--- | :--- | ---: | :--- |
+| `UneSujet` | `une_sujets` | 0 | Sujet candidat, à la une (`piste` : `chaud` ou `fond`), en retrait ou archivé, avec sa chaleur et son détail par famille |
+| `UneEntite` | `une_entites` | 0 | Dossiers, sujet ou scrutin d'un sujet de la une, par clé étrangère |
+| `UneSignal` | `une_signaux` | 0 | Signal daté : article de presse (liens seuls), point de séance, vote, événement, question au Gouvernement, étape de pétition |
+| `UnePassage` | `une_passages` | 0 | Un passage du calcul et l'instantané de son classement |
+| `Embedding` | `embeddings` | 0 | Vecteurs d'embedding et empreinte du texte embarqué |
+| `LlmAppel` | `llm_appels` | 0 | Appels aux modèles : jetons, latence, coût estimé au tarif public |
+
+Tables ajoutées le 12 décembre 2026, comptées après le premier passage en production.
+
 ### Commissions et agenda
 
 | Modèle | Table | Lignes | Contenu |
@@ -327,6 +346,8 @@ L'API renvoie l'essentiel de la base, souvent la ligne entière sur les routes d
 | `textes_senat` | Interne au rattachement des amendements du Sénat ; ce sont des données du Sénat, à prendre à la source ([data.senat.fr](https://data.senat.fr), base AMELI) |
 | `source_states`, `sync_logs` | Suivi de l'ingestion ; la page d'accueil n'en lit que la date de la dernière synchronisation réussie |
 | `feedbacks` | Retours des visiteurs, données personnelles |
+| `une_sujets`, `une_entites`, `une_signaux`, `une_passages` | Mode fantôme d'« À la une » : la route viendra avec l'affichage |
+| `embeddings`, `llm_appels` | Index de travail et journal des coûts |
 
 **Tables exposées en partie**
 
