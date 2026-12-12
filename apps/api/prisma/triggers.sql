@@ -245,6 +245,22 @@ CREATE OR REPLACE TRIGGER hatvp_declarants_updated_at BEFORE INSERT OR UPDATE ON
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
 CREATE OR REPLACE TRIGGER hatvp_declarations_updated_at BEFORE INSERT OR UPDATE ON hatvp_declarations
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
+-- À la une au Parlement (U2, #172). La chaleur, son détail et la date du
+-- calcul bougent à chaque passage sans que le sujet change ; de même la
+-- dernière lecture d'un signal et son regroupement en histoire.
+CREATE OR REPLACE TRIGGER une_sujets_updated_at BEFORE INSERT OR UPDATE ON une_sujets
+  FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at('chaleur', 'chaleur_fond', 'detail', 'calcule_le', 'ia_content_hash', 'ia_generated_at');
+CREATE OR REPLACE TRIGGER une_entites_updated_at BEFORE INSERT OR UPDATE ON une_entites
+  FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
+CREATE OR REPLACE TRIGGER une_signaux_updated_at BEFORE INSERT OR UPDATE ON une_signaux
+  FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at('derniere_vue', 'histoire', 'similarite', 'candidats');
+CREATE OR REPLACE TRIGGER une_passages_updated_at BEFORE INSERT OR UPDATE ON une_passages
+  FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
+-- Vecteurs d'embedding et appels aux modèles (génériques).
+CREATE OR REPLACE TRIGGER embeddings_updated_at BEFORE INSERT OR UPDATE ON embeddings
+  FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
+CREATE OR REPLACE TRIGGER llm_appels_updated_at BEFORE INSERT OR UPDATE ON llm_appels
+  FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
 
 -- Scrutins, votes, débats, amendements. `source_hash` est l'empreinte de ce
 -- que l'ingestion a écrit, pas une donnée de la source.
