@@ -1,73 +1,89 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Check, ChevronDown, GitCompareArrows, Search, X } from 'lucide-react';
 import { useDebouncedCallback } from 'use-debounce';
 import { useUrlFilters } from '@/hooks/useUrlFilters';
+import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
 import { FilterBar } from '@/components/FilterBar';
 import { ComparisonSelectionBar, useComparisonSelection, type SelectedParlementaire } from '@/components/comparison';
-import { Portrait } from '@/components/gouvernements/portrait';
+import { PortraitImage } from '@/components/gouvernements/portrait';
 import { LigneSources, SOURCE_AN } from '@/components/ui/ligne-sources';
-import { libellePoste, lienPersonne, nomComplet, photoDe, type PersonneGouvernement } from '@/lib/gouvernements';
+import { nomComplet } from '@/lib/gouvernements';
 
 // La liste des ministres (G5, #157), sur le modèle de celle des députés :
 // recherche, filtres (portefeuille, gouvernement), cartes, et le mode
 // comparaison qui mène au comparateur des ministres. Les 300 membres arrivent
-// avec la page : la recherche et les filtres ne font aucun appel réseau.
+// avec la page, réduits à ce que la carte affiche : la recherche et les filtres
+// ne font aucun appel réseau. Les cartes s'affichent par tranches au
+// défilement, comme les députés : le HTML n'en porte que la première.
 // `?compare=a,b` ouvre le mode avec ces membres cochés (retour du comparateur,
 // page d'un membre) ; `?compare=true` l'ouvre sans rien cocher (menu « Outils »).
 
+/** Un poste, tel que la carte l'affiche et que les filtres le lisent. */
 export interface PosteListe {
-  qualite: string;
-  intitule: string;
-  intituleCourt: string | null;
+  /** « Ministre · Armées » (`libellePoste`, calculé côté serveur) */
+  libelle: string;
   domaine: string | null;
-  gouvernement: { slug: string; nom: string } | null;
-  dateDebut: string;
-  dateFin: string | null;
+  /** Slug du gouvernement */
+  gouvernement: string | null;
+  /** Années de début et de fin ; fin null pour un poste en cours */
+  debut: string;
+  fin: string | null;
 }
 
-export interface MinistreListe extends PersonneGouvernement {
+/** Un membre, réduit à ce que sa carte affiche : la liste entière part avec la page. */
+export interface MinistreListe {
   slug: string;
-  enFonction: boolean;
+  prenom: string;
+  nom: string;
+  /** La photo retenue (`photoDe`) et, pour une photo de Commons, son crédit (`creditPhoto`) */
+  photo: string | null;
+  credit?: string;
+  /** Sa fiche, sinon sa page de membre (`lienPersonne`) */
+  lien: string | null;
   /** Le plus récent d'abord */
   postes: PosteListe[];
 }
 
+/** Cartes rendues d'abord, puis à chaque arrivée en bas de liste. */
+const TRANCHE = 48;
+
 const sansAccents = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-const annee = (j: string) => j.slice(0, 4);
 
 const pourSelection = (m: MinistreListe): SelectedParlementaire => ({
   slug: m.slug,
   prenom: m.prenom,
   nom: m.nom,
-  photoUrl: photoDe(m),
+  photoUrl: m.photo,
   groupe: null,
 });
 
 /** Le poste à montrer : le plus récent de ceux que les filtres retiennent. */
 function posteAffiche(m: MinistreListe, portefeuille: string, gouvernement: string): PosteListe | undefined {
   return (
-    m.postes.find((p) => (!portefeuille || p.domaine === portefeuille) && (!gouvernement || p.gouvernement?.slug === gouvernement)) ?? m.postes[0]
+    m.postes.find((p) => (!portefeuille || p.domaine === portefeuille) && (!gouvernement || p.gouvernement === gouvernement)) ?? m.postes[0]
   );
 }
 
 function CarteMinistre({
   m,
   poste,
+  nomGouvernement,
   comparaison,
   coche,
   basculer,
 }: {
   m: MinistreListe;
   poste: PosteListe | undefined;
+  nomGouvernement: string | undefined;
   comparaison: boolean;
   coche: boolean;
   basculer: () => void;
 }) {
-  const lien = lienPersonne(m);
+  const lien = m.lien;
   const contenu = (
     <>
       {comparaison && (
@@ -81,18 +97,18 @@ function CarteMinistre({
         </span>
       )}
       <div className="flex items-center gap-4">
-        <Portrait personne={m} taille="carte" />
+        <PortraitImage personne={m} photo={m.photo} credit={m.credit} taille="carte" />
         <div className={`min-w-0 flex-1 ${comparaison ? 'pr-6' : ''}`}>
           <h3 className={`truncate font-semibold ${comparaison ? '' : 'group-hover:text-primary'}`}>{nomComplet(m)}</h3>
           {poste && (
             <>
               {/* Tronqué sur la carte : l'intitulé entier en infobulle. */}
-              <p className="mt-1 truncate text-sm text-muted-foreground" title={libellePoste(poste.qualite, poste.intituleCourt, poste.intitule)}>
-                {libellePoste(poste.qualite, poste.intituleCourt, poste.intitule)}
+              <p className="mt-1 truncate text-sm text-muted-foreground" title={poste.libelle}>
+                {poste.libelle}
               </p>
               <p className="mt-1 truncate text-xs text-muted-foreground">
-                {poste.gouvernement ? `${poste.gouvernement.nom} · ` : ''}
-                {poste.dateFin ? `${annee(poste.dateDebut)} → ${annee(poste.dateFin)}` : `en fonction depuis ${annee(poste.dateDebut)}`}
+                {nomGouvernement ? `${nomGouvernement} · ` : ''}
+                {poste.fin ? `${poste.debut} → ${poste.fin}` : `en fonction depuis ${poste.debut}`}
               </p>
             </>
           )}
@@ -179,9 +195,17 @@ export function ListeMinistres({
     return membres.filter((m) => {
       const nom = sansAccents(`${m.prenom} ${m.nom}`);
       if (!mots.every((x) => nom.includes(x))) return false;
-      return m.postes.some((p) => (!portefeuille || p.domaine === portefeuille) && (!gouvernement || p.gouvernement?.slug === gouvernement));
+      return m.postes.some((p) => (!portefeuille || p.domaine === portefeuille) && (!gouvernement || p.gouvernement === gouvernement));
     });
   }, [membres, search, portefeuille, gouvernement]);
+
+  const nomDe = useMemo(() => new Map(gouvernements.map((g) => [g.slug, g.nom])), [gouvernements]);
+
+  // Une tranche de cartes, puis la suivante en arrivant en bas ; un filtre repart de la première.
+  const [affiches, setAffiches] = useState(TRANCHE);
+  useEffect(() => setAffiches(TRANCHE), [search, portefeuille, gouvernement]);
+  const suite = useCallback(() => setAffiches((n) => n + TRANCHE), []);
+  const { loadMoreRef } = useInfiniteScroll({ hasNextPage: affiches < resultats.length, isFetchingNextPage: false, fetchNextPage: suite });
 
   const nbFiltres = [portefeuille, gouvernement, search].filter(Boolean).length;
 
@@ -287,18 +311,27 @@ export function ListeMinistres({
 
       {resultats.length > 0 ? (
         // `grid-cols-1` borne la colonne en mobile : sans lui, un intitulé long élargit la carte au lieu d’être tronqué.
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {resultats.map((m) => (
-            <CarteMinistre
-              key={m.slug}
-              m={m}
-              poste={posteAffiche(m, portefeuille, gouvernement)}
-              comparaison={comparaison}
-              coche={isSelected(m.slug)}
-              basculer={() => toggle(pourSelection(m))}
-            />
-          ))}
-        </div>
+        <>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {resultats.slice(0, affiches).map((m) => {
+              const poste = posteAffiche(m, portefeuille, gouvernement);
+              return (
+                <CarteMinistre
+                  key={m.slug}
+                  m={m}
+                  poste={poste}
+                  nomGouvernement={poste?.gouvernement ? nomDe.get(poste.gouvernement) : undefined}
+                  comparaison={comparaison}
+                  coche={isSelected(m.slug)}
+                  basculer={() => toggle(pourSelection(m))}
+                />
+              );
+            })}
+          </div>
+          <div ref={loadMoreRef} className="mt-8 flex justify-center py-4">
+            {affiches >= resultats.length && <p className="text-sm text-muted-foreground">Tous les membres ont été chargés</p>}
+          </div>
+        </>
       ) : (
         <p className="rounded-lg border bg-card p-6 text-center text-sm text-muted-foreground">Aucun membre du Gouvernement ne correspond à ces critères.</p>
       )}

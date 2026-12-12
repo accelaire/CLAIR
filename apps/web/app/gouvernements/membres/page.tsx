@@ -2,15 +2,24 @@ import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { fetchRessource } from '@/lib/api-server';
 import { BreadcrumbJsonLd } from '@/components/seo/JsonLd';
-import { ListeMinistres, type MinistreListe } from '@/components/gouvernements/liste-ministres';
-import type { GouvernementResume, SourceGouvernements } from '@/lib/gouvernements';
+import { ListeMinistres } from '@/components/gouvernements/liste-ministres';
+import {
+  creditPhoto,
+  libellePoste,
+  lienPersonne,
+  photoDe,
+  type GouvernementResume,
+  type PersonneGouvernement,
+  type SourceGouvernements,
+} from '@/lib/gouvernements';
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://clair.vote';
 const CHEMIN = '/gouvernements/membres';
 
 // Rendu à la demande, comme la liste des députés : les filtres sont dans l'URL
 // (`?portefeuille=justice`), et le HTML servi porte la liste filtrée, pas un
-// squelette de chargement. Les réponses de l'API restent en cache une heure.
+// squelette de chargement. Les réponses de l'API restent en cache une heure, et
+// la page une heure au CDN (`vercel.json`), comme les listes du site.
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
@@ -22,7 +31,20 @@ export const metadata: Metadata = {
 };
 
 interface ReponseMembres {
-  data: MinistreListe[];
+  data: Array<
+    PersonneGouvernement & {
+      slug: string;
+      postes: Array<{
+        qualite: string;
+        intitule: string;
+        intituleCourt: string | null;
+        domaine: string | null;
+        gouvernement: { slug: string; nom: string } | null;
+        dateDebut: string;
+        dateFin: string | null;
+      }>;
+    }
+  >;
   domaines: Array<{ cle: string; libelle: string }>;
   source: SourceGouvernements;
 }
@@ -48,16 +70,22 @@ export default async function MinistresPage() {
       <Suspense>
         <ListeMinistres
           membres={(membres?.data ?? []).map((m) => ({
-            // Ce que la carte et les filtres lisent, sans le reste de la réponse.
+            // Ce que la carte et les filtres lisent, sans le reste de la réponse :
+            // la liste entière part avec la page, elle doit rester légère.
             slug: m.slug,
-            acteurUid: m.acteurUid,
-            civilite: m.civilite,
             prenom: m.prenom,
             nom: m.nom,
-            parlementaire: m.parlementaire,
-            photo: m.photo ?? null,
-            enFonction: m.enFonction,
-            postes: m.postes,
+            photo: photoDe(m),
+            // Le crédit d'une photo de Commons, comme `Portrait` : jamais pour la photo d'une fiche.
+            ...(!m.parlementaire?.photoUrl && m.photo ? { credit: creditPhoto(m.photo) } : {}),
+            lien: lienPersonne(m),
+            postes: m.postes.map((p) => ({
+              libelle: libellePoste(p.qualite, p.intituleCourt, p.intitule),
+              domaine: p.domaine,
+              gouvernement: p.gouvernement?.slug ?? null,
+              debut: p.dateDebut.slice(0, 4),
+              fin: p.dateFin ? p.dateFin.slice(0, 4) : null,
+            })),
           }))}
           domaines={membres?.domaines ?? []}
           gouvernements={liste.map((g) => ({ slug: g.slug, nom: g.nom }))}

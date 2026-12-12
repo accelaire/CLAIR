@@ -35,7 +35,14 @@ import {
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://clair.vote';
 
+// Rendue à la demande puis conservée, au lieu d'être rejouée à chaque visite :
+// sans `generateStaticParams`, `revalidate` ne suffit pas, la page répondait
+// `no-store` à chaque passage. Motif et garde-fous dans `lib/liste-ssr` (aucun
+// `useSearchParams` dans l'arbre de la page, vérifié import par import).
 export const revalidate = 3600;
+export function generateStaticParams() {
+  return [];
+}
 
 type Reponse = { data: MembreGouvernement; source: SourceGouvernements; sourceBilan?: SourceGouvernements };
 

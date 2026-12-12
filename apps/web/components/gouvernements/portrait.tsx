@@ -10,8 +10,26 @@ const TAILLES = { sm: 'h-9 w-9 text-xs', md: 'h-12 w-12 text-sm', carte: 'h-16 w
  * page du membre l'affiche en toutes lettres.
  */
 export function Portrait({ personne, taille = 'sm' }: { personne: PersonneGouvernement; taille?: keyof typeof TAILLES }) {
-  const photo = photoDe(personne);
   const credit = !personne.parlementaire?.photoUrl && personne.photo ? creditPhoto(personne.photo) : undefined;
+  return <PortraitImage personne={personne} photo={photoDe(personne)} credit={credit} taille={taille} />;
+}
+
+/**
+ * Le portrait d'après une photo déjà choisie et son crédit déjà écrit : pour une
+ * liste qui ne transmet au navigateur que ces deux chaînes (la liste des
+ * ministres), pas les objets photo complets.
+ */
+export function PortraitImage({
+  personne,
+  photo,
+  credit,
+  taille = 'sm',
+}: {
+  personne: { prenom: string; nom: string };
+  photo: string | null;
+  credit?: string;
+  taille?: keyof typeof TAILLES;
+}) {
   return (
     <div
       className={`relative shrink-0 overflow-hidden rounded-full bg-muted font-semibold text-muted-foreground ${TAILLES[taille]}`}
