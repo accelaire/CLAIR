@@ -19,6 +19,9 @@ RUN pnpm install --frozen-lockfile
 # Copy source code
 COPY apps/api/prisma ./apps/api/prisma
 COPY services/ingestion ./services/ingestion
+# Explications des articles de la Constitution : table du site, aussi donnée au
+# modèle des résumés IA (src/llm/articles-constitution.ts), intégrée au build.
+COPY apps/web/lib/constitution.json ./apps/web/lib/constitution.json
 
 # Generate Prisma client
 RUN pnpm --filter @clair/api db:generate

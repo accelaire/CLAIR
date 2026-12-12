@@ -7,6 +7,7 @@ import { PrismaClient, Prisma } from '@prisma/client';
 import pLimit from 'p-limit';
 import { CLAIRMistralClient } from '../llm/mistral-client.js';
 import { computeContentHash } from '../llm/content-hash.js';
+import { articlesConstitutionCites, hashConstitution } from '../llm/articles-constitution.js';
 import { cleanLLMOutput } from '../llm/clean-output.js';
 import {
   SYSTEM_PROMPT,
@@ -340,6 +341,9 @@ export async function enrichScrutinsIA(options: EnrichmentOptions = {}): Promise
         chambre: true,
         dossierId: true,
         dossier: { select: { titre: true } },
+        // Renvois du titre (`sync-renvois-legi`, juste avant dans la nuit) :
+        // les articles de la Constitution cités, expliqués au modèle.
+        renvoisLegi: { select: { renvois: true, empreinteTitre: true } },
         amendements: {
           // `texteRef` et `articleVise` ne servent pas au prompt mais à
           // retrouver le TEXTE de l'article visé : ce sont les seules clés
@@ -370,6 +374,7 @@ export async function enrichScrutinsIA(options: EnrichmentOptions = {}): Promise
             .map(a => `${a.numero}:${a.exposeSommaire ?? ''}:${a.dispositif ?? ''}`)
             .join('|');
           const article = articlesParScrutin.get(scrutin.id) ?? null;
+          const articlesConstitution = articlesConstitutionCites([scrutin]);
           const contentHash = computeContentHash(
             scrutin.titre, scrutin.sort, scrutin.typeVote,
             scrutin.objetLibelle, scrutin.tags?.join(','), amendementsHash,
@@ -390,6 +395,8 @@ export async function enrichScrutinsIA(options: EnrichmentOptions = {}): Promise
             ...(scrutin.chambre === 'senat' ? ['chambre:senat'] : []),
             // Portée d'une motion de censure ajoutée au prompt : à refaire une fois.
             ...(MOTION_CENSURE.test(scrutin.titre) ? ['motion:portee'] : []),
+            // Explication des articles de la Constitution cités (#149).
+            ...hashConstitution(articlesConstitution),
           );
 
           if (!force && scrutin.iaContentHash === contentHash) {
@@ -417,6 +424,7 @@ export async function enrichScrutinsIA(options: EnrichmentOptions = {}): Promise
             amendements: scrutin.amendements,
             article,
             porteSurArticleEntier: porteSurArticleEntier(scrutin.titre),
+            articlesConstitution,
           });
 
           const resumeIA = cleanLLMOutput(await mistral.complete(SYSTEM_PROMPT, userPrompt));
@@ -644,6 +652,14 @@ export async function enrichDossiersIA(options: EnrichmentOptions = {}): Promise
             take: 8,
           });
 
+          // Articles de la Constitution cités par les titres des votes du
+          // prompt (votes clés et motions de censure), expliqués au modèle.
+          const titresDuPrompt = await prisma.scrutin.findMany({
+            where: { id: { in: [...new Set([...scrutinsClefs.map((s) => s.id), ...motionsRaw.map((m) => m.id)])] } },
+            select: { titre: true, renvoisLegi: { select: { renvois: true, empreinteTitre: true } } },
+          });
+          const articlesConstitution = articlesConstitutionCites(titresDuPrompt);
+
           const ensembleForHash = positionsEnsemble.map(g => `ens:${g.slug}:${g.pour}:${g.contre}:${g.abstention}`).join('|');
           const articlesForHash = votesArticles
             .map(a => `art:${a.article.slice(0, 30)}:${a.groupes.map(g => `${g.slug}:${g.pour}/${g.contre}/${g.abstention}`).join(',')}`)
@@ -675,6 +691,7 @@ export async function enrichDossiersIA(options: EnrichmentOptions = {}): Promise
             ...(motionsCensure.length > 0
               ? [`motions:${motionsCensure.map((m) => `${m.date.toISOString().slice(0, 10)}:${m.sort}:${m.pourParGroupe.map((g) => `${g.nom}=${g.pour}`).join(',')}`).join('|')}`]
               : []),
+            ...hashConstitution(articlesConstitution),
           ];
           const contentHash = computeContentHash(...hashParts);
 
@@ -735,6 +752,7 @@ export async function enrichDossiersIA(options: EnrichmentOptions = {}): Promise
               numero: a.numero, exposeSommaire: a.exposeSommaire,
               auteurLibelle: a.auteurLibelle, sort: a.sort,
             })),
+            articlesConstitution,
           });
 
           const response = await mistral.complete(SYSTEM_PROMPT_DOSSIER, userPrompt, { maxTokens: 1024 });
