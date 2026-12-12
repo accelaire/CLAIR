@@ -203,8 +203,9 @@ describe('errorHandler', () => {
 
     expect(reply.status).toHaveBeenCalledWith(422);
     expect(reply.send).toHaveBeenCalledWith({
-      error: 'FastifyError',
+      statusCode: 422,
       code: 'FST_ERR',
+      error: 'Unprocessable Entity',
       message: 'Fastify error',
     });
   });
