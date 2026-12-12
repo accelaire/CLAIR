@@ -18,7 +18,7 @@ L'ingestion est une CLI Node.js (`services/ingestion/src/cli.ts`, bâtie sur com
 
 Railway exprime ses crons en UTC, sans changement d'heure : à Paris, ajouter une heure en hiver et deux en été. Les deux services sont construits depuis `services/ingestion/Dockerfile`, seul à installer `pdftotext`.
 
-Le passage **intraday** ne rafraîchit que ce qui change dans la journée : l'agenda du Sénat (de J-2 à J+2), les vidéos du Sénat (séances et commissions) et celles de l'Assemblée. Il ne touche ni aux scrutins, ni aux amendements, ni aux dossiers, ni aux statistiques.
+Le passage **intraday** ne rafraîchit que ce qui change dans la journée : l'agenda du Sénat (de J-2 à J+2), les vidéos du Sénat (séances et commissions) et celles de l'Assemblée. Il ne touche ni aux scrutins, ni aux amendements, ni aux dossiers, ni aux statistiques. Il se termine par un passage d'[« À la une »](/donnees/a-la-une) (presse, agenda, chaleur des sujets ; mode fantôme), qui ne fait jamais échouer le passage.
 
 ---
 
@@ -121,7 +121,11 @@ Avec `--all`, les événements institutionnels et les sources « toujours » com
 5. **Statut des sujets**, recalculé à partir de l'état de leurs dossiers.
 6. **Enrichissement IA** (sauf `--skip-ia`), en cascade : scrutins, dossiers, sujets, descriptions d'amendements par groupe, puis les fiches parlementaires en trois temps : les fiches encore absentes des parlementaires en exercice, jusqu'à 200 fiches devenues périmées (un fait qu'elles affirment a changé, ou le prompt a changé de version), et 25 fiches tirées au hasard parmi celles non rafraîchies depuis 25 jours, anciens parlementaires compris (ce que nos données ignorent, un ancien député devenu maire par exemple, ne périme aucune empreinte). Voir [Enrichissement IA](/donnees/enrichissement-ia).
 
-### 5. Cache de la page d'accueil
+### 5. À la une
+
+Un passage d'[« À la une »](/donnees/a-la-une) (mode fantôme), avec les votes de la nuit. Un échec est journalisé sans faire échouer le batch ; `A_LA_UNE_DESACTIVEE=1` le coupe.
+
+### 6. Cache de la page d'accueil
 
 En fin de batch, la CLI attend 120 s, puis appelle `POST /api/v1/homepage/warm` (invalidation) et `GET /api/v1/homepage` (reconstruction), authentifiée par `CLAIR_INTERNAL_SECRET` ; chaque appel est borné à 120 s. Sans ce secret, l'étape est sautée. Les autres entrées du cache Redis de l'API ne sont pas invalidées : elles expirent selon leur durée de vie (voir [Limites & Cache](/guide/api-reference/authentification-et-limites)).
 
@@ -157,6 +161,7 @@ En fin de batch, la CLI attend 120 s, puis appelle `POST /api/v1/homepage/warm` 
 | `questions.ts`, `questions-liaison.ts` | Questions au Gouvernement des deux chambres, écrites par différence ; rattachement à la fiche de l'auteur, au poste ministériel et, pour une question au Gouvernement, à l'échange en séance (Assemblée par les types et l'ordre des prises de parole, Sénat par le texte publié) |
 | `textes-articles.ts` | Texte des articles des textes de l'Assemblée |
 | `index-legi.ts` | Index de la base LEGI de la DILA (textes et articles de loi, pour les liens vers Légifrance) |
+| `a-la-une/` | « À la une au Parlement » : règles du score et du cycle de vie (`regles.ts`), collecte des signaux (`signaux.ts`), vecteurs (`vecteurs.ts`), un passage (`index.ts`) |
 | `renvois-legi.ts` | Renvois au droit en vigueur dans le dispositif et l'exposé des amendements, et dans le titre des scrutins, rattachés à l'index LEGI (grammaire de `@tricoteuses/tisseuse`) |
 | `evenements.ts` | Liste curée des événements institutionnels |
 | `petitions.ts` | Pétitions citoyennes : ingestion des jeux data.gouv.fr par différence, relevés de signatures, parcours (agenda des commissions, dossiers « Pétitions », pages officielles), rattrapage des relevés depuis les archives |

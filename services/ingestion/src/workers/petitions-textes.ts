@@ -145,19 +145,27 @@ const libelleLisible = (label: string) => label !== label.toLowerCase() || /[à-
 // Textes : dossiers regroupés par sujet ou par signet Sénat
 // -----------------------------------------------------------------------------
 
-/** @param avecAuteurs lire les noms des auteurs (archive AMO30), utiles au seul jugement de Mistral */
-async function lireTextes(avecAuteurs: boolean): Promise<{ textes: TexteCandidat[]; parDossier: Map<string, string> }> {
+/**
+ * Les textes : dossiers regroupés par sujet ou par signet Sénat. Sert aussi à
+ * la une (`workers/a-la-une`), qui y rattache ses signaux.
+ *
+ * @param avecAuteurs lire les noms des auteurs (archive AMO30), utiles au seul
+ * jugement de Mistral. Sans eux, `source_data` n'est pas lu du tout.
+ */
+export async function lireTextes(avecAuteurs: boolean): Promise<{ textes: TexteCandidat[]; parDossier: Map<string, string> }> {
   const dossiers = await db().$queryRawUnsafe<DossierLu[]>(`
     SELECT d.id, d.uid, d.legislature, d.titre, d.procedure_libelle, d.url_an, d.url_senat, d.etat,
            d.date_depot, d.date_adoption, d.loi_numero, d.loi_titre, d.sujet_id,
            s.slug AS sujet_slug, s.label AS sujet_label, s.resume AS sujet_resume,
-           jsonb_path_query_array(d.source_data, '$.initiateur.acteurs.acteur[*].acteurRef') AS initiateurs
+           CASE WHEN $2::boolean
+                THEN jsonb_path_query_array(d.source_data, '$.initiateur.acteurs.acteur[*].acteurRef')
+           END AS initiateurs
     FROM dossiers_legislatifs d
     LEFT JOIN sujets s ON s.id = d.sujet_id AND s.actif
     WHERE coalesce(d.procedure_code, '') <> ALL($1::text[])
       AND (d.legislature >= 15
            OR (d.legislature = 0 AND coalesce(d.date_depot, d.date_adoption) >= '2017-06-01')
-           OR s.id IS NOT NULL)`, PROCEDURES_EXCLUES);
+           OR s.id IS NOT NULL)`, PROCEDURES_EXCLUES, avecAuteurs);
 
   // Union-find : même sujet, même signet Sénat.
   const parent = new Map<string, string>();
@@ -339,7 +347,7 @@ function produitScalaire(a: Float32Array, b: Float32Array): number {
   return s;
 }
 
-function texteAEmbarquer(t: TexteCandidat): string {
+export function texteAEmbarquer(t: TexteCandidat): string {
   return [t.intitule, ...t.titresOfficiels, t.resume ?? ''].join('\n').slice(0, 1500);
 }
 

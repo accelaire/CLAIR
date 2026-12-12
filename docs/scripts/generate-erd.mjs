@@ -134,6 +134,12 @@ const SECTIONS = [
     tables: ["legi_textes", "legi_articles", "amendements_renvois", "scrutins_renvois"],
   },
   {
+    titre: "À la une au Parlement",
+    intro:
+      "Un sujet de la une pointe ses dossiers, son sujet ou son scrutin (`une_entites`, clés étrangères vers `dossiers_legislatifs`, `sujets`, `scrutins`). `embeddings` et `llm_appels` n'ont pas de clé étrangère : `embeddings.entite_id` désigne un texte (clé d'ancre) ou un signal en texte libre.",
+    tables: ["une_sujets", "une_entites", "une_signaux", "une_passages", "embeddings", "llm_appels"],
+  },
+  {
     titre: "Tables techniques",
     intro: "Sans relation avec les autres tables.",
     tables: ["source_states", "sync_logs", "feedbacks"],

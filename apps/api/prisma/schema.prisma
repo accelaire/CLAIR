@@ -1329,6 +1329,7 @@ model DossierLegislatif {
   dossierCommissions   DossierCommission[]
   petitionEtapes       PetitionEtape[]
   petitionTextes       PetitionTexte[]
+  uneEntites           UneEntite[]
   articles             TexteArticle[]
   interventions        Intervention[]
   projetLoi            ProjetLoi?                 @relation("ProjetLoi")
@@ -1422,6 +1423,8 @@ model Sujet {
   dossiers DossierLegislatif[]
   liens    SujetLien[]
 
+  uneEntites UneEntite[]
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @default(now()) @map("updated_at")
 
@@ -1512,6 +1515,7 @@ model Scrutin {
   interventionsLiees InterventionScrutin[]
   motionCensure      MotionCensure?
   renvoisLegi        ScrutinRenvois?
+  uneEntites         UneEntite[]
 
   // Contenu enrichi par IA
   resumeIA      String?   @map("resume_ia")
@@ -2576,4 +2580,200 @@ model MesureApplication {
   @@index([texteCid])
   @@index([etat])
   @@map("mesures_application")
+}
+
+// =============================================================================
+// À LA UNE AU PARLEMENT (U2, #172)
+// =============================================================================
+//
+// Les sujets dont on parle, et ce que le Parlement en fait. Un sujet est ancré
+// sur un texte de CLAIR (les dossiers d'un même sujet ou d'un même signet
+// Sénat) ou sur un scrutin (motion de censure spontanée) : jamais sur un mot
+// lu dans la presse. Sa chaleur est un score déterministe calculé à chaque
+// passage à partir des signaux (`une_signaux`) ; l'IA ne choisit ni ce qui
+// entre ni dans quel ordre. Cf. SPEC-A-LA-UNE et docs/02-donnees/a-la-une.mdx.
+
+/// Un sujet candidat, à la une, en retrait ou archivé.
+model UneSujet {
+  id       String @id @default(uuid())
+  /// L'ancre : 'sujet:<slug>' | 'dossier:<uid>' (texte) | 'scrutin:<id>'
+  cle      String @unique
+  slug     String @unique
+  /// Libellé de la base (sujet, titre du dossier ou du scrutin), jamais de l'IA
+  intitule String
+
+  /// 'candidat' | 'a_la_une' | 'en_retrait' | 'archive'
+  etat  String  @default("candidat")
+  /// 'chaud' | 'fond' tant que le sujet est à la une
+  piste String?
+
+  /// Score au dernier passage, et sa décomposition par famille de signaux
+  chaleur     Float    @default(0)
+  chaleurFond Float    @default(0) @map("chaleur_fond")
+  detail      Json?
+  calculeLe   DateTime @map("calcule_le")
+
+  premiereVue            DateTime  @map("premiere_vue")
+  dernierSignal          DateTime  @map("dernier_signal")
+  dernierSignalParlement DateTime? @map("dernier_signal_parlement")
+  entreeUne              DateTime? @map("entree_une")
+  sortieUne              DateTime? @map("sortie_une")
+
+  /// Contrôle humain (CLI) : toujours à la une, ou jamais
+  epingle Boolean @default(false)
+  masque  Boolean @default(false)
+
+  /// Rédaction IA (lot B) ; l'empreinte porte sur les FAITS passés au modèle
+  titreIA       String?   @map("titre_ia")
+  chapoIA       String?   @map("chapo_ia")
+  iaModele      String?   @map("ia_modele")
+  iaContentHash String?   @map("ia_content_hash")
+  iaGeneratedAt DateTime? @map("ia_generated_at")
+
+  entites UneEntite[]
+  signaux UneSignal[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@index([etat])
+  @@map("une_sujets")
+}
+
+/// Les entités de CLAIR d'un sujet, par clé étrangère : ses dossiers, son
+/// sujet, ou le scrutin qui l'ancre.
+model UneEntite {
+  id         String   @id @default(uuid())
+  uneSujetId String   @map("une_sujet_id")
+  uneSujet   UneSujet @relation(fields: [uneSujetId], references: [id], onDelete: Cascade)
+  /// 'dossier:<id>' | 'sujet:<id>' | 'scrutin:<id>'
+  cle        String
+  /// 'principal' | 'lie'
+  role       String
+
+  dossierId String?            @map("dossier_id")
+  dossier   DossierLegislatif? @relation(fields: [dossierId], references: [id], onDelete: Cascade)
+  sujetId   String?            @map("sujet_id")
+  sujet     Sujet?             @relation(fields: [sujetId], references: [id], onDelete: Cascade)
+  scrutinId String?            @map("scrutin_id")
+  scrutin   Scrutin?           @relation(fields: [scrutinId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@unique([uneSujetId, cle])
+  @@index([dossierId])
+  @@index([sujetId])
+  @@index([scrutinId])
+  @@map("une_entites")
+}
+
+/// Un signal : un article de presse (lien seul), un point de l'ordre du jour,
+/// un vote, un événement (49.3, censure, promulgation), une question au
+/// Gouvernement, une étape de pétition.
+model UneSignal {
+  id      String   @id @default(uuid())
+  /// 'presse' | 'seance' | 'vote' | 'evenement' | 'qag' | 'petition'
+  famille String
+  /// Identité dans la famille : URL de l'article, réunion + empreinte du
+  /// point, id du scrutin, de la question…
+  cle     String
+  /// Date du fait : publication, début de séance, jour du vote
+  date    DateTime
+  /// Titre de l'article, point de l'ordre du jour, titre du scrutin
+  libelle String
+  media   String?
+  url     String?
+  poids   Float
+
+  /// Presse : clé de l'histoire (articles regroupés) au dernier passage
+  histoire String?
+
+  uneSujetId   String?   @map("une_sujet_id")
+  uneSujet     UneSujet? @relation(fields: [uneSujetId], references: [id], onDelete: SetNull)
+  /// 'identifiant' (clé étrangère de la source) | 'embedding' (plus proche
+  /// voisin au-dessus du seuil, provisoire jusqu'au lot B) ; null = non rattaché
+  rattachement String?
+  similarite   Float?
+  /// Embedding : les plus proches textes et leur similarité, pour l'évaluation
+  candidats    Json?
+
+  premiereVue DateTime @map("premiere_vue")
+  derniereVue DateTime @map("derniere_vue")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@unique([famille, cle])
+  @@index([uneSujetId, date])
+  @@index([date])
+  @@map("une_signaux")
+}
+
+/// Un passage du calcul, avec l'instantané de son classement : de quoi
+/// rejouer et évaluer le mode fantôme.
+model UnePassage {
+  id          String    @id @default(uuid())
+  debut       DateTime
+  fin         DateTime?
+  /// 'intraday' | 'nightly' | 'manuel'
+  declencheur String
+  /// 'ok' | 'indisponible' | 'sautee'
+  presse      String
+  nbSignaux   Int       @default(0) @map("nb_signaux")
+  nbNouveaux  Int       @default(0) @map("nb_nouveaux")
+  nbHistoires Int       @default(0) @map("nb_histoires")
+  nbAppelsLlm Int       @default(0) @map("nb_appels_llm")
+  jetons      Int       @default(0)
+  /// Dollars US, au tarif public (cf. `llm/tarifs.ts`)
+  coutEstime  Decimal?  @map("cout_estime") @db.Decimal(12, 6)
+  classement  Json?
+  erreurs     Json?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@index([debut])
+  @@map("une_passages")
+}
+
+/// Vecteurs d'embedding, réutilisés tant que le texte embarqué ne change pas.
+/// Sans pgvector : le cosinus se calcule en Node (D9).
+model Embedding {
+  id        String  @id @default(uuid())
+  /// 'texte' | 'presse' | 'seance' | 'qag'
+  entite    String
+  entiteId  String  @map("entite_id")
+  modele    String
+  /// Empreinte du texte embarqué
+  empreinte String
+  vecteur   Float[] @db.Real
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@unique([entite, entiteId, modele])
+  @@map("embeddings")
+}
+
+/// Un appel à un modèle (texte ou embedding) : ce que l'IA de CLAIR coûte,
+/// fonction par fonction (D10).
+model LlmAppel {
+  id           String   @id @default(uuid())
+  /// 'a-la-une:embeddings', 'a-la-une:redaction'…
+  fonction     String
+  fournisseur  String
+  modele       String
+  jetonsEntree Int      @map("jetons_entree")
+  jetonsSortie Int      @default(0) @map("jetons_sortie")
+  /// Dollars US, au tarif public ; null si le modèle n'est pas au barème
+  coutEstime   Decimal? @map("cout_estime") @db.Decimal(12, 6)
+  latenceMs    Int      @map("latence_ms")
+  succes       Boolean
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@index([fonction, createdAt])
+  @@map("llm_appels")
 }

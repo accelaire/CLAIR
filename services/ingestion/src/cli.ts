@@ -501,6 +501,12 @@ program
 
       console.log(`\n⏱️  Durée: ${result.duration}`);
 
+      // À la une (U2, mode fantôme), avec les votes de la nuit. Ne fait jamais
+      // échouer le batch.
+      const { lancerALaUneSansEchec } = await import('./workers/a-la-une/index.js');
+      const une = await lancerALaUneSansEchec('nightly');
+      if (une) console.log(`\n📰 À la une (fantôme) : ${une.aLaUne.map((s) => s.intitule).join(' · ') || 'aucun sujet'}`);
+
       // Recharger le cache homepage via l'URL publique de l'API
       // Cooldown 120s pour laisser Postgres souffler après le sync
       // Étape 1 : invalider le cache (POST /warm)
@@ -2101,6 +2107,10 @@ program
       console.log(`Vidéos Sénat (séance)    : ${r.videosSenatSeance}`);
       console.log(`Vidéos Sénat (commission): ${r.videosSenatCommission}`);
       console.log(`Vidéos AN                : ${r.videosAn}`);
+      // À la une (U2, mode fantôme) : ne fait jamais échouer le passage.
+      const { lancerALaUneSansEchec } = await import('./workers/a-la-une/index.js');
+      const une = await lancerALaUneSansEchec('intraday');
+      if (une) console.log(`À la une (fantôme)       : ${une.aLaUne.map((s) => s.intitule).join(' · ') || 'aucun sujet'}`);
       process.exit(0);
     } catch (error) {
       logger.error({ error: errorMessage(error) }, 'sync-intraday failed');
@@ -2951,6 +2961,56 @@ program
       process.exit(0);
     } catch (error) {
       logger.error({ error: errorMessage(error) }, 'rapprocher-petitions-textes failed');
+      process.exit(1);
+    }
+  });
+
+program
+  .command('a-la-une')
+  .description("À la une au Parlement (U2, mode fantôme) : signaux, rattachements, chaleur et état des sujets ; rien n'est servi par l'API")
+  .option('--dry-run', "N'écrire aucune table de la une (les vecteurs calculés restent en cache et l'appel est journalisé)")
+  .option('--sans-presse', 'Passage sans Google Actualités')
+  .option('--maintenant <date>', 'Rejouer le calcul à cette date (ISO 8601) ; implique --dry-run et --sans-presse au-delà de 6 h d’écart')
+  .option('--sortie <chemin>', 'Écrire le bilan complet du passage dans ce fichier JSON')
+  .action(async (options: { dryRun?: boolean; sansPresse?: boolean; maintenant?: string; sortie?: string }) => {
+    try {
+      const { calculerALaUne, fermerALaUne } = await import('./workers/a-la-une/index.js');
+      const maintenant = options.maintenant ? new Date(options.maintenant) : undefined;
+      if (maintenant && Number.isNaN(maintenant.getTime())) throw new Error(`Date illisible : ${options.maintenant}`);
+      const b = await calculerALaUne({ declencheur: 'manuel', maintenant, dryRun: options.dryRun, sansPresse: options.sansPresse });
+      await fermerALaUne();
+
+      const f = (x: number) => x.toFixed(2).padStart(6);
+      const detail = (d: Record<string, number | undefined>) =>
+        Object.entries(d).filter(([k]) => k !== 'medias').map(([k, v]) => `${k} ${v}`).join(', ') + (d.medias ? ` (${d.medias} médias)` : '');
+      console.log(`\nPassage du ${b.maintenant}${b.ecrit ? '' : ' (rien écrit)'} ; presse : ${b.presse}`);
+      console.log(`Textes actifs : ${b.textesActifs} ; signaux : ${Object.entries(b.signaux).map(([k, v]) => `${k} ${v}`).join(', ')} (${b.nouveaux} nouveaux)`);
+      console.log(`Rattachés : ${b.rattaches.identifiant} par identifiant, ${b.rattaches.embedding} par similarité, ${b.rattaches.nonRattaches} non rattachés ; ${b.histoires} histoires de presse`);
+      console.log(`Embeddings : ${b.appelsLlm} appels, ${b.jetons} jetons, ${b.coutEstime.toFixed(4)} $`);
+      console.log('\nÀ LA UNE');
+      for (const s of b.aLaUne) console.log(`  [${s.piste}] ${f(s.chaleur)}  ${s.intitule}  — ${detail(s.detail)}`);
+      if (b.aLaUne.length === 0) console.log('  (aucun sujet)');
+      console.log('\nCANDIDATS');
+      for (const s of b.candidats) console.log(`  ${f(s.chaleur)}  ${s.intitule}  — ${detail(s.detail)}`);
+      if (b.transitions.length > 0) {
+        console.log('\nTRANSITIONS');
+        for (const x of b.transitions) console.log(`  ${x.de} → ${x.vers}  ${x.intitule}`);
+      }
+      console.log('\nHISTOIRES DE PRESSE (les plus reprises)');
+      for (const h of b.rapprochements.presse.slice(0, 15)) {
+        const v = h.candidats[0];
+        console.log(`  ${String(h.medias).padStart(2)} médias  ${h.libelle.slice(0, 90)}`);
+        console.log(`           → ${h.intitule ?? `non rattachée (plus proche : ${v ? `${v.intitule.slice(0, 60)} ${v.similarite}` : 'aucun'})`}`);
+      }
+      if (b.erreurs.length > 0) console.log(`\n⚠️  ${b.erreurs.join('\n⚠️  ')}`);
+      if (options.sortie) {
+        const fs = await import('fs');
+        fs.writeFileSync(options.sortie, JSON.stringify(b, null, 2));
+        console.log(`\nBilan complet : ${options.sortie}`);
+      }
+      process.exit(0);
+    } catch (error) {
+      logger.error({ error: errorMessage(error) }, 'a-la-une failed');
       process.exit(1);
     }
   });

@@ -2118,6 +2118,30 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
     min: 10,
     query: `SELECT COUNT(*)::int AS value FROM presidences_chambre WHERE chambre = 'senat'`,
   },
+  // À la une (U2, #172). Les places sont comptées par le calcul (`regles.ts`) :
+  // plus de trois sujets à chaud (hors épinglés) ou plus d'un sujet de fond
+  // dirait que deux passages se sont croisés ou que la règle a dérivé.
+  a_la_une_places: {
+    type: 'invariant',
+    label: 'À la une : sujets au-delà des places (3 à chaud hors épinglés, 1 de fond)',
+    min: 0,
+    max: 0,
+    query: `SELECT (GREATEST(COUNT(*) FILTER (WHERE piste = 'chaud' AND NOT epingle) - 3, 0)
+                  + GREATEST(COUNT(*) FILTER (WHERE piste = 'fond') - 1, 0))::int AS value
+            FROM une_sujets WHERE etat = 'a_la_une'`,
+  },
+  // Un sujet à la une est ancré dans le Parlement (D4) : il pointe au moins un
+  // dossier, un sujet ou un scrutin de CLAIR, et il n'est pas masqué.
+  a_la_une_sans_ancrage: {
+    type: 'invariant',
+    label: 'À la une : sujets sans entité de CLAIR, masqués, ou sans piste',
+    min: 0,
+    max: 0,
+    query: `SELECT COUNT(*)::int AS value FROM une_sujets u
+            WHERE u.etat = 'a_la_une'
+              AND (u.masque OR u.piste IS NULL
+                   OR NOT EXISTS (SELECT 1 FROM une_entites e WHERE e.une_sujet_id = u.id))`,
+  },
 };
 
 // =============================================================================

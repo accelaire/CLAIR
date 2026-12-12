@@ -47,7 +47,7 @@ Diagrammes entité-relation de la base, générés depuis [`apps/api/prisma/sche
 
 ## 🗺️ Vue d'ensemble des relations
 
-Les 88 relations entre tables, sans les colonnes. Les 8 tables sans clé étrangère (`evenements_institutionnels`, `candidats_mandats_locaux`, `legi_textes`, `legi_articles`, `textes_senat`, `sync_logs`, `source_states`, `feedbacks`) n'y figurent pas ; elles sont détaillées plus bas.
+Les 93 relations entre tables, sans les colonnes. Les 11 tables sans clé étrangère (`evenements_institutionnels`, `candidats_mandats_locaux`, `legi_textes`, `legi_articles`, `textes_senat`, `sync_logs`, `source_states`, `feedbacks`, `une_passages`, `embeddings`, `llm_appels`) n'y figurent pas ; elles sont détaillées plus bas.
 
 <Mermaid
   title="Toutes les relations"
@@ -136,6 +136,11 @@ Les 88 relations entre tables, sans les colonnes. Les 8 tables sans clé étrang
     dossiers_legislatifs |o--o{ lois_application : "dossier_senat_id"
     gouvernements |o--o{ lois_application : "gouvernement_id"
     lois_application ||--o{ mesures_application : "loi_id"
+    une_sujets ||--o{ une_entites : "une_sujet_id"
+    dossiers_legislatifs |o--o{ une_entites : "dossier_id"
+    sujets |o--o{ une_entites : "sujet_id"
+    scrutins |o--o{ une_entites : "scrutin_id"
+    une_sujets |o--o{ une_signaux : "une_sujet_id"
     amendements ||--o{ "_AmendementCosignataires" : "A"
     parlementaires ||--o{ "_AmendementCosignataires" : "B"
     amendements ||--o{ "_AmendementToScrutin" : "A"
@@ -1295,6 +1300,117 @@ Sans clé étrangère : `legi_articles.cid` désigne le `cid` commun aux version
     }
     amendements ||--o{ amendements_renvois : "amendement_id"
     scrutins ||--o{ scrutins_renvois : "scrutin_id"
+`}
+/>
+
+## À la une au Parlement
+
+Un sujet de la une pointe ses dossiers, son sujet ou son scrutin (`une_entites`, clés étrangères vers `dossiers_legislatifs`, `sujets`, `scrutins`). `embeddings` et `llm_appels` n'ont pas de clé étrangère : `embeddings.entite_id` désigne un texte (clé d'ancre) ou un signal en texte libre.
+
+<Mermaid
+  title="À la une au Parlement"
+  chart={`erDiagram
+    une_sujets {
+        text id PK
+        text cle UK
+        text slug UK
+        text intitule
+        text etat
+        text piste  "nullable"
+        float chaleur
+        float chaleur_fond
+        jsonb detail  "nullable"
+        timestamp calcule_le
+        timestamp premiere_vue
+        timestamp dernier_signal
+        timestamp dernier_signal_parlement  "nullable"
+        timestamp entree_une  "nullable"
+        timestamp sortie_une  "nullable"
+        bool epingle
+        bool masque
+        text titre_ia  "nullable"
+        text chapo_ia  "nullable"
+        text ia_modele  "nullable"
+        text ia_content_hash  "nullable"
+        timestamp ia_generated_at  "nullable"
+        timestamp created_at
+        timestamp updated_at
+    }
+    une_entites {
+        text id PK
+        text une_sujet_id FK
+        text cle
+        text role
+        text dossier_id FK  "nullable"
+        text sujet_id FK  "nullable"
+        text scrutin_id FK  "nullable"
+        timestamp created_at
+        timestamp updated_at
+    }
+    une_signaux {
+        text id PK
+        text famille
+        text cle
+        timestamp date
+        text libelle
+        text media  "nullable"
+        text url  "nullable"
+        float poids
+        text histoire  "nullable"
+        text une_sujet_id FK  "nullable"
+        text rattachement  "nullable"
+        float similarite  "nullable"
+        jsonb candidats  "nullable"
+        timestamp premiere_vue
+        timestamp derniere_vue
+        timestamp created_at
+        timestamp updated_at
+    }
+    une_passages {
+        text id PK
+        timestamp debut
+        timestamp fin  "nullable"
+        text declencheur
+        text presse
+        int nb_signaux
+        int nb_nouveaux
+        int nb_histoires
+        int nb_appels_llm
+        int jetons
+        decimal cout_estime  "nullable"
+        jsonb classement  "nullable"
+        jsonb erreurs  "nullable"
+        timestamp created_at
+        timestamp updated_at
+    }
+    embeddings {
+        text id PK
+        text entite
+        text entite_id
+        text modele
+        text empreinte
+        float[] vecteur
+        timestamp created_at
+        timestamp updated_at
+    }
+    llm_appels {
+        text id PK
+        text fonction
+        text fournisseur
+        text modele
+        int jetons_entree
+        int jetons_sortie
+        decimal cout_estime  "nullable"
+        int latence_ms
+        bool succes
+        timestamp created_at
+        timestamp updated_at
+    }
+    une_sujets ||--o{ une_entites : "une_sujet_id"
+    dossiers_legislatifs |o--o{ une_entites : "dossier_id"
+    sujets |o--o{ une_entites : "sujet_id"
+    scrutins |o--o{ une_entites : "scrutin_id"
+    une_sujets |o--o{ une_signaux : "une_sujet_id"
 `}
 />
 
