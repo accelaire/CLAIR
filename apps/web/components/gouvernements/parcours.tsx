@@ -53,8 +53,8 @@ export function resumeBilanPoste(b: BilanPoste): string[] {
   return morceaux;
 }
 
-/** Un lien vers un gouvernement, visible comme tel dans un texte grisé. */
-const LIEN_GOUVERNEMENT = 'font-medium text-primary hover:underline';
+/** Un lien vers un gouvernement, du style du lien du groupe dans le bloc Mandats d'une fiche. */
+const LIEN_GOUVERNEMENT = 'hover:text-foreground hover:underline';
 
 /**
  * « Gouvernement Castex », ou « Gouvernements Borne, Attal, Barnier et Bayrou »,
