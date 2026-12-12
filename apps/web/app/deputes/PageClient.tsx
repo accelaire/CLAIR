@@ -104,7 +104,7 @@ function DeputesPageContent({ initialDeputes, initialPage = 1 }: PageClientProps
     clear,
     canCompare,
     compareUrl,
-  } = useComparisonSelection({ chambre: 'deputes' });
+  } = useComparisonSelection({ liste: 'deputes' });
 
   // Mode comparaison actif si explicitement activé, si des éléments sont sélectionnés, ou si on a un compareSlug
   const isCompareActive = compareMode || selected.length > 0 || !!compareSlug;
@@ -500,7 +500,7 @@ function DeputesPageContent({ initialDeputes, initialPage = 1 }: PageClientProps
       {/* Barre de sélection pour comparaison */}
       <ComparisonSelectionBar
         selected={selected}
-        chambre="deputes"
+        liste="deputes"
         onRemove={remove}
         onClear={clear}
         compareUrl={compareUrl}

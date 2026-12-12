@@ -1,6 +1,7 @@
-export { useComparisonSelection } from './useComparisonSelection';
+export { useComparisonSelection, LISTES_COMPARABLES } from './useComparisonSelection';
 export type {
   SelectedParlementaire,
+  ListeComparable,
   UseComparisonSelectionOptions,
   UseComparisonSelectionReturn,
 } from './useComparisonSelection';

@@ -19,11 +19,14 @@ export const sourceLexImpact = (url: string): SourceLigne => ({ libelle: 'LexImp
 export function LigneSources({
   sources,
   methodologie,
+  liens,
   className = 'text-xs text-muted-foreground',
 }: {
   sources: readonly SourceLigne[];
   /** Lien vers la page de méthodologie, qui explique les blocs sans note. */
   methodologie?: string;
+  /** Liens secondaires après la méthodologie (« Tous les ministres »), comme la ligne de la liste des députés */
+  liens?: ReadonlyArray<{ libelle: string; href: string }>;
   className?: string;
 }) {
   const uniques = sources.filter((s, i) => sources.findIndex((t) => t.libelle === s.libelle) === i);
@@ -46,6 +49,14 @@ export function LigneSources({
           </Link>
         </>
       )}
+      {liens?.map((l) => (
+        <Fragment key={l.href}>
+          {' · '}
+          <Link href={l.href} className="underline hover:text-foreground">
+            {l.libelle}
+          </Link>
+        </Fragment>
+      ))}
     </p>
   );
 }

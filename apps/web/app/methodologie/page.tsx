@@ -734,6 +734,97 @@ export default function MethodologiePage() {
         </div>
       </div>
 
+      {/* Comparer les gouvernements (G5, #157) : SPEC-COMPARER-GOUVERNEMENTS, table de couverture de l'API (couverture.ts). */}
+      <div id="comparer-les-gouvernements" className="mx-auto mt-16 max-w-4xl scroll-mt-20">
+        <h2 className="flex items-center gap-2 text-2xl font-bold">
+          <Landmark className="h-6 w-6" />
+          Comparer les gouvernements
+        </h2>
+        <p className="mt-4 text-muted-foreground">
+          Le comparateur met côte à côte deux à quatre gouvernements, ou deux à quatre membres du Gouvernement, choisis
+          dans leur liste comme les députés et les sénateurs. La liste des ministres se filtre par portefeuille : elle
+          retrouve tous les titulaires d&apos;un domaine, d&apos;un gouvernement à l&apos;autre. Ses chiffres sont ceux
+          des pages d&apos;un gouvernement et d&apos;un membre : mêmes sources, mêmes définitions. Il n&apos;établit
+          aucun classement.
+        </p>
+
+        <div className="mt-8 space-y-6">
+          <div className="rounded-lg border p-6">
+            <h3 className="font-semibold">Ce que couvre chaque chiffre</h3>
+            <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
+              <li>
+                <strong>Une couverture par case</strong> : chaque indicateur a ses sources et sa période. Une case sans
+                données dit « pas de données », jamais 0. Une case dont les sources ne couvrent qu&apos;une partie de la
+                période est marquée « partiel », et sa bulle dit ce qu&apos;elle couvre.
+              </li>
+              <li>
+                <strong>Aujourd&apos;hui</strong> : la composition des gouvernements remonte à Fillon I (mai 2007) ; les
+                projets de loi, les 49.3, les motions de censure, les questions et les réponses en séance, à Philippe II
+                (20 juin 2017) ; l&apos;application des lois, aux lois de juillet 2002. Un ministre en poste avant et après
+                juin 2017 a donc des chiffres partiels.
+              </li>
+              <li>
+                <strong>Gouvernement en fonction</strong> : ses chiffres sont provisoires. Ses projets de loi sont encore en
+                navette, ses questions encore en attente : le comparateur les montre au lieu de les lisser.
+              </li>
+            </ul>
+          </div>
+
+          <div className="rounded-lg border p-6">
+            <h3 className="font-semibold">Rendre les chiffres comparables</h3>
+            <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
+              <li>
+                <strong>Par mois</strong> : les gouvernements durent d&apos;un mois à plus de trois ans. Les nombres sont
+                aussi donnés par mois d&apos;exercice, sur les seuls jours que couvrent les données. Pas de rapport au mois
+                sous 90 jours ; les taux et les délais ne sont jamais rapportés au mois.
+              </li>
+              <li>
+                <strong>Pourcentages</strong> : aucun pourcentage sur moins de 20 éléments, les nombres restent.
+                L&apos;application des lois garde sa règle : pas de taux sous 5 mesures attendues.
+              </li>
+              <li>
+                <strong>Questions héritées</strong> : une question close sans réponse compte pour le gouvernement en
+                fonction à sa clôture. Un gouvernement hérite ainsi des questions caduques d&apos;une fin de législature
+                (Élisabeth Borne, un mois après sa nomination) ou de la clôture des questions par le Sénat (Michel Barnier,
+                deux jours après l&apos;entrée en fonction de ses ministres). Le comparateur garde cette règle, pour donner les mêmes chiffres que la page du
+                gouvernement, et dit combien de questions reçues, et de caduques, avaient été déposées avant la nomination.
+              </li>
+              <li>
+                <strong>La case mise en avant</strong> : la plus grande valeur d&apos;une ligne, rien d&apos;autre, et
+                sans le vert et l&apos;orange du comparateur des parlementaires. Plus de textes ou plus de 49.3 n&apos;est
+                ni mieux ni pire. Un chiffre partiel n&apos;est jamais comparé.
+              </li>
+            </ul>
+          </div>
+
+          <div className="rounded-lg border p-6">
+            <h3 className="font-semibold">Portefeuilles et ministres</h3>
+            <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
+              <li>
+                <strong>Domaines</strong> : CLAIR range chaque portefeuille dans un domaine d&apos;après son intitulé, le
+                premier thème nommé décidant. Un ministère mixte n&apos;est donc que dans un domaine : sous Gabriel Attal,
+                « Travail, santé et solidarités » est en Travail, et le domaine Santé ne compte que le ministre délégué.
+                Les intitulés de chaque poste sont affichés pour le dire. Le filtre « Portefeuille » de la liste des
+                ministres suit ce classement.
+              </li>
+              <li>
+                <strong>Ministres</strong> : seuls leurs postes au Gouvernement sont comparés ; un ministre qui a été
+                parlementaire se compare aussi sur sa fiche. Le temps au Gouvernement ne compte pas deux fois des postes
+                tenus en même temps. Une question est héritée quand elle précède le début du poste.
+              </li>
+              <li>
+                <strong>Réponses en séance</strong> : leur total seulement, sans le détail par chambre, que donne la page
+                de chaque membre.
+              </li>
+              <li>
+                <strong>Déclarations HATVP</strong> : hors du comparateur. La HATVP retire les déclarations d&apos;un
+                ministre à la fin de ses fonctions : seul le gouvernement en fonction en aurait.
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
       {/* Déclarations HATVP (G4, #127) : SPEC-DECLARATIONS-HATVP, définitions de l'API (declarations-hatvp.service.ts). */}
       <div id="declarations-hatvp" className="mx-auto mt-16 max-w-4xl scroll-mt-20">
         <h2 className="flex items-center gap-2 text-2xl font-bold">

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { FicheCompareCallout } from '@/components/FicheCompareCallout';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { ArrowLeft, Calendar, Landmark, ScrollText } from 'lucide-react';
 import { fetchFromApi, fetchRessource } from '@/lib/api-server';
@@ -209,6 +210,7 @@ export default async function MembrePage({ params }: { params: { slug: string } 
       </div>
 
       <StatsGouvernement fonctions={fonctions} />
+      <FicheCompareCallout variant="ministre" slug={m.slug} />
 
       {questions && <QuestionsMembre reponse={questions} />}
       {applicationLois && <ApplicationMembre reponse={applicationLois} enFonction={enCours !== null} />}

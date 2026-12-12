@@ -168,9 +168,17 @@ export function BilanTextes({ bilan, domaines }: { bilan: BilanGouvernement; dom
 
       {sections.map((sec) => (
         <section key={sec.cle}>
-          <h3 className="mb-1 text-sm font-semibold">
-            {sec.titre} <span className="font-normal text-muted-foreground">({sec.projets.length})</span>
-          </h3>
+          <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <h3 className="text-sm font-semibold">
+              {sec.titre} <span className="font-normal text-muted-foreground">({sec.projets.length})</span>
+            </h3>
+            {libelleDomaine.has(sec.cle) && (
+              // Les titulaires de ce portefeuille dans tous les gouvernements, à comparer depuis la liste des ministres.
+              <Link href={`/gouvernements/membres?portefeuille=${sec.cle}`} className="text-xs text-primary hover:underline">
+                Tous ses titulaires
+              </Link>
+            )}
+          </div>
           <ul>
             {sec.projets.map((p) => (
               <LigneProjet key={p.dossier.uid} p={p} chefDeFile={p.chefDeFile?.membre} />
