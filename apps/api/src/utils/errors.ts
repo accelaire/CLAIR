@@ -2,6 +2,7 @@
 // Utilitaires - Gestion des erreurs
 // =============================================================================
 
+import { STATUS_CODES } from 'node:http';
 import { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
 import { ZodError } from 'zod';
 
@@ -109,11 +110,13 @@ export function errorHandler(
     return reply.status(error.statusCode).send(response);
   }
 
-  // Fastify errors (validation, etc.)
+  // Fastify errors (validation, etc.) : même format que le gestionnaire par défaut de Fastify
+  // (statusCode, code, error = libellé HTTP, message), que les réutilisateurs connaissent déjà.
   if ('statusCode' in error && error.statusCode) {
     return reply.status(error.statusCode).send({
-      error: error.name || 'Error',
+      statusCode: error.statusCode,
       code: error.code || 'ERROR',
+      error: STATUS_CODES[error.statusCode] || error.name || 'Error',
       message: error.message,
     });
   }

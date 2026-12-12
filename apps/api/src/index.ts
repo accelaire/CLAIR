@@ -133,6 +133,14 @@ async function buildApp() {
   await app.register(usageAnalyticsPlugin); // Inactif sans PLAUSIBLE_EVENTS_URL
 
   // ==========================================================================
+  // ERROR HANDLER
+  // ==========================================================================
+
+  // Doit être posé AVANT les routes : Fastify fige le gestionnaire d'erreurs
+  // d'un plugin au moment de son enregistrement (issue #155).
+  app.setErrorHandler(errorHandler);
+
+  // ==========================================================================
   // ROUTES
   // ==========================================================================
 
@@ -172,12 +180,6 @@ async function buildApp() {
     },
     { prefix: '/api/v1' }
   );
-
-  // ==========================================================================
-  // ERROR HANDLER
-  // ==========================================================================
-
-  app.setErrorHandler(errorHandler);
 
   // ==========================================================================
   // HOOKS
