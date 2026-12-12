@@ -8,7 +8,10 @@ import {
   buildSujetResumePrompt,
   buildParlementaireResumePrompt,
   SYSTEM_PROMPT_PARLEMENTAIRE,
+  SYSTEM_PROMPT,
+  SYSTEM_PROMPT_DOSSIER,
 } from './prompts';
+import { explicationDe } from './articles-constitution';
 
 // =============================================================================
 // Tendance et divergences dans le prompt dossier
@@ -334,6 +337,41 @@ describe('buildScrutinResumePrompt — chambre', () => {
     const prompt = buildScrutinResumePrompt({ ...base, chambre: 'assemblee' });
     expect(prompt).not.toMatch(/implique pour la suite du parcours/);
     expect(prompt).toMatch(/N'annonce aucune étape à venir/);
+  });
+});
+
+describe('articles de la Constitution cités (#149)', () => {
+  const resolutions = explicationDe('34-1')!;
+  const article493 = explicationDe('49', 3)!;
+  const scrutin = {
+    titre: "la proposition de résolution (article 34-1 de la Constitution) visant à protéger les océans",
+    sort: 'adopte', typeVote: 'ordinaire', chambre: 'assemblee' as const,
+  };
+
+  it("donne au modèle l'explication du site, sans laquelle il décrivait l'article de mémoire", () => {
+    // « l'article 34-1 de la Constitution, qui encadre le suivi des finances publiques »
+    const prompt = buildScrutinResumePrompt({ ...scrutin, articlesConstitution: [resolutions] });
+    expect(prompt).toContain(`Article 34-1 (Les résolutions) : ${resolutions.explication}`);
+    expect(prompt).toMatch(/décris-le d'après cette explication/);
+  });
+
+  it("n'ajoute rien quand le titre ne cite aucun article expliqué", () => {
+    expect(buildScrutinResumePrompt({ ...scrutin, articlesConstitution: [] }))
+      .toBe(buildScrutinResumePrompt(scrutin));
+  });
+
+  it('fait de même pour un dossier, alinéa compris', () => {
+    const prompt = buildDossierResumePrompt({
+      titre: 'Projet de loi de finances pour 2026', scrutinsResumes: [], positionsEnsemble: [],
+      votesArticles: [], amendementsClefs: [], articlesConstitution: [article493],
+    });
+    expect(prompt).toContain('Article 49, alinéa 3 (Le « 49.3 ») : ');
+  });
+
+  it('interdit de décrire de mémoire un article de la Constitution', () => {
+    for (const p of [SYSTEM_PROMPT, SYSTEM_PROMPT_DOSSIER]) {
+      expect(p).toMatch(/Ne décris jamais de mémoire un article de la Constitution/);
+    }
   });
 });
 

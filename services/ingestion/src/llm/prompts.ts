@@ -1,4 +1,5 @@
 import { REGLE_SORT_DU_TEXTE } from './sort-du-texte.js';
+import { libelleArticle, type ArticleConstitution } from './articles-constitution.js';
 
 
 /**
@@ -36,6 +37,8 @@ Règles :
 - 1 à 3 phrases maximum.
 - N'affirme que ce que le contexte permet d'établir : ne déduis jamais l'objet
   d'un article de son numéro.
+- Ne décris jamais de mémoire un article de la Constitution : seulement avec
+  l'explication fournie, s'il y en a une.
 - Ne commente jamais ce qui manque dans le contexte. Écris ce que tu sais, et
   rien sur ce que tu ignores : le lecteur ne doit pas lire tes limites.
 ${REGLE_SORT_DU_TEXTE}`;
@@ -48,6 +51,8 @@ Règles :
 - Ne prends pas parti politiquement.
 - Réponds en texte brut, sans markdown.
 - Analyse les positions des groupes à partir de leurs votes et actions concrètes.
+- Ne décris jamais de mémoire un article de la Constitution : seulement avec
+  l'explication fournie, s'il y en a une.
 ${REGLE_SORT_DU_TEXTE}`;
 
 export const SYSTEM_PROMPT_SUJET = `Tu es un analyste parlementaire expert. Tu synthétises les sujets législatifs cross-chambre (Assemblée nationale et Sénat) pour les rendre accessibles aux citoyens.
@@ -90,6 +95,22 @@ interface ScrutinPromptData {
   article?: { numero: string; libelle: string; contenu: string } | null;
   /** Le vote porte sur l'article lui-même, et non sur un amendement le visant. */
   porteSurArticleEntier?: boolean;
+  /** Articles de la Constitution cités par le titre, avec l'explication du site (#149). */
+  articlesConstitution?: ArticleConstitution[];
+}
+
+/**
+ * Ce que disent les articles de la Constitution cités, tel que le site
+ * l'explique. Sans cela le modèle les décrivait de mémoire, et se trompait :
+ * « l'article 34-1, qui encadre le suivi des finances publiques ».
+ */
+export function blocConstitution(articles: ArticleConstitution[] | undefined): string[] {
+  if (!articles || articles.length === 0) return [];
+  return [
+    "\n--- Articles de la Constitution cités, et ce qu'ils disent (fait foi) ---",
+    ...articles.map((a) => `${libelleArticle(a)} (${a.objet}) : ${a.explication}`),
+    "Si tu évoques un de ces articles, décris-le d'après cette explication, sans rien y ajouter.",
+  ];
 }
 
 /**
@@ -187,6 +208,7 @@ export function buildScrutinResumePrompt(data: ScrutinPromptData): string {
   if (data.dossierTitre) {
     parts.push(`Dossier législatif : ${data.dossierTitre}`);
   }
+  parts.push(...blocConstitution(data.articlesConstitution));
 
   // Inclure le contenu des amendements votés (exposé sommaire = explication du "pourquoi")
   if (data.amendements && data.amendements.length > 0) {
@@ -296,6 +318,8 @@ interface DossierPromptData {
   positionsEnsemble: GroupePosition[];
   votesArticles: VoteArticle[];
   amendementsClefs: { numero: string; exposeSommaire?: string | null; auteurLibelle?: string | null; sort?: string | null }[];
+  /** Articles de la Constitution cités par les titres des votes du prompt (#149). */
+  articlesConstitution?: ArticleConstitution[];
 }
 
 function formatGroupePosition(g: GroupePosition): string {
@@ -498,6 +522,8 @@ export function buildDossierResumePrompt(data: DossierPromptData): string {
       parts.push(`Amendement n°${a.numero}${auteur}${sortStr} : ${expose}`);
     }
   }
+
+  parts.push(...blocConstitution(data.articlesConstitution));
 
   parts.push(
     '',
