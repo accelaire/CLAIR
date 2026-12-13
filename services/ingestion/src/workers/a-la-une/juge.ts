@@ -132,6 +132,8 @@ Un titre PARLE D'UN texte quand il porte sur ce texte précis : son contenu, son
 Réponds « aucun » :
 - si le titre parle d'un autre pays, d'un parlement étranger, du Parlement européen ou d'une loi étrangère. Le média d'un article est donné entre crochets : un média étranger qui parle de « l'Assemblée nationale », du « Sénat », du « budget » ou d'une « commission des finances » sans nommer la France parle d'ordinaire du parlement de son pays ;
 - si le titre traite seulement du même thème qu'un texte, sans parler de ce texte (un fait divers, une mesure prise par décret, une prise de position générale) ;
+- si le titre ne nomme ni le Parlement ou l'un de ses membres, ni le Gouvernement, ni une loi, un projet, une proposition ou le budget : un fait qui « se concrétise » ou « change » sans dire qui le décide vient d'ordinaire d'une entreprise, d'un décret ou d'un autre pays ;
+- si le titre annonce un fait du moment (dépôt, débat, vote, adoption) sur un texte dont la fiche ne montre rien de récent : un texte adopté ou promulgué il y a des mois n'est plus à l'ordre du jour, le titre parle d'un autre texte ;
 - si plusieurs textes conviennent et que le titre ne permet pas de choisir ;
 - dans le doute.
 
