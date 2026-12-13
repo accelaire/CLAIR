@@ -11,7 +11,7 @@ description: Dossiers législatifs de l'Assemblée et du Sénat, leur chronologi
 | :--- | :--- | :--- |
 | `GET` | `/api/v1/dossiers` | Liste paginée des dossiers législatifs déposés à l'AN et au Sénat (ceux qui ont au moins un scrutin). `gouvernement=projets` ne garde que les projets de loi du Gouvernement, `gouvernement=49-3` les textes sur lesquels il a engagé sa responsabilité, avec ou sans scrutin (depuis juin 2017) |
 | `GET` | `/api/v1/dossiers/trending` | Dossiers ayant le plus de scrutins sur les 3 derniers mois |
-| `GET` | `/api/v1/dossiers/:uid` | Fiche complète d'un dossier (titre, statut, procédure, résumé IA). `gouvernement` : le projet de loi du Gouvernement (gouvernement, signataires et leur rôle, stade) et les recours au 49.3 sur ce texte avec leurs motions de censure ; sur un dossier d'engagement, le texte visé ; `null` pour les autres dossiers. `application` : la loi issue du dossier et ses mesures d'application (comptes, délai de six mois, délai médian), `null` sans loi suivie |
+| `GET` | `/api/v1/dossiers/:uid` | Fiche complète d'un dossier (titre, statut, procédure, résumé IA). `gouvernement` : le projet de loi du Gouvernement (gouvernement, signataires et leur rôle, stade) et les recours au 49.3 sur ce texte avec leurs motions de censure ; sur un dossier d'engagement, le texte visé ; `null` pour les autres dossiers. `application` : la loi issue du dossier et ses mesures d'application (comptes, délai de six mois, délai médian), `null` sans loi suivie. `renvoisResume` : les articles et textes de loi cités par le résumé IA (voir plus bas) |
 | `GET` | `/api/v1/dossiers/:uid/chronologie` | Étapes du parcours du texte, d'une chambre à l'autre |
 | `GET` | `/api/v1/dossiers/:uid/scrutins` | Tous les scrutins publics rattachés à ce texte |
 | `GET` | `/api/v1/dossiers/:uid/amendements` | Amendements déposés sur le dossier |
@@ -87,8 +87,10 @@ Un sujet regroupe les dossiers de l'Assemblée nationale et du Sénat qui porten
 | :--- | :--- | :--- |
 | `GET` | `/api/v1/sujets` | Liste des sujets avec pagination et filtres thématiques |
 | `GET` | `/api/v1/sujets/featured` | Sujets majeurs mis en avant |
-| `GET` | `/api/v1/sujets/:slug` | Synthèse complète du sujet (enjeux, résumés, positions comparées). `gouvernement` : comme sur un dossier, pour l'ensemble de ses dossiers. `application` : comme sur un dossier, la loi issue de ses dossiers et où en sont ses mesures, `null` sans loi suivie |
+| `GET` | `/api/v1/sujets/:slug` | Synthèse complète du sujet (enjeux, résumés, positions comparées). `gouvernement` : comme sur un dossier, pour l'ensemble de ses dossiers. `application` : comme sur un dossier, la loi issue de ses dossiers et où en sont ses mesures, `null` sans loi suivie. `renvoisResume`, `renvoisEnjeux` : les articles et textes de loi cités par le résumé et les enjeux (voir plus bas) |
 | `GET` | `/api/v1/sujets/:slug/presse` | Articles de presse récents, lus en direct sur Google Actualités (liens seulement, cache de 3 h) |
+
+**Renvois au droit dans les résumés IA.** `renvoisResume` (dossier, sujet) et `renvoisEnjeux` (sujet) ont les champs des renvois d'un amendement, en positions dans `resumeIA` (dossier), `resume` ou `enjeux` (sujet). Les liens mènent à la version en vigueur le jour où le résumé a été écrit : il décrit le texte à cette date, loi promulguée comprise. Une référence n'est liée que si le dossier la cite aussi (ses amendements, ses articles, les titres de ses votes, la loi qui en est issue ; pour un sujet, l'un de ses dossiers), sauf un code ou la Constitution cités en entier. Seule la première mention d'un article ou d'un texte est liée ; un résumé réécrit depuis le dernier calcul a un tableau vide. Mêmes règles que pour le résumé d'un scrutin : [Scrutins et votes](/guide/api-reference/scrutins-et-votes).
 
 Toutes les routes des sujets (`/categories`, `/:slug/archive`, `/:slug/documents-lies`, `/:slug/dossiers`, `/:slug/chronologie`, `/:slug/scrutins`, `/:slug/stats`) et leurs schémas de réponse : [explorateur de l'API](/api).
 

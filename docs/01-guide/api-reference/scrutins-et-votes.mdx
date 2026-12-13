@@ -13,7 +13,7 @@ description: Scrutins publics de l'Assemblée et du Sénat, votes nominatifs (po
 | `GET` | `/api/v1/scrutins/importants` | Scrutins récents les plus importants |
 | `GET` | `/api/v1/scrutins/tags` | Tags thématiques des scrutins |
 | `GET` | `/api/v1/scrutins/annees`, `/periodes` | Années et périodes couvertes |
-| `GET` | `/api/v1/scrutins/:numero` | Détail d'un scrutin, avec ses votes. Pour une motion de censure, `motionCensure` donne le gouvernement visé (celui en fonction le jour du vote), l'alinéa, le premier signataire, les voix pour et la majorité requise, et le 49.3 auquel elle répond avec son texte ; `null` pour les autres scrutins. `renvoisTitre` : les articles et textes de loi cités dans le titre (voir plus bas) |
+| `GET` | `/api/v1/scrutins/:numero` | Détail d'un scrutin, avec ses votes. Pour une motion de censure, `motionCensure` donne le gouvernement visé (celui en fonction le jour du vote), l'alinéa, le premier signataire, les voix pour et la majorité requise, et le 49.3 auquel elle répond avec son texte ; `null` pour les autres scrutins. `renvoisTitre` : les articles et textes de loi cités dans le titre ; `renvoisResume` : ceux du résumé IA (voir plus bas) |
 | `GET` | `/api/v1/scrutins/:numero/votes` | Votes nominatifs, filtrables par `position` et `groupe` |
 | `GET` | `/api/v1/scrutins/:numero/interventions` | Prises de parole qui ont précédé le vote |
 
@@ -57,6 +57,12 @@ Chaque renvoi a les champs des renvois d'un amendement (`debut`, `fin`, `type`, 
 | `intitule` | Intitulé du texte cité dans la base LEGI, dans sa version en vigueur le jour du vote (« Loi n° 75-17 du 17 janvier 1975 relative à l'interruption volontaire de la grossesse ») |
 
 Un article n'est lié que si son texte est nommé : « l'article 12 du projet de loi » désigne le texte en discussion. Un code ou la Constitution cités en entier (« modifiant le code de la santé publique ») ne le sont pas. Pour un texte numéroté, le passage s'arrête à sa date : la suite de son intitulé n'en fait pas partie.
+
+## ⚖️ Renvois au droit dans le résumé IA
+
+`renvoisResume` donne les articles et textes de loi que cite le résumé IA (`resumeIA`), avec les champs des renvois d'un amendement, en positions dans `resumeIA` et à la date du vote. Un résumé sans renvoi, ou réécrit depuis le dernier calcul, a un tableau vide.
+
+Une référence du résumé n'est liée que si la source du résumé la cite aussi : le titre et l'objet du vote, le titre de son dossier, les amendements votés et les articles du texte qu'ils visent, et le dossier entier (ses amendements, ses articles, les titres de ses votes, la loi qui en est issue). Un lien Légifrance donnerait l'air officiel à une erreur du modèle. Seuls un code et la Constitution cités en entier (« le code de la santé publique ») sont liés sans cette condition : leur nom ne se prête à aucune méprise. Un article n'est lié que si son texte est nommé, et seule la première mention d'un article ou d'un texte l'est.
 
 ## ✅ Positions de vote
 
