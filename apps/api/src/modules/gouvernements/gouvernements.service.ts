@@ -56,6 +56,15 @@ const estHistorique = (uid: string): boolean => uid.startsWith('HIST-');
 
 /** Une date civile de la source, sans heure ni fuseau. */
 const jour = (d: Date): string => d.toISOString().slice(0, 10);
+
+/**
+ * La chambre d'une réunion : celle de son organe, sinon celle de son
+ * identifiant (`RUAN…` à l'Assemblée, `SENAT_…` et `RUSN…` au Sénat).
+ */
+export function chambreDeReunion(uid: string, chambreOrgane?: string | null): 'assemblee' | 'senat' {
+  if (chambreOrgane === 'assemblee' || chambreOrgane === 'senat') return chambreOrgane;
+  return uid.startsWith('RUAN') ? 'assemblee' : 'senat';
+}
 const jourOuNull = (d: Date | null): string | null => (d ? jour(d) : null);
 
 const ROMAINS = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
@@ -103,7 +112,7 @@ export const DOMAINES = [
   { cle: 'outre-mer', libelle: 'Outre-mer' },
 ] as const;
 
-const selectionPersonne = {
+export const selectionPersonne = {
   slug: true,
   acteurUid: true,
   civilite: true,
@@ -113,7 +122,7 @@ const selectionPersonne = {
   parlementaire: { select: { slug: true, chambre: true, photoUrl: true } },
 } as const;
 
-interface PersonneLue extends PhotoMembreLue {
+export interface PersonneLue extends PhotoMembreLue {
   slug: string;
   acteurUid: string;
   civilite: string | null;
@@ -127,7 +136,7 @@ interface PersonneLue extends PhotoMembreLue {
  * fiche (avec sa photo) quand elle en a une ; sinon la photo de Wikidata et
  * son crédit, s'il y en a une (`photo`).
  */
-function personne(p: PersonneLue) {
+export function personne(p: PersonneLue) {
   return {
     slug: p.slug,
     acteurUid: p.acteurUid,
@@ -709,6 +718,143 @@ export class GouvernementsService {
     };
     await this.redis.setex(cacheKey, this.CACHE_TTL, JSON.stringify(result));
     return result;
+  }
+
+  /**
+   * Les réunions d'organes parlementaires où un membre du Gouvernement a été
+   * entendu (`auditions_gouvernement`, rapprochées d'après l'ordre du jour),
+   * les plus récentes d'abord. Toutes : un ministre en compte quelques
+   * dizaines au plus (45 pour le plus entendu, mesuré le 13/12/2026).
+   * `depuis` : la plus ancienne réunion en base, avant laquelle on ne sait
+   * rien.
+   */
+  async getAuditionsDuMembre(slug: string) {
+    const cacheKey = `gouvernement:membre:${slug}:auditions`;
+    const cached = await this.redis.get(cacheKey);
+    if (cached) return JSON.parse(cached);
+
+    const membre = await this.prisma.membreGouvernement.findUnique({ where: { slug }, select: { id: true, ...selectionPersonne } });
+    if (!membre) return null;
+    const { id, ...identite } = membre;
+    const [auditions, premiere] = await Promise.all([
+      this.prisma.auditionGouvernement.findMany({
+        where: { membreId: id },
+        orderBy: [{ reunion: { dateDebut: 'desc' } }, { reunion: { uid: 'asc' } }],
+        select: {
+          poste: { select: { qualite: true, qualiteAccordee: true, intitule: true, intituleCourt: true } },
+          reunion: {
+            select: {
+              uid: true, type: true, dateDebut: true, dateFin: true, etat: true, odjResume: true,
+              commission: { select: { slug: true, nom: true, nomCourt: true, chambre: true, type: true } },
+            },
+          },
+        },
+      }),
+      this.prisma.reunion.findFirst({ where: { type: { not: 'seance' } }, orderBy: { dateDebut: 'asc' }, select: { dateDebut: true } }),
+    ]);
+    const result = {
+      data: {
+        membre: personne(identite),
+        total: auditions.length,
+        auditions: auditions.map(({ poste, reunion }) => ({
+          reunion: {
+            uid: reunion.uid,
+            type: reunion.type,
+            dateDebut: reunion.dateDebut,
+            dateFin: reunion.dateFin,
+            etat: reunion.etat,
+            odjResume: reunion.odjResume,
+            chambre: chambreDeReunion(reunion.uid, reunion.commission?.chambre),
+            organe: reunion.commission,
+          },
+          poste: { qualite: poste.qualiteAccordee ?? poste.qualite, intitule: poste.intitule, intituleCourt: poste.intituleCourt },
+        })),
+      },
+      depuis: premiere ? jourAParis(premiere.dateDebut) : null,
+    };
+    await this.redis.setex(cacheKey, this.CACHE_TTL, JSON.stringify(result));
+    return result;
+  }
+
+  /**
+   * Les actes du Gouvernement d'une période, pour l'agenda : nomination et fin
+   * d'un gouvernement, dépôt d'un projet de loi, engagement de responsabilité
+   * (49.3) et vote d'une motion de censure. Lus dans les tables du bilan, rien
+   * n'est recopié. `chambre` garde aussi les actes qui ne relèvent d'aucune
+   * chambre (nomination, fin). Bornes en jours, comprises.
+   *
+   * La date d'un projet de loi est celle de son DÉPÔT, pas celle du Conseil
+   * des ministres qui l'a délibéré : depuis juin 2022, 225 dépôts sur 313
+   * tombent un mercredi (mesuré le 13/12/2026), les autres non.
+   */
+  async actesSurPeriode(du: string, au: string, chambre?: 'assemblee' | 'senat') {
+    const debut = new Date(`${du}T00:00:00.000Z`);
+    const fin = new Date(`${au}T00:00:00.000Z`);
+    const dansLaPeriode = { gte: debut, lte: fin };
+    const [reperes, gouvernements, projets, engagements, motions] = await Promise.all([
+      this.reperesGouvernements(),
+      this.prisma.gouvernement.findMany({
+        where: { OR: [{ dateDebut: dansLaPeriode }, { dateFin: dansLaPeriode }] },
+        select: { id: true, dateDebut: true, dateFin: true },
+      }),
+      this.prisma.projetLoi.findMany({
+        where: { dateDepot: dansLaPeriode, ...(chambre ? { chambreDepot: chambre } : {}) },
+        select: {
+          id: true, dateDepot: true, chambreDepot: true, nature: true, gouvernementId: true,
+          dossier: { select: { uid: true, titre: true, titreCourt: true } },
+        },
+      }),
+      chambre === 'senat'
+        ? Promise.resolve([])
+        : this.prisma.engagementResponsabilite.findMany({
+          where: { date: dansLaPeriode },
+          select: {
+            id: true, date: true,
+            poste: { select: { gouvernementId: true } },
+            dossier: { select: { uid: true, titre: true, titreCourt: true } },
+            dossierTexte: { select: { uid: true, titre: true, titreCourt: true } },
+          },
+        }),
+      chambre === 'senat'
+        ? Promise.resolve([])
+        : this.prisma.motionCensure.findMany({
+          // Le scrutin est daté à l'heure près : bornes élargies au lendemain.
+          where: { scrutin: { date: { gte: debut, lt: new Date(fin.getTime() + 86_400_000) } } },
+          select: {
+            id: true, alinea: true, gouvernementId: true, premierSignataire: true,
+            scrutin: { select: { numero: true, chambre: true, session: true, legislature: true, sort: true, date: true, titre: true } },
+          },
+        }),
+    ]);
+
+    const gouv = (id: string) => reperes.get(id) ?? null;
+    const actes = [
+      ...gouvernements.flatMap((g) => [
+        ...(g.dateDebut >= debut && g.dateDebut <= fin
+          ? [{ id: `nomination:${g.id}`, type: 'nomination' as const, date: jour(g.dateDebut), chambre: null, gouvernement: gouv(g.id) }]
+          : []),
+        ...(g.dateFin && g.dateFin >= debut && g.dateFin <= fin
+          ? [{ id: `fin:${g.id}`, type: 'fin' as const, date: jour(g.dateFin), chambre: null, gouvernement: gouv(g.id) }]
+          : []),
+      ]),
+      ...projets.map((p) => ({
+        id: `projet:${p.id}`, type: 'projet' as const, date: jour(p.dateDepot), chambre: p.chambreDepot,
+        gouvernement: gouv(p.gouvernementId), nature: p.nature, dossier: p.dossier,
+      })),
+      ...engagements.map((e) => ({
+        id: `engagement:${e.id}`, type: 'engagement' as const, date: jour(e.date), chambre: 'assemblee',
+        gouvernement: gouv(e.poste.gouvernementId), dossier: e.dossierTexte ?? e.dossier,
+      })),
+      ...motions
+        .filter((m) => jourAParis(m.scrutin.date) >= du && jourAParis(m.scrutin.date) <= au)
+        .map((m) => ({
+          id: `motion:${m.id}`, type: 'motion' as const, date: jourAParis(m.scrutin.date), chambre: 'assemblee',
+          gouvernement: gouv(m.gouvernementId), alinea: m.alinea, premierSignataire: m.premierSignataire, scrutin: m.scrutin,
+        })),
+    ];
+    // Ordre stable : par jour, puis nomination et fin d'abord, puis l'identifiant.
+    const RANG = { nomination: 0, fin: 1, engagement: 2, motion: 3, projet: 4 } as const;
+    return actes.sort((a, b) => a.date.localeCompare(b.date) || RANG[a.type] - RANG[b.type] || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   }
 
   /**

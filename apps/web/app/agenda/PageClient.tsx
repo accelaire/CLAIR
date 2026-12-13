@@ -3,17 +3,31 @@
 import { useState, useMemo, useCallback, useEffect, Suspense } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
-import { ChevronDown } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { reunionsParJour } from '@/lib/agenda';
+import {
+  CATEGORIES,
+  actePasse,
+  categorieDeReunion,
+  evenementPasse,
+  lireFiltres,
+  nombreDeFiltres,
+  optionsOrganes,
+  reunionPasse,
+  type CategorieAgenda,
+} from '@/lib/agenda-filtres';
 import { jourAParis } from '@/lib/live-url';
 import { api } from '@/lib/api';
 import { useUrlFilters } from '@/hooks/useUrlFilters';
 import { FilterBar } from '@/components/FilterBar';
+import { FiltreSelect } from '@/components/FiltreSelect';
+import { MultiSelectFilter } from '@/components/MultiSelectFilter';
 import { MonthCalendar } from './components/MonthCalendar';
 import { DayDetail } from './components/DayDetail';
 import { SemaineMobile } from './components/SemaineMobile';
 import type { AgendaReunion } from './components/ReunionCard';
 import { joursCouverts, type AgendaEvenement } from './components/EvenementCard';
+import { textesDeLActe, type AgendaActe } from './components/ActeGouvernementCard';
 
 interface AgendaResponse {
   dateFrom: string;
@@ -27,6 +41,24 @@ interface AgendaResponse {
   };
   byDay: Record<string, AgendaReunion[]>;
   evenements: AgendaEvenement[];
+  /** Absent d'une réponse mise en cache avant son ajout. */
+  gouvernement?: AgendaActe[];
+}
+
+const CHAMBRES = [
+  { value: '', label: 'Toutes les chambres' },
+  { value: 'assemblee', label: 'Assemblée nationale' },
+  { value: 'senat', label: 'Sénat' },
+] as const;
+
+/** Réunions non annulées d'un mois, comptées une fois même sur plusieurs jours. */
+function compterDuMois(parJour: Record<string, AgendaReunion[]>, prefixeMois: string): number {
+  const ids = new Set<string>();
+  for (const [jour, liste] of Object.entries(parJour)) {
+    if (!jour.startsWith(prefixeMois)) continue;
+    for (const r of liste) if (r.etat !== 'annule') ids.add(r.id);
+  }
+  return ids.size;
 }
 
 const MOIS = [
@@ -59,6 +91,8 @@ function decalerJour(dateStr: string, jours: number): string {
   d.setUTCDate(d.getUTCDate() + jours);
   return d.toISOString().slice(0, 10);
 }
+
+const CLES_FILTRES: Array<'q' | 'chambre' | 'types' | 'organes' | 'video' | 'type'> = ['q', 'chambre', 'types', 'organes', 'video', 'type'];
 
 function AgendaPageContent() {
   const searchParams = useSearchParams();
@@ -94,10 +128,19 @@ function AgendaPageContent() {
     }
   }, [dateParam]);
 
-  const [filters, setFilter, , clearAll] = useUrlFilters<{
+  // Les filtres vivent dans l'URL (lien partageable, retour arrière) et
+  // s'appliquent ici, au mois chargé : voir `lib/agenda-filtres`. `type` est
+  // l'ancien paramètre, lu pour les liens déjà partagés et effacé au premier
+  // changement de type.
+  const [, setFilter, setFilters, clearAll] = useUrlFilters<{
+    q: string;
     chambre: string;
+    types: string;
+    organes: string;
+    video: string;
     type: string;
-  }>(['chambre', 'type']);
+  }>(CLES_FILTRES);
+  const filtres = useMemo(() => lireFiltres(searchParams), [searchParams]);
 
   // Une semaine de marge avant le mois : une mission commencée fin octobre
   // court encore début novembre. Un jour après : l'API borne en UTC, et une
@@ -108,37 +151,53 @@ function AgendaPageContent() {
   const dateTo = decalerJour(dernierJour, 1);
   const prefixeMois = premierJour.slice(0, 7);
 
+  // Une seule requête par mois, sans filtre : la même URL pour tous les
+  // lecteurs, mise en cache une fois. Les scrutins d'une séance se chargent
+  // quand on déplie sa carte.
   const { data, isLoading, error } = useQuery<AgendaResponse>({
-    queryKey: ['agenda', year, month, filters.chambre, filters.type],
+    queryKey: ['agenda', year, month],
     queryFn: () =>
       api
-        .get('/agenda', {
-          params: {
-            dateFrom,
-            dateTo,
-            type: filters.type || undefined,
-            chambre: filters.chambre || undefined,
-            limit: 1000,
-          },
-        })
+        .get('/agenda', { params: { dateFrom, dateTo, limit: 1000, scrutins: 'nombre' } })
         .then((res) => res.data),
     staleTime: 60000,
   });
 
-  // Rangées par jour À PARIS, missions de plusieurs jours à chacun de leurs jours.
-  const byDay = useMemo(
-    () => reunionsParJour(Object.values(data?.byDay ?? {}).flat()),
-    [data],
+  const toutesReunions = useMemo(() => Object.values(data?.byDay ?? {}).flat(), [data]);
+  const reunionsFiltrees = useMemo(
+    () => toutesReunions.filter((r) => reunionPasse(r, filtres)),
+    [toutesReunions, filtres],
   );
 
-  const reunionsDuMois = useMemo(() => {
-    const ids = new Set<string>();
-    for (const [jour, liste] of Object.entries(byDay)) {
-      if (!jour.startsWith(prefixeMois)) continue;
-      for (const r of liste) if (r.etat !== 'annule') ids.add(r.id);
+  // Rangées par jour À PARIS, missions de plusieurs jours à chacun de leurs jours.
+  const byDay = useMemo(() => reunionsParJour(reunionsFiltrees), [reunionsFiltrees]);
+  const byDayComplet = useMemo(() => reunionsParJour(toutesReunions), [toutesReunions]);
+
+  const reunionsDuMois = useMemo(() => compterDuMois(byDay, prefixeMois), [byDay, prefixeMois]);
+  const reunionsDuMoisSansFiltre = useMemo(() => compterDuMois(byDayComplet, prefixeMois), [byDayComplet, prefixeMois]);
+
+  // Les choix des menus : les organes et les types présents ce mois-ci, avec
+  // leur nombre de réunions.
+  const reunionsDuMoisListe = useMemo(
+    () => toutesReunions.filter((r) => jourAParis(r.dateDebut).startsWith(prefixeMois)),
+    [toutesReunions, prefixeMois],
+  );
+  const organes = useMemo(
+    () => optionsOrganes(reunionsDuMoisListe, filtres.chambre),
+    [reunionsDuMoisListe, filtres.chambre],
+  );
+  const optionsTypes = useMemo(() => {
+    const n = new Map<CategorieAgenda, number>();
+    const plus = (c: CategorieAgenda, k = 1) => n.set(c, (n.get(c) ?? 0) + k);
+    for (const r of reunionsDuMoisListe) {
+      if (r.etat === 'annule') continue;
+      plus(categorieDeReunion(r));
+      if ((r.membresGouvernement?.length ?? 0) > 0) plus('gouvernement');
     }
-    return ids.size;
-  }, [byDay, prefixeMois]);
+    plus('gouvernement', (data?.gouvernement ?? []).filter((a) => a.date.startsWith(prefixeMois)).length);
+    plus('reperes', (data?.evenements ?? []).length);
+    return CATEGORIES.map((c) => ({ ...c, count: n.get(c.value) ?? 0 }));
+  }, [reunionsDuMoisListe, data, prefixeMois]);
 
   // Changer de mois sélectionne un jour : aujourd'hui s'il en fait partie,
   // sinon le premier jour qui a des réunions, une fois les données arrivées.
@@ -179,7 +238,16 @@ function AgendaPageContent() {
     [setSelectedDate],
   );
 
-  const evenements = useMemo(() => data?.evenements ?? [], [data]);
+  const evenements = useMemo(
+    () => (data?.evenements ?? []).filter((e) => evenementPasse(e, filtres)),
+    [data, filtres],
+  );
+  const actes = useMemo(
+    () => (data?.gouvernement ?? []).filter((a) => actePasse({ chambre: a.chambre, textes: textesDeLActe(a) }, filtres)),
+    [data, filtres],
+  );
+  const joursActes = useMemo(() => new Set(actes.map((a) => a.date)), [actes]);
+  const actesDuMois = useMemo(() => actes.filter((a) => a.date.startsWith(prefixeMois)).length, [actes, prefixeMois]);
 
   // Après minuit, la séance de 21 h 30 est souvent encore en direct : la
   // journée en cours reprend la veille, et n'en garde que ce qui dure encore.
@@ -201,16 +269,14 @@ function AgendaPageContent() {
     return evenements.filter((e) => joursCouverts(e).includes(selectedDate));
   }, [selectedDate, evenements]);
 
-  const activeFilterCount = useMemo(() => {
-    let n = 0;
-    if (filters.chambre) n++;
-    if (filters.type) n++;
-    return n;
-  }, [filters]);
+  const selectedActes = useMemo<AgendaActe[]>(
+    () => (selectedDate ? actes.filter((a) => a.date === selectedDate) : []),
+    [selectedDate, actes],
+  );
+
+  const activeFilterCount = nombreDeFiltres(filtres);
 
   const [moisOuvert, setMoisOuvert] = useState(false);
-  const totalThisMonth = reunionsDuMois;
-  const estAujourdhui = selectedDate === todayStr();
 
   return (
     <div className='container mx-auto px-4 pt-8'>
@@ -223,13 +289,18 @@ function AgendaPageContent() {
             {isLoading
               ? 'Chargement...'
               : [
-                totalThisMonth > 0
-                  ? `${totalThisMonth} réunion${totalThisMonth > 1 ? 's' : ''} en ${MOIS[month]}`
+                reunionsDuMois > 0
+                  ? `${reunionsDuMois}${activeFilterCount > 0 ? ` sur ${reunionsDuMoisSansFiltre}` : ''} réunion${
+                    (activeFilterCount > 0 ? reunionsDuMoisSansFiltre : reunionsDuMois) > 1 ? 's' : ''
+                  } en ${MOIS[month]}`
+                  : null,
+                actesDuMois > 0
+                  ? `${actesDuMois} acte${actesDuMois > 1 ? 's' : ''} du Gouvernement`
                   : null,
                 evenements.length > 0
                   ? `${evenements.length} événement${evenements.length > 1 ? 's' : ''}`
                   : null,
-              ].filter(Boolean).join(' · ') || 'Rien ce mois'}{' '}
+              ].filter(Boolean).join(' · ') || (activeFilterCount > 0 ? 'Rien ce mois avec ces filtres' : 'Rien ce mois')}{' '}
             — Assemblée nationale &amp; Sénat
           </p>
         </div>
@@ -238,41 +309,49 @@ function AgendaPageContent() {
           activeFilterCount={activeFilterCount}
           onClear={() => clearAll()}
           search={
-            <button
-              type='button'
-              onClick={() => allerAuJour(todayStr())}
-              disabled={estAujourdhui}
-              className='rounded-lg border bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-accent disabled:cursor-default disabled:opacity-50 disabled:hover:bg-background'
-            >
-              Aujourd&apos;hui
-            </button>
+            <div className='relative flex-1 min-w-[200px] md:max-w-[260px]'>
+              <Search className='absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground pointer-events-none' />
+              <input
+                type='search'
+                value={filtres.q}
+                onChange={(e) => setFilter('q', e.target.value)}
+                placeholder='Rechercher dans l’agenda'
+                aria-label='Rechercher dans l’ordre du jour, les organes et les ministres entendus'
+                className='w-full rounded-lg border bg-background pl-9 pr-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary'
+              />
+            </div>
           }
         >
-          <div className='relative'>
-            <select
-              value={filters.chambre}
-              onChange={(e) => setFilter('chambre', e.target.value)}
-              className='appearance-none rounded-lg border bg-background px-4 py-2 pr-10 text-sm focus:outline-none focus:ring-2 focus:ring-primary'
-            >
-              <option value=''>Toutes les chambres</option>
-              <option value='assemblee'>Assemblée nationale</option>
-              <option value='senat'>Sénat</option>
-            </select>
-            <ChevronDown className='absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground pointer-events-none' />
-          </div>
-          <div className='relative'>
-            <select
-              value={filters.type}
-              onChange={(e) => setFilter('type', e.target.value)}
-              className='appearance-none rounded-lg border bg-background px-4 py-2 pr-10 text-sm focus:outline-none focus:ring-2 focus:ring-primary'
-            >
-              <option value=''>Tous les types</option>
-              <option value='commission'>Commissions</option>
-              <option value='seance'>Séances publiques</option>
-              <option value='evenement'>Événements institutionnels</option>
-            </select>
-            <ChevronDown className='absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground pointer-events-none' />
-          </div>
+          <FiltreSelect
+            value={filtres.chambre}
+            onChange={(v) => setFilters({ chambre: v, organes: '' })}
+            options={CHAMBRES}
+            ariaLabel='Chambre'
+            largeur='md:w-[210px]'
+          />
+          <MultiSelectFilter
+            options={optionsTypes}
+            selected={filtres.types}
+            onChange={(sel) => setFilters({ types: sel.join(','), type: '' })}
+            placeholder='Tous les types'
+            pluriel='types'
+          />
+          <MultiSelectFilter
+            options={organes}
+            selected={filtres.organes}
+            onChange={(sel) => setFilter('organes', sel.join(','))}
+            placeholder='Tous les organes'
+            pluriel='organes'
+          />
+          <label className='flex cursor-pointer items-center gap-2 rounded-lg border bg-background px-4 py-2 text-sm'>
+            <input
+              type='checkbox'
+              checked={filtres.video}
+              onChange={(e) => setFilter('video', e.target.checked ? '1' : '')}
+              className='h-4 w-4 accent-primary'
+            />
+            Filmées
+          </label>
         </FilterBar>
       </div>
 
@@ -317,6 +396,7 @@ function AgendaPageContent() {
               month={month}
               byDay={byDay}
               evenements={evenements}
+              joursActes={joursActes}
               selectedDate={selectedDate}
               onSelectDate={setSelectedDate}
               onPrevMonth={handlePrevMonth}
@@ -343,6 +423,9 @@ function AgendaPageContent() {
               reunions={selectedReunions}
               veille={reunionsDeLaVeille}
               evenements={selectedEvenements}
+              actes={selectedActes}
+              replierAutres={!filtres.types.includes('autres')}
+              filtre={activeFilterCount > 0}
               onNavigate={allerAuJour}
             />
           )}

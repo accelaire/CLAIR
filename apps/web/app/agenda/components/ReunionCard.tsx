@@ -2,9 +2,14 @@
 
 import { useState, useCallback } from 'react';
 import Link from 'next/link';
+import { useQuery } from '@tanstack/react-query';
 import { MapPin, Video, FileText, ChevronDown, Users, Vote } from 'lucide-react';
 import { ScrutinsByDossier } from '@/components/scrutins/ScrutinsByDossier';
+import { Portrait } from '@/components/gouvernements/portrait';
+import { DidacticielTooltip } from '@/components/ui/didacticiel-tooltip';
+import { api } from '@/lib/api';
 import { deriveChambre } from '@/lib/chambre';
+import { lienPersonne, nomComplet, type PersonneGouvernement } from '@/lib/gouvernements';
 import { urlDuCompteRendu } from '@/lib/compte-rendu-url';
 import {
   estAnnulee,
@@ -38,6 +43,14 @@ export interface AgendaReunion {
     organeRef: string | null;
   } | null;
   nbParticipants: number;
+  /** Absent d'une réponse mise en cache avant son ajout : la longueur de `scrutins` fait foi. */
+  nbScrutins?: number;
+  /**
+   * Membres du Gouvernement entendus, d'après l'ordre du jour, avec le poste
+   * qu'ils occupaient ce jour-là. Absent d'une réponse mise en cache avant.
+   */
+  membresGouvernement?: Array<PersonneGouvernement & { poste: { qualite: string; intitule: string; intituleCourt: string | null } }>;
+  /** Absent quand l'agenda est demandé avec `scrutins=nombre` : chargés au dépliage. */
   scrutins?: Array<{
     id: string;
     numero: number;
@@ -88,6 +101,32 @@ function useDepliee(id: string): [boolean, (v: boolean) => void] {
   return [depliee, setDepliee];
 }
 
+const AIDE_AUDITION =
+  "Membre du Gouvernement entendu, repéré par CLAIR dans l'ordre du jour : son prénom et son nom y figurent, "
+  + "et il occupait ce poste le jour de la réunion. Son cabinet entendu ou un texte dont il est l'auteur ne comptent pas.";
+
+type ScrutinsDeReunion = NonNullable<AgendaReunion['scrutins']>;
+
+/**
+ * Les scrutins d'une réunion, chargés quand on déplie sa carte : l'agenda du
+ * mois ne porte que leur nombre (`scrutins=nombre`), un tiers de son poids
+ * pour une liste qu'on ouvre rarement. On redemande l'agenda du jour avec ses
+ * scrutins, plutôt que le détail de la réunion : même calcul, même forme, et
+ * une réponse mise en cache pour toutes les cartes du jour.
+ */
+function useScrutinsAuDepliage(reunion: AgendaReunion, depliee: boolean): ScrutinsDeReunion {
+  const nombre = reunion.nbScrutins ?? 0;
+  const jour = reunion.dateDebut.slice(0, 10);
+  const { data } = useQuery<{ byDay: Record<string, AgendaReunion[]> }>({
+    queryKey: ['agenda-scrutins-du-jour', jour],
+    queryFn: () => api.get('/agenda', { params: { dateFrom: jour, dateTo: jour, limit: 1000 } }).then((res) => res.data),
+    enabled: depliee && !reunion.scrutins && nombre > 0,
+    staleTime: 60_000,
+  });
+  if (reunion.scrutins) return reunion.scrutins;
+  return Object.values(data?.byDay ?? {}).flat().find((r) => r.uid === reunion.uid)?.scrutins ?? [];
+}
+
 const PASTILLE_LIEN =
   'inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs transition-colors';
 
@@ -116,8 +155,10 @@ export function ReunionCard({
   const nature = natureDeReunion(reunion);
   const horaire = horaireDeLaReunion(reunion);
   const points = pointsDeLOrdreDuJour(reunion.odjResume);
-  const scrutins = reunion.scrutins ?? [];
-  const aDeplier = points.length > 1 || (points[0]?.length ?? 0) > 160 || scrutins.length > 0;
+  const scrutins = useScrutinsAuDepliage(reunion, depliee);
+  const nbScrutins = reunion.scrutins?.length ?? reunion.nbScrutins ?? 0;
+  const membres = reunion.membresGouvernement ?? [];
+  const aDeplier = points.length > 1 || (points[0]?.length ?? 0) > 160 || nbScrutins > 0;
   const enDirect = !!liveUrl && !annulee;
   const commencee = new Date(reunion.dateDebut).getTime() < Date.now();
   const urlCompteRendu = commencee && reunion.compteRenduRef ? urlDuCompteRendu(reunion.compteRenduRef) : null;
@@ -214,6 +255,33 @@ export function ReunionCard({
             )
           )}
 
+          {membres.length > 0 && (
+            <ul className='mt-2 flex flex-wrap gap-x-4 gap-y-1.5' aria-label='Membres du Gouvernement entendus'>
+              {membres.map((m) => {
+                const lien = lienPersonne(m);
+                const nom = (
+                  <span className='flex min-w-0 items-center gap-2'>
+                    <Portrait personne={m} taille='xs' />
+                    <span className='min-w-0'>
+                      <span className='font-medium text-foreground'>{nomComplet(m)}</span>
+                      <span className='text-muted-foreground'>, {m.poste.intituleCourt ?? m.poste.qualite}</span>
+                    </span>
+                  </span>
+                );
+                return (
+                  <li key={m.acteurUid} className='min-w-0 text-sm'>
+                    {lien ? (
+                      <Link href={lien} className='relative z-[2] hover:underline'>{nom}</Link>
+                    ) : nom}
+                  </li>
+                );
+              })}
+              <li className='relative z-[2] flex items-center'>
+                <DidacticielTooltip content={AIDE_AUDITION} learnMoreHref='/methodologie#agenda' />
+              </li>
+            </ul>
+          )}
+
           {depliee && scrutins.length > 0 && (
             <div className='relative z-[2] mt-3'>
               <ScrutinsByDossier scrutins={scrutins} label='Scrutins de la séance' />
@@ -245,10 +313,10 @@ export function ReunionCard({
                 Compte rendu
               </a>
             )}
-            {scrutins.length > 0 && (
+            {nbScrutins > 0 && (
               <span className='inline-flex items-center gap-1'>
                 <Vote className='h-3 w-3' aria-hidden />
-                {scrutins.length} scrutin{scrutins.length > 1 ? 's' : ''}
+                {nbScrutins} scrutin{nbScrutins > 1 ? 's' : ''}
               </span>
             )}
             {reunion.nbParticipants > 0 && (
@@ -270,7 +338,7 @@ export function ReunionCard({
                 aria-expanded={depliee}
                 className='relative z-[2] ml-auto inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium text-foreground/80 transition-colors hover:bg-accent hover:text-foreground'
               >
-                {depliee ? 'Réduire' : scrutins.length > 0 ? 'Ordre du jour et scrutins' : "Tout l'ordre du jour"}
+                {depliee ? 'Réduire' : nbScrutins > 0 ? 'Ordre du jour et scrutins' : "Tout l'ordre du jour"}
                 <ChevronDown className={`h-3.5 w-3.5 transition-transform ${depliee ? 'rotate-180' : ''}`} aria-hidden />
               </button>
             )}

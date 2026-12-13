@@ -47,7 +47,7 @@ Diagrammes entité-relation de la base, générés depuis [`apps/api/prisma/sche
 
 ## 🗺️ Vue d'ensemble des relations
 
-Les 93 relations entre tables, sans les colonnes. Les 12 tables sans clé étrangère (`evenements_institutionnels`, `candidats_mandats_locaux`, `legi_textes`, `legi_articles`, `textes_senat`, `resumes_renvois`, `sync_logs`, `source_states`, `feedbacks`, `une_passages`, `embeddings`, `llm_appels`) n'y figurent pas ; elles sont détaillées plus bas.
+Les 96 relations entre tables, sans les colonnes. Les 12 tables sans clé étrangère (`evenements_institutionnels`, `candidats_mandats_locaux`, `legi_textes`, `legi_articles`, `textes_senat`, `resumes_renvois`, `sync_logs`, `source_states`, `feedbacks`, `une_passages`, `embeddings`, `llm_appels`) n'y figurent pas ; elles sont détaillées plus bas.
 
 <Mermaid
   title="Toutes les relations"
@@ -86,6 +86,9 @@ Les 93 relations entre tables, sans les colonnes. Les 12 tables sans clé étran
     commissions |o--o{ reunions : "commission_id"
     reunions ||--o{ reunion_participants : "reunion_id"
     parlementaires ||--o{ reunion_participants : "parlementaire_id"
+    reunions ||--o{ auditions_gouvernement : "reunion_id"
+    membres_gouvernement ||--o{ auditions_gouvernement : "membre_id"
+    postes_ministeriels ||--o{ auditions_gouvernement : "poste_id"
     parlementaires |o--o{ hatvp_declarants : "parlementaire_id"
     membres_gouvernement |o--o{ hatvp_declarants : "membre_gouvernement_id"
     hatvp_declarants ||--o{ hatvp_declarations : "declarant_id"
@@ -829,6 +832,14 @@ Les 93 relations entre tables, sans les colonnes. Les 12 tables sans clé étran
         timestamp created_at
         timestamp updated_at
     }
+    auditions_gouvernement {
+        text id PK
+        text reunion_id FK
+        text membre_id FK
+        text poste_id FK
+        timestamp created_at
+        timestamp updated_at
+    }
     avis_commission {
         text id PK
         text reunion_id FK
@@ -869,6 +880,9 @@ Les 93 relations entre tables, sans les colonnes. Les 12 tables sans clé étran
     commissions |o--o{ reunions : "commission_id"
     reunions ||--o{ reunion_participants : "reunion_id"
     parlementaires ||--o{ reunion_participants : "parlementaire_id"
+    reunions ||--o{ auditions_gouvernement : "reunion_id"
+    membres_gouvernement ||--o{ auditions_gouvernement : "membre_id"
+    postes_ministeriels ||--o{ auditions_gouvernement : "poste_id"
     dossiers_legislatifs ||--o{ dossier_commissions : "dossier_id"
     commissions ||--o{ dossier_commissions : "commission_id"
     reunions ||--o{ avis_commission : "reunion_id"

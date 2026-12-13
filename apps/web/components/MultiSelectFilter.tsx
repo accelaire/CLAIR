@@ -15,6 +15,8 @@ interface MultiSelectFilterProps {
   onChange: (selected: string[]) => void;
   placeholder?: string;
   className?: string;
+  /** Ce qu'on compte quand plusieurs options sont cochées (« 3 secteurs »). */
+  pluriel?: string;
 }
 
 export function MultiSelectFilter({
@@ -23,6 +25,7 @@ export function MultiSelectFilter({
   onChange,
   placeholder = 'Filtrer...',
   className = '',
+  pluriel = 'secteurs',
 }: MultiSelectFilterProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -82,7 +85,7 @@ export function MultiSelectFilter({
             <span className="truncate">
               {selected.length === 1
                 ? options.find((o) => o.value === selected[0])?.label || selected[0]
-                : `${selected.length} secteurs`}
+                : `${selected.length} ${pluriel}`}
             </span>
           </span>
         )}

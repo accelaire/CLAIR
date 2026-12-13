@@ -3,12 +3,17 @@ import { z } from 'zod';
 export const agendaQuerySchema = z.object({
   dateFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).transform((s) => new Date(s + 'T00:00:00.000Z')),
   dateTo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).transform((s) => new Date(s + 'T23:59:59.999Z')).optional(),
-  // 'evenement' = uniquement les repères institutionnels (aucune réunion)
-  type: z.enum(['commission', 'seance', 'evenement', 'tous']).default('tous'),
+  // 'evenement' = uniquement les repères institutionnels (aucune réunion) ;
+  // 'gouvernement' = les actes du Gouvernement et les réunions où un de ses
+  // membres est entendu
+  type: z.enum(['commission', 'seance', 'evenement', 'gouvernement', 'tous']).default('tous'),
   commissionId: z.string().uuid().optional(),
   chambre: z.enum(['assemblee', 'senat']).optional(),
   page: z.coerce.number().min(1).default(1),
   limit: z.coerce.number().min(1).max(1000).default(50),
+  // 'nombre' : chaque réunion ne porte que `nbScrutins`, sans la liste (le
+  // site la charge quand on déplie une carte, par `GET /agenda/:uid`)
+  scrutins: z.enum(['complet', 'nombre']).default('complet'),
 });
 
 export const reunionDetailSchema = z.object({

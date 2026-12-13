@@ -390,6 +390,7 @@ model MembreGouvernement {
 
   postes          PosteMinisteriel[]
   declarantsHatvp HatvpDeclarant[]
+  auditions       AuditionGouvernement[]
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @default(now()) @map("updated_at")
@@ -430,6 +431,7 @@ model PosteMinisteriel {
   reponses      ReponseGouvernement[]
   questions     Question[]
   attributions  QuestionAttribution[]
+  auditions     AuditionGouvernement[]
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @default(now()) @map("updated_at")
@@ -823,6 +825,7 @@ model Reunion {
   interventions  Intervention[]
   avisCommission AvisCommission[]
   petitionEtapes PetitionEtape[]
+  auditions      AuditionGouvernement[]
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @default(now()) @map("updated_at")
@@ -850,6 +853,37 @@ model ReunionParticipant {
   @@unique([reunionId, parlementaireId])
   @@index([parlementaireId])
   @@map("reunion_participants")
+}
+
+// Membre du Gouvernement entendu par un organe parlementaire : son prénom et
+// son nom figurent dans l'ordre du jour d'une réunion (hors séance publique)
+// tenue pendant qu'il occupait un poste. Calculé par CLAIR, pas publié par les
+// assemblées (`lier-auditions-gouvernement`, étape nocturne et intraday
+// `clair:auditions_gouvernement`) : chaque passage recalcule tout, et n'écrit
+// que les différences. Règle détaillée dans
+// `services/ingestion/src/workers/auditions-gouvernement.ts` et sur
+// /methodologie#agenda.
+model AuditionGouvernement {
+  id String @id @default(uuid())
+
+  reunionId String  @map("reunion_id")
+  reunion   Reunion @relation(fields: [reunionId], references: [id], onDelete: Cascade)
+
+  membreId String             @map("membre_id")
+  membre   MembreGouvernement @relation(fields: [membreId], references: [id], onDelete: Cascade)
+
+  // Le poste occupé le jour de la réunion ; s'il en occupait deux, le mieux
+  // placé dans l'ordre protocolaire.
+  posteId String           @map("poste_id")
+  poste   PosteMinisteriel @relation(fields: [posteId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@unique([reunionId, membreId])
+  @@index([membreId])
+  @@index([posteId])
+  @@map("auditions_gouvernement")
 }
 
 // =============================================================================

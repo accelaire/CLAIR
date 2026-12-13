@@ -13,6 +13,7 @@ import { QuestionsMembre } from '@/components/questions/questions-membre';
 import { ApplicationMembre } from '@/components/application-lois/application-membre';
 import { ListeLoisApplication } from '@/components/application-lois/lois-application';
 import type { ApplicationDuMembre } from '@/lib/application-lois';
+import { ListeAuditions, type AuditionsDuMembre } from '@/components/gouvernements/auditions-membre';
 import type { ReponseDeclarations } from '@/lib/declarations-hatvp';
 import { DeclarationsHatvp } from '@/components/declarations-hatvp/declarations-hatvp';
 import { OngletsMembre } from '@/components/gouvernements/onglets-membre';
@@ -76,6 +77,11 @@ async function getApplicationLois(slug: string) {
   return fetchFromApi<ApplicationDuMembre>(`/gouvernements/membres/${encodeURIComponent(slug)}/application-lois`);
 }
 
+/** Ses auditions au Parlement (agenda) ; une panne retire seulement l'onglet. */
+async function getAuditions(slug: string) {
+  return fetchFromApi<AuditionsDuMembre>(`/gouvernements/membres/${encodeURIComponent(slug)}/auditions`);
+}
+
 /** Ce que la page dit de la personne, en tête et dans ses métadonnées. */
 function lecture(m: MembreGouvernement) {
   const fonctions = fonctionsDuMembre(m);
@@ -118,10 +124,11 @@ export default async function MembrePage({ params }: { params: { slug: string } 
   const m = reponse.data;
   const fiche = lienFiche(m);
   if (fiche) permanentRedirect(fiche);
-  const [questions, applicationLois, declarationsHatvp] = await Promise.all([
+  const [questions, applicationLois, declarationsHatvp, auditions] = await Promise.all([
     getQuestions(m.slug),
     getApplicationLois(m.slug),
     getDeclarationsHatvp(m.slug),
+    getAuditions(m.slug),
   ]);
   const questionsParPoste = new Map((questions?.data.postes ?? []).map((p) => [p.uid, p.questions]));
 
@@ -265,6 +272,7 @@ export default async function MembrePage({ params }: { params: { slug: string } 
               }}
             />
           ) : null,
+          auditions: auditions && auditions.data.total > 0 ? <ListeAuditions reponse={auditions} /> : null,
           application:
             applicationLois && applicationLois.data.lois.length > 0 ? (
               <ListeLoisApplication lois={applicationLois.data.lois} role />

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Database, RefreshCw, Server, FileJson, ExternalLink, Sparkles, HelpCircle, Landmark, Scale, ShieldCheck } from 'lucide-react';
+import { Database, RefreshCw, Server, FileJson, ExternalLink, Sparkles, HelpCircle, Landmark, Scale, ShieldCheck, CalendarDays } from 'lucide-react';
 
 export const metadata: Metadata = {
   title: 'Méthodologie',
@@ -905,6 +905,60 @@ export default function MethodologiePage() {
                 parfois mal saisie.
               </li>
             </ul>
+          </div>
+        </div>
+      </div>
+
+      {/* Agenda : ce que CLAIR ajoute aux agendas des deux chambres (workers/auditions-gouvernement.ts, actesSurPeriode). */}
+      <div id="agenda" className="mx-auto mt-16 max-w-4xl scroll-mt-20">
+        <h2 className="flex items-center gap-2 text-2xl font-bold">
+          <CalendarDays className="h-6 w-6" />
+          Agenda
+        </h2>
+        <p className="mt-4 text-muted-foreground">
+          Les séances publiques et les réunions de commission, de mission et de délégation viennent des agendas publiés par
+          l&apos;Assemblée nationale et le Sénat. L&apos;agenda en base commence en mai 2024. CLAIR y ajoute deux choses que les
+          chambres ne publient pas sous cette forme.
+        </p>
+
+        <div className="mt-8 space-y-6">
+          <div className="rounded-lg border p-6">
+            <h3 className="font-semibold">Les membres du Gouvernement entendus</h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Aucune des deux chambres ne dit quel ministre une commission entend : l&apos;information n&apos;est que dans le
+              texte de l&apos;ordre du jour. CLAIR l&apos;y cherche, réunion par réunion, à chaque mise à jour.
+            </p>
+            <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
+              <li>
+                <strong>Le prénom et le nom</strong> d&apos;un membre du Gouvernement figurent dans l&apos;ordre du jour, en mots
+                entiers, sans tenir compte des accents ni de la ponctuation (« Nuñez » ou « Nunez »).
+              </li>
+              <li>
+                <strong>En fonction ce jour-là</strong> : il occupait un poste le jour de la réunion, à Paris. Un ancien ministre
+                entendu sur ses fonctions passées n&apos;est pas compté. Le poste affiché est celui qu&apos;il occupait ce jour-là.
+              </li>
+              <li>
+                <strong>Ce qui ne compte pas</strong> : son cabinet ou ses conseillers entendus à sa place, son remplacement à la
+                commission quand il entre au Gouvernement, un texte dont il est l&apos;auteur, un nom cité entre parenthèses
+                (rapporteurs) ou suivi d&apos;une autre qualité (« ancien ministre », « député »).
+              </li>
+              <li>
+                <strong>Ce que la règle ne voit pas</strong> : un ministre désigné par son seul titre (« audition du ministre de
+                l&apos;Intérieur ») ou par son seul nom. CLAIR préfère manquer une audition qu&apos;en inventer une. Hors séance
+                publique seulement : l&apos;ordre du jour d&apos;une séance ne nomme pas les ministres présents.
+              </li>
+            </ul>
+          </div>
+
+          <div className="rounded-lg border p-6">
+            <h3 className="font-semibold">Les actes du Gouvernement</h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              La nomination et la fin d&apos;un gouvernement, le dépôt d&apos;un projet de loi, l&apos;engagement de sa
+              responsabilité (article 49, alinéa 3) et le vote d&apos;une motion de censure, lus dans les données du bilan des
+              gouvernements. Un projet de loi est daté de son dépôt à l&apos;Assemblée ou au Sénat, pas du Conseil des ministres
+              qui l&apos;a délibéré : les deux tombent souvent le même mercredi, mais pas toujours, et l&apos;open data ne donne
+              pas la date du Conseil.
+            </p>
           </div>
         </div>
       </div>

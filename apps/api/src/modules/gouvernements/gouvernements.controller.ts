@@ -184,6 +184,30 @@ export const gouvernementsRoutes: FastifyPluginAsync = async (fastify) => {
     },
   });
 
+  fastify.get('/membres/:slug/auditions', {
+    schema: {
+      tags: ['Gouvernements', 'Agenda'],
+      summary: 'Auditions d’un membre du Gouvernement par les organes parlementaires',
+      description:
+        'Les réunions de commission, de mission ou de délégation (Assemblée et Sénat) où le membre a été entendu, ' +
+        'les plus récentes d’abord, avec le poste qu’il occupait ce jour-là. Calculé par CLAIR d’après l’ordre du ' +
+        'jour : son prénom et son nom y figurent pendant qu’il était en fonction ; un cabinet entendu, un ' +
+        'remplacement à la commission ou un texte dont il est l’auteur ne comptent pas (règle sur /methodologie#agenda). ' +
+        '`depuis` : la plus ancienne réunion en base, avant laquelle aucune audition n’est connue.',
+      params: {
+        type: 'object',
+        required: ['slug'],
+        properties: { slug: { type: 'string' } },
+      },
+    },
+    handler: async (request) => {
+      const { slug } = gouvernementDetailSchema.parse(request.params);
+      const auditions = await service.getAuditionsDuMembre(slug);
+      if (!auditions) throw new ApiError(404, 'Membre du Gouvernement non trouvé');
+      return auditions;
+    },
+  });
+
   fastify.get('/membres/:slug/declarations', {
     schema: {
       tags: ['Gouvernements', 'Déclarations HATVP'],
