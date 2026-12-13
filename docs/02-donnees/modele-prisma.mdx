@@ -50,9 +50,9 @@ Les fonctions gouvernementales n'y sont **pas** : elles ont leurs propres tables
 
 ### 6. Gouvernements et présidence
 
-`gouvernements`, `postes_ministeriels`, `membres_gouvernement` et `presidences` viennent de l'archive AMO30 de l'Assemblée (organes `GOUVERNEMENT`, `MINISTERE`, `PRESREP`), depuis 2007. Un poste est un portefeuille tenu par une personne dans un gouvernement, entre deux dates : une personne peut en tenir plusieurs, successifs ou simultanés. Le Premier ministre est le poste de rang protocolaire 1. Les dates sont des dates civiles (`DATE`), telles que la source les publie : un ministre sortant peut finir le lendemain de la fin de son gouvernement, il expédie les affaires courantes.
+`gouvernements`, `postes_ministeriels`, `membres_gouvernement` et `presidences` viennent de deux sources, sur deux périodes qui ne se recouvrent pas. Depuis Fillon I (17 mai 2007), l'archive AMO30 de l'Assemblée (organes `GOUVERNEMENT`, `MINISTERE`, `PRESREP`), lue chaque nuit. De Debré (8 janvier 1959) à Villepin, le relevé des décrets de composition publié sur data.gouv.fr, recoupé et corrigé par CLAIR, versionné dans le dépôt (`services/ingestion/src/sources/gouvernements-historiques/`) et chargé une fois par `sync-gouvernements-historique` : ses lignes ont des identifiants préfixés `HIST-` (`HIST-G-1959-01-08` pour un gouvernement, `HIST-P-…` pour un poste, `HIST-O-…` pour un portefeuille, `HIST-M-…` pour une personne absente de l'AMO30, `HIST-R-…` pour une présidence), que la synchronisation de nuit ne lit ni ne supprime jamais. Une personne présente des deux côtés (Alain Juppé) garde une seule ligne de membre, celle de l'AMO30 (`PA…`), à laquelle se rattachent aussi ses postes d'avant 2007. `presidences.interim` marque les intérims d'Alain Poher, président du Sénat (1969 et 1974). Un poste est un portefeuille tenu par une personne dans un gouvernement, entre deux dates : une personne peut en tenir plusieurs, successifs ou simultanés. Le Premier ministre est le poste de rang protocolaire 1. Les dates sont des dates civiles (`DATE`), telles que la source les publie : un ministre sortant peut finir le lendemain de la fin de son gouvernement, il expédie les affaires courantes.
 
-Un membre du gouvernement n'est pas un parlementaire : `membres_gouvernement.parlementaire_id` le rattache à sa fiche quand elle existe, par son identifiant AN ou, pour un sénateur, par son état civil (`liaison` dit comment). Ce rattachement est recalculé à chaque synchronisation.
+Un membre du gouvernement n'est pas un parlementaire : `membres_gouvernement.parlementaire_id` le rattache à sa fiche quand elle existe, par son identifiant AN ou, pour un sénateur, par son état civil (`liaison` dit comment). Ce rattachement est recalculé à chaque synchronisation. Avant 2007, l'état civil (nom, prénom, date de naissance, un seul candidat de chaque côté) vaut pour tous les membres, sénateurs ou non ; il est recalculé à chaque chargement de l'historique.
 
 Un membre sans fiche peut avoir une photo (`photo_url`) : l'image principale de la personne sur Wikidata, hébergée sur Wikimedia Commons, avec son crédit (`photo_auteur`, `photo_licence`, `photo_licence_url`, `photo_source`, la page du fichier). `wikidata_id` est la personne de Wikidata retenue : rapprochée par son nom et au moins une preuve (identifiant de l'Assemblée, date de naissance, ou début d'une fonction qui coïncide avec un poste), sans contradiction, et seule dans ce cas. Wikidata étant modifiable par tous, une image n'est adoptée que si c'était déjà l'image principale de la personne il y a 7 jours (un vandalisme récent en donne une autre), puis elle est figée : la synchronisation ne la remplace plus, elle ne la retire que si le fichier disparaît de Commons. Les anciens sénateurs, eux, ont la photo publiée par senat.fr dans `parlementaires.photo_url`.
 
@@ -186,10 +186,10 @@ Volumétrie de l'archive AMO30 du 21 octobre 2026.
 
 | Modèle | Table | Lignes | Contenu |
 | :--- | :--- | ---: | :--- |
-| `Gouvernement` | `gouvernements` | 17 | De Fillon I (mai 2007) à Lecornu II |
-| `PosteMinisteriel` | `postes_ministeriels` | 766 | Portefeuille tenu par une personne dans un gouvernement, avec ses dates (missions exclues) |
-| `MembreGouvernement` | `membres_gouvernement` | 311 | Personnes ayant tenu au moins un poste ; 145 rattachées à leur fiche parlementaire |
-| `Presidence` | `presidences` | 3 | Présidences de la République depuis 2007 (un seul organe pour les deux mandats d'Emmanuel Macron) |
+| `Gouvernement` | `gouvernements` | 48 | De Debré (janvier 1959) à Lecornu II ; 31 d'avant 2007 (`HIST-…`) |
+| `PosteMinisteriel` | `postes_ministeriels` | 2 169 | Portefeuille tenu par une personne dans un gouvernement, avec ses dates (missions exclues) |
+| `MembreGouvernement` | `membres_gouvernement` | 772 | Personnes ayant tenu au moins un poste ; 197 rattachées à leur fiche parlementaire |
+| `Presidence` | `presidences` | 10 | Présidences de la République depuis 1959 : une ligne par présidence continue (de Gaulle 1959-1969, Mitterrand 1981-1995 ; un seul organe de l'AMO30 pour les deux mandats d'Emmanuel Macron), intérims d'Alain Poher à part (`interim`) |
 | `PresidenceChambre` | `presidences_chambre` | 17 | Présidences de l'Assemblée depuis 2007 (7) et du Sénat depuis 1959 (10) |
 
 ### Bilan des gouvernements

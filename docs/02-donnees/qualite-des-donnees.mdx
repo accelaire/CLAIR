@@ -79,6 +79,8 @@ Code : `services/ingestion/src/checks/data-quality.ts`. Le contrôle réussit si
 | Postes ministériels hors des dates de leur gouvernement (un sortant peut finir au plus tard le jour où commence le gouvernement suivant : il expédie les affaires courantes) |
 | Postes ministériels qui finissent avant de commencer |
 | Gouvernements sans exactement un Premier ministre (poste de rang protocolaire 1) à leurs dates |
+| Lignes de l'historique (`HIST-…`, 1959-2007) et de l'AMO30 du mauvais côté de la frontière du 17 mai 2007 (gouvernement, poste dans un gouvernement de l'autre périmètre, présidence) |
+| Jours sans gouvernement entre le 8 janvier 1959 et Fillon I (chaque gouvernement d'avant 2007 finit le jour où commence le suivant) |
 | Membres du gouvernement sans poste |
 | Membres du gouvernement rattachés à une fiche qui ne leur correspond plus (identifiant AN ou état civil) |
 | Fonctions gouvernementales encore dans `mandats` (elles viennent de `postes_ministeriels` et `presidences`) |
@@ -190,11 +192,11 @@ Code : `services/ingestion/src/checks/data-quality.ts`. Le contrôle réussit si
 | Index LEGI : versions de textes | 140 000 |
 | Index LEGI : versions d'articles | 680 000 |
 | Amendements calculés dont le dispositif cite au moins un texte ou article lié | 25 % |
-| Gouvernements (depuis 2007) | 17 |
-| Postes ministériels | 766 |
-| Membres du gouvernement | 311 |
-| Membres du gouvernement rattachés à leur fiche | 145 |
-| Présidences de la République (depuis 2007) | 3 |
+| Gouvernements (depuis 1959) | 48 |
+| Postes ministériels | 2 168 |
+| Membres du gouvernement | 771 |
+| Membres du gouvernement rattachés à leur fiche | 193 |
+| Présidences de la République (depuis 1959) | 10 |
 | Présidences de l'Assemblée (depuis 2007) | 7 |
 | Présidences du Sénat (depuis 1959) | 10 |
 | Projets de loi du Gouvernement depuis juin 2017 | 780 |

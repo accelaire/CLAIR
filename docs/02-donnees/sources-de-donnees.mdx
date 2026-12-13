@@ -29,7 +29,7 @@ Chaque source est identifiée par une clé `organisme:type`, définie dans `serv
 | `senat:senateurs` | [senat.fr/api-senat/senateurs.json](https://www.senat.fr/api-senat/senateurs.json) | JSON | Sénateurs en exercice et groupes. Ses commissions du jour servent de contrôle à `senat:fonctions` |
 | `senat:senateurs_histo` | [data.senat.fr](https://data.senat.fr) ODSEN (`ODSEN_ELUSEN.csv` et fichiers associés), puis senat.fr pour les photos | CSV + images | Anciens sénateurs, mandats clos, groupe d'époque. Photo des fiches qui n'en ont pas : l'adresse `senat.fr/senimg/{nom}_{prenom}{matricule}_carre.jpg` n'est écrite qu'après une réponse 200 de type image |
 | `senat:fonctions` | `export_sens.zip` de data.senat.fr (dump de la base des sénateurs) | ZIP (dump SQL) | Fonctions datées : bureau du Sénat, commissions permanentes et affaires européennes (membre, président, rapporteur général…), fonctions de groupe ; présidences du Sénat depuis 1959 (`presidences_chambre`) |
-| `assemblee_nationale:gouvernements` | même archive AMO30 que les commissions, téléchargée une seule fois pour les deux ; puis l'API de Wikidata et celle de Wikimedia Commons pour les photos | ZIP / JSON | Gouvernements depuis 2007, postes ministériels, présidences de la République et de l'Assemblée. Photo des membres sans fiche : image principale de la personne sur Wikidata (P18), avec son crédit (auteur, licence) lu sur Commons. Adoptée seulement si c'était déjà l'image principale de la personne il y a 7 jours, puis figée (protection contre le vandalisme) ; une panne de Wikidata n'efface rien et ne fait pas échouer l'étape |
+| `assemblee_nationale:gouvernements` | même archive AMO30 que les commissions, téléchargée une seule fois pour les deux ; puis l'API de Wikidata et celle de Wikimedia Commons pour les photos | ZIP / JSON | Gouvernements depuis 2007 (ceux d'avant viennent d'un fichier chargé à la main, voir plus bas), postes ministériels, présidences de la République et de l'Assemblée. Photo des membres sans fiche : image principale de la personne sur Wikidata (P18), avec son crédit (auteur, licence) lu sur Commons. Adoptée seulement si c'était déjà l'image principale de la personne il y a 7 jours, puis figée (protection contre le vandalisme) ; une panne de Wikidata n'efface rien et ne fait pas échouer l'étape |
 | `senat:scrutins` | pages `scrutin-public` de senat.fr, `dosleg.zip` de data.senat.fr | HTML + dump SQL | Scrutins publics et votes nominatifs |
 | `senat:amendements` | `ameli.zip` de data.senat.fr, puis un CSV par texte sur senat.fr (`/amendements/commissions/…` pour un texte de commission, `/amendements/…` pour la séance) | ZIP + CSV | Amendements de séance et de commission, cosignataires et article visé (colonne « Subdivision » du CSV, sinon `amd.subid` → `sub` d'AMELI). Textes du Sénat (`textes_senat`) : session de dépôt, numéro et dossier DOSLEG (`txt_ameli.doslegsignet`), qui donne son dossier à chaque amendement. Un numéro de texte n'est unique que dans sa session de dépôt, celle que portent les adresses du CSV ; un texte est relu s'il a été déposé ou inscrit (sessions extraordinaires comprises) dans l'une des deux dernières sessions. Un amendement garde une seule ligne et un seul `uid` (`SENAT-AMD-S{session de dépôt}-{texte}-{numéro sans rectification}`, ex. `SENAT-AMD-S2025-2026-689-COM-1`) : « 1 rect. bis » remplace « 1 » |
 | `senat:dossiers` | `dosleg.zip` de data.senat.fr | ZIP (dump SQL) | Dossiers législatifs |
@@ -91,6 +91,7 @@ Les résultats et les mandats locaux ne font partie d'aucun batch planifié.
 | :--- | :--- | :--- |
 | Sénat, index des débats (`debats.zip` de data.senat.fr) | `segmenter-debats-senat` | Situer les prises de parole du Sénat dans la structure du débat |
 | DILA, comptes rendus de l'Assemblée | `sync --in` | Source morte depuis janvier 2026 (voir plus haut) |
+| [data.gouv.fr](https://www.data.gouv.fr/datasets/historique-des-gouvernements-de-la-veme-republique), « Historique des Gouvernements de la Vème République » (Licence Ouverte 2.0), recoupé avec Wikidata et corrigé, versionné dans le dépôt | `sync-gouvernements-historique` | Gouvernements de 1959 à 2007, leurs postes et leurs membres (chargés une fois, jamais la nuit) |
 
 ---
 
@@ -111,10 +112,10 @@ Les identifiants des sources sont conservés pour permettre de remonter à l'ori
 | Dossier législatif | `dossiers_legislatifs.uid` | `DLR5L17N50168` |
 | Amendement | `amendements.uid` (tel que publié) et `uid_canonique` (clé de dédoublonnage) | |
 | Organe AN | `commissions.uid` | `PO59048` |
-| Gouvernement, présidence de la République | `gouvernements.uid`, `presidences.uid` | `PO873634` |
+| Gouvernement, présidence de la République | `gouvernements.uid`, `presidences.uid` | `PO873634` ; avant 2007, `HIST-G-1959-01-08`, `HIST-R-1959-01-08` (attribués par CLAIR) |
 | Présidence d'une chambre (mandat au bureau) | `presidences_chambre.uid` | `PM845400` (Assemblée), `SENBUR-3122` (Sénat) |
-| Poste ministériel (mandat MINISTERE de l'AN) | `postes_ministeriels.uid` | `PM873637` |
-| Membre du gouvernement | `membres_gouvernement.acteur_uid` | `PA643210` |
+| Poste ministériel (mandat MINISTERE de l'AN) | `postes_ministeriels.uid` | `PM873637` ; avant 2007, `HIST-P-0001` |
+| Membre du gouvernement | `membres_gouvernement.acteur_uid` | `PA643210` ; personne absente de l'AMO30, `HIST-M-0001` |
 | Question au Gouvernement | `questions.uid` | `QANR5L17QE4224` (Assemblée), `SEQ250303984` (Sénat) |
 | Intervention AN | `interventions.source_uid` (`id_syceron` du paragraphe) | |
 | Lobbyiste | `lobbyistes.identifiant_national` (SIREN, RNA…) | |
