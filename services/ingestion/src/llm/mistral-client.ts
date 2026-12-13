@@ -20,8 +20,24 @@ type MistralContent = string | { type: string; text?: string }[];
 
 interface MistralResponse {
   model?: string;
-  choices: { message: { content: MistralContent } }[];
+  choices: { message: { content: MistralContent }; finish_reason?: string }[];
   usage?: { prompt_tokens: number; completion_tokens: number };
+}
+
+/**
+ * Réponse HTTP 200 sans texte. Un modèle qui raisonne peut épuiser `max_tokens`
+ * avant d'écrire sa réponse (`finish_reason` = `length`) : les jetons sont
+ * facturés quand même, d'où leur présence ici.
+ */
+export class ReponseVideMistral extends Error {
+  constructor(
+    readonly finishReason: string,
+    readonly jetonsEntree: number,
+    readonly jetonsSortie: number,
+  ) {
+    super(`Empty response from Mistral (finish_reason=${finishReason}, ${jetonsSortie} jetons de sortie)`);
+    this.name = 'ReponseVideMistral';
+  }
 }
 
 /** Une réponse avec ce qu'elle a coûté, pour `llm_appels`. */
@@ -125,7 +141,11 @@ export class CLAIRMistralClient {
           ? brut.filter((m) => m.type === 'text').map((m) => m.text ?? '').join('')
           : brut;
         if (!content) {
-          throw new Error('Empty response from Mistral');
+          throw new ReponseVideMistral(
+            data.choices?.[0]?.finish_reason ?? 'inconnue',
+            data.usage?.prompt_tokens ?? 0,
+            data.usage?.completion_tokens ?? 0,
+          );
         }
 
         return {

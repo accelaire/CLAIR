@@ -23,7 +23,7 @@
 // =============================================================================
 
 import { Prisma, type PrismaClient } from '@prisma/client';
-import { CLAIRMistralClient, type OptionsAppel } from '../../llm/mistral-client';
+import { CLAIRMistralClient, ReponseVideMistral, type OptionsAppel } from '../../llm/mistral-client';
 import { computeContentHash } from '../../llm/content-hash';
 import { REGLE_SORT_DU_TEXTE, predictionsSurLaMesure } from '../../llm/sort-du-texte';
 import { coutEstime } from '../../llm/tarifs';
@@ -532,6 +532,7 @@ export interface TexteDuPassage {
 export interface BilanRedaction {
   modele: string;
   appels: number;
+  /** Sujets sans réponse, même après la seconde tentative sur réponse vide */
   echecs: number;
   /** Sujets réécrits et gardés, refusés deux fois, aux faits inchangés, laissés au passage suivant */
   ecrits: number;
@@ -563,27 +564,43 @@ export class Redacteur {
     return Number(r._sum.coutEstime ?? 0) + this.journal.coutDe(REDACTION.fonction);
   }
 
-  /** Un appel, journalisé ; null en cas d'échec. */
+  /**
+   * Un appel, journalisé ; null en cas d'échec. Une réponse vide (le modèle a
+   * raisonné sans répondre) est retentée une fois, avec deux fois plus de
+   * jetons si elle a été coupée par `max_tokens`.
+   */
   private async appeler(prompt: string): Promise<string | null> {
-    this.bilan.appels++;
-    const debut = Date.now();
-    try {
-      const r = await this.mistral.completeDetaille(SYSTEME_REDACTION, prompt, { maxTokens: MAX_TOKENS, ...REGLAGES[this.modele], json: true });
-      this.journal.ajouter({
-        fonction: REDACTION.fonction, fournisseur: 'mistral', modele: this.modele,
-        jetonsEntree: r.jetonsEntree, jetonsSortie: r.jetonsSortie, latenceMs: r.latenceMs, succes: true,
-        coutEstime: coutEstime(this.modele, r.jetonsEntree, r.jetonsSortie),
-      });
-      return r.texte;
-    } catch (error) {
-      this.bilan.echecs++;
-      this.journal.ajouter({
-        fonction: REDACTION.fonction, fournisseur: 'mistral', modele: this.modele,
-        jetonsEntree: 0, jetonsSortie: 0, latenceMs: Date.now() - debut, succes: false, coutEstime: null,
-      });
-      logger.warn({ error: errorMessage(error) }, 'À la une : rédaction en échec, sujet reporté');
-      return null;
+    const reglages: OptionsAppel = { maxTokens: MAX_TOKENS, ...REGLAGES[this.modele], json: true };
+    for (let essai = 0; essai < 2; essai++) {
+      this.bilan.appels++;
+      const debut = Date.now();
+      try {
+        const r = await this.mistral.completeDetaille(SYSTEME_REDACTION, prompt, reglages);
+        this.journal.ajouter({
+          fonction: REDACTION.fonction, fournisseur: 'mistral', modele: this.modele,
+          jetonsEntree: r.jetonsEntree, jetonsSortie: r.jetonsSortie, latenceMs: r.latenceMs, succes: true,
+          coutEstime: coutEstime(this.modele, r.jetonsEntree, r.jetonsSortie),
+        });
+        return r.texte;
+      } catch (error) {
+        const vide = error instanceof ReponseVideMistral ? error : null;
+        this.journal.ajouter({
+          fonction: REDACTION.fonction, fournisseur: 'mistral', modele: this.modele,
+          jetonsEntree: vide?.jetonsEntree ?? 0, jetonsSortie: vide?.jetonsSortie ?? 0,
+          latenceMs: Date.now() - debut, succes: false,
+          coutEstime: vide ? coutEstime(this.modele, vide.jetonsEntree, vide.jetonsSortie) : null,
+        });
+        if (vide && essai === 0) {
+          logger.warn({ error: errorMessage(error) }, 'À la une : réponse vide, rédaction retentée');
+          if (vide.finishReason === 'length') reglages.maxTokens = (reglages.maxTokens ?? MAX_TOKENS) * 2;
+          continue;
+        }
+        this.bilan.echecs++;
+        logger.warn({ error: errorMessage(error) }, 'À la une : rédaction en échec, sujet reporté');
+        return null;
+      }
     }
+    return null;
   }
 
   /** Le lexique des groupes, lu une fois. */
