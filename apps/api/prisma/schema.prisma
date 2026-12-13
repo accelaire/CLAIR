@@ -2054,6 +2054,37 @@ model ScrutinRenvois {
   @@map("scrutins_renvois")
 }
 
+/// Renvois au droit en vigueur dans les résumés IA (#149), une ligne par texte
+/// lu. Seuls les renvois que la source du résumé cite aussi y sont gardés.
+/// Table commune aux trois entités, sans clé étrangère : `sync-renvois-legi`
+/// efface les lignes d'un résumé disparu.
+model ResumeRenvois {
+  /// "scrutin" | "dossier" | "sujet"
+  entite        String
+  entiteId      String   @map("entite_id")
+  /// "resume" (scrutins.resume_ia, dossiers_legislatifs.resume_ia, sujets.resume) | "enjeux" (sujets.enjeux)
+  champ         String
+  /// Tableau de { debut, fin, type: "article" | "texte", article?, cid, nature },
+  /// positions dans le texte lu (unités UTF-16), sans chevauchement
+  renvois       Json
+  /// Même forme : références que la source ne cite pas, non liées (contrôle IA)
+  ecartes       Json
+  /// md5 du texte lu : des renvois d'un autre texte ne sont pas servis
+  empreinte     String
+  /// Date des versions liées : celle du vote pour un scrutin, de la génération du résumé sinon
+  dateReference DateTime @map("date_reference") @db.Date
+  /// Version de la lecture des résumés qui a produit la ligne
+  version       Int
+  /// Dernier calcul, même sans changement du résultat
+  calculeLe     DateTime @default(now()) @map("calcule_le")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@id([entite, entiteId, champ])
+  @@map("resumes_renvois")
+}
+
 // =============================================================================
 // LOBBYING (HATVP)
 // =============================================================================

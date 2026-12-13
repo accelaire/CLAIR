@@ -221,6 +221,9 @@ CREATE OR REPLACE TRIGGER amendements_renvois_updated_at BEFORE INSERT OR UPDATE
 -- Renvois du titre des scrutins, même règle.
 CREATE OR REPLACE TRIGGER scrutins_renvois_updated_at BEFORE INSERT OR UPDATE ON scrutins_renvois
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at('version', 'calcule_le');
+-- Renvois des résumés IA (scrutins, dossiers, sujets), même règle.
+CREATE OR REPLACE TRIGGER resumes_renvois_updated_at BEFORE INSERT OR UPDATE ON resumes_renvois
+  FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at('version', 'calcule_le');
 -- Textes du Sénat décrits par AMELI (rattachement des amendements à leur dossier).
 CREATE OR REPLACE TRIGGER textes_senat_updated_at BEFORE INSERT OR UPDATE ON textes_senat
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
