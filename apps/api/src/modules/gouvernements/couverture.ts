@@ -45,6 +45,16 @@ const DEBUT_15E = '2017-06-20';
 export const COUVERTURES: Record<Indicateur, readonly PeriodeCouverture[]> = {
   composition: [
     {
+      // Debré à Villepin (G6, #171) : chargés une fois, jusqu'à la veille de Fillon I.
+      debut: '1959-01-08',
+      fin: '2007-05-16',
+      etat: 'complete',
+      perimetre: null,
+      source:
+        'décrets relatifs à la composition du Gouvernement, d’après le relevé publié sur data.gouv.fr ' +
+        '(« Historique des Gouvernements de la Vème République »), recoupé et corrigé par CLAIR, de Debré à Villepin',
+    },
+    {
       debut: '2007-05-17',
       fin: null,
       etat: 'complete',
@@ -91,8 +101,11 @@ export const COUVERTURES: Record<Indicateur, readonly PeriodeCouverture[]> = {
   application: [
     {
       // Les lois de la 12e législature et des suivantes (le baromètre commence
-      // avec la loi du 19 juillet 2002).
-      debut: '2002-06-19',
+      // avec la loi du 19 juillet 2002). Début : Raffarin II (17 juin 2002),
+      // pour qu'il ne soit pas « partiel » deux jours. Aucune loi promulguée
+      // entre le 1er mai et le 20 juillet 2002 dans l'index LEGI (mesuré le
+      // 12/12/2026).
+      debut: '2002-06-17',
       fin: null,
       etat: 'complete',
       perimetre: null,

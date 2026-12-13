@@ -77,7 +77,7 @@ export const searchRoutes: FastifyPluginAsync = async (fastify) => {
       tags: ['Search'],
       summary: 'Recherche globale',
       description:
-        "Recherche dans les personnes (parlementaires et membres du Gouvernement depuis 2007, un résultat par personne, anciens compris), les gouvernements (par leur Premier ministre), les scrutins, lobbyistes, dossiers, groupes, commissions, sujets et pétitions (par titre ou par numéro). Les noms approchants ne sont proposés que si rien ne correspond exactement (`meta.approximatif`).",
+        "Recherche dans les personnes (parlementaires et membres du Gouvernement depuis 1959, un résultat par personne, anciens compris), les gouvernements (par leur Premier ministre), les scrutins, lobbyistes, dossiers, groupes, commissions, sujets et pétitions (par titre ou par numéro). Les noms approchants ne sont proposés que si rien ne correspond exactement (`meta.approximatif`).",
       querystring: {
         type: 'object',
         required: ['q'],

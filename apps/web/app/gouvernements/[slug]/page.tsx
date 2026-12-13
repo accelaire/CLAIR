@@ -13,7 +13,7 @@ import { QuestionsGouvernement } from '@/components/questions/questions-gouverne
 import { totalRecues, type QuestionsDuGouvernement } from '@/lib/questions';
 import { ApplicationGouvernement } from '@/components/application-lois/application-gouvernement';
 import { part, type ApplicationDuGouvernement } from '@/lib/application-lois';
-import { LigneSources, SOURCE_AN, SOURCE_SENAT, sourceLexImpact } from '@/components/ui/ligne-sources';
+import { LigneSources, SOURCE_SENAT, sourceComposition, sourceLexImpact } from '@/components/ui/ligne-sources';
 import {
   RANGS,
   aujourdhui,
@@ -62,7 +62,7 @@ async function getQuestions(slug: string) {
 }
 
 /**
- * L'application des lois promulguées sous le gouvernement (depuis 2007) ; une
+ * L'application des lois promulguées sous le gouvernement (depuis 2002) ; une
  * panne retire l'onglet, pas la page.
  */
 async function getApplication(slug: string) {
@@ -180,7 +180,7 @@ export default async function GouvernementPage({ params }: { params: { slug: str
   const totalQuestions = questions?.data.total ? totalRecues(questions.data.total) : 0;
   const pm = g.premierMinistre;
   const bilan = g.bilan ?? null;
-  // Depuis 2007, avant juin 2017 compris : la première donnée qui remonte au-delà du bilan.
+  // Depuis 2002, avant juin 2017 compris : la première donnée qui remonte au-delà du bilan.
   const app = application && application.data.application.lois > 0 ? application.data.application : null;
 
   // Durée jusqu'à aujourd'hui pour le gouvernement en fonction, jusqu'à sa fin sinon.
@@ -208,7 +208,7 @@ export default async function GouvernementPage({ params }: { params: { slug: str
       ? [{ cle: 'textes', libelle: 'Textes portés', compte: bilan.textes.portes, contenu: <BilanTextes bilan={bilan} domaines={domaines} /> }]
       : []),
     // Après les textes portés : ce qu'il est advenu des lois une fois promulguées.
-    // Depuis 2007, avant le bilan. Pas fondu dans les textes portés : ce sont les
+    // Depuis 2002, avant le bilan. Pas fondu dans les textes portés : ce sont les
     // lois promulguées sous ce gouvernement, propositions de loi et textes d'un
     // gouvernement précédent compris, quand les textes portés sont ses projets.
     ...(application && app
@@ -276,7 +276,7 @@ export default async function GouvernementPage({ params }: { params: { slug: str
         <LigneSources
           className="mt-2 text-xs text-muted-foreground"
           sources={[
-            { ...SOURCE_AN, url: reponse.source.url },
+            sourceComposition(reponse.source.url),
             ...(bilan || totalQuestions > 0 ? [SOURCE_SENAT] : []),
             ...(application && app ? [sourceLexImpact(application.source.url)] : []),
           ]}

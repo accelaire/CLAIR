@@ -11,7 +11,8 @@
 // travail ; « Ville, jeunesse et sports » → territoires). Deux exceptions,
 // parce que le premier mot y trompe sur le cœur du ministère : « Affaires
 // sociales et santé » (2012-2017) et « Solidarités et santé » (2017-2022) sont
-// les ministères de la Santé de leur époque, rangés en santé.
+// les ministères de la Santé de leur époque, rangés en santé. Avant 2007, une
+// troisième : « Jeunesse et sports », rangé en sports (INTITULES_AVANT_2007).
 //
 // Les intitulés sont comparés normalisés (casse, accents, ponctuation), sans
 // la précision entre parenthèses que l'AN ajoute pour distinguer deux organes
@@ -359,6 +360,333 @@ const INTITULES: Record<CleDomaine, readonly string[]> = {
 };
 
 /** Clé de comparaison d'un intitulé : sans la précision finale entre parenthèses, normalisé. */
+/**
+ * Intitulés courts des gouvernements de 1959 à 2007 (historique, G6 #171),
+ * tirés du relevé des décrets par `gouvernements-historiques/construction.ts`.
+ * Même règle du premier thème, et SPEC-HISTORIQUE-GOUVERNEMENTS.md, D10 :
+ * - postes sans portefeuille (ministre d'État seul, secrétaire d'État auprès du
+ *   Premier ministre sans attribution) : institutions ;
+ * - ministres conseillers et relations avec les États de la Communauté
+ *   (1959-1961) : international ;
+ * - affaires algériennes, Sahara : outre-mer ;
+ * - information, techniques de la communication : culture ;
+ * - postes et télécommunications, Plan : économie ;
+ * - équipement, travaux publics : transports ; construction, urbanisme : territoires ;
+ * - relations extérieures (1981-1986) : international ;
+ * - universités : recherche ; énergie atomique : écologie ;
+ * - les « Affaires sociales » des années 1980 et 1990 (Dufoix, Séguin, Bianco,
+ *   Veil) et « Solidarité, santé et protection sociale » (Évin) étaient les
+ *   ministères de la Santé de leur époque : santé, comme les deux exceptions de
+ *   l'en-tête. « Affaires sociales, travail et solidarité » (Fillon, 2002), qui
+ *   avait un ministre de la Santé à côté de lui : travail ;
+ * - TROISIÈME EXCEPTION : « Jeunesse et sports » et « Temps libre » sont rangés
+ *   en sports, pas en éducation. C'était le ministère des Sports pendant trente
+ *   ans : sans exception, le domaine Sports n'aurait personne avant 1990.
+ */
+const INTITULES_AVANT_2007: Partial<Record<CleDomaine, readonly string[]>> = {
+  institutions: [
+    "Ministre d'État",
+    'Auprès du Premier ministre',
+    "Mise en place des institutions nouvelles et problèmes d'administration générale",
+    'Fonction publique et modernisation administrative',
+    "Fonction publique et modernisation de l'administration",
+    'Fonction publique et Plan',
+    'Fonction publique et réformes administratives',
+    "Fonction publique et services de l'information",
+    'Fonction publique et simplifications administratives',
+    "Fonction publique, réforme de l'État et aménagement du territoire",
+    "Fonction publique, réforme de l'État et décentralisation",
+    'Réforme administrative',
+    "Réforme de l'État",
+    "Réforme de l'État, décentralisation et citoyenneté",
+    'Réformes',
+    'Réformes administratives',
+    "Relations avec l'Assemblée nationale",
+    'Relations avec le Parlement et tourisme',
+    'Relations avec le Sénat et rapatriés',
+  ],
+  international: [
+    'Ministre conseiller',
+    'Relations avec les États de la Communauté',
+    'Relations extérieures',
+    'Affaires étrangères, coopération et francophonie',
+    'Coopération et développement',
+    'Coopération, développement et francophonie',
+    'Francophonie et relations culturelles extérieures',
+    'Relations culturelles internationales',
+    'Relations culturelles internationales et francophonie',
+    'Action humanitaire',
+    "Action humanitaire d'urgence",
+    "Action humanitaire et droits de l'Homme",
+    "Droits de l'Homme",
+    'Commerce extérieur et tourisme',
+  ],
+  defense: ['Défense nationale', 'Anciens combattants et victimes de guerre'],
+  interieur: [
+    'Intérieur et aménagement du territoire',
+    'Intérieur et décentralisation',
+    'Intérieur et sécurité publique',
+    'Intérieur, sécurité intérieure et libertés locales',
+    'Sécurité',
+    'Sécurité publique',
+  ],
+  justice: ['Condition pénitentiaire', 'Droits des victimes', 'Programmes immobiliers de la justice'],
+  economie: [
+    'Affaires économiques',
+    'Affaires économiques extérieures',
+    'Finances',
+    'Finances et affaires économiques',
+    'Finances et commerce extérieur',
+    'Économie, finances et budget',
+    'Économie, finances et Plan',
+    'Économie, finances et privatisation',
+    'Budget et consommation',
+    'Budget et réforme budgétaire',
+    "Budget et réforme de l'État",
+    'Privatisation',
+    'Extension du secteur public',
+    'Plan',
+    'Plan et aménagement du territoire',
+    'Développement économique et Plan',
+    'Développement industriel et scientifique',
+    'Redéploiement industriel et commerce extérieur',
+    'Industrie et aménagement du territoire',
+    'Industrie et commerce',
+    'Industrie et commerce extérieur',
+    'Industrie et recherche',
+    'Industrie, commerce et artisanat',
+    'Industrie, commerce extérieur et aménagement du territoire',
+    'Industrie, poste et télécommunications',
+    'Industrie, postes et télécommunications et commerce extérieur',
+    'Industrie, postes et télécommunications et tourisme',
+    'Petite et moyenne industrie',
+    'Moyenne et petite industrie et artisanat',
+    'Petites et moyennes entreprises et commerce et artisanat',
+    'Petites et moyennes entreprises, commerce et artisanat',
+    'Petites et moyennes entreprises, commerce, artisanat et consommation',
+    'Petites et moyennes entreprises, commerce, artisanat et professions libérales',
+    'Petites et moyennes entreprises, commerce, artisanat, professions libérales et consommation',
+    'Commerce',
+    'Commerce et artisanat',
+    'Commerce intérieur',
+    'Commerce intérieur et artisanat',
+    'Commerce, artisanat et services',
+    'Commerce, artisanat et tourisme',
+    'Artisanat, commerce et consommation',
+    'Consommation et concurrence',
+    'Consommation, concurrence et participation',
+    'Économie sociale',
+    'Économie solidaire',
+    'Postes, télégraphes et téléphones',
+    'Postes et télécommunication',
+    'Postes et télécommunications',
+    'Postes et télécommunications et espace',
+    'Postes, télécommunications et espace',
+    'Poste, télécommunications et espace',
+    "Technologies de l'information et La Poste",
+  ],
+  travail: [
+    'Affaires sociales, travail et solidarité',
+    'Travail et affaires sociales',
+    'Travail et participation',
+    'Travail, dialogue social et participation',
+    'Travail, emploi et formation professionnelle',
+    'Travail, emploi et population',
+    'Relations du travail',
+    'Problèmes de l’emploi',
+    'Emploi et solidarité',
+    'Emploi féminin',
+    'Emploi, cohésion sociale et logement',
+    'Emploi, travail et cohésion sociale',
+    'Emploi, travail et insertion professionnelle des jeunes',
+    'Formation professionnelle',
+    'Insertion professionnelle des jeunes',
+    'Participation et intéressement',
+    'Condition des travailleurs manuels',
+    'Travailleurs manuels et immigrés',
+    'Travailleurs immigrés',
+    'Immigrés',
+  ],
+  solidarites: [
+    'Solidarité nationale',
+    'Solidarité entre les générations',
+    'Action sociale',
+    'Action sociale et réadaptation',
+    'Insertion sociale',
+    'Lutte contre la précarité et exclusion',
+    'Cohésion sociale et parité',
+    'Parité et égalité professionnelle',
+    'Promotion de l’égalité des chances',
+    'Intégration',
+    'Intégration et égalité des chances',
+    "Intégration et lutte contre l'exclusion",
+    "Intégration, égalité des chances et lutte contre l'exclusion",
+    'Condition féminine',
+    'Droits de la femme',
+    'Droits des femmes et consommation',
+    'Droits des femmes et formation professionnelle',
+    'Droits des femmes et vie quotidienne',
+    'Famille et condition féminine',
+    'Famille et enfance',
+    'Famille et enfance et personnes handicapées',
+    'Famille et personnes âgées',
+    'Famille, droits de la femme, solidarité et rapatriés',
+    'Famille, personnes âgées et rapatriés',
+    'Famille, population et travailleurs immigrés',
+    'Personnes âgées',
+    'Personnes âgées et handicapés',
+    'Retraités et personnes âgées',
+    'Handicapés et accidentés de la vie',
+    'Rapatriés',
+    'Rapatriés et réforme administrative',
+  ],
+  sante: [
+    'Affaires sociales et emploi',
+    'Affaires sociales et intégration',
+    'Affaires sociales et solidarité',
+    'Affaires sociales et solidarité nationale',
+    'Affaires sociales, santé et ville',
+    'Solidarité, santé et protection sociale',
+    'Solidarités, santé et famille',
+    'Santé publique',
+    'Santé publique et assurance maladie',
+    'Santé publique et population',
+    'Santé publique et sécurité sociale',
+    'Santé et action humanitaire',
+    'Santé et action sociale',
+    'Santé et famille',
+    'Santé et handicapés',
+    'Santé et protection sociale',
+    'Santé et sécurité sociale',
+    'Santé et solidarités',
+    'Santé, famille et personnes handicapées',
+    'Assurance maladie',
+    'Sécurité sociale',
+    'Sécurité sociale, personnes âgées, personnes handicapées et famille',
+  ],
+  education: [
+    'Éducation',
+    'Éducation nationale et culture',
+    'Éducation nationale, enseignement supérieur, recherche et insertion professionnelle',
+    'Éducation nationale, recherche et sports',
+    'Éducation nationale, recherche et technologie',
+    'Jeunesse, éducation nationale et recherche',
+    'Enseignement',
+    'Enseignement préscolaire',
+    'Enseignement professionnel',
+    'Enseignement scolaire',
+    'Enseignement technique',
+    'Enseignement technique et technologique',
+  ],
+  recherche: [
+    'Enseignement supérieur',
+    'Universités',
+    'Recherche',
+    'Recherche et enseignement supérieur',
+    'Recherche et espace',
+    'Recherche et industrie',
+    'Recherche et nouvelles technologies',
+    'Recherche et technologie',
+    'Recherche scientifique et questions atomiques et spatiales',
+  ],
+  culture: [
+    'Affaires culturelles',
+    'Affaires culturelles et environnement',
+    'Culture et environnement',
+    'Culture et francophonie',
+    'Culture, communication, grands travaux et bicentenaire',
+    'Grands travaux',
+    'Patrimoine et décentralisation culturelle',
+    'Communication',
+    'Techniques de la communication',
+    'Information',
+  ],
+  sports: ['Jeunesse et sports', 'Jeunesse, sports et loisirs', 'Jeunesse, sports et vie associative', 'Temps libre', 'Temps libre, jeunesse et sports'],
+  ecologie: [
+    'Environnement',
+    'Environnement et cadre de vie',
+    'Environnement et prévention des risques technologiques et naturels majeurs',
+    'Environnement et qualité de la vie',
+    'Protection de la nature et environnement',
+    'Qualité de la vie',
+    'Prévention des risques naturels et technologiques majeurs',
+    'Prévention des risques technologiques et naturels majeurs',
+    'Écologie et développement durable',
+    'Développement durable',
+    'Énergie atomique',
+    'Énergie atomique, recherche, fonction publique et réforme administrative',
+  ],
+  transports: [
+    'Équipement',
+    'Équipement et aménagement du territoire',
+    'Équipement et logement',
+    'Équipement et transports',
+    'Équipement, logement et aménagement du territoire',
+    'Équipement, logement et transports',
+    'Équipement, logement, aménagement du territoire et transports',
+    'Équipement, logement, transports et espace',
+    'Équipement, logement, transports et mer',
+    'Équipement, logement, transports et tourisme',
+    'Équipement, transports et logement',
+    'Équipement, transports et tourisme',
+    'Équipement, transports, aménagement du territoire, tourisme et mer',
+    'Équipement, transports, logement, tourisme et mer',
+    'Transports et mer',
+    'Transports routiers et fluviaux',
+    'Transports, équipement, tourisme et mer',
+    'Travaux publics',
+    'Travaux publics et transports',
+    'Voies navigables et transports routiers',
+  ],
+  agriculture: [
+    'Agriculture',
+    'Agriculture et développement rural',
+    'Agriculture et forêt',
+    'Agriculture, alimentation, pêche et affaires rurales',
+    'Agriculture, alimentation, pêche et ruralité',
+    'Agriculture, pêche et alimentation',
+    'Industries agricoles et alimentaires',
+    'Industries alimentaires',
+    'Développement rural',
+  ],
+  territoires: [
+    'Aménagement du territoire et collectivités locales',
+    'Aménagement du territoire et environnement',
+    'Aménagement du territoire et reconversions',
+    'Aménagement du territoire, équipement et transports',
+    'Aménagement du territoire, équipement, logement et tourisme',
+    'Aménagement du territoire, ville et intégration',
+    'Collectivités locales',
+    'Libertés locales',
+    'Construction',
+    'Construction et habitat',
+    'Logement et cadre de vie',
+    'Problèmes du logement',
+    'Urbanisme et logement',
+    'Urbanisme, logement et transports',
+    'Ville et aménagement du territoire',
+    'Ville et intégration',
+    'Ville et rénovation urbaine',
+    'Quartiers en difficulté',
+  ],
+  'outre-mer': [
+    "Départements et territoires d'outre-mer",
+    'Nouvelle-Calédonie',
+    'Problèmes du Pacifique sud',
+    'Affaires algériennes',
+    "Sahara et territoires et départements d'outre-mer",
+    "Sahara, territoires d'outre-mer, départements d'outre-mer et énergie atomique",
+    "Questions sociales dans les départements d'Algérie, Oasis et Saoura et évolution du statut personnel du droit musulman",
+  ],
+};
+
+/** Les deux tables réunies : un intitulé rangé dans deux domaines reste une erreur (`indexDomaines`). */
+function reunir(...tables: ReadonlyArray<Partial<Record<CleDomaine, readonly string[]>>>): Record<CleDomaine, readonly string[]> {
+  const r = Object.fromEntries(DOMAINES.map((d) => [d.cle, [] as string[]])) as Record<CleDomaine, string[]>;
+  for (const t of tables) for (const [cle, intitules] of Object.entries(t) as [CleDomaine, readonly string[]][]) r[cle].push(...intitules);
+  return r;
+}
+
 export function cleIntitule(intitule: string): string {
   return normaliserNom(intitule.replace(/\s*\([^)]*\)\s*$/, ''));
 }
@@ -377,7 +705,7 @@ export function indexDomaines(table: Record<string, readonly string[]> = INTITUL
   return index;
 }
 
-const INDEX = indexDomaines();
+const INDEX = indexDomaines(reunir(INTITULES, INTITULES_AVANT_2007));
 
 /** Le domaine d'un portefeuille, d'après son intitulé court ; null s'il n'est pas dans la table. */
 export function domaineDuPortefeuille(intituleCourt: string | null, intitule: string): CleDomaine | null {

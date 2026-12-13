@@ -26,11 +26,13 @@ import { statsApplication } from '../application-lois/application-lois-stats';
 import { jourAParis } from '../../utils/jour-paris';
 
 // =============================================================================
-// Gouvernements depuis 2007, postes ministériels et présidences de la
+// Gouvernements depuis 1959, postes ministériels et présidences de la
 // République. Source : l'archive AMO30 de l'Assemblée nationale (organes
-// GOUVERNEMENT, MINISTERE, PRESREP), relue chaque nuit. Chaque objet porte
-// l'identifiant de la source (PO… pour un gouvernement ou une présidence, PM…
-// pour un poste, PA… pour une personne) et les dates telles qu'elle les publie.
+// GOUVERNEMENT, MINISTERE, PRESREP), relue chaque nuit, depuis Fillon I ; avant,
+// le relevé des décrets de composition (data.gouv.fr, corrigé par CLAIR),
+// chargé une fois. Chaque objet porte l'identifiant de la source (PO… pour un
+// gouvernement ou une présidence, PM… pour un poste, PA… pour une personne ;
+// HIST-… avant 2007) et les dates telles qu'elle les publie.
 // =============================================================================
 
 export const SOURCE_GOUVERNEMENTS = {
@@ -38,6 +40,19 @@ export const SOURCE_GOUVERNEMENTS = {
   nom: 'open data de l’Assemblée nationale, fichier « acteurs, mandats et organes » (AMO30)',
   url: 'https://data.assemblee-nationale.fr/acteurs/historique-des-deputes',
 } as const;
+
+/**
+ * Source des gouvernements de 1959 à 2007 (G6, #171), chargés une fois : le
+ * relevé des décrets publié sur data.gouv.fr, recoupé et corrigé par CLAIR.
+ * Leurs identifiants commencent par `HIST-`.
+ */
+export const SOURCE_HISTORIQUE = {
+  nom: 'relevé des décrets de composition du Gouvernement (« Historique des Gouvernements de la Vème République »), data.gouv.fr, corrigé par CLAIR',
+  url: 'https://www.data.gouv.fr/datasets/historique-des-gouvernements-de-la-veme-republique',
+} as const;
+
+/** Un gouvernement, un poste ou un membre de l'historique d'avant 2007. */
+const estHistorique = (uid: string): boolean => uid.startsWith('HIST-');
 
 /** Une date civile de la source, sans heure ni fuseau. */
 const jour = (d: Date): string => d.toISOString().slice(0, 10);
@@ -196,7 +211,7 @@ export class GouvernementsService {
     this.comparaison = new ComparaisonRequetes(prisma);
   }
 
-  /** Les 17 gouvernements nommés, du plus ancien au plus récent : base de toutes les réponses. */
+  /** Les gouvernements nommés (48 en décembre 2026), du plus ancien au plus récent : base de toutes les réponses. */
   private async gouvernementsNommes() {
     const [gouvernements, presidences] = await Promise.all([
       this.prisma.gouvernement.findMany({
@@ -309,6 +324,7 @@ export class GouvernementsService {
         bilan: aDesDonnees('censure', g.dateDebut, g.dateFin) ? comptes.get(id) ?? { engagements: 0, motions: 0 } : null,
       })),
       source: SOURCE_GOUVERNEMENTS,
+      sourceHistorique: SOURCE_HISTORIQUE,
     };
     await this.redis.setex(cacheKey, this.CACHE_TTL, JSON.stringify(result));
     return result;
@@ -377,7 +393,8 @@ export class GouvernementsService {
         })),
       },
       domaines: DOMAINES,
-      source: SOURCE_GOUVERNEMENTS,
+      // La source de sa composition : le relevé des décrets avant 2007, l'AMO30 ensuite.
+      source: estHistorique(gouvernement.uid) ? SOURCE_HISTORIQUE : SOURCE_GOUVERNEMENTS,
       sourceBilan: SOURCE_BILAN,
     };
     await this.redis.setex(cacheKey, this.CACHE_TTL, JSON.stringify(result));
@@ -385,7 +402,7 @@ export class GouvernementsService {
   }
 
   /**
-   * Tous les membres du Gouvernement depuis 2007, par ordre alphabétique : leur
+   * Tous les membres du Gouvernement depuis 1959, par ordre alphabétique : leur
    * fiche quand ils en ont une, sinon leur page de membre, et leurs postes du
    * plus récent au plus ancien : la liste des ministres les filtre par domaine
    * et par gouvernement sans autre appel. Sert aussi au sitemap et aux
@@ -445,6 +462,7 @@ export class GouvernementsService {
       }),
       domaines: DOMAINES,
       source: SOURCE_GOUVERNEMENTS,
+      sourceHistorique: SOURCE_HISTORIQUE,
     };
     await this.redis.setex(cacheKey, this.CACHE_TTL, JSON.stringify(result));
     return result;
@@ -493,7 +511,7 @@ export class GouvernementsService {
       this.prisma.presidence.findMany({
         where: { acteurUid: membre.acteurUid },
         orderBy: [{ dateDebut: 'desc' }, { uid: 'asc' }],
-        select: { uid: true, dateDebut: true, dateFin: true },
+        select: { uid: true, dateDebut: true, dateFin: true, interim: true },
       }),
     ]);
     const parId = new Map(gouvernements.map((g) => [g.id, g]));
@@ -502,7 +520,7 @@ export class GouvernementsService {
       data: {
         ...personne(identite),
         dateNaissance: jourOuNull(dateNaissance),
-        presidences: presidences.map((p) => ({ uid: p.uid, dateDebut: jour(p.dateDebut), dateFin: jourOuNull(p.dateFin) })),
+        presidences: presidences.map((p) => ({ uid: p.uid, dateDebut: jour(p.dateDebut), dateFin: jourOuNull(p.dateFin), interim: p.interim })),
         postes: postes.map((p) => {
           const g = parId.get(p.gouvernementId);
           return {
@@ -520,7 +538,9 @@ export class GouvernementsService {
           };
         }),
       },
-      source: SOURCE_GOUVERNEMENTS,
+      // Ses postes depuis 2007 viennent de l'AMO30, ceux d'avant du relevé des décrets.
+      source: postes.some((p) => !estHistorique(p.uid)) ? SOURCE_GOUVERNEMENTS : SOURCE_HISTORIQUE,
+      sourceHistorique: postes.some((p) => estHistorique(p.uid)) ? SOURCE_HISTORIQUE : null,
       sourceBilan: SOURCE_BILAN,
     };
     await this.redis.setex(cacheKey, this.CACHE_TTL, JSON.stringify(result));
@@ -876,6 +896,7 @@ export class GouvernementsService {
       parSlug,
       sources: {
         composition: SOURCE_GOUVERNEMENTS,
+        compositionHistorique: SOURCE_HISTORIQUE,
         bilan: SOURCE_BILAN,
         questions: SOURCE_QUESTIONS,
         application: sourceApplication,
@@ -1035,7 +1056,13 @@ export class GouvernementsService {
     }
     return {
       parSlug,
-      sources: { composition: SOURCE_GOUVERNEMENTS, bilan: SOURCE_BILAN, questions: SOURCE_QUESTIONS, application: sourceApplication },
+      sources: {
+        composition: SOURCE_GOUVERNEMENTS,
+        compositionHistorique: SOURCE_HISTORIQUE,
+        bilan: SOURCE_BILAN,
+        questions: SOURCE_QUESTIONS,
+        application: sourceApplication,
+      },
     };
   }
 
@@ -1047,7 +1074,7 @@ export class GouvernementsService {
   }
 
   /**
-   * Les membres du Gouvernement, depuis 2007, dont le nom répond à la
+   * Les membres du Gouvernement, depuis 1959, dont le nom répond à la
    * recherche, avec leur poste le plus récent : les membres en fonction
    * d'abord, puis du départ le plus récent au plus ancien. Un membre sans
    * fiche parlementaire (166 sur 311) n'a pas d'autre accès dans la
@@ -1162,7 +1189,7 @@ export class GouvernementsService {
       this.prisma.presidence.findMany({
         where: { parlementaireId },
         orderBy: [{ dateDebut: 'desc' }, { uid: 'asc' }],
-        select: { uid: true, dateDebut: true, dateFin: true },
+        select: { uid: true, dateDebut: true, dateFin: true, interim: true },
       }),
     ]);
     if (postes.length === 0 && presidences.length === 0) return [];
@@ -1178,7 +1205,8 @@ export class GouvernementsService {
       ...presidences.map((p) => ({
         type: 'presidence' as const,
         uid: p.uid,
-        qualite: 'Président de la République',
+        // Alain Poher, président du Sénat, en 1969 et 1974.
+        qualite: p.interim ? 'Président de la République par intérim' : 'Président de la République',
         intitule: 'Présidence de la République',
         intituleCourt: null,
         rangProtocolaire: null,

@@ -157,6 +157,7 @@ En fin de batch, la CLI attend 120 s, puis appelle `POST /api/v1/homepage/warm` 
 | `declarations-hatvp.ts` | Déclarations HATVP des parlementaires et des membres du Gouvernement (liste et contenu des déclarations d'intérêts), écrites par différence en miroir de la HATVP ; rattachement à la fiche et au membre du Gouvernement |
 | `senat-fonctions.ts`, `senat-dossier-commissions.ts` | Fonctions datées des sénateurs (bureau, commissions, groupes), présidences du Sénat, et saisines des commissions du Sénat |
 | `gouvernements.ts` | Gouvernements, postes ministériels, présidences de la République et de l'Assemblée (archive AMO30), rattachement à la fiche |
+| `gouvernements-historique.ts` | Gouvernements de 1959 à 2007 (fichier versionné), chargés à la main par `sync-gouvernements-historique`, jamais par le batch |
 | `photos-gouvernement.ts`, `photos-senat.ts` | Photos des membres du Gouvernement sans fiche (Wikidata et Wikimedia Commons, avec crédit) et des anciens sénateurs (senat.fr) |
 | `bilan-gouvernement.ts` | Bilan des gouvernements : projets de loi et signataires (dossiers AN et DOSLEG), recours au 49.3, motions de censure, réponses en séance rattachées au poste |
 | `questions.ts`, `questions-liaison.ts` | Questions au Gouvernement des deux chambres, écrites par différence ; rattachement à la fiche de l'auteur, au poste ministériel et, pour une question au Gouvernement, à l'échange en séance (Assemblée par les types et l'ordre des prises de parole, Sénat par le texte publié) |

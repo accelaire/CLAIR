@@ -22,6 +22,7 @@
 import * as fs from 'fs';
 import { fichiersAMO30 } from './amo30-archive';
 import { isRecord } from '../../utils/json';
+import { DEBUT_AMO30 } from '../gouvernements-historiques/frontiere';
 
 export interface GouvernementSource {
   uid: string;
@@ -309,6 +310,9 @@ export function anomaliesBloquantes(d: DonneesGouvernements): string[] {
   const gouvernements = new Set(d.gouvernements.map((g) => g.uid));
   for (const g of d.gouvernements) {
     if (!g.dateDebut) erreurs.push(`gouvernement ${g.uid} sans date de début`);
+    // Avant Fillon I, c'est le périmètre de l'historique (frontiere.ts) : un
+    // gouvernement de l'AMO30 qui y entrerait ferait un doublon.
+    else if (g.dateDebut < DEBUT_AMO30) erreurs.push(`gouvernement ${g.uid} commencé le ${g.dateDebut}, avant la frontière de l'historique (${DEBUT_AMO30})`);
   }
   for (const p of d.presidences) {
     if (!p.dateDebut || !p.nom) erreurs.push(`présidence ${p.uid} sans date de début ou sans nom`);

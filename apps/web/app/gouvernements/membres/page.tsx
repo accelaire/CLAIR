@@ -23,9 +23,9 @@ const CHEMIN = '/gouvernements/membres';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Ministres : tous les membres du Gouvernement depuis 2007',
+  title: 'Ministres : tous les membres du Gouvernement depuis 1959',
   description:
-    'Les ministres, ministres délégués et secrétaires d’État de chaque gouvernement depuis 2007, par portefeuille et par ' +
+    'Les ministres, ministres délégués et secrétaires d’État de chaque gouvernement depuis 1959, par portefeuille et par ' +
     'gouvernement : leurs postes, leurs projets de loi, les questions des parlementaires. Comparez-les deux à quatre.',
   alternates: { canonical: `${BASE_URL}${CHEMIN}` },
 };
@@ -47,6 +47,7 @@ interface ReponseMembres {
   >;
   domaines: Array<{ cle: string; libelle: string }>;
   source: SourceGouvernements;
+  sourceHistorique?: SourceGouvernements;
 }
 
 export default async function MinistresPage() {
@@ -91,6 +92,7 @@ export default async function MinistresPage() {
           gouvernements={liste.map((g) => ({ slug: g.slug, nom: g.nom }))}
           depuis={liste.at(-1)?.dateDebut.slice(0, 4) ?? ''}
           source={membres?.source.url ?? 'https://data.assemblee-nationale.fr'}
+          sourceHistorique={membres?.sourceHistorique?.url ?? null}
         />
       </Suspense>
     </>

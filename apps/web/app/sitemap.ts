@@ -189,7 +189,7 @@ async function fetchGroupes(): Promise<GroupeItem[]> {
 }
 
 /**
- * Les gouvernements depuis 2007, par leur liste publique (17 entrées). Comme
+ * Les gouvernements depuis 1959, par leur liste publique (48 entrées). Comme
  * les groupes, un échec ne fait qu'omettre ces pages.
  */
 async function fetchGouvernements(): Promise<string[]> {

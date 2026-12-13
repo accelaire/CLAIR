@@ -94,7 +94,7 @@ export async function chargerFonctionsHorsChambre(prisma: PrismaClient): Promise
     }),
     prisma.presidence.findMany({
       where: { parlementaireId: { not: null } },
-      select: { uid: true, civilite: true, dateDebut: true, dateFin: true, parlementaireId: true },
+      select: { uid: true, civilite: true, interim: true, dateDebut: true, dateFin: true, parlementaireId: true },
     }),
     prisma.presidenceChambre.findMany({
       where: { parlementaireId: { not: null } },
@@ -125,7 +125,7 @@ export async function chargerFonctionsHorsChambre(prisma: PrismaClient): Promise
   for (const p of presidences) {
     ajouter(p.parlementaireId!, {
       uid: p.uid,
-      libelle: p.civilite === 'Mme' ? 'Présidente de la République' : 'Président de la République',
+      libelle: `${p.civilite === 'Mme' ? 'Présidente' : 'Président'} de la République${p.interim ? ' par intérim' : ''}`,
       gouvernement: null,
       dateDebut: p.dateDebut,
       dateFin: p.dateFin,

@@ -538,9 +538,12 @@ export default function MethodologiePage() {
           Gouvernements et ministres
         </h2>
         <p className="mt-4 text-muted-foreground">
-          Les gouvernements depuis 2007, leurs membres et leurs postes viennent de l&apos;open data de l&apos;Assemblée
-          nationale (fichier « acteurs, mandats et organes », AMO30). Les dates sont celles qu&apos;il publie, en général
-          celles de la publication au Journal officiel.
+          Les gouvernements de la Ve République, leurs membres et leurs postes viennent de deux sources. Depuis Fillon I
+          (17 mai 2007), l&apos;open data de l&apos;Assemblée nationale (fichier « acteurs, mandats et organes », AMO30),
+          lu chaque nuit ; ses dates sont en général celles de la publication au Journal officiel. De Debré (8 janvier
+          1959) à Villepin, le relevé des décrets de composition du Gouvernement publié sur data.gouv.fr
+          (« Historique des Gouvernements de la Vème République », Licence Ouverte), recoupé et corrigé par CLAIR,
+          chargé une fois : ses dates sont celles des décrets.
         </p>
 
         <div className="mt-8 space-y-6">
@@ -553,11 +556,27 @@ export default function MethodologiePage() {
               </li>
               <li>
                 <strong>Domaines</strong> : le classement des portefeuilles par domaine (Économie, Justice, Armées…) est
-                fait par CLAIR, la source n&apos;en donne pas.
+                fait par CLAIR, la source n&apos;en donne pas. Le premier thème nommé décide, sauf trois exceptions où il
+                tromperait sur le cœur du ministère : « Affaires sociales et santé » et « Solidarités et santé », ministères
+                de la Santé de leur époque, et « Jeunesse et sports », longtemps le ministère des Sports.
               </li>
               <li>
                 <strong>Identifiants</strong> : chaque gouvernement garde celui de la source (<span className="font-mono">PO…</span>),
-                chaque poste celui de son mandat (<span className="font-mono">PM…</span>). L&apos;API les reprend.
+                chaque poste celui de son mandat (<span className="font-mono">PM…</span>). Avant 2007, CLAIR attribue les
+                siens, préfixés (<span className="font-mono">HIST-G-1959-01-08</span>, <span className="font-mono">HIST-P-0001</span>),
+                qui ne changent jamais. L&apos;API les reprend.
+              </li>
+              <li>
+                <strong>Avant 2007</strong> : un gouvernement court du décret de nomination de son Premier ministre au début
+                du suivant. Les jours d&apos;affaires courantes entre une démission et la nomination suivante lui reviennent,
+                comme dans l&apos;AMO30. Un intérim est un poste à part, marqué « par intérim ». Les corrections apportées au
+                relevé (lignes fusionnées, doublons, orthographe) sont listées, avec leur preuve, dans le dépôt de CLAIR.
+              </li>
+              <li>
+                <strong>État civil avant 2007</strong> : le relevé ne donne ni date de naissance ni civilité. CLAIR les prend
+                dans Wikidata, pour une personne retenue seulement si l&apos;une de ses fonctions y commence à un mois près
+                d&apos;un de ses postes. Un ministre est rattaché à une fiche de parlementaire par son nom, son prénom et sa
+                date de naissance, avec un seul candidat de chaque côté.
               </li>
             </ul>
           </div>
@@ -708,7 +727,7 @@ export default function MethodologiePage() {
             <h3 className="font-semibold">Pour un gouvernement ou un ministre</h3>
             <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
               <li>
-                <strong>Rattachement</strong> : une loi compte pour le gouvernement en fonction à sa date, depuis 2007. Pour
+                <strong>Rattachement</strong> : une loi compte pour le gouvernement en fonction à sa date, depuis 2002. Pour
                 un ministre, depuis juin 2017 : les lois issues des projets dont il a été chef de file, sinon cosignataire. Une
                 proposition de loi n&apos;est à aucun ministre.
               </li>
@@ -758,7 +777,7 @@ export default function MethodologiePage() {
                 période est marquée « partiel », et sa bulle dit ce qu&apos;elle couvre.
               </li>
               <li>
-                <strong>Aujourd&apos;hui</strong> : la composition des gouvernements remonte à Fillon I (mai 2007) ; les
+                <strong>Aujourd&apos;hui</strong> : la composition des gouvernements remonte à Debré (janvier 1959) ; les
                 projets de loi, les 49.3, les motions de censure, les questions et les réponses en séance, à Philippe II
                 (20 juin 2017) ; l&apos;application des lois, aux lois de juillet 2002. Un ministre en poste avant et après
                 juin 2017 a donc des chiffres partiels.

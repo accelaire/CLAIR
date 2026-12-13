@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { ArrowLeft, ClipboardCheck, FileText, Gavel, Mail, MessageSquare, Mic, Users } from 'lucide-react';
 import { fetchFromApi, fetchRessource } from '@/lib/api-server';
 import { BreadcrumbJsonLd } from '@/components/seo/JsonLd';
-import { LigneSources, SOURCE_AN, SOURCE_SENAT, sourceLexImpact } from '@/components/ui/ligne-sources';
+import { LigneSources, SOURCE_AN, SOURCE_HISTORIQUE, SOURCE_SENAT, sourceLexImpact } from '@/components/ui/ligne-sources';
 import { Portrait } from '@/components/gouvernements/portrait';
 import { CarteAjouter, CarteComparee, SignalComparaison } from '@/components/gouvernements/cartes-comparees';
 import { TableauComparatif, type Cellule, type Section } from '@/components/gouvernements/tableau-comparatif';
@@ -231,7 +231,13 @@ export default async function ComparerGouvernementsPage({ searchParams }: { sear
         <p className="mt-1 text-muted-foreground">Comparez leur composition, leurs textes, le 49.3, les questions des parlementaires et l’application des lois</p>
         <LigneSources
           className="mt-1 text-xs text-muted-foreground"
-          sources={[SOURCE_AN, SOURCE_SENAT, ...(reponse ? [sourceLexImpact(reponse.sources.application.url)] : [])]}
+          sources={[
+            SOURCE_AN,
+            // Un gouvernement d'avant 2007 : sa composition vient du relevé des décrets.
+            ...(reponse?.data.some((g) => g.gouvernement.uid.startsWith('HIST-')) ? [SOURCE_HISTORIQUE] : []),
+            SOURCE_SENAT,
+            ...(reponse ? [sourceLexImpact(reponse.sources.application.url)] : []),
+          ]}
           methodologie={METHODOLOGIE_COMPARER}
         />
       </div>

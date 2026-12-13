@@ -98,12 +98,14 @@ export const gouvernementsRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.get('/', {
     schema: {
       tags: ['Gouvernements'],
-      summary: 'Liste des gouvernements depuis 2007',
+      summary: 'Liste des gouvernements depuis 1959',
       description:
-        'Les gouvernements de la Ve République publiés par l’Assemblée nationale (depuis Fillon I, mai 2007), ' +
+        'Les gouvernements de la Ve République, de Debré (janvier 1959) à aujourd’hui : avant Fillon I (mai 2007), ' +
+        'd’après les décrets de composition (relevé data.gouv.fr corrigé par CLAIR, identifiants `HIST-…`), ensuite ' +
+        'd’après l’open data de l’Assemblée nationale, ' +
         'du plus récent au plus ancien : Premier ministre, présidence de la République au début du gouvernement ' +
         '(avec la fiche parlementaire ou le slug de membre du président, null sans page), ' +
-        'dates telles que publiées par la source, nombre de postes et de membres, nombre de recours au 49.3 et de ' +
+        'dates telles que publiées par la source (le décret avant 2007), nombre de postes et de membres, nombre de recours au 49.3 et de ' +
         'motions de censure (`bilan`, null sans données). ' +
         DEFINITION_COUVERTURES,
     },
@@ -115,7 +117,7 @@ export const gouvernementsRoutes: FastifyPluginAsync = async (fastify) => {
       tags: ['Gouvernements', 'Application des lois'],
       summary: 'Application des lois de chaque gouvernement',
       description:
-        'Pour chaque gouvernement depuis 2007, du plus récent au plus ancien, l’application des lois promulguées sous ' +
+        'Pour chaque gouvernement, du plus récent au plus ancien, l’application des lois promulguées sous ' +
         'lui. Un gouvernement en cours ne se compare pas à un gouvernement fini : ses lois les plus récentes sont ' +
         'encore dans le délai. ' + DEFINITIONS_APPLICATION,
     },
@@ -125,9 +127,9 @@ export const gouvernementsRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.get('/membres', {
     schema: {
       tags: ['Gouvernements'],
-      summary: 'Liste des membres du Gouvernement depuis 2007',
+      summary: 'Liste des membres du Gouvernement depuis 1959',
       description:
-        'Toutes les personnes qui ont occupé au moins un poste ministériel depuis mai 2007, par ordre alphabétique : ' +
+        'Toutes les personnes qui ont occupé au moins un poste ministériel depuis janvier 1959, par ordre alphabétique : ' +
         'slug de membre (`/gouvernements/membres/:slug`), fiche parlementaire quand elles en ont une (`parlementaire`), ' +
         'nombre de postes, date du premier poste et fin du dernier (`dateFin` null pour un membre en fonction), et ' +
         'ses postes, le plus récent d’abord (`postes` : qualité, intitulé, gouvernement, dates, et `domaine`, clé de la ' +
@@ -141,7 +143,7 @@ export const gouvernementsRoutes: FastifyPluginAsync = async (fastify) => {
       tags: ['Gouvernements'],
       summary: "Un membre du Gouvernement et son bilan",
       description:
-        'Une personne qui a occupé au moins un poste ministériel depuis 2007, qu’elle ait une fiche parlementaire ou non : ' +
+        'Une personne qui a occupé au moins un poste ministériel depuis 1959, qu’elle ait une fiche parlementaire ou non : ' +
         'sa date de naissance, ses présidences de la République (`presidences`), ses postes, et pour chaque poste depuis juin 2017 les projets de loi signés (chef de file ou cosignataire, avec leur ' +
         'stade), le nombre de réponses en séance par chambre et, pour un Premier ministre, ses recours au 49.3 et les ' +
         'motions de censure votées contre son gouvernement. `bilan` vaut null pour un poste fini avant juin 2017.',
