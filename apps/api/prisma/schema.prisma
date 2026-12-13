@@ -2722,11 +2722,15 @@ model UneSignal {
 
   uneSujetId   String?   @map("une_sujet_id")
   uneSujet     UneSujet? @relation(fields: [uneSujetId], references: [id], onDelete: SetNull)
-  /// 'identifiant' (clé étrangère de la source) | 'embedding' (plus proche
-  /// voisin au-dessus du seuil, provisoire jusqu'au lot B) ; null = non rattaché
+  /// 'identifiant' (clé étrangère de la source) | 'juge' (choisi par le modèle
+  /// parmi les candidats) | 'aucun' (le juge n'a retenu aucun texte : verdict
+  /// gardé, le titre n'est plus rejugé) | 'embedding' (plus proche voisin net,
+  /// faute de juge ; rejugé au passage suivant) ; null = non rattaché
   rattachement String?
+  /// Similarité du plus proche texte par embedding
   similarite   Float?
-  /// Embedding : les plus proches textes et leur similarité, pour l'évaluation
+  /// Les textes proposés au juge (ou les plus proches voisins) et leur
+  /// similarité, pour l'évaluation
   candidats    Json?
 
   premiereVue DateTime @map("premiere_vue")
@@ -2791,7 +2795,7 @@ model Embedding {
 /// fonction par fonction (D10).
 model LlmAppel {
   id           String   @id @default(uuid())
-  /// 'a-la-une:embeddings', 'a-la-une:redaction'…
+  /// 'a-la-une:embeddings', 'a-la-une:juge', 'a-la-une:redaction'…
   fonction     String
   fournisseur  String
   modele       String

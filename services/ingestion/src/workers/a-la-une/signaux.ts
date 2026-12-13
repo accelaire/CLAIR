@@ -15,6 +15,7 @@ import { createHash } from 'crypto';
 import type { PrismaClient } from '@prisma/client';
 import { chercherArticles } from '../../sources/google-actualites/client';
 import { logger } from '../../utils/logger';
+import { categorieEcartee, ecritureLatine, type CategorieEcartee } from './sources';
 import { POIDS, SEUILS, normaliser, pointGenerique, pointsDeLOrdreDuJour, type Famille } from './regles';
 
 export interface SignalBrut {
@@ -218,14 +219,23 @@ export async function signauxDuParlement(
   return { signaux, ancresScrutin };
 }
 
+export interface PresseDuPassage {
+  articles: SignalBrut[];
+  /** Articles écartés : sources qui ne sont pas de la presse, titres hors écriture latine */
+  ecartes: Partial<Record<CategorieEcartee | 'ecriture', number>>;
+}
+
 /**
  * Les articles des deux derniers jours, dédoublonnés (même URL, ou même titre
- * chez le même média). `null` si aucune requête n'a répondu.
+ * chez le même média), sans les sources écartées (`sources.ts`). `null` si
+ * aucune requête n'a répondu.
  */
-export async function signauxDePresse(maintenant: Date): Promise<SignalBrut[] | null> {
+export async function signauxDePresse(maintenant: Date): Promise<PresseDuPassage | null> {
   const t = maintenant.getTime();
   const parUrl = new Map<string, SignalBrut>();
   const titresVus = new Set<string>();
+  const ecartes: PresseDuPassage['ecartes'] = {};
+  const ecarter = (motif: CategorieEcartee | 'ecriture') => (ecartes[motif] = (ecartes[motif] ?? 0) + 1);
   let reponses = 0;
   for (const requete of REQUETES_PRESSE) {
     const articles = await chercherArticles(requete);
@@ -241,6 +251,15 @@ export async function signauxDePresse(maintenant: Date): Promise<SignalBrut[] | 
       const cleTitre = `${normaliser(a.media ?? '')}|${normaliser(a.titre)}`;
       if (parUrl.has(a.url) || titresVus.has(cleTitre)) continue;
       titresVus.add(cleTitre);
+      const categorie = categorieEcartee(a.domaine);
+      if (categorie) {
+        ecarter(categorie);
+        continue;
+      }
+      if (!ecritureLatine(a.titre)) {
+        ecarter('ecriture');
+        continue;
+      }
       parUrl.set(a.url, {
         famille: 'presse',
         cle: a.url,
@@ -253,7 +272,7 @@ export async function signauxDePresse(maintenant: Date): Promise<SignalBrut[] | 
       });
     }
   }
-  return reponses === 0 ? null : [...parUrl.values()];
+  return reponses === 0 ? null : { articles: [...parUrl.values()], ecartes };
 }
 
 /** Identifiant court d'un signal en texte libre, pour la table `embeddings`. */

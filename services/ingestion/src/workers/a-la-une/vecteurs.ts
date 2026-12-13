@@ -1,6 +1,6 @@
 // =============================================================================
-// Vecteurs d'embedding, gardés en base (`embeddings`) et journalisés
-// (`llm_appels`)
+// Vecteurs d'embedding, gardés en base (`embeddings`) ; leurs appels vont au
+// journal du passage (`journal.ts`)
 // =============================================================================
 //
 // Un vecteur se réutilise tant que le texte embarqué ne change pas (même
@@ -16,39 +16,22 @@ import { embedTexts } from '../../sources/mistral/embeddings';
 import { coutEstime } from '../../llm/tarifs';
 import { logger } from '../../utils/logger';
 import { normer } from './regles';
+import type { Journal } from './journal';
 
 const MODELE = 'mistral-embed';
 const LOT = 32;
 
-export interface AppelJournalise {
-  fonction: string;
-  fournisseur: string;
-  modele: string;
-  jetonsEntree: number;
-  latenceMs: number;
-  succes: boolean;
-  coutEstime: number | null;
-}
-
 const empreinteTexte = (t: string) => createHash('sha256').update(t, 'utf8').digest('hex').slice(0, 32);
 
 export class Vecteurs {
-  readonly appels: AppelJournalise[] = [];
   /** Vrai dès qu'un lot n'a pas pu être embarqué */
   incomplet = false;
 
   constructor(
     private readonly prisma: PrismaClient,
     private readonly fonction: string,
+    private readonly journal: Journal,
   ) {}
-
-  get jetons(): number {
-    return this.appels.reduce((a, x) => a + x.jetonsEntree, 0);
-  }
-
-  get cout(): number {
-    return this.appels.reduce((a, x) => a + (x.coutEstime ?? 0), 0);
-  }
 
   /** Les vecteurs normés des éléments, calculés pour ceux qui n'en ont pas (ou plus). */
   async de(entite: string, elements: { id: string; texte: string }[]): Promise<Map<string, Float32Array>> {
@@ -80,11 +63,12 @@ export class Vecteurs {
         {
           timeoutMs: 60_000,
           onUsage: (u) =>
-            this.appels.push({
+            this.journal.ajouter({
               fonction: this.fonction,
               fournisseur: 'mistral',
               modele: u.modele,
               jetonsEntree: u.jetons,
+              jetonsSortie: 0,
               latenceMs: u.latenceMs,
               succes: u.succes,
               coutEstime: coutEstime(u.modele, u.jetons),
@@ -106,21 +90,5 @@ export class Vecteurs {
       if ((i / LOT) % 20 === 19) logger.info({ entite, faits: i + lot.length, total: aCalculer.length }, 'À la une : embeddings');
     }
     return resultat;
-  }
-
-  /** Écrit le journal des appels du passage dans `llm_appels`. */
-  async journaliser(): Promise<void> {
-    if (this.appels.length === 0) return;
-    await this.prisma.llmAppel.createMany({
-      data: this.appels.map((a) => ({
-        fonction: a.fonction,
-        fournisseur: a.fournisseur,
-        modele: a.modele,
-        jetonsEntree: a.jetonsEntree,
-        coutEstime: a.coutEstime,
-        latenceMs: a.latenceMs,
-        succes: a.succes,
-      })),
-    });
   }
 }

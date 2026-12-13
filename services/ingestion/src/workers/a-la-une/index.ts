@@ -8,8 +8,10 @@
 // 1. lit les textes de CLAIR (dossiers regroupés par sujet ou signet Sénat,
 //    comme le rapprochement des pétitions) : ce sont les ancres possibles ;
 // 2. collecte les signaux du Parlement et de la presse (`signaux.ts`) ;
-// 3. rattache les signaux en texte libre au texte le plus proche par
-//    embedding, s'il est net ; les articles de presse le sont par histoire ;
+// 3. rattache les signaux en texte libre à un texte : un modèle juge parmi des
+//    candidats proposés par embedding et parmi les textes dont le Parlement
+//    s'occupe en ce moment (`juge.ts`), un titre une seule fois ; à défaut,
+//    le plus proche voisin net, comme au lot 0 ;
 // 4. calcule la chaleur de chaque sujet sur les signaux de la fenêtre, et
 //    décide de son état (`regles.ts`) ;
 // 5. écrit les sujets, leurs entités, les signaux et l'instantané du passage
@@ -17,8 +19,8 @@
 //
 // `--dry-run` et les passages rejoués dans le passé (`--maintenant`) n'écrivent
 // rien dans les tables de la une. Les vecteurs calculés restent en cache
-// (`embeddings`) et leurs appels sont journalisés (`llm_appels`) : ce sont des
-// dépenses réelles.
+// (`embeddings`), et les appels aux modèles (embeddings, juge) sont
+// journalisés (`llm_appels`) : ce sont des dépenses réelles.
 // =============================================================================
 
 import { Prisma, PrismaClient } from '@prisma/client';
@@ -29,6 +31,7 @@ import { fermerRapprochement, lireTextes, texteAEmbarquer } from '../petitions-t
 import {
   FAMILLES_PARLEMENT,
   RATTACHEMENT,
+  cosinus,
   REGLES_FOND,
   SEUILS,
   chaleur,
@@ -47,8 +50,11 @@ import {
   type SujetEnLice,
   type Voisin,
 } from './regles';
-import { idEmbedding, signauxDePresse, signauxDuParlement, type SignalBrut } from './signaux';
+import { idEmbedding, signauxDePresse, signauxDuParlement, type PresseDuPassage, type SignalBrut } from './signaux';
 import { Vecteurs } from './vecteurs';
+import { Journal } from './journal';
+import { JUGE, Juge, assemblerCandidats, type BilanJuge, type FicheCandidat, type LotAJuger, type NatureTitre } from './juge';
+import type { TexteCandidat } from '../petitions-textes';
 
 let client: PrismaClient | undefined;
 const db = (): PrismaClient => (client ??= new PrismaClient());
@@ -76,13 +82,24 @@ interface Ancre {
   alias: string[];
 }
 
-interface SignalCourant extends SignalBrut {
+type Candidat = { cle: string; intitule: string; similarite: number | null };
+
+/**
+ * Comment un signal a trouvé son texte : par identifiant (vote, 49.3…), par le
+ * juge ('juge', ou 'aucun' quand il n'en a retenu aucun), par le plus proche
+ * voisin net faute de juge ('embedding'), ou pas (null).
+ */
+type ModeRattachement = 'identifiant' | 'juge' | 'aucun' | 'embedding' | null;
+
+interface Rattachement {
   ancre?: string;
-  rattachement: 'identifiant' | 'embedding' | null;
+  rattachement: ModeRattachement;
   similarite: number | null;
-  candidats: { cle: string; intitule: string; similarite: number }[] | null;
+  candidats: Candidat[] | null;
   histoire: string | null;
 }
+
+interface SignalCourant extends SignalBrut, Rattachement {}
 
 export interface LigneSujet {
   cle: string;
@@ -99,9 +116,13 @@ export interface LigneRapprochement {
   libelle: string;
   articles?: number;
   medias?: number;
+  /** Le texte retenu (le plus fréquent parmi les articles d'une histoire) */
   ancre: string | null;
   intitule: string | null;
-  candidats: { cle: string; intitule: string; similarite: number }[];
+  /** Articles de l'histoire rattachés à un texte */
+  rattaches?: number;
+  mode: ModeRattachement;
+  candidats: Candidat[];
 }
 
 export interface BilanALaUne {
@@ -109,11 +130,14 @@ export interface BilanALaUne {
   declencheur: Declencheur;
   ecrit: boolean;
   presse: 'ok' | 'indisponible' | 'sautee';
+  /** Articles écartés : sources qui ne sont pas de la presse, titres hors écriture latine */
+  presseEcartee: PresseDuPassage['ecartes'];
   textesActifs: number;
   signaux: Record<Famille, number>;
   nouveaux: number;
   histoires: number;
-  rattaches: { identifiant: number; embedding: number; nonRattaches: number };
+  rattaches: { identifiant: number; juge: number; aucun: number; embedding: number; nonRattaches: number };
+  juge: BilanJuge | null;
   appelsLlm: number;
   jetons: number;
   coutEstime: number;
@@ -121,16 +145,30 @@ export interface BilanALaUne {
   candidats: LigneSujet[];
   transitions: { cle: string; intitule: string; de: string; vers: string }[];
   rapprochements: { presse: LigneRapprochement[]; seance: LigneRapprochement[]; qag: LigneRapprochement[] };
+  /** Les verdicts rendus par le juge pendant ce passage (banc d'essai, relecture) ; pas gardés dans `une_passages` */
+  jugements: { famille: Famille; titre: string; histoire: string | null; intitule: string | null; candidats: number }[];
   erreurs: string[];
 }
 
 const cleSignal = (famille: string, cle: string) => `${famille}|${cle}`;
+
+const jourCourt = (d: Date) => new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit' }).format(d);
+
+/** Une ligne « Au Parlement ces jours-ci » de la fiche d'un texte, pour le juge. */
+function libelleDuMoment(s: SignalBrut): string {
+  const nature: Partial<Record<Famille, string>> = { vote: 'vote : ', seance: 'en séance : ', petition: 'pétition : ', qag: 'question au Gouvernement : ' };
+  const libelle = s.libelle.length > 110 ? `${s.libelle.slice(0, 110)}…` : s.libelle;
+  return `${jourCourt(s.date)} ${nature[s.famille] ?? ''}${libelle}`;
+}
 
 export async function calculerALaUne(options: {
   declencheur: Declencheur;
   maintenant?: Date;
   dryRun?: boolean;
   sansPresse?: boolean;
+  /** Rattachement par le seul plus proche voisin, comme au lot 0 */
+  sansJuge?: boolean;
+  modeleJuge?: string;
 }): Promise<BilanALaUne> {
   const prisma = db();
   const maintenant = options.maintenant ?? new Date();
@@ -143,7 +181,8 @@ export async function calculerALaUne(options: {
   // ---------------------------------------------------------------------------
   // 1. Les textes, ancres possibles
   // ---------------------------------------------------------------------------
-  const { textes, parDossier } = await lireTextes(false);
+  const { textes, parDossier } = await lireTextes(true);
+  const texteParId = new Map<string, TexteCandidat>(textes.map((tx) => [tx.id, tx]));
   const [dossiers, sujets, actifsLignes] = await Promise.all([
     prisma.dossierLegislatif.findMany({ select: { id: true, uid: true } }),
     prisma.sujet.findMany({ select: { id: true, slug: true } }),
@@ -181,52 +220,126 @@ export async function calculerALaUne(options: {
   }
 
   let presse: SignalBrut[] = [];
+  let presseEcartee: PresseDuPassage['ecartes'] = {};
   let etatPresse: BilanALaUne['presse'] = 'sautee';
   if (!options.sansPresse && !rejoue) {
-    const articles = await signauxDePresse(maintenant);
-    if (articles === null) {
+    const resultat = await signauxDePresse(maintenant);
+    if (resultat === null) {
       etatPresse = 'indisponible';
       erreurs.push('Google Actualités indisponible : passage sans presse');
     } else {
-      presse = articles;
+      presse = resultat.articles;
+      presseEcartee = resultat.ecartes;
       etatPresse = 'ok';
     }
   }
+  const bruts = [...parlement, ...presse];
+
+  // Les sujets et les signaux déjà connus : les verdicts du juge se gardent.
+  const existants = await prisma.uneSujet.findMany({
+    select: {
+      id: true, cle: true, slug: true, intitule: true, etat: true, piste: true, chaleur: true, chaleurFond: true,
+      dernierSignal: true, dernierSignalParlement: true, entreeUne: true, sortieUne: true, epingle: true, masque: true,
+    },
+  });
+  const cleInitialeDeId = new Map(existants.map((e) => [e.id, e.cle]));
+  const existantsSignaux = new Map<string, {
+    id: string; uneSujetId: string | null; rattachement: string | null; histoire: string | null; poids: number; libelle: string;
+    similarite: number | null; candidats: Prisma.JsonValue;
+  }>();
+  for (const famille of new Set(bruts.map((s) => s.famille))) {
+    const cles = bruts.filter((s) => s.famille === famille).map((s) => s.cle);
+    for (let i = 0; i < cles.length; i += 5000) {
+      const lignes = await prisma.uneSignal.findMany({
+        where: { famille, cle: { in: cles.slice(i, i + 5000) } },
+        select: { id: true, famille: true, cle: true, uneSujetId: true, rattachement: true, histoire: true, poids: true, libelle: true, similarite: true, candidats: true },
+      });
+      for (const l of lignes) existantsSignaux.set(cleSignal(l.famille, l.cle), l);
+    }
+  }
+  /** Le verdict déjà rendu par le juge sur ce signal, s'il y en a un. */
+  const verdictConnu = (s: SignalBrut): Rattachement | null => {
+    const e = existantsSignaux.get(cleSignal(s.famille, s.cle));
+    if (!e) return null;
+    const candidats = Array.isArray(e.candidats) ? (e.candidats as unknown as Candidat[]) : null;
+    if (e.rattachement === 'aucun') return { rattachement: 'aucun', similarite: e.similarite, candidats, histoire: null };
+    const ancre = e.rattachement === 'juge' && e.uneSujetId ? cleInitialeDeId.get(e.uneSujetId) : undefined;
+    return ancre ? { ancre, rattachement: 'juge', similarite: e.similarite, candidats, histoire: null } : null;
+  };
 
   // ---------------------------------------------------------------------------
   // 3. Rattachement des signaux en texte libre
   // ---------------------------------------------------------------------------
-  const vecteurs = new Vecteurs(prisma, 'a-la-une:embeddings');
-  const libres = [...parlement, ...presse].filter((s) => s.texteLibre);
-  const rattachements = new Map<string, Pick<SignalCourant, 'ancre' | 'similarite' | 'candidats' | 'histoire'>>();
+  const journal = new Journal();
+  const vecteurs = new Vecteurs(prisma, 'a-la-une:embeddings', journal);
+  const libres = bruts.filter((s) => s.texteLibre);
+  const rattachements = new Map<string, Rattachement>();
   const intituleDe = (cle: string) => ancres.get(cle)?.intitule ?? cle;
-  const lisibles = (voisins: Voisin[]) => voisins.map((v) => ({ cle: v.cle, intitule: intituleDe(v.cle), similarite: v.similarite }));
+  const lisibles = (voisins: { cle: string; similarite: number | null }[]): Candidat[] =>
+    voisins.map((v) => ({ cle: v.cle, intitule: intituleDe(v.cle), similarite: v.similarite }));
   let nbHistoires = 0;
   const rapprochements: BilanALaUne['rapprochements'] = { presse: [], seance: [], qag: [] };
+  let juge: Juge | null = null;
+  const jugements: BilanALaUne['jugements'] = [];
+
+  // Ce dont le Parlement s'occupe en ce moment : textes des signaux rattachés
+  // par identifiant, et des points de séance déjà jugés.
+  const moment = new Map<string, { date: Date; libelle: string; poids: number }[]>();
+  const noterMoment = (cle: string | undefined, s: SignalBrut) => {
+    if (!cle || !ancres.has(cle) || !FAMILLES_PARLEMENT.has(s.famille)) return;
+    moment.set(cle, [...(moment.get(cle) ?? []), { date: s.date, libelle: libelleDuMoment(s), poids: s.poids }]);
+  };
+  for (const s of parlement) noterMoment(s.ancre ?? verdictConnu(s)?.ancre, s);
+  const duMoment = [...moment]
+    .map(([cle, liste]) => ({ cle, poids: liste.reduce((a, x) => a + x.poids, 0) }))
+    .sort((a, b) => b.poids - a.poids || (a.cle < b.cle ? -1 : 1))
+    .slice(0, JUGE.duMoment)
+    .map((x) => x.cle);
+  const libellesDuMoment = (cle: string) =>
+    [...new Map((moment.get(cle) ?? []).sort((a, b) => b.date.getTime() - a.date.getTime()).map((m) => [m.libelle, m.libelle])).values()];
 
   if (libres.length > 0 && !isEmbeddingAvailable()) {
-    erreurs.push('MISTRAL_API_KEY absente : aucun rattachement par similarité');
+    erreurs.push('MISTRAL_API_KEY absente : aucun rattachement des signaux en texte libre');
   } else if (libres.length > 0) {
     const vTextes = await vecteurs.de('texte', textesActifs.map((tx) => ({ id: tx.id, texte: texteAEmbarquer(tx) })));
     const reference = [...vTextes].map(([cle, vecteur]) => ({ cle, vecteur }));
+    const similariteA = (v: Float32Array) => (cle: string) => {
+      const r = vTextes.get(cle);
+      return r ? Math.round(cosinus(v, r) * 10_000) / 10_000 : null;
+    };
+    const fiche = (c: { cle: string; similarite: number | null }): FicheCandidat => {
+      const tx = texteParId.get(c.cle);
+      return {
+        cle: c.cle, intitule: intituleDe(c.cle), similarite: c.similarite,
+        titresOfficiels: tx?.titresOfficiels ?? [], auteurs: tx?.auteurs ?? [], depot: tx?.depot ?? null,
+        etat: tx?.etat ?? null, resume: tx?.resume ?? null, duMoment: libellesDuMoment(c.cle),
+      };
+    };
     const parFamille = (f: Famille) => libres.filter((s) => s.famille === f);
     const vecteursDe = async (f: Famille) =>
       vecteurs.de(f, parFamille(f).map((s) => ({ id: idEmbedding(s), texte: s.texteLibre! })));
 
+    // Ce que le juge doit voir, et de quoi se replier s'il ne le voit pas.
+    const lots: LotAJuger[] = [];
+    const libresParCle = new Map(libres.map((s) => [cleSignal(s.famille, s.cle), s]));
+    const enAttente = new Map<string, { voisins: Voisin[]; candidats: Candidat[]; histoire: string | null; seuil: number }>();
+    const PRIORITE: Record<NatureTitre, number> = { seance: 1_000_000, qag: 500_000, presse: 0 };
+
     for (const famille of ['seance', 'qag'] as const) {
       const v = await vecteursDe(famille);
       for (const s of parFamille(famille)) {
+        const k = cleSignal(s.famille, s.cle);
+        const connu = verdictConnu(s);
+        if (connu) {
+          rattachements.set(k, connu);
+          continue;
+        }
         const vecteur = v.get(idEmbedding(s));
         if (!vecteur) continue;
-        const voisins = plusProches(vecteur, reference);
-        const retenu = retenir(voisins, RATTACHEMENT.seuil[famille]);
-        rattachements.set(cleSignal(s.famille, s.cle), {
-          ancre: retenu?.cle,
-          similarite: voisins[0]?.similarite ?? null,
-          candidats: lisibles(voisins),
-          histoire: null,
-        });
-        rapprochements[famille].push({ libelle: s.libelle, ancre: retenu?.cle ?? null, intitule: retenu ? intituleDe(retenu.cle) : null, candidats: lisibles(voisins.slice(0, 3)) });
+        const voisins = plusProches(vecteur, reference, JUGE.voisins);
+        const candidats = assemblerCandidats([voisins], duMoment, similariteA(vecteur)).map(fiche);
+        lots.push({ nature: famille, titres: [{ cle: k, texte: s.texteLibre! }], candidats, priorite: PRIORITE[famille] });
+        enAttente.set(k, { voisins: voisins.slice(0, RATTACHEMENT.voisins), candidats: lisibles(candidats), histoire: null, seuil: RATTACHEMENT.seuil[famille] });
       }
     }
 
@@ -237,36 +350,80 @@ export async function calculerALaUne(options: {
     const histoires = regrouperHistoires(articles);
     nbHistoires = histoires.length;
     for (const h of histoires) {
-      const voisins = plusProches(h.centre, reference);
-      const retenu = retenir(voisins, RATTACHEMENT.seuil.presse);
-      for (const a of h.articles) {
-        rattachements.set(cleSignal('presse', a.cle), {
-          ancre: retenu?.cle,
-          similarite: voisins[0]?.similarite ?? null,
-          candidats: lisibles(voisins),
-          histoire: h.cle,
+      const voisins = plusProches(h.centre, reference, JUGE.voisins);
+      const nouveaux = h.articles.filter((a) => {
+        const connu = verdictConnu(a.signal);
+        if (connu) rattachements.set(cleSignal('presse', a.cle), { ...connu, histoire: h.cle });
+        return !connu;
+      });
+      if (nouveaux.length === 0) continue;
+      const listes = [voisins, ...nouveaux.map((a) => plusProches(a.vecteur, reference, JUGE.voisinsParTitre))];
+      const candidats = assemblerCandidats(listes, duMoment, similariteA(h.centre)).map(fiche);
+      const medias = new Set(h.articles.map((a) => a.signal.media ?? a.cle)).size;
+      lots.push({ nature: 'presse', titres: nouveaux.map((a) => ({ cle: cleSignal('presse', a.cle), texte: a.signal.texteLibre! })), candidats, priorite: medias });
+      for (const a of nouveaux) {
+        enAttente.set(cleSignal('presse', a.cle), { voisins: voisins.slice(0, RATTACHEMENT.voisins), candidats: lisibles(candidats), histoire: h.cle, seuil: RATTACHEMENT.seuil.presse });
+      }
+    }
+
+    // Le juge, puis le repli du lot 0 pour ce qu'il n'a pas vu.
+    let verdicts = new Map<string, string | null>();
+    if (!options.sansJuge && lots.length > 0) {
+      juge = new Juge(prisma, journal, options.modeleJuge ?? JUGE.modele);
+      verdicts = await juge.juger(lots, maintenant);
+      if (juge.bilan.echecs > 0) erreurs.push(`Juge : ${juge.bilan.echecs} appel(s) en échec, titres rattachés au plus proche voisin et rejugés au passage suivant`);
+    }
+    for (const [k, att] of enAttente) {
+      const similarite = att.voisins[0]?.similarite ?? null;
+      if (verdicts.has(k)) {
+        const ancre = verdicts.get(k) ?? undefined;
+        rattachements.set(k, { ancre, rattachement: ancre ? 'juge' : 'aucun', similarite, candidats: att.candidats, histoire: att.histoire });
+        const s = libresParCle.get(k)!;
+        jugements.push({ famille: s.famille, titre: s.libelle, histoire: att.histoire, intitule: ancre ? intituleDe(ancre) : null, candidats: att.candidats.length });
+      } else {
+        const retenu = retenir(att.voisins, att.seuil);
+        rattachements.set(k, { ancre: retenu?.cle, rattachement: retenu ? 'embedding' : null, similarite, candidats: lisibles(att.voisins), histoire: att.histoire });
+      }
+    }
+
+    // Ce qu'il faut relire : un point de séance ou une question par ligne, une histoire de presse par ligne.
+    for (const famille of ['seance', 'qag'] as const) {
+      for (const s of parFamille(famille)) {
+        const r = rattachements.get(cleSignal(s.famille, s.cle));
+        if (!r) continue;
+        rapprochements[famille].push({
+          libelle: s.libelle, ancre: r.ancre ?? null, intitule: r.ancre ? intituleDe(r.ancre) : null, mode: r.rattachement,
+          candidats: (r.candidats ?? []).slice(0, 3),
         });
       }
+    }
+    for (const h of histoires) {
+      const rs = h.articles.map((a) => rattachements.get(cleSignal('presse', a.cle)));
+      const comptes = new Map<string, number>();
+      for (const r of rs) if (r?.ancre) comptes.set(r.ancre, (comptes.get(r.ancre) ?? 0) + 1);
+      const [ancre] = [...comptes].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0] ?? [null];
+      const premier = rs.find((r) => r?.candidats?.length);
       rapprochements.presse.push({
         libelle: h.articles[0]!.signal.libelle,
         articles: h.articles.length,
         medias: new Set(h.articles.map((a) => a.signal.media ?? a.cle)).size,
-        ancre: retenu?.cle ?? null,
-        intitule: retenu ? intituleDe(retenu.cle) : null,
-        candidats: lisibles(voisins.slice(0, 3)),
+        ancre,
+        intitule: ancre ? intituleDe(ancre) : null,
+        rattaches: rs.filter((r) => r?.ancre).length,
+        mode: rs.find((r) => r?.ancre)?.rattachement ?? rs[0]?.rattachement ?? null,
+        candidats: (premier?.candidats ?? []).slice(0, 3),
       });
     }
     rapprochements.presse.sort((a, b) => (b.medias ?? 0) - (a.medias ?? 0) || (b.articles ?? 0) - (a.articles ?? 0) || a.libelle.localeCompare(b.libelle));
     if (vecteurs.incomplet) erreurs.push('Embeddings incomplets : une partie des signaux en texte libre n’est pas rattachée');
   }
 
-  const courants: SignalCourant[] = [...parlement, ...presse].map((s) => {
+  const courants: SignalCourant[] = bruts.map((s) => {
     const r = rattachements.get(cleSignal(s.famille, s.cle));
-    const ancre = s.ancre ?? r?.ancre;
     return {
       ...s,
-      ancre,
-      rattachement: s.ancre ? 'identifiant' : ancre ? 'embedding' : null,
+      ancre: s.ancre ?? r?.ancre,
+      rattachement: s.ancre ? 'identifiant' : (r?.rattachement ?? null),
       similarite: r?.similarite ?? null,
       candidats: r?.candidats ?? null,
       histoire: r?.histoire ?? null,
@@ -276,12 +433,6 @@ export async function calculerALaUne(options: {
   // ---------------------------------------------------------------------------
   // 4. Chaleur et cycle de vie
   // ---------------------------------------------------------------------------
-  const existants = await prisma.uneSujet.findMany({
-    select: {
-      id: true, cle: true, slug: true, intitule: true, etat: true, piste: true, chaleur: true, chaleurFond: true,
-      dernierSignal: true, dernierSignalParlement: true, entreeUne: true, sortieUne: true, epingle: true, masque: true,
-    },
-  });
   const parCle = new Map(existants.map((e) => [e.cle, e]));
 
   // Un texte dont la clé a changé (dossier entré dans un sujet) garde son sujet de la une.
@@ -295,6 +446,9 @@ export async function calculerALaUne(options: {
     ancien.cle = cle;
     parCle.set(cle, ancien);
   }
+  // Un verdict gardé d'un passage précédent désigne le sujet par son ancienne clé.
+  const renomme = new Map(renommages.map((r) => [r.de, r.vers]));
+  for (const s of courants) if (s.ancre && renomme.has(s.ancre)) s.ancre = renomme.get(s.ancre);
   const cleDeId = new Map([...parCle.values()].map((e) => [e.id, e.cle]));
 
   const fenetre = await prisma.uneSignal.findMany({
@@ -368,17 +522,6 @@ export async function calculerALaUne(options: {
   // ---------------------------------------------------------------------------
   // 5. Écriture
   // ---------------------------------------------------------------------------
-  const existantsSignaux = new Map<string, { id: string; uneSujetId: string | null; rattachement: string | null; histoire: string | null; poids: number; libelle: string; similarite: number | null }>();
-  for (const famille of new Set(courants.map((s) => s.famille))) {
-    const cles = courants.filter((s) => s.famille === famille).map((s) => s.cle);
-    for (let i = 0; i < cles.length; i += 5000) {
-      const lignes = await prisma.uneSignal.findMany({
-        where: { famille, cle: { in: cles.slice(i, i + 5000) } },
-        select: { id: true, famille: true, cle: true, uneSujetId: true, rattachement: true, histoire: true, poids: true, libelle: true, similarite: true },
-      });
-      for (const l of lignes) existantsSignaux.set(cleSignal(l.famille, l.cle), l);
-    }
-  }
   const nouveaux = courants.filter((s) => !existantsSignaux.has(cleSignal(s.famille, s.cle))).length;
 
   if (ecrire) {
@@ -477,7 +620,7 @@ export async function calculerALaUne(options: {
     await prisma.uneSignal.deleteMany({ where: { famille: 'presse', uneSujetId: null, derniereVue: { lt: limite } } });
     await prisma.embedding.deleteMany({ where: { entite: { in: ['presse', 'seance', 'qag'] }, createdAt: { lt: limite } } });
   }
-  await vecteurs.journaliser();
+  await journal.ecrire(prisma);
 
   const compte = (f: Famille) => courants.filter((s) => s.famille === f).length;
   const bilan: BilanALaUne = {
@@ -485,18 +628,22 @@ export async function calculerALaUne(options: {
     declencheur: options.declencheur,
     ecrit: ecrire,
     presse: etatPresse,
+    presseEcartee,
     textesActifs: textesActifs.length,
     signaux: { presse: compte('presse'), seance: compte('seance'), vote: compte('vote'), evenement: compte('evenement'), qag: compte('qag'), petition: compte('petition') },
     nouveaux,
     histoires: nbHistoires,
     rattaches: {
       identifiant: courants.filter((s) => s.rattachement === 'identifiant').length,
+      juge: courants.filter((s) => s.rattachement === 'juge').length,
+      aucun: courants.filter((s) => s.rattachement === 'aucun').length,
       embedding: courants.filter((s) => s.rattachement === 'embedding').length,
       nonRattaches: courants.filter((s) => !s.rattachement).length,
     },
-    appelsLlm: vecteurs.appels.length,
-    jetons: vecteurs.jetons,
-    coutEstime: Math.round(vecteurs.cout * 1_000_000) / 1_000_000,
+    juge: juge?.bilan ?? null,
+    appelsLlm: journal.appels.length,
+    jetons: journal.jetons,
+    coutEstime: Math.round(journal.cout * 1_000_000) / 1_000_000,
     aLaUne,
     candidats,
     transitions,
@@ -505,6 +652,7 @@ export async function calculerALaUne(options: {
       seance: rapprochements.seance,
       qag: rapprochements.qag,
     },
+    jugements,
     erreurs,
   };
 
@@ -518,11 +666,12 @@ export async function calculerALaUne(options: {
         nbSignaux: courants.length,
         nbNouveaux: nouveaux,
         nbHistoires,
-        nbAppelsLlm: vecteurs.appels.length,
-        jetons: vecteurs.jetons,
+        nbAppelsLlm: journal.appels.length,
+        jetons: journal.jetons,
         coutEstime: bilan.coutEstime,
         classement: {
           aLaUne, candidats, transitions, rapprochements: bilan.rapprochements, rattaches: bilan.rattaches, signaux: bilan.signaux,
+          juge: bilan.juge, presseEcartee,
         } as unknown as Prisma.InputJsonValue,
         erreurs: erreurs.length > 0 ? erreurs : Prisma.DbNull,
       },
@@ -530,7 +679,7 @@ export async function calculerALaUne(options: {
   }
 
   logger.info(
-    { declencheur: options.declencheur, ecrit: ecrire, presse: etatPresse, signaux: courants.length, nouveaux, aLaUne: aLaUne.map((s) => s.cle), jetons: vecteurs.jetons },
+    { declencheur: options.declencheur, ecrit: ecrire, presse: etatPresse, signaux: courants.length, nouveaux, aLaUne: aLaUne.map((s) => s.cle), juge: juge?.bilan, jetons: journal.jetons },
     'À la une : passage terminé',
   );
   return bilan;

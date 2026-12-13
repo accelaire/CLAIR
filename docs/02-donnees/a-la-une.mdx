@@ -7,16 +7,16 @@ description: Comment CLAIR repère les sujets dont on parle et ce que le Parleme
 
 « À la une au Parlement » ([#172](https://github.com/accelaire/CLAIR/issues/172)) doit remplacer le carrousel des dossiers de la page d'accueil. Il montrera, plusieurs fois par jour, les sujets dont on parle et ce que le Parlement en fait.
 
-**État au 12 décembre 2026 : mode fantôme.** Le calcul tourne et écrit ses résultats en base, mais rien n'est encore servi par l'API ni affiché sur le site. Ce temps de collecte sert à caler les seuils sur des journées réelles avant de montrer quoi que ce soit.
+**État au 13 décembre 2026 : mode fantôme.** Le calcul tourne et écrit ses résultats en base, mais rien n'est encore servi par l'API ni affiché sur le site. Ce temps de collecte sert à caler les seuils sur des journées réelles avant de montrer quoi que ce soit.
 
-Code : `services/ingestion/src/workers/a-la-une/` (`regles.ts` pour toutes les règles, `signaux.ts` pour la collecte, `index.ts` pour un passage).
+Code : `services/ingestion/src/workers/a-la-une/` (`regles.ts` pour toutes les règles, `signaux.ts` pour la collecte, `sources.ts` pour les sources de presse écartées, `juge.ts` pour le rattachement par un modèle, `index.ts` pour un passage).
 
 ---
 
 ## 🧭 Trois principes
 
 1. **Pas de sujet sans ancrage parlementaire.** Un sujet est toujours un texte de CLAIR : les dossiers d'un même sujet, ou d'un même texte au Sénat. Exception : une motion de censure spontanée, qui est un scrutin. Une actualité que le Parlement n'a pas encore touchée n'entre pas.
-2. **La sélection est déterministe.** Ce qui est à la une, et dans quel ordre, découle d'un score calculé à partir de signaux datés. La formule est décrite ci-dessous : un même état de la base donne toujours le même résultat. Aucun modèle de langage ne choisit les sujets ni leur ordre.
+2. **La sélection est déterministe.** Ce qui est à la une, et dans quel ordre, découle d'un score calculé à partir de signaux datés. La formule est décrite ci-dessous : un même état de la base donne toujours le même résultat. Aucun modèle de langage ne choisit les sujets ni leur ordre. Un modèle sert à une seule chose : dire de quel texte parle un titre, parmi des candidats qu'on lui propose.
 3. **La presse se cite en liens seuls.** Un article est gardé avec son titre, son média, sa date et son URL, rien de plus. La sélection est celle de Google Actualités et sera présentée comme telle.
 
 ---
@@ -32,6 +32,19 @@ Code : `services/ingestion/src/workers/a-la-une/` (`regles.ts` pour toutes les r
 | Question au Gouvernement | Questions au Gouvernement des trois derniers jours (titre et rubrique) | 1 | 24 h | 3 |
 | Pétition | Étapes de pétitions rattachées à un dossier | 1 | 48 h | 2 |
 
+### Les sources de presse écartées
+
+La sélection des articles est celle de Google Actualités : CLAIR ne choisit pas les journaux. Mais chaque média compte dans la chaleur d'un sujet, et le flux remonte aussi des sites qui ne sont pas de la presse. Un communiqué de parti ferait monter le sujet de ce parti. Sont donc écartés, par catégorie et pour tous de la même façon :
+
+- les partis, mouvements politiques et sites de campagne ;
+- les syndicats et organisations patronales ;
+- les institutions publiques (Assemblée, Sénat, Gouvernement, administrations en `gouv.fr`) : l'activité du Parlement est déjà comptée par ses propres signaux ;
+- les réseaux sociaux.
+
+La liste des domaines est publique (`services/ingestion/src/workers/a-la-une/sources.ts`). Un site de ces catégories qui apparaît dans le flux y est ajouté. Les titres qui ne sont pas en écriture latine sont aussi écartés : le flux français remonte parfois des dépêches en coréen, en chinois ou en arabe. Une presse étrangère en français reste lue : c'est le rattachement qui écarte un article sur un parlement étranger, d'après son sujet et non d'après son origine.
+
+### Chaleur
+
 La décroissance est exponentielle : un signal pèse `poids × exp(−âge / τ)`, avec la durée τ de sa famille. La contribution d'une famille est plafonnée, pour qu'une séance de 300 amendements ne pèse pas plus qu'un vote solennel. **La chaleur d'un sujet est la somme des contributions de ses familles.**
 
 Les votes et les questions ne sont datés qu'au jour ; on les place à midi. Les scrutins n'arrivent qu'avec le batch de nuit : dans la journée, seuls l'agenda, les directs et la presse changent.
@@ -41,10 +54,20 @@ Les votes et les questions ne sont datés qu'au jour ; on les place à midi. Les
 ## 🔗 Rattacher un signal à un texte
 
 - **Par identifiant**, quand la source le donne : le dossier d'un scrutin, le texte d'un 49.3, le dossier d'une étape de pétition.
-- **Par similarité**, pour le texte libre : un point d'ordre du jour, le titre d'une question ou d'un article. Le libellé et les textes actifs passent par `mistral-embed`. Le signal est rattaché au texte le plus proche si la similarité dépasse un seuil (0,88 pour la presse, 0,84 pour la séance, 0,86 pour les questions) et si ce texte devance nettement le deuxième. Sinon, le signal reste non rattaché. On ne cherche jamais un mot dans un libellé.
-- **Les articles de presse** sont d'abord regroupés en histoires : deux titres très proches racontent la même chose. Chaque histoire est ensuite rattachée en une fois.
+- **Par un juge, en ensemble fermé**, pour le texte libre : un point d'ordre du jour, le titre d'une question ou d'un article. Un modèle de langage reçoit le titre et une liste de textes candidats, et répond par l'un d'eux ou par « aucun ». Un identifiant hors de la liste est ignoré. On ne cherche jamais un mot dans un libellé.
 
-Le rattachement par similarité est **provisoire**. Au premier passage réel (12 décembre 2026, 274 histoires de presse), les bons rattachements allaient de 0,88 à 0,93. Mais des rattachements faux montaient jusqu'à 0,886 : un article sur le Sénat américain est allé vers une proposition de loi sur les drones. Les seuils privilégient donc la précision. L'étape suivante soumettra chaque histoire à un modèle de langage, qui choisira parmi les candidats proposés ou répondra « aucun ».
+Les candidats viennent de deux sources :
+
+- **les textes les plus proches par embedding** (`mistral-embed`) : ceux du centre de l'histoire de presse, puis ceux de chaque titre ;
+- **les textes dont le Parlement s'occupe en ce moment** : un vote, un 49.3, une motion de censure, un point de séance. « Nouveau 49.3 sur le budget » ne ressemble à aucun intitulé, mais le projet de loi de finances vient de faire l'objet d'un 49.3. La fiche du texte le dit au juge (« Au Parlement ces jours-ci »).
+
+Chaque candidat est présenté par une fiche : intitulés, auteurs, date de dépôt, état, résumé, et ce qui vient de se passer au Parlement. Le juge répond « aucun » pour un parlement étranger ou le Parlement européen, pour un titre qui partage seulement le thème d'un texte, quand plusieurs textes conviennent, et dans le doute. Le prompt est dans `juge.ts`.
+
+**Un titre n'est jugé qu'une fois.** Le verdict est gardé avec le signal (`rattachement` = `juge`, ou `aucun`). Les articles de presse sont regroupés en histoires (deux titres très proches racontent la même chose) : les titres d'une histoire sont jugés ensemble, mais chacun reçoit son propre verdict, car une histoire peut mêler le budget de l'État et celui de la Sécurité sociale.
+
+**Sans juge**, le titre est rattaché comme au mode fantôme initial : au texte le plus proche par embedding, si la similarité dépasse un seuil (0,88 pour la presse, 0,84 pour la séance, 0,86 pour les questions) et si ce texte devance nettement le deuxième. C'est le cas quand la clé Mistral manque, quand un appel échoue, ou quand le plafond d'appels ou de dépense du passage est atteint. Ce rattachement est marqué `embedding`, et le titre est jugé au passage suivant.
+
+**Le modèle a été choisi sur banc d'essai** (13 décembre 2026, mêmes 500 articles du jour, deux modèles). Mistral Small 4 rattachait volontiers au texte voisin du même thème : une proposition sur la semaine de 36 heures à un texte sur l'âge de départ à la retraite, une loi américaine à une proposition de loi française, le 49.3 du budget de l'État au budget de la Sécurité sociale. Mistral Large 4 refusait ces liens et trouvait ceux que Small manquait. Le juge utilise donc Mistral Large 4. Un autre modèle se compare avec `a-la-une --dry-run --modele-juge <modèle> --sortie <fichier>` : le bilan liste chaque verdict.
 
 Les textes actifs sont ceux de la législature en cours de l'Assemblée, ceux déposés ou adoptés depuis deux ans, et ceux qui ont eu un vote dans l'année. Leurs vecteurs sont gardés dans la table `embeddings`, et ne sont recalculés que si le texte embarqué change.
 
@@ -71,9 +94,9 @@ Toutes ces valeurs sont des points de départ, à caler sur le corpus du mode fa
 - À la fin de chaque passage `sync-intraday`, toutes les deux heures de 6 h à 20 h UTC, et à la fin du batch de nuit, qui apporte les votes de la veille. Voir [Orchestrateur d'ingestion](/donnees/orchestrateur-ingestion).
 - Un échec ne fait jamais échouer la synchronisation : il est journalisé, et la synchronisation continue.
 - `A_LA_UNE_DESACTIVEE=1` coupe le calcul.
-- À la main : `a-la-une`, avec `--dry-run` (n'écrit pas les tables de la une), `--sans-presse`, `--maintenant <date ISO>` (rejoue le calcul à une date passée, sans presse ni écriture) et `--sortie <fichier>` (bilan complet en JSON). Voir [Commandes CLI](/donnees/commandes-cli).
+- À la main : `a-la-une`, avec `--dry-run` (n'écrit pas les tables de la une), `--sans-presse`, `--sans-juge` (rattachement au seul plus proche voisin), `--modele-juge <modèle>` (banc d'essai), `--maintenant <date ISO>` (rejoue le calcul à une date passée, sans presse ni écriture) et `--sortie <fichier>` (bilan complet en JSON). Voir [Commandes CLI](/donnees/commandes-cli).
 
-Chaque passage laisse une ligne dans `une_passages`. On y trouve l'état de la presse et les compteurs de signaux. On y trouve aussi l'instantané du classement : sujets à la une, quinze premiers candidats avec le détail de leur chaleur, transitions, et pour chaque histoire de presse et chaque point de séance, les textes les plus proches avec leur similarité. C'est sur cet instantané que se fait l'évaluation du mode fantôme.
+Chaque passage laisse une ligne dans `une_passages`. On y trouve l'état de la presse et les compteurs de signaux. On y trouve aussi l'instantané du classement : sujets à la une, quinze premiers candidats avec le détail de leur chaleur, transitions, bilan du juge, articles écartés par catégorie, et pour chaque histoire de presse et chaque point de séance, le texte retenu et les candidats proposés. C'est sur cet instantané que se fait l'évaluation du mode fantôme.
 
 ---
 
@@ -81,4 +104,4 @@ Chaque passage laisse une ligne dans `une_passages`. On y trouve l'état de la p
 
 Chaque appel à un modèle est inscrit dans `llm_appels` : fonction, fournisseur, modèle, jetons, latence, succès, et coût estimé au tarif public (`services/ingestion/src/llm/tarifs.ts`, en dollars US). Un modèle absent du barème a un coût nul plutôt qu'un prix deviné. Les vecteurs déjà calculés ne coûtent rien.
 
-Les textes actifs ne sont embarqués qu'une fois, puis seulement quand ils changent : un passage ordinaire n'embarque que les nouveaux titres de presse.
+Les textes actifs ne sont embarqués qu'une fois, puis seulement quand ils changent : un passage ordinaire n'embarque que les nouveaux titres de presse, et ne fait juger que les titres qu'il n'a jamais vus. Le juge a deux plafonds : un nombre d'appels par passage et une dépense sur 24 heures glissantes. Au-delà, les titres restants attendent le passage suivant. Les titres d'une histoire passent par lots, et les plus reprises passent en premier, après les points de séance et les questions.

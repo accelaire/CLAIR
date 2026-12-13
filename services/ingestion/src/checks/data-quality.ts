@@ -2181,6 +2181,19 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
               AND (u.masque OR u.piste IS NULL
                    OR NOT EXISTS (SELECT 1 FROM une_entites e WHERE e.une_sujet_id = u.id))`,
   },
+  // Le mode de rattachement d'un signal dit s'il a un sujet : « aucun » (refusé
+  // par le juge) n'en a pas, un rattachement par identifiant, par le juge ou
+  // par similarité en a un. Un écart : verdict mal écrit ou sujet supprimé.
+  a_la_une_signaux_rattachement: {
+    type: 'invariant',
+    label: 'À la une : signaux dont le mode de rattachement contredit le sujet',
+    min: 0,
+    max: 0,
+    query: `SELECT COUNT(*)::int AS value FROM une_signaux
+            WHERE (rattachement = 'aucun' AND une_sujet_id IS NOT NULL)
+               OR (rattachement IN ('identifiant', 'juge', 'embedding') AND une_sujet_id IS NULL)
+               OR (rattachement IS NOT NULL AND rattachement NOT IN ('identifiant', 'juge', 'aucun', 'embedding'))`,
+  },
 };
 
 // =============================================================================
