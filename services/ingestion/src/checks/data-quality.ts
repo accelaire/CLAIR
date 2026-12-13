@@ -2267,6 +2267,18 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
                OR (rattachement IN ('identifiant', 'juge', 'embedding') AND une_sujet_id IS NULL)
                OR (rattachement IS NOT NULL AND rattachement NOT IN ('identifiant', 'juge', 'aucun', 'embedding'))`,
   },
+  // Titre et chapô s'écrivent ensemble, avec le modèle, le hash des faits et la
+  // date (`workers/a-la-une/redaction.ts`) ; un texte refusé ne laisse ni l'un
+  // ni l'autre, mais garde le reste.
+  a_la_une_redaction_coherente: {
+    type: 'invariant',
+    label: 'À la une : titre sans chapô (ou l’inverse), ou texte sans modèle, hash ni date',
+    min: 0,
+    max: 0,
+    query: `SELECT COUNT(*)::int AS value FROM une_sujets
+            WHERE (titre_ia IS NULL) <> (chapo_ia IS NULL)
+               OR (titre_ia IS NOT NULL AND (ia_modele IS NULL OR ia_content_hash IS NULL OR ia_generated_at IS NULL))`,
+  },
 };
 
 // =============================================================================
