@@ -7,7 +7,7 @@ import pLimit from 'p-limit';
 import { PrismaClient } from '@prisma/client';
 import { LEGISLATURE_AN_COURANTE } from '../workers/mandats';
 import { ORGANES_AN_HORS_MANDAT } from '../workers/mandats-an-sortants';
-import { VERSION_DETECTION, VERSION_DETECTION_TITRES } from '../utils/version-renvois-legi';
+import { VERSION_DETECTION, VERSION_DETECTION_TITRES, VERSION_DETECTION_RESUMES } from '../utils/version-renvois-legi';
 import { CTE_LEGISLATURES_DOSSIER_SQL, CTE_TEXTE_DU_DOSSIER_SQL, dossierValantPourSql } from '../utils/legislatures-dossier-sql';
 import { QUALITE_GOUVERNEMENT_SQL } from '../utils/interventions';
 import {
@@ -2036,6 +2036,45 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
     query: `SELECT COUNT(*)::int AS value FROM scrutins_renvois r
             WHERE EXISTS (SELECT 1 FROM jsonb_array_elements(r.renvois) e
               WHERE e->>'type' = 'article' AND e->>'nature' = 'CONSTITUTION')`,
+  },
+  renvois_legi_resumes_non_calcules: {
+    type: 'invariant',
+    label: 'Résumés IA générés depuis plus d\'un jour dont le texte actuel n\'a pas été lu par la version en cours',
+    min: 0,
+    max: 0,
+    // La nuit relit les résumés juste après les avoir écrits. Il en reste :
+    // l'étape échoue, ou VERSION_DETECTION_RESUMES a augmenté et la nuit n'est
+    // pas encore passée (`sync-renvois-legi --seulement resumes`). L'API ne sert
+    // pas les renvois d'un résumé réécrit depuis leur calcul.
+    query: `SELECT COUNT(*)::int AS value FROM (
+              SELECT 'scrutin' AS entite, id, 'resume' AS champ, resume_ia AS texte, ia_generated_at FROM scrutins
+              UNION ALL SELECT 'dossier', id, 'resume', resume_ia, ia_generated_at FROM dossiers_legislatifs
+              UNION ALL SELECT 'sujet', id, 'resume', resume, ia_generated_at FROM sujets
+              UNION ALL SELECT 'sujet', id, 'enjeux', enjeux, ia_generated_at FROM sujets
+            ) x
+            LEFT JOIN resumes_renvois r ON r.entite = x.entite AND r.entite_id = x.id AND r.champ = x.champ
+            WHERE x.texte IS NOT NULL AND coalesce(x.ia_generated_at, now()) < now() - interval '1 day'
+              AND (r.entite_id IS NULL OR r.version < ${VERSION_DETECTION_RESUMES} OR r.empreinte <> md5(x.texte))`,
+  },
+  renvois_legi_resumes_lies: {
+    type: 'threshold',
+    label: 'Résumés IA (scrutins, dossiers, sujets) avec au moins un lien Légifrance',
+    // 2 193 en production au premier calcul (13/12/2026). Une chute dit
+    // qu'une montée de tisseuse, un index vide ou la source cassée a coupé les liens.
+    min: 1800,
+    query: `SELECT COUNT(*)::int AS value FROM resumes_renvois WHERE jsonb_array_length(renvois) > 0`,
+  },
+  renvois_legi_resumes_part_confirmees: {
+    type: 'threshold',
+    label: 'Résumés IA : % des références reconnues que leur source confirme (les autres ne sont pas liées)',
+    // 99 % en production au premier calcul (13/12/2026 : 14 écartées sur
+    // 2 283). Une baisse dit que la source d'un
+    // résumé n'est plus lue (renvois des amendements ou des titres absents) :
+    // les liens disparaissent sans erreur. Ou que le modèle invente davantage.
+    min: 85,
+    query: `SELECT COALESCE(ROUND(100.0 * SUM(jsonb_array_length(renvois))
+              / NULLIF(SUM(jsonb_array_length(renvois) + jsonb_array_length(ecartes)), 0)), 100)::int AS value
+            FROM resumes_renvois`,
   },
   renvois_legi_part_avec_lien: {
     type: 'threshold',
