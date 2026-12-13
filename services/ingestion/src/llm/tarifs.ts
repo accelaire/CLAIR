@@ -21,6 +21,12 @@ interface Tarif {
 export const TARIFS: Record<string, Tarif> = {
   // docs.mistral.ai, fiche du modèle mistral-embed (0,10 $/M), relevé le 12/12/2026
   'mistral-embed': { entree: 0.1, sortie: 0, releve: '2026-12-12' },
+  // docs.mistral.ai/inference/pricing, relevé le 13/12/2026 : Mistral Small 4
+  // (mistral-small-2603, alias mistral-small-latest) et Mistral Large 4
+  // (mistral-large-4-0, alias mistral-large-latest). Les jetons de
+  // raisonnement sont des jetons de sortie.
+  'mistral-small-2603': { entree: 0.15, sortie: 0.6, releve: '2026-12-13' },
+  'mistral-large-4-0': { entree: 0.7, sortie: 2.1, releve: '2026-12-13' },
 };
 
 /** Coût estimé d'un appel, en dollars US ; null si le modèle n'est pas au barème. */

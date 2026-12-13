@@ -19,8 +19,28 @@ interface MistralClientOptions {
 type MistralContent = string | { type: string; text?: string }[];
 
 interface MistralResponse {
+  model?: string;
   choices: { message: { content: MistralContent } }[];
   usage?: { prompt_tokens: number; completion_tokens: number };
+}
+
+/** Une réponse avec ce qu'elle a coûté, pour `llm_appels`. */
+export interface ReponseDetaillee {
+  texte: string;
+  /** Le modèle qui a répondu (l'alias résolu par l'API, sinon celui demandé) */
+  modele: string;
+  jetonsEntree: number;
+  jetonsSortie: number;
+  /** Durée de la requête qui a abouti, sans les attentes entre tentatives */
+  latenceMs: number;
+}
+
+export interface OptionsAppel {
+  maxTokens?: number;
+  /** Réponse contrainte à un objet JSON (`response_format`) */
+  json?: boolean;
+  /** Effort de raisonnement, pour les modèles qui raisonnent */
+  reasoningEffort?: 'low' | 'medium' | 'high';
 }
 
 export class CLAIRMistralClient {
@@ -49,11 +69,20 @@ export class CLAIRMistralClient {
    * Send a completion request with retry + exponential backoff on 429.
    */
   async complete(system: string, user: string, options?: { maxTokens?: number }): Promise<string> {
+    return (await this.completeDetaille(system, user, options)).texte;
+  }
+
+  /**
+   * Comme `complete`, avec les jetons, le modèle et la latence de l'appel, et
+   * les options de réponse JSON et d'effort de raisonnement.
+   */
+  async completeDetaille(system: string, user: string, options?: OptionsAppel): Promise<ReponseDetaillee> {
     const maxTokens = options?.maxTokens ?? this.maxTokens;
     let lastError: unknown = null;
 
     for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
       try {
+        const debut = Date.now();
         const response = await fetch(MISTRAL_API_URL, {
           method: 'POST',
           headers: {
@@ -68,6 +97,8 @@ export class CLAIRMistralClient {
               { role: 'system', content: system },
               { role: 'user', content: user },
             ],
+            ...(options?.json ? { response_format: { type: 'json_object' } } : {}),
+            ...(options?.reasoningEffort ? { reasoning_effort: options.reasoningEffort } : {}),
           }),
         });
 
@@ -97,7 +128,13 @@ export class CLAIRMistralClient {
           throw new Error('Empty response from Mistral');
         }
 
-        return content.trim();
+        return {
+          texte: content.trim(),
+          modele: data.model ?? this.model,
+          jetonsEntree: data.usage?.prompt_tokens ?? 0,
+          jetonsSortie: data.usage?.completion_tokens ?? 0,
+          latenceMs: Date.now() - debut,
+        };
       } catch (error) {
         lastError = error;
 
