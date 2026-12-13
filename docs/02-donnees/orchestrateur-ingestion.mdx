@@ -120,6 +120,7 @@ Avec `--all`, les événements institutionnels et les sources « toujours » com
 4. **`VACUUM ANALYZE`** sur `scrutins`, `amendements`, `_AmendementCosignataires`, `dossiers_legislatifs`, `parlementaires`, `votes`, `interventions`, `questions`.
 5. **Statut des sujets**, recalculé à partir de l'état de leurs dossiers.
 6. **Enrichissement IA** (sauf `--skip-ia`), en cascade : scrutins, dossiers, sujets, descriptions d'amendements par groupe, puis les fiches parlementaires en trois temps : les fiches encore absentes des parlementaires en exercice, jusqu'à 200 fiches devenues périmées (un fait qu'elles affirment a changé, ou le prompt a changé de version), et 25 fiches tirées au hasard parmi celles non rafraîchies depuis 25 jours, anciens parlementaires compris (ce que nos données ignorent, un ancien député devenu maire par exemple, ne périme aucune empreinte). Voir [Enrichissement IA](/donnees/enrichissement-ia).
+7. **Renvois au droit dans les résumés IA** (`resumes_renvois`, avec `--all`) : les résumés de scrutins, de dossiers et de sujets écrits ou réécrits, et ceux dont la source bouge encore (vote de moins de 45 jours). Juste après l'enrichissement : un résumé réécrit la nuit est lié dès le matin. Une référence n'est liée que si la source du résumé la cite aussi. Un échec est journalisé sans bloquer la suite ; `check-quality` le signale.
 
 ### 5. À la une
 

@@ -80,6 +80,14 @@ export interface IAQualityReport {
    * comme une citation de la pétition : bloquant dès le premier cas.
    */
   petitionsPhraseIntrouvable: { petition: string; dossier: string; extrait: string }[];
+  /**
+   * Références au droit d'un résumé que sa source ne cite pas (`resumes_renvois.ecartes`,
+   * #149) : non liées, et peut-être inventées par le modèle (un 226-14 pour un
+   * 226-13), ou une loi reconnue à tort par son titre. Informatif : à relire.
+   */
+  referencesNonConfirmees: { entite: string; id: string; champ: string; passage: string; contexte: string }[];
+  /** Références au droit des résumés lus, liées ou non : le dénominateur. */
+  referencesLues: number;
   passed: boolean;
   duration: string;
 }
@@ -918,6 +926,27 @@ export async function runIAQualityChecks(prisma: PrismaClient): Promise<IAQualit
     .filter((d) => !citationRetrouvee(d.extrait, `${d.petition.titre}\n${d.petition.texte}`))
     .map((d) => ({ petition: `${d.petition.chambre}:${d.petition.numero}`, dossier: d.dossier.uid, extrait: d.extrait }));
 
+  // 6. Références au droit que la source du résumé ne cite pas (#149), lues
+  // par `sync-renvois-legi` dans le texte actuel du résumé.
+  const referencesNonConfirmees = await prisma.$queryRaw<
+    { entite: string; id: string; champ: string; passage: string; contexte: string }[]
+  >`
+    WITH textes AS (
+      SELECT 'scrutin' AS entite, id, 'resume' AS champ, id AS cle, resume_ia AS texte FROM scrutins
+      UNION ALL SELECT 'dossier', id, 'resume', uid, resume_ia FROM dossiers_legislatifs
+      UNION ALL SELECT 'sujet', id, 'resume', slug, resume FROM sujets
+      UNION ALL SELECT 'sujet', id, 'enjeux', slug, enjeux FROM sujets
+    )
+    SELECT t.entite, t.cle AS id, t.champ,
+      substr(t.texte, (e->>'debut')::int + 1, (e->>'fin')::int - (e->>'debut')::int) AS passage,
+      substr(t.texte, greatest(1, (e->>'debut')::int - 80), (e->>'fin')::int - (e->>'debut')::int + 140) AS contexte
+    FROM resumes_renvois r
+    JOIN textes t ON t.entite = r.entite AND t.id = r.entite_id AND t.champ = r.champ AND md5(t.texte) = r.empreinte,
+      LATERAL jsonb_array_elements(r.ecartes) e
+    ORDER BY t.entite, t.cle, (e->>'debut')::int`;
+  const [compteLues] = await prisma.$queryRaw<{ lues: number }[]>`
+    SELECT COALESCE(SUM(jsonb_array_length(renvois) + jsonb_array_length(ecartes)), 0)::int AS lues FROM resumes_renvois`;
+
   const duration = `${((Date.now() - start) / 1000).toFixed(1)}s`;
   const count = (k: IAGroundingKind) => grounding.filter(g => g.kind === k).length;
 
@@ -931,6 +960,8 @@ export async function runIAQualityChecks(prisma: PrismaClient): Promise<IAQualit
     fichesParlementaires: { total: fiches.length, avecDefauts: fichesAvecDefauts },
     predictionsMesure,
     petitionsPhraseIntrouvable,
+    referencesNonConfirmees,
+    referencesLues: compteLues?.lues ?? 0,
     // `group_missing_from_text` est informatif : un résumé n'a pas à citer les
     // douze groupes. Les deux autres familles sont des affirmations fausses.
     passed:
@@ -1001,6 +1032,13 @@ export function printIAQualityReport(report: IAQualityReport): void {
   const pi = report.petitionsPhraseIntrouvable;
   console.log(`\n   ${pi.length > 0 ? '🔴' : '✅'} Pétitions rapprochées d'un texte par une phrase absente de la pétition: ${pi.length} (seuil 0)`);
   for (const x of pi.slice(0, 10)) console.log(`      ${x.petition} → ${x.dossier} — « ${x.extrait.slice(0, 120)} »`);
+
+  const rn = report.referencesNonConfirmees;
+  console.log(`\n   ℹ️  Références au droit absentes de la source du résumé, non liées: ${rn.length} sur ${report.referencesLues} (informatif, à relire : référence peut-être inventée)`);
+  for (const x of rn.slice(0, 15)) {
+    console.log(`      ${x.entite}:${x.id}${x.champ === 'enjeux' ? ' (enjeux)' : ''} — « ${x.passage} » : …${x.contexte.replace(/\s+/g, ' ').trim()}…`);
+  }
+  if (rn.length > 15) console.log(`      ... et ${rn.length - 15} autres`);
 
   console.log(`\n   ${report.passed ? '✅ PASSED' : '❌ FAILED'} — durée: ${report.duration}`);
 }

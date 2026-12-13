@@ -25,6 +25,8 @@ import { MotionCensureBandeau } from '@/components/gouvernements/contexte-gouver
 import type { MotionDuScrutin } from '@/lib/gouvernements';
 import { TitreScrutin } from '@/components/scrutins/TitreScrutin';
 import type { RenvoiTitre } from '@/lib/renvois-titre';
+import type { RenvoiDroit } from '@/lib/texte-amendement';
+import { TexteAmendement } from '@/components/TexteAmendement';
 
 // ── Types ──
 
@@ -73,6 +75,8 @@ export interface ScrutinDetail {
   amendements: AmendementDetail[];
   interventions: InterventionScrutin[];
   resumeIA: string | null;
+  /** Articles et textes de loi cités par le résumé que sa source cite aussi (#149). */
+  renvoisResume?: RenvoiDroit[];
   iaGeneratedAt: string | null;
   sourceUrl: string | null;
   votesByPosition: {
@@ -587,9 +591,13 @@ export default function PageClient({ initialData }: { initialData?: { data: Scru
             <BookOpen className="h-4 w-4" />
             En clair
           </h2>
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            {scrutin.resumeIA}
-          </p>
+          <TexteAmendement
+            texte={scrutin.resumeIA}
+            renvois={scrutin.renvoisResume}
+            brut
+            titreLien="Sur Légifrance, dans la version en vigueur le jour du vote"
+            className="text-sm text-muted-foreground leading-relaxed"
+          />
           <Link
             href="/methodologie#enrichissement-ia"
             className="mt-2 inline-flex items-center gap-1 text-xs text-muted-foreground/60 hover:text-muted-foreground hover:underline"

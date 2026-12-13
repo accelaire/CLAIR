@@ -73,6 +73,7 @@ Code : `services/ingestion/src/checks/data-quality.ts`. Le contrôle réussit si
 | Index LEGI jamais chargé, ou pas vérifié contre les archives de la DILA depuis plus de 2 jours |
 | Amendements avec dispositif, en base depuis plus de 2 jours, dont les renvois au droit en vigueur n'ont pas été calculés par la version courante de la détection |
 | Scrutins en base depuis plus de 2 jours dont le titre actuel n'a pas été lu par la version courante de la lecture des titres |
+| Résumés IA générés depuis plus d'un jour dont le texte actuel n'a pas été lu par la version courante de la lecture des résumés |
 | Gouvernements qui se chevauchent au-delà du jour de passation |
 | Écart à un seul gouvernement en cours |
 | Postes ministériels hors des dates de leur gouvernement (un sortant peut finir au plus tard le jour où commence le gouvernement suivant : il expédie les affaires courantes) |
@@ -226,6 +227,8 @@ Code : `services/ingestion/src/checks/ia-quality.ts`. Il relit le champ `enjeux`
 Le signal « groupe pesant dans les votes mais jamais mentionné » est calculé et affiché, sans effet sur le résultat.
 
 Le contrôle relève aussi, sans effet sur le résultat, les phrases des scrutins, des dossiers et des sujets qui prédisent le sort d'une mesure (« ne sera pas appliquée », « ne verra pas le jour », « n'entrera pas en vigueur ») au lieu de dire celui du texte. Une disposition censurée par le Conseil constitutionnel n'est pas relevée : qu'elle ne s'applique pas est un fait. Ce compte doit tendre vers zéro.
+
+Il liste aussi, sans effet sur le résultat, les références au droit des résumés que leur source ne cite pas (`resumes_renvois.ecartes`) : elles ne sont pas liées, et peuvent venir d'une erreur du modèle (un numéro d'article voisin, une loi reconnue à tort par son titre). À relire à la main.
 
 Il vérifie enfin que la phrase de chaque rapprochement pétition → texte (`petitions_textes`, relation `designe`) se trouve toujours, mot pour mot, dans le titre ou le texte de la pétition : la fiche la présente comme une citation de la pétition. Un seul cas fait échouer le contrôle.
 

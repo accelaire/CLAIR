@@ -93,6 +93,14 @@ Toutes les options sont décrites sur la page [Commandes CLI](/donnees/commandes
 
 ---
 
+## ⚖️ Liens Légifrance dans les résumés
+
+Les articles et textes de loi qu'un résumé de scrutin, de dossier ou de sujet cite (« l'article L. 114-10 du code de la sécurité sociale ») mènent à Légifrance, comme dans les amendements. Un lien donnerait l'air officiel à une erreur du modèle : une référence n'est liée que si la **source** du résumé la cite aussi. Pour un scrutin, ce qu'a lu le modèle (titre et objet du vote, titre du dossier, amendements votés, articles du texte qu'ils visent) et son dossier ; pour un dossier, ses amendements, ses articles, les titres de ses votes et la loi qui en est issue ; pour un sujet, ses dossiers. Un article est comparé par son texte et son numéro. Seuls un code et la Constitution cités en entier sont liés sans cette condition. La première mention d'un article ou d'un texte est seule liée.
+
+Mesuré sur la production le 12 décembre 2026, avant tout affichage : 91 % des références des résumés de scrutins figurent dans ce que le modèle a lu, 5 % ailleurs dans le dossier, et aucun numéro d'article n'y est inventé de toutes pièces. La règle écarte surtout des lois reconnues à tort par leur titre. Le risque restant est une explication fausse d'un article bien cité : pour la Constitution, le modèle reçoit l'explication du site (voir plus haut).
+
+Les renvois sont calculés par `sync-renvois-legi` (`resumes_renvois`), la nuit juste après l'enrichissement, à la date du vote pour un scrutin, à celle du résumé pour un dossier ou un sujet. Un résumé réécrit depuis le calcul est servi sans lien jusqu'au calcul suivant.
+
 ## ✅ Contrôle qualité
 
 `check-ia-quality` confronte les textes des dossiers et des sujets aux votes réels : inversions pour/contre, abstentions décrites comme des votes, positions prêtées à des groupes absents des données. Seuils et détails : [Qualité des données](/donnees/qualite-des-donnees).

@@ -11,7 +11,7 @@ import { buildTextSearchCondition } from '../../utils/search';
 import { INTERVENTIONS_DE_FOND, jourDeSeanceSenat, journeeDeSeance } from '../../utils/interventions';
 import { defensesDesAmendements, numeroCite } from './defense-amendement';
 import { METADONNEES_AMENDEMENT_SELECT, avecNombreDeSousAmendements } from '../../utils/amendements';
-import { RENVOIS_SELECT, avecRenvois, renvoisDuTitre } from '../../utils/renvois-legi';
+import { RENVOIS_SELECT, avecRenvois, renvoisDesResumes, renvoisDuTitre } from '../../utils/renvois-legi';
 import {
   avecGroupeDuJour,
   joinMandatEpoque,
@@ -798,6 +798,9 @@ export const scrutinsRoutes: FastifyPluginAsync = async (fastify) => {
           // Articles et textes de loi cités dans le titre (« l'article 49,
           // alinéa 3, de la Constitution »), liens Légifrance à la date du vote.
           renvoisTitre: await renvoisDuTitre(fastify.prisma, scrutin),
+          // Articles et textes de loi cités par le résumé IA que sa source cite
+          // aussi (#149), liens Légifrance à la date du vote.
+          renvoisResume: (await renvoisDesResumes(fastify.prisma, 'scrutin', scrutin.id, { resume: scrutin.resumeIA })).resume,
           // Chaque amendement porte la prise où il a été défendu, quand le
           // compte rendu permet de la reconnaître.
           amendements: (await avecNombreDeSousAmendements(fastify.prisma, scrutin.amendements.map(avecRenvois))).map((a) => {

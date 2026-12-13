@@ -29,7 +29,7 @@
 // =============================================================================
 
 import { createHash } from 'node:crypto';
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 import type {
   LegiArticleInfo,
   LegiResolver,
@@ -40,7 +40,9 @@ import type {
 import { articleKeyFromArticleVise } from '../sources/assemblee-nationale/textes-client.js';
 import { articleLookupKeys } from '../utils/article-scrutin.js';
 import { logger } from '../utils/logger.js';
-import { VERSION_DETECTION, VERSION_DETECTION_TITRES } from '../utils/version-renvois-legi.js';
+import {
+  VERSION_DETECTION, VERSION_DETECTION_RESUMES, VERSION_DETECTION_TITRES,
+} from '../utils/version-renvois-legi.js';
 
 const prisma = new PrismaClient();
 
@@ -631,6 +633,392 @@ async function ecrireLotScrutins(
       empreinte_titre = EXCLUDED.empreinte_titre, calcule_le = now()`;
 }
 
+// =============================================================================
+// RÉSUMÉS IA (#149)
+// =============================================================================
+//
+// Les résumés IA des scrutins, des dossiers et des sujets citent du droit en
+// vigueur (« l'article L. 114-10 du code de la sécurité sociale »). Un lien
+// Légifrance donnerait l'air officiel à une erreur du modèle : une référence du
+// résumé n'est liée que si sa source la cite aussi. La source, c'est ce que le
+// modèle a lu et le dossier dont il parle : titre et objet du vote, titre du
+// dossier, renvois des amendements votés ; pour le dossier, les renvois de
+// tous ses amendements, de ses articles, des titres de ses votes, et la loi qui
+// en est issue ; pour un sujet, ses dossiers.
+//
+// Audit du 12/12/2026 sur la production : 91 % des 1 828 références des
+// résumés de scrutins sont dans ce que le modèle a lu, 5 % ailleurs dans le
+// dossier ; aucun numéro d'article inventé net. La règle écarte surtout les
+// lois reconnues à tort par leur titre (« le décret de nationalisation »
+// d'ArcelorMittal, relié à la loi de nationalisation de 1982).
+
+/** Un résumé sans aucun de ces mots ne cite pas de droit : tisseuse n'est pas appelée. */
+export const CANDIDAT_RESUME =
+  /\b(?:(?:articles?|constitution|codes?|ordonnances?|décrets?|charte)\b|art\.|lois?\s+(?:organique\s+)?(?:n°|du\b))/iu;
+
+/**
+ * Textes liés même absents de la source, quand ils sont cités en entier : le
+ * nom d'un code ou de la Constitution ne se prête à aucune méprise. Une loi
+ * reconnue par son titre, si (« la loi relative à la consommation »).
+ */
+const NATURES_SANS_SOURCE: ReadonlySet<string> = new Set(['CODE', 'CONSTITUTION']);
+
+export type EntiteResume = 'scrutin' | 'dossier' | 'sujet';
+export type ChampResume = 'resume' | 'enjeux';
+
+/** Ce que cite la source d'un résumé : articles par (cid, numéro LEGI), textes par cid. */
+export interface SourceResume { articles: Set<string>; cids: Set<string> }
+
+/**
+ * Un article est comparé par son texte et son numéro, pas par l'identifiant de
+ * sa version : la source et le résumé ne sont pas lus à la même date.
+ */
+export function cleArticle(cid: string, num: string): string {
+  return `${cid}|${num}`;
+}
+
+export function sourceVide(): SourceResume {
+  return { articles: new Set(), cids: new Set() };
+}
+
+function verserDans(source: SourceResume, refs: Array<{ type: string; cid: string; num: string | null }>): void {
+  for (const r of refs) {
+    source.cids.add(r.cid);
+    if (r.type === 'article' && r.num) source.articles.add(cleArticle(r.cid, r.num));
+  }
+}
+
+function reunir(...sources: SourceResume[]): SourceResume {
+  const u = sourceVide();
+  for (const s of sources) {
+    s.articles.forEach((a) => u.articles.add(a));
+    s.cids.forEach((c) => u.cids.add(c));
+  }
+  return u;
+}
+
+/**
+ * La règle de #149. Un article : le même numéro du même texte dans la source.
+ * Un texte : cité par la source, ou code et Constitution nommés en entier.
+ */
+export function confirmeParLaSource(
+  r: { type: 'article' | 'texte'; cid: string; nature: string | null; num: string | null },
+  source: SourceResume,
+): boolean {
+  if (r.type === 'texte') return NATURES_SANS_SOURCE.has(r.nature ?? '') || source.cids.has(r.cid);
+  return r.num !== null && source.articles.has(cleArticle(r.cid, r.num));
+}
+
+/** Lecture des résumés : sources gardées le temps d'un passage, numéros des articles. */
+class LectureResumes {
+  private numParArticle = new Map<string, string | null>();
+  private sourcesDossier = new Map<string, Promise<SourceResume>>();
+  private sourcesTexte = new Map<string, Promise<SourceResume>>();
+
+  constructor(private t: Tisseuse, private resolveur: ResolveurLegi) {}
+
+  /** Numéro LEGI des articles cités, lu dans l'index. */
+  private async nums(ids: string[]): Promise<void> {
+    const manquants = [...new Set(ids)].filter((id) => !this.numParArticle.has(id));
+    for (let i = 0; i < manquants.length; i += 5000) {
+      const lot = manquants.slice(i, i + 5000);
+      const lignes = await prisma.$queryRaw<Array<{ id: string; num: string | null }>>`
+        SELECT id, num FROM legi_articles WHERE id = ANY(${lot}::text[])`;
+      for (const id of lot) this.numParArticle.set(id, null);
+      for (const l of lignes) this.numParArticle.set(l.id, l.num);
+    }
+  }
+
+  async avecNums<T extends { type: string; article?: string | null }>(refs: T[]): Promise<Array<T & { num: string | null }>> {
+    await this.nums(refs.filter((r) => r.type === 'article' && r.article).map((r) => r.article!));
+    return refs.map((r) => ({ ...r, num: r.article ? this.numParArticle.get(r.article) ?? null : null }));
+  }
+
+  private async verserStockes(source: SourceResume, requete: Prisma.Sql): Promise<void> {
+    const lignes = await prisma.$queryRaw<Array<{ type: string; cid: string; article: string | null }>>(requete);
+    verserDans(source, await this.avecNums(lignes.filter((l) => l.cid)));
+  }
+
+  /** Renvois d'un titre (scrutin, dossier), lus comme ceux des titres de scrutins. */
+  private async verserTitre(source: SourceResume, titre: string | null, date: string): Promise<void> {
+    if (!titre) return;
+    verserDans(source, await this.avecNums(await renvoisDuTitre(this.t, this.resolveur, titre, date)));
+  }
+
+  /** Source d'un dossier, calculée une fois par passage. */
+  sourceDossier(dossierId: string, date: string): Promise<SourceResume> {
+    let p = this.sourcesDossier.get(dossierId);
+    if (!p) {
+      p = (async () => {
+        const s = sourceVide();
+        await this.verserStockes(s, Prisma.sql`
+          SELECT DISTINCT e->>'type' AS type, e->>'cid' AS cid, e->>'article' AS article
+          FROM amendements a JOIN amendements_renvois ar ON ar.amendement_id = a.id,
+            LATERAL jsonb_array_elements(ar.renvois || ar.renvois_expose) e
+          WHERE a.dossier_id = ${dossierId}`);
+        await this.verserStockes(s, Prisma.sql`
+          SELECT DISTINCT e->>'type' AS type, e->>'cid' AS cid, e->>'article' AS article
+          FROM scrutins sc JOIN scrutins_renvois sr ON sr.scrutin_id = sc.id,
+            LATERAL jsonb_array_elements(sr.renvois) e
+          WHERE sc.dossier_id = ${dossierId} AND sr.empreinte_titre = md5(sc.titre)`);
+        // La loi issue du dossier, que son résumé nomme souvent par son titre.
+        const loi = await prisma.$queryRaw<Array<{ cid: string }>>`
+          SELECT DISTINCT t.cid FROM dossiers_legislatifs d
+          JOIN legi_textes t ON t.num = d.loi_numero AND t.nature IN ('LOI', 'LOI_ORGANIQUE', 'LOI_CONSTIT')
+          WHERE d.id = ${dossierId}`;
+        loi.forEach((l) => s.cids.add(l.cid));
+        await this.verserArticles(s, await prisma.$queryRaw<Array<{ contenu: string }>>`
+          SELECT contenu FROM textes_articles WHERE dossier_id = ${dossierId} ORDER BY id`, date);
+        const d = await prisma.$queryRaw<Array<{ titre: string }>>`
+          SELECT titre FROM dossiers_legislatifs WHERE id = ${dossierId}`;
+        await this.verserTitre(s, d[0]?.titre ?? null, date);
+        return s;
+      })();
+      this.sourcesDossier.set(dossierId, p);
+    }
+    return p;
+  }
+
+  /** Renvois de chaque article lu. */
+  private async verserArticles(s: SourceResume, articles: Array<{ contenu: string }>, date: string): Promise<void> {
+    for (const a of articles) {
+      verserDans(s, await this.avecNums(await detecterRenvois(this.t, this.resolveur, { texte: a.contenu, date })));
+    }
+  }
+
+  /**
+   * Articles d'un texte visé par un amendement : le prompt d'un vote reçoit
+   * l'article visé, lu par la référence du texte et non par le dossier. Le
+   * texte peut être rangé sous un autre dossier que le vote (texte de
+   * commission d'une proposition déposée deux fois) : sans cela, l'article
+   * L. 222-5 que le modèle lit dans l'article premier ne serait pas confirmé.
+   * Calculée une fois par passage, comme celle d'un dossier.
+   */
+  private sourceTexte(texteRef: string, date: string): Promise<SourceResume> {
+    let p = this.sourcesTexte.get(texteRef);
+    if (!p) {
+      p = (async () => {
+        const s = sourceVide();
+        await this.verserArticles(s, await prisma.$queryRaw<Array<{ contenu: string }>>`
+          SELECT contenu FROM textes_articles WHERE texte_ref = ${texteRef} ORDER BY id`, date);
+        return s;
+      })();
+      this.sourcesTexte.set(texteRef, p);
+    }
+    return p;
+  }
+
+  /** Source d'un scrutin : ce que son prompt contient, et son dossier. */
+  async sourceScrutin(scrutinId: string, date: string): Promise<SourceResume> {
+    const [s] = await prisma.$queryRaw<Array<{
+      titre: string; objet: string | null; dossier_id: string | null; dossier_titre: string | null;
+      amendements: string[]; textes: string[];
+    }>>`
+      SELECT s.titre, s.objet_libelle AS objet, s.dossier_id, d.titre AS dossier_titre,
+        coalesce(array_agg(j."A") FILTER (WHERE j."A" IS NOT NULL), '{}') AS amendements,
+        coalesce(array_agg(DISTINCT a.texte_ref) FILTER (WHERE a.texte_ref IS NOT NULL), '{}') AS textes
+      FROM scrutins s
+      LEFT JOIN dossiers_legislatifs d ON d.id = s.dossier_id
+      LEFT JOIN "_AmendementToScrutin" j ON j."B" = s.id
+      LEFT JOIN amendements a ON a.id = j."A"
+      WHERE s.id = ${scrutinId}
+      GROUP BY s.id, d.titre`;
+    if (!s) return sourceVide();
+    const propre = sourceVide();
+    await this.verserTitre(propre, s.titre, date);
+    if (s.objet !== s.titre) await this.verserTitre(propre, s.objet, date);
+    await this.verserTitre(propre, s.dossier_titre, date);
+    if (s.amendements.length) {
+      await this.verserStockes(propre, Prisma.sql`
+        SELECT DISTINCT e->>'type' AS type, e->>'cid' AS cid, e->>'article' AS article
+        FROM amendements_renvois ar, LATERAL jsonb_array_elements(ar.renvois || ar.renvois_expose) e
+        WHERE ar.amendement_id = ANY(${s.amendements}::text[])`);
+    }
+    const textes = await Promise.all(s.textes.map((ref) => this.sourceTexte(ref, date)));
+    return reunir(propre, ...textes, ...(s.dossier_id ? [await this.sourceDossier(s.dossier_id, date)] : []));
+  }
+
+  /** Source d'un sujet : ses dossiers. */
+  async sourceSujet(sujetId: string, date: string): Promise<SourceResume> {
+    const dossiers = await prisma.$queryRaw<Array<{ id: string }>>`
+      SELECT id FROM dossiers_legislatifs WHERE sujet_id = ${sujetId} ORDER BY id`;
+    return reunir(...await Promise.all(dossiers.map((d) => this.sourceDossier(d.id, date))));
+  }
+
+  /**
+   * Renvois d'un résumé que sa source confirme. Mêmes règles que l'exposé
+   * sommaire : un article n'est lu que si son texte est nommé, un texte daté
+   * d'après la date de référence n'est pas lié.
+   */
+  async renvois(
+    entite: EntiteResume, id: string, texte: string, date: string,
+  ): Promise<{ gardes: RenvoiLegi[]; ecartes: RenvoiLegi[] }> {
+    if (!CANDIDAT_RESUME.test(texte)) return { gardes: [], ecartes: [] };
+    const trouves = await detecterRenvois(this.t, this.resolveur, { texte, date, texteNomme: true });
+    if (trouves.length === 0) return { gardes: [], ecartes: [] };
+    const source = entite === 'scrutin'
+      ? await this.sourceScrutin(id, date)
+      : entite === 'dossier' ? await this.sourceDossier(id, date) : await this.sourceSujet(id, date);
+    const gardes: RenvoiLegi[] = [];
+    const ecartes: RenvoiLegi[] = [];
+    for (const r of await this.avecNums(trouves)) {
+      const { num, ...renvoi } = r;
+      (confirmeParLaSource({ ...renvoi, num }, source) ? gardes : ecartes).push(renvoi);
+    }
+    return { gardes: premieresMentions(gardes), ecartes };
+  }
+}
+
+/**
+ * Un résumé nomme souvent plusieurs fois le même texte (« la Constitution »
+ * six fois dans celui d'une loi constitutionnelle) : seule la première
+ * mention d'un article ou d'un texte est liée, comme dans une encyclopédie.
+ */
+export function premieresMentions(renvois: RenvoiLegi[]): RenvoiLegi[] {
+  const vus = new Set<string>();
+  return [...renvois].sort((a, b) => a.debut - b.debut).filter((r) => {
+    const cle = r.type === 'article' ? `a|${r.article}` : `t|${r.cid}`;
+    if (vus.has(cle)) return false;
+    vus.add(cle);
+    return true;
+  });
+}
+
+interface ResumeATraiter { id: string; champ: ChampResume; texte: string; date: string }
+
+/**
+ * Un sujet a deux champs (résumé, enjeux) : le lot suivant reprend après
+ * l'identifiant du dernier lu, un lot plein ne doit donc pas couper un sujet
+ * entre ses deux champs. Ses lignes sont laissées au lot suivant.
+ */
+export function sansDernierePartielle<T extends { id: string }>(lot: T[], taille: number): T[] {
+  if (lot.length < taille) return lot;
+  const dernier = lot.at(-1)!.id;
+  const avant = lot.filter((r) => r.id !== dernier);
+  return avant.length > 0 ? avant : lot;
+}
+
+interface LigneResume {
+  id: string; champ: ChampResume; renvois: RenvoiLegi[]; ecartes: RenvoiLegi[]; empreinte: string; date: string;
+}
+
+/**
+ * Résumés à (re)lire : jamais lus, réécrits depuis, lus par une version
+ * antérieure, ou dont la source bouge encore (vote de moins de 45 jours) ;
+ * tous avec `tout`. La date de référence d'un dossier ou d'un sujet est celle
+ * de son résumé : il décrit le texte à ce jour-là, loi promulguée comprise.
+ */
+function requeteResumes(entite: EntiteResume, tout: boolean, apres: string): Prisma.Sql {
+  const recents = Prisma.sql`now() - make_interval(days => ${JOURS_RECALCUL_RECENTS}::int)`;
+  const aLire = (texte: Prisma.Sql, date: Prisma.Sql, recent: Prisma.Sql) => Prisma.sql`
+    ${tout} OR r.entite_id IS NULL OR r.version < ${VERSION_DETECTION_RESUMES}
+    OR r.empreinte <> md5(${texte}) OR r.date_reference <> ${date} OR ${recent}`;
+  if (entite === 'scrutin') {
+    return Prisma.sql`
+      SELECT s.id, 'resume' AS champ, s.resume_ia AS texte, s.date::date::text AS date
+      FROM scrutins s
+      LEFT JOIN resumes_renvois r ON r.entite = 'scrutin' AND r.entite_id = s.id AND r.champ = 'resume'
+      WHERE s.resume_ia IS NOT NULL AND s.id > ${apres}
+        AND (${aLire(Prisma.sql`s.resume_ia`, Prisma.sql`s.date::date`, Prisma.sql`s.date > ${recents}`)})
+      ORDER BY s.id
+      LIMIT ${TAILLE_LOT}`;
+  }
+  if (entite === 'dossier') {
+    const date = Prisma.sql`coalesce(d.ia_generated_at, d.updated_at)::date`;
+    return Prisma.sql`
+      SELECT d.id, 'resume' AS champ, d.resume_ia AS texte, ${date}::text AS date
+      FROM dossiers_legislatifs d
+      LEFT JOIN resumes_renvois r ON r.entite = 'dossier' AND r.entite_id = d.id AND r.champ = 'resume'
+      WHERE d.resume_ia IS NOT NULL AND d.id > ${apres}
+        AND (${aLire(Prisma.sql`d.resume_ia`, date,
+          Prisma.sql`EXISTS (SELECT 1 FROM scrutins s WHERE s.dossier_id = d.id AND s.date > ${recents})`)})
+      ORDER BY d.id
+      LIMIT ${TAILLE_LOT}`;
+  }
+  const date = Prisma.sql`coalesce(su.ia_generated_at, su.updated_at)::date`;
+  return Prisma.sql`
+    SELECT su.id, c.champ, c.texte, ${date}::text AS date
+    FROM sujets su
+    CROSS JOIN LATERAL (VALUES ('resume', su.resume), ('enjeux', su.enjeux)) AS c(champ, texte)
+    LEFT JOIN resumes_renvois r ON r.entite = 'sujet' AND r.entite_id = su.id AND r.champ = c.champ
+    WHERE c.texte IS NOT NULL AND su.id > ${apres}
+      AND (${aLire(Prisma.sql`c.texte`, date, Prisma.sql`EXISTS (
+        SELECT 1 FROM dossiers_legislatifs d JOIN scrutins s ON s.dossier_id = d.id
+        WHERE d.sujet_id = su.id AND s.date > ${recents})`)})
+    ORDER BY su.id, c.champ
+    LIMIT ${TAILLE_LOT}`;
+}
+
+async function ecrireLotResumes(
+  entite: EntiteResume,
+  lignes: LigneResume[],
+): Promise<void> {
+  if (lignes.length === 0) return;
+  await prisma.$executeRaw`
+    INSERT INTO resumes_renvois (entite, entite_id, champ, version, renvois, ecartes, empreinte, date_reference)
+    SELECT ${entite}, id, champ, ${VERSION_DETECTION_RESUMES}, renvois, ecartes, empreinte, date::date
+    FROM json_to_recordset(${JSON.stringify(lignes)}::json)
+      AS x(id text, champ text, renvois jsonb, ecartes jsonb, empreinte text, date text)
+    ON CONFLICT (entite, entite_id, champ) DO UPDATE SET version = EXCLUDED.version,
+      renvois = EXCLUDED.renvois, ecartes = EXCLUDED.ecartes, empreinte = EXCLUDED.empreinte,
+      date_reference = EXCLUDED.date_reference, calcule_le = now()`;
+}
+
+/** Lignes d'un résumé disparu (entité supprimée, résumé effacé). */
+async function effacerResumesDisparus(): Promise<number> {
+  return prisma.$executeRaw`
+    DELETE FROM resumes_renvois r
+    WHERE (r.entite = 'scrutin' AND NOT EXISTS (
+        SELECT 1 FROM scrutins s WHERE s.id = r.entite_id AND s.resume_ia IS NOT NULL))
+      OR (r.entite = 'dossier' AND NOT EXISTS (
+        SELECT 1 FROM dossiers_legislatifs d WHERE d.id = r.entite_id AND d.resume_ia IS NOT NULL))
+      OR (r.entite = 'sujet' AND NOT EXISTS (
+        SELECT 1 FROM sujets su WHERE su.id = r.entite_id
+          AND CASE r.champ WHEN 'resume' THEN su.resume WHEN 'enjeux' THEN su.enjeux END IS NOT NULL))
+      OR r.entite NOT IN ('scrutin', 'dossier', 'sujet')`;
+}
+
+interface CompteResumes extends CompteRenvois {
+  lus: number;
+  erreurs: number;
+  /** Références du résumé que la source ne cite pas : non liées. */
+  ecartes: number;
+  effaces: number;
+}
+
+/** Résumés IA : 30 000 textes en décembre 2026, quelques minutes (tisseuse n'en lit qu'un sur deux). */
+async function passerResumes(
+  t: Tisseuse, resolveur: ResolveurLegi, options: RenvoisLegiOptions, compte: CompteResumes,
+): Promise<void> {
+  const lecture = new LectureResumes(t, resolveur);
+  for (const entite of ['scrutin', 'dossier', 'sujet'] as const) {
+    let apres = '';
+    for (;;) {
+      const lot = await prisma.$queryRaw<ResumeATraiter[]>(requeteResumes(entite, options.tout ?? false, apres));
+      if (lot.length === 0) break;
+      const complet = sansDernierePartielle(lot, TAILLE_LOT);
+      apres = complet.at(-1)!.id;
+      const lignes: LigneResume[] = [];
+      for (const r of complet) {
+        try {
+          const { gardes, ecartes } = await lecture.renvois(entite, r.id, r.texte, r.date);
+          // Même empreinte que celle d'un titre : md5 du texte lu.
+          lignes.push({ id: r.id, champ: r.champ, renvois: gardes, ecartes, empreinte: empreinteTitre(r.texte), date: r.date });
+          compter(compte, gardes);
+          compte.ecartes += ecartes.length;
+        } catch (e) {
+          compte.erreurs++;
+          logger.warn({ entite, id: r.id, champ: r.champ, erreur: String(e).slice(0, 300) }, 'Renvois LEGI : résumé illisible');
+        }
+      }
+      if (!options.dryRun) await ecrireLotResumes(entite, lignes);
+      compte.lus += lignes.length;
+      if (lot.length < TAILLE_LOT) break;
+    }
+  }
+  if (!options.dryRun) compte.effaces = await effacerResumesDisparus();
+}
+
 export interface RenvoisLegiOptions {
   /** Nombre maximum d'amendements traités. */
   limite?: number;
@@ -642,10 +1030,15 @@ export interface RenvoisLegiOptions {
    * 0 pour aucun). Sans effet avec `tout`.
    */
   rattrapage?: number;
-  /** Ne traiter que cet amendement (uid), sans les titres des scrutins. */
+  /** Ne traiter que cet amendement (uid), sans les titres des scrutins ni les résumés. */
   uid?: string;
-  /** Ne traiter que les amendements, ou que les titres des scrutins. */
-  seulement?: 'amendements' | 'scrutins';
+  /** Ne traiter que les amendements, que les titres des scrutins, ou que les résumés IA. */
+  seulement?: 'amendements' | 'scrutins' | 'resumes';
+  /**
+   * Sans `seulement`, lire aussi les résumés IA (oui par défaut). L'étape de
+   * nuit d'avant l'enrichissement IA s'en passe : elle les relit après.
+   */
+  resumes?: boolean;
   /** Calculer sans écrire. */
   dryRun?: boolean;
 }
@@ -669,6 +1062,8 @@ export interface RenvoisLegiResultat extends CompteRenvois {
   effaces: number;
   /** Titres de scrutins lus, et leurs liens. */
   scrutins: CompteRenvois & { lus: number; erreurs: number };
+  /** Résumés IA lus, leurs liens, les références que la source ne confirme pas. */
+  resumes: CompteResumes;
 }
 
 function compter(compte: CompteRenvois, renvois: RenvoiLegi[]): void {
@@ -688,6 +1083,7 @@ export async function synchroniserRenvoisLegi(options: RenvoisLegiOptions = {}):
     expose: { avecRenvoi: 0, renvois: { article: 0, texte: 0 } },
     avecContexte: 0, erreurs: 0, titresEcartes: resolveur.titresEcartes.length, effaces: 0,
     scrutins: { lus: 0, erreurs: 0, avecRenvoi: 0, renvois: { article: 0, texte: 0 } },
+    resumes: { lus: 0, erreurs: 0, avecRenvoi: 0, renvois: { article: 0, texte: 0 }, ecartes: 0, effaces: 0 },
   };
   // Texte courant de chaque article amendé, calculé une fois par article.
   const contextes = new Map<string, Promise<TextAstText | undefined>>();
@@ -749,7 +1145,7 @@ export async function synchroniserRenvoisLegi(options: RenvoisLegiOptions = {}):
     return traites;
   };
 
-  if (options.seulement !== 'scrutins') {
+  if (!options.seulement || options.seulement === 'amendements') {
     if (options.tout) {
       await passer('tout', Infinity);
     } else {
@@ -757,9 +1153,13 @@ export async function synchroniserRenvoisLegi(options: RenvoisLegiOptions = {}):
       await passer('rattrapage', options.rattrapage ?? RATTRAPAGE_PAR_PASSAGE);
     }
   }
-  if (options.seulement !== 'amendements' && !options.uid) {
+  if ((!options.seulement || options.seulement === 'scrutins') && !options.uid) {
     await passerScrutins(t, resolveur, options, resultat.scrutins);
     logger.info({ ...resultat.scrutins, ms: Date.now() - debut }, 'Renvois LEGI : titres des scrutins lus');
+  }
+  if (((!options.seulement && options.resumes !== false) || options.seulement === 'resumes') && !options.uid) {
+    await passerResumes(t, resolveur, options, resultat.resumes);
+    logger.info({ ...resultat.resumes, ms: Date.now() - debut }, 'Renvois LEGI : résumés IA lus');
   }
   return resultat;
 }

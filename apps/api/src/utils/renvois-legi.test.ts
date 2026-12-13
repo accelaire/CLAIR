@@ -5,7 +5,7 @@
 import { createHash } from 'node:crypto';
 import type { PrismaClient } from '@prisma/client';
 import { describe, it, expect } from 'vitest';
-import { avecRenvois, intituleLisible, renvoisDuTexte, renvoisDuTitre, urlLegifrance } from './renvois-legi';
+import { avecRenvois, intituleLisible, renvoisDesResumes, renvoisDuTexte, renvoisDuTitre, urlLegifrance } from './renvois-legi';
 
 const DISPOSITIF = 'L’article L. 242‑1 du code de la sécurité sociale est ainsi modifié :';
 const DEPOT = new Date('2024-10-13T00:00:00.000Z');
@@ -193,5 +193,41 @@ describe('renvoisDuTitre', () => {
     })).toEqual([]);
     expect(await renvoisDuTitre(prisma, { titre: TITRE, date: VOTE, renvoisLegi: null })).toEqual([]);
     expect(requetes.length).toBe(avant);
+  });
+});
+
+describe('renvoisDesResumes', () => {
+  const RESUME = "Cette résolution s'appuie sur l'article 34-1 de la Constitution.";
+  const ENJEUX = 'Le texte modifie le code pénal.';
+  const md5 = (s: string) => createHash('md5').update(s, 'utf8').digest('hex');
+  const article = { debut: 32, fin: 63, type: 'article', article: 'LEGIARTI000019241020', cid: 'JORFTEXT000000571356', nature: 'CONSTITUTION' };
+  const code = { debut: 17, fin: 30, type: 'texte', cid: 'LEGITEXT000006070719', nature: 'CODE' };
+  const lignes = [
+    { champ: 'resume', renvois: [article], empreinte: md5(RESUME), dateReference: new Date('2024-03-01') },
+    { champ: 'enjeux', renvois: [code], empreinte: md5(ENJEUX), dateReference: new Date('2026-12-01') },
+  ];
+  let requetes = 0;
+  const prisma = {
+    resumeRenvois: { findMany: async () => { requetes++; return lignes; } },
+  } as unknown as PrismaClient;
+
+  it('sert les liens de chaque champ, datés de la date de référence', async () => {
+    const r = await renvoisDesResumes(prisma, 'sujet', 's1', { resume: RESUME, enjeux: ENJEUX });
+    expect(RESUME.slice(r.resume[0]!.debut, r.resume[0]!.fin)).toBe('article 34-1 de la Constitution');
+    expect(r.resume[0]!.url).toBe('https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000019241020/2024-03-01');
+    expect(ENJEUX.slice(r.enjeux[0]!.debut, r.enjeux[0]!.fin)).toBe('le code pénal');
+    expect(r.enjeux[0]!.url).toBe('https://www.legifrance.gouv.fr/codes/texte_lc/LEGITEXT000006070719/2026-12-01');
+  });
+
+  it("ne sert rien pour un résumé réécrit depuis le calcul", async () => {
+    const r = await renvoisDesResumes(prisma, 'sujet', 's1', { resume: `${RESUME} Il a été adopté.`, enjeux: ENJEUX });
+    expect(r.resume).toEqual([]);
+    expect(r.enjeux).toHaveLength(1);
+  });
+
+  it('ne lit pas la base sans résumé', async () => {
+    const avant = requetes;
+    expect(await renvoisDesResumes(prisma, 'scrutin', 'x', { resume: null })).toEqual({ resume: [] });
+    expect(requetes).toBe(avant);
   });
 });

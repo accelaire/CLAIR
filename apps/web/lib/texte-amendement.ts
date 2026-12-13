@@ -41,7 +41,11 @@ export function nettoyerTexteAmendement(texte: string): string {
 export function segmenterTexteAmendement(
   texte: string,
   renvois: RenvoiDroit[] = [],
-  { compact = false }: { compact?: boolean } = {},
+  { compact = false, brut = false }: {
+    compact?: boolean;
+    /** Texte déjà propre (résumé IA) : ni balise ni entité à retirer. */
+    brut?: boolean;
+  } = {},
 ): SegmentTexte[] {
   const bruts: SegmentTexte[] = [];
   let curseur = 0;
@@ -56,7 +60,7 @@ export function segmenterTexteAmendement(
   // Compact (carte repliée, coupée à trois lignes) : sans les lignes vides
   // entre paragraphes, qui prenaient une des trois lignes pour rien.
   const segments = bruts.map((s) => {
-    const net = nettoyerTexteAmendement(s.texte);
+    const net = brut ? s.texte : nettoyerTexteAmendement(s.texte);
     return { ...s, texte: compact ? net.replace(/\n\s*\n/g, '\n') : net };
   });
   if (segments.length > 0) {
