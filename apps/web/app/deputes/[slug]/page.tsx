@@ -3,6 +3,7 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import { fetchRessource, fetchFromApi } from '@/lib/api-server';
 import { membreAvecQuestions, type QuestionsDuMembre } from '@/lib/questions';
 import type { ApplicationDuMembre } from '@/lib/application-lois';
+import type { AuditionsDuMembre } from '@/components/gouvernements/auditions-membre';
 import type { ReponseDeclarations } from '@/lib/declarations-hatvp';
 import { chambreDeLaFiche } from '@/lib/chambre-de-la-fiche';
 import { REVALIDATE_LISTE_S } from '@/lib/liste-ssr';
@@ -68,6 +69,17 @@ async function getQuestionsRecues(fonctions: Parameters<typeof membreAvecQuestio
 async function getDeclarationsHatvp(slug: string, nombre: number) {
   if (nombre === 0) return null;
   return fetchFromApi<ReponseDeclarations>(`/deputes/${encodeURIComponent(slug)}/declarations?contenu=dernier`);
+}
+
+/**
+ * Ses auditions au Parlement comme membre du Gouvernement (agenda), quelle
+ * que soit la date de ses postes : la liste dit elle-même depuis quand
+ * l'agenda est connu. Une panne retire l'onglet, pas la fiche.
+ */
+async function getAuditions(fonctions: Parameters<typeof membreAvecQuestions>[0]) {
+  const membre = fonctions?.find((f) => f.membreSlug)?.membreSlug;
+  if (!membre) return null;
+  return fetchFromApi<AuditionsDuMembre>(`/gouvernements/membres/${encodeURIComponent(membre)}/auditions`);
 }
 
 async function getApplicationLois(fonctions: Parameters<typeof membreAvecQuestions>[0]) {
@@ -145,9 +157,10 @@ export default async function DeputeDetailPage({
     notFound();
   }
 
-  const [questionsRecues, applicationLois, declarationsHatvp] = await Promise.all([
+  const [questionsRecues, applicationLois, auditions, declarationsHatvp] = await Promise.all([
     getQuestionsRecues(data.fonctionsGouvernementales),
     getApplicationLois(data.fonctionsGouvernementales),
+    getAuditions(data.fonctionsGouvernementales),
     getDeclarationsHatvp(data.slug, data.declarations?.length ?? 0),
   ]);
 
@@ -213,6 +226,7 @@ export default async function DeputeDetailPage({
         initialVotes={votes ?? undefined}
         questionsRecues={questionsRecues ?? undefined}
         applicationLois={applicationLois ?? undefined}
+        auditions={auditions ?? undefined}
         declarationsHatvp={declarationsHatvp ?? undefined}
       />
     </>

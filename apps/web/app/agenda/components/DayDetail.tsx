@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Calendar, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { ReunionCard, type AgendaReunion } from './ReunionCard';
 import { EvenementCard, type AgendaEvenement } from './EvenementCard';
+import { ActeGouvernementCard, type AgendaActe } from './ActeGouvernementCard';
+import { categorieDeReunion } from '@/lib/agenda-filtres';
 import { useLiveNow } from '@/hooks/useLiveNow';
 import { directsDesReunions, estEnCours, jourAParis } from '@/lib/live-url';
 import {
@@ -21,6 +23,15 @@ interface DayDetailProps {
   reunions: AgendaReunion[];
   /** Repères institutionnels du jour : ponctuels, ou périodes le couvrant. */
   evenements: AgendaEvenement[];
+  /** Actes du Gouvernement du jour (nomination, projet de loi, 49.3, motion de censure). */
+  actes?: AgendaActe[];
+  /**
+   * Replier les « autres réunions » (groupes d'amitié et d'études, délégations
+   * internationales) de chaque moment. Faux quand le lecteur les a demandées.
+   */
+  replierAutres?: boolean;
+  /** Des filtres sont actifs : un jour vide l'est peut-être à cause d'eux. */
+  filtre?: boolean;
   /** Aujourd'hui seulement : les réunions d'hier, dont on garde celles qui durent encore. */
   veille?: AgendaReunion[];
   onNavigate: (date: string) => void;
@@ -85,8 +96,36 @@ const BOUTON_ICONE =
   'rounded-lg p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground';
 
 const AUCUNE: AgendaReunion[] = [];
+const AUCUN_ACTE: AgendaActe[] = [];
 
-export function DayDetail({ selectedDate, reunions, evenements, veille = AUCUNE, onNavigate }: DayDetailProps) {
+/**
+ * L'ordre dans un moment de la journée : les séances, puis les réunions où un
+ * membre du Gouvernement est entendu, puis les commissions et missions, à
+ * l'heure près. Le reste (groupes d'amitié et d'études, délégations
+ * internationales) passe sous « Autres réunions » : un jour à 60 réunions se
+ * lisait mal, et ce sont celles qu'on cherche le moins.
+ */
+function rangDansLeMoment(r: AgendaReunion): number {
+  if (r.type === 'seance') return 0;
+  if ((r.membresGouvernement?.length ?? 0) > 0) return 1;
+  return categorieDeReunion(r) === 'autres' ? 3 : 2;
+}
+
+function ordonner(reunions: readonly AgendaReunion[]): AgendaReunion[] {
+  // `sort` est stable : à rang égal, l'ordre horaire d'entrée est gardé.
+  return [...reunions].sort((a, b) => rangDansLeMoment(a) - rangDansLeMoment(b));
+}
+
+export function DayDetail({
+  selectedDate,
+  reunions,
+  evenements,
+  actes = AUCUN_ACTE,
+  replierAutres = true,
+  filtre = false,
+  veille = AUCUNE,
+  onNavigate,
+}: DayDetailProps) {
   const live = useLiveNow();
   const [now, setNow] = useState(() => Date.now());
 
@@ -170,6 +209,25 @@ export function DayDetail({ selectedDate, reunions, evenements, veille = AUCUNE,
   const statutDe = (r: AgendaReunion): 'normale' | 'en-cours' =>
     aujourdhui && estEnCours(r, now) ? 'en-cours' : 'normale';
 
+  /** Les réunions d'un moment, les « autres » repliées sous un bouton. */
+  const liste = (reunionsDuMoment: readonly AgendaReunion[], cle: string) => {
+    const triees = ordonner(reunionsDuMoment);
+    const autres = replierAutres ? triees.filter((r) => rangDansLeMoment(r) === 3) : [];
+    const principales = triees.filter((r) => !autres.includes(r));
+    // Rien que des « autres » : les replier laisserait le moment vide.
+    if (principales.length === 0) return <div className='space-y-2'>{triees.map(carte)}</div>;
+    return (
+      <div className='space-y-2'>
+        {principales.map(carte)}
+        {autres.length > 0 && (
+          <Repli key={`${cle}-${selectedDate}`} libelle={compte(autres.length, 'autre réunion', 'autres réunions')}>
+            {autres.map(carte)}
+          </Repli>
+        )}
+      </div>
+    );
+  };
+
   const carte = (r: AgendaReunion) => (
     <ReunionCard
       key={r.id}
@@ -191,6 +249,16 @@ export function DayDetail({ selectedDate, reunions, evenements, veille = AUCUNE,
           </p>
         </div>
         <div className='flex shrink-0 items-center gap-1'>
+          {/* Ici plutôt que dans la barre de filtres, où la recherche a pris sa place. */}
+          {!aujourdhui && (
+            <button
+              type='button'
+              onClick={() => onNavigate(jourAParis(now))}
+              className='mr-1 rounded-lg border bg-background px-3 py-1.5 text-sm font-medium transition-colors hover:bg-accent'
+            >
+              Aujourd&apos;hui
+            </button>
+          )}
           <button type='button' onClick={() => onNavigate(decaler(selectedDate, -1))} className={BOUTON_ICONE} aria-label='Jour précédent'>
             <ChevronLeft className='h-4 w-4' />
           </button>
@@ -209,10 +277,20 @@ export function DayDetail({ selectedDate, reunions, evenements, veille = AUCUNE,
           </div>
         )}
 
+        {actes.length > 0 && (
+          <Section titre='Gouvernement' nombre={actes.length}>
+            <div className='space-y-2'>
+              {actes.map((a) => <ActeGouvernementCard key={a.id} acte={a} />)}
+            </div>
+          </Section>
+        )}
+
         {reunions.length === 0 && depuisHier.length === 0 && (
           <div className='flex flex-col items-center justify-center py-10 text-center text-muted-foreground'>
             <Calendar className='mb-3 h-8 w-8 opacity-30' />
-            <p className='text-sm'>Ni séance ni réunion ce jour-là.</p>
+            <p className='text-sm'>
+              {filtre ? 'Aucune réunion ne répond aux filtres ce jour-là.' : 'Ni séance ni réunion ce jour-là.'}
+            </p>
           </div>
         )}
 
@@ -220,13 +298,13 @@ export function DayDetail({ selectedDate, reunions, evenements, veille = AUCUNE,
             n'ont pas leur place dans le fil de la journée. */}
         {enCeMoment.length > 0 && (
           <Section titre='En ce moment' nombre={enCeMoment.length}>
-            <div className='space-y-2'>{enCeMoment.map(carte)}</div>
+            <div className='space-y-2'>{ordonner(enCeMoment).map(carte)}</div>
           </Section>
         )}
 
         {journee.length > 0 && (
           <Section titre='Toute la journée' nombre={journee.length}>
-            <div className='space-y-2'>{journee.map(carte)}</div>
+            {liste(journee, 'journee')}
           </Section>
         )}
 
@@ -236,7 +314,7 @@ export function DayDetail({ selectedDate, reunions, evenements, veille = AUCUNE,
             titre={aujourdhui ? `À venir · ${LIBELLE_MOMENT[m].toLowerCase()}` : LIBELLE_MOMENT[m]}
             nombre={parMoment.get(m)!.length}
           >
-            <div className='space-y-2'>{parMoment.get(m)!.map(carte)}</div>
+            {liste(parMoment.get(m)!, m)}
           </Section>
         ))}
 

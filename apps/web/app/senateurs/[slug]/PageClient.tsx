@@ -42,6 +42,7 @@ import { QuestionsRecuesListe } from '@/components/questions/questions-recues';
 import { QuestionsMembre } from '@/components/questions/questions-membre';
 import { ApplicationMembre } from '@/components/application-lois/application-membre';
 import { ListeLoisApplication } from '@/components/application-lois/lois-application';
+import { ListeAuditions, type AuditionsDuMembre } from '@/components/gouvernements/auditions-membre';
 import type { ApplicationDuMembre } from '@/lib/application-lois';
 import type { DeclarationHatvp, ReponseDeclarations } from '@/lib/declarations-hatvp';
 import { DeclarationsHatvp } from '@/components/declarations-hatvp/declarations-hatvp';
@@ -526,6 +527,7 @@ export default function PageClient({
   initialVotes,
   questionsRecues,
   applicationLois,
+  auditions,
   declarationsHatvp,
 }: {
   initialData?: SenateurDetail;
@@ -534,6 +536,8 @@ export default function PageClient({
   questionsRecues?: QuestionsDuMembre;
   /** Lois issues de ses projets de ministre et leur application (G3) */
   applicationLois?: ApplicationDuMembre;
+  /** Ses auditions au Parlement comme membre du Gouvernement. */
+  auditions?: AuditionsDuMembre;
   /** Déclarations HATVP, avec le contenu de la plus récente (G4), lues côté serveur */
   declarationsHatvp?: ReponseDeclarations;
 }) {
@@ -567,6 +571,7 @@ export default function PageClient({
     totalRecues(questionsRecues?.data.total),
     applicationLois?.data.lois.length ?? 0,
     declarations.length,
+    auditions?.data.total ?? 0,
   );
   const { actif: activeTab, choisir: setActiveTab, barre: barreOnglets } = useOngletAncre(
     onglets,
@@ -924,6 +929,7 @@ export default function PageClient({
             {activeTab === 'questions-recues' && questionsRecues && (
               <QuestionsRecuesListe portee={{ membre: questionsRecues.data.membre.slug }} parNature={recuesParNature} />
             )}
+            {activeTab === 'auditions' && auditions && <ListeAuditions reponse={auditions} />}
             {activeTab === 'application' && applicationLois && <ListeLoisApplication lois={applicationLois.data.lois} role />}
             {activeTab === 'declarations' && (
               <DeclarationsHatvp

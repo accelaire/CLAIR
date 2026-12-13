@@ -9,6 +9,7 @@ import {
   jourDe,
   type AgendaEvenement,
 } from './EvenementCard';
+import { ACTE_GOUVERNEMENT_META } from './ActeGouvernementCard';
 import { jourAParis } from '@/lib/live-url';
 
 /** Le strict nécessaire d'une réunion pour la marquer sur la grille. */
@@ -22,6 +23,8 @@ interface MonthCalendarProps {
   month: number; // 0-indexed
   byDay: Record<string, ReunionDuJour[]>;
   evenements: AgendaEvenement[];
+  /** Jours qui portent un acte du Gouvernement (nomination, projet de loi, 49.3, motion). */
+  joursActes?: ReadonlySet<string>;
   selectedDate: string | null; // 'YYYY-MM-DD'
   onSelectDate: (date: string) => void;
   onPrevMonth: () => void;
@@ -34,6 +37,8 @@ const MONTH_NAMES = [
 ];
 
 const DAY_NAMES = ['Lu', 'Ma', 'Me', 'Je', 'Ve', 'Sa', 'Di'];
+
+const AUCUN_JOUR: ReadonlySet<string> = new Set();
 
 /**
  * Une pastille par chambre qui siège ce jour-là, aux couleurs des badges AN et
@@ -50,6 +55,7 @@ export function MonthCalendar({
   month,
   byDay,
   evenements,
+  joursActes = AUCUN_JOUR,
   selectedDate,
   onSelectDate,
   onPrevMonth,
@@ -174,12 +180,14 @@ export function MonthCalendar({
           // Un jour sans réunion mais porteur d'un événement reste cliquable :
           // c'est souvent le jour le plus intéressant du mois (un scrutin, une
           // rentrée), et le rendre inerte le rendrait invisible.
-          const selectionnable = inMonth && (count > 0 || evenementsDuJour.length > 0);
+          const acteDuJour = joursActes.has(key);
+          const selectionnable = inMonth && (count > 0 || evenementsDuJour.length > 0 || acteDuJour);
           const enPeriode = inMonth && joursEnPeriode.has(key);
 
           const libelles = [
             count > 0 ? `${count} réunion${count > 1 ? 's' : ''}` : null,
             ...evenementsDuJour.map((e) => e.titre),
+            acteDuJour ? 'Gouvernement' : null,
           ].filter(Boolean);
 
           return (
@@ -221,6 +229,12 @@ export function MonthCalendar({
                     }`}
                   />
                 ))}
+                {/* Acte du Gouvernement : carré aussi, à sa couleur */}
+                {inMonth && acteDuJour && (
+                  <span
+                    className={`h-1.5 w-1.5 rounded-[1px] ${isSelected ? 'bg-primary-foreground' : ACTE_GOUVERNEMENT_META.dot}`}
+                  />
+                )}
               </span>
 
               {/* Trait de période : collé au bas de la case et pleine largeur,
@@ -276,6 +290,12 @@ export function MonthCalendar({
           <span className='flex items-center gap-1.5'>
             <span className='h-2 w-2 rounded-[1px] bg-rose-500' />
             Événement
+          </span>
+        )}
+        {joursActes.size > 0 && (
+          <span className='flex items-center gap-1.5'>
+            <span className={`h-2 w-2 rounded-[1px] ${ACTE_GOUVERNEMENT_META.dot}`} />
+            Gouvernement
           </span>
         )}
       </div>
