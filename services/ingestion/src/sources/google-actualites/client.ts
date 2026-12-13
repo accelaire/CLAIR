@@ -13,6 +13,8 @@
 export interface ArticlePresse {
   titre: string;
   media: string | null;
+  /** Domaine du site du média (attribut `url` de `<source>`), sans `www.` */
+  domaine: string | null;
   url: string;
   /** ISO 8601 ; null si le flux ne date pas l'article */
   date: string | null;
@@ -48,6 +50,16 @@ function balise(bloc: string, nom: string): string | null {
   return m?.[1] ?? null;
 }
 
+/** Domaine d'une URL, en minuscules et sans `www.` ; null si elle est illisible. */
+export function domaineDe(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    return new URL(decoderEntites(url)).hostname.toLowerCase().replace(/^www\./, '') || null;
+  } catch {
+    return null;
+  }
+}
+
 /** URL du flux RSS de Google Actualités (France, en français) pour une requête. */
 export function urlRecherche(requete: string): string {
   return `https://news.google.com/rss/search?q=${encodeURIComponent(requete)}&hl=fr&gl=FR&ceid=FR:fr`;
@@ -69,6 +81,7 @@ export function lireFluxRss(xml: string): ArticlePresse[] {
 
     const source = balise(bloc, 'source');
     const media = source ? decoderEntites(sansBalises(source)) || null : null;
+    const domaine = domaineDe(bloc.match(/<source\b[^>]*\burl="([^"]*)"/i)?.[1]);
 
     let titre = decoderEntites(sansBalises(titreBrut));
     // Google suffixe le titre par « - <Média> » : on l'enlève.
@@ -77,7 +90,7 @@ export function lireFluxRss(xml: string): ArticlePresse[] {
 
     const dateBrute = balise(bloc, 'pubDate');
     const d = dateBrute ? new Date(decoderEntites(sansBalises(dateBrute))) : null;
-    articles.push({ titre, media, url, date: d && !Number.isNaN(d.getTime()) ? d.toISOString() : null });
+    articles.push({ titre, media, domaine, url, date: d && !Number.isNaN(d.getTime()) ? d.toISOString() : null });
   }
   return articles;
 }
