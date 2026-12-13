@@ -11,7 +11,7 @@ import { ApiError } from '../../utils/errors';
 import { buildMultiFieldSearchCondition } from '../../utils/search';
 import { buildJournalOfficielUrl } from '../../utils/journal-officiel';
 import { METADONNEES_AMENDEMENT_SELECT, avecNombreDeSousAmendements } from '../../utils/amendements';
-import { RENVOIS_SELECT, avecRenvois } from '../../utils/renvois-legi';
+import { RENVOIS_SELECT, avecRenvois, renvoisDesResumes } from '../../utils/renvois-legi';
 import { GROUPE_DE_L_AMENDEMENT } from '../../utils/groupe-epoque';
 import { GouvernementsService } from '../gouvernements/gouvernements.service';
 import { petitionsDesTextes, petitionsDuDossier } from '../petitions/petitions.service';
@@ -551,6 +551,9 @@ export const dossiersRoutes: FastifyPluginAsync = async (fastify) => {
           chambre: dossierChambre(t.legislature),
         })),
         loiAppliquee: loiAppliquee[0] ?? null,
+        // Articles et textes de loi cités par le résumé IA que le dossier cite
+        // aussi (#149), liens Légifrance à la date du résumé.
+        renvoisResume: (await renvoisDesResumes(fastify.prisma, 'dossier', dossier.id, { resume: dossier.resumeIA })).resume,
         chambre: dossierChambre(dossier.legislature),
         scrutinsCount: dossier._count.scrutins,
         amendementsCount: dossier._count.amendements,

@@ -206,3 +206,40 @@ export async function renvoisDuTitre(
     };
   });
 }
+
+// =============================================================================
+// Résumés IA (#149)
+// =============================================================================
+
+export type ChampResume = 'resume' | 'enjeux';
+
+/**
+ * Renvois des résumés IA d'une entité, par champ, prêts à servir. L'ingestion
+ * n'y a gardé que les références que la source du résumé cite aussi
+ * (`resumes_renvois`). Les liens mènent à la version en vigueur à la date de
+ * référence : celle du vote pour un scrutin, de la génération du résumé pour
+ * un dossier ou un sujet. Des renvois calculés sur un autre texte (résumé
+ * réécrit depuis) ne sont pas servis : tableau vide jusqu'au calcul suivant.
+ */
+export async function renvoisDesResumes<C extends ChampResume>(
+  prisma: PrismaClient,
+  entite: 'scrutin' | 'dossier' | 'sujet',
+  entiteId: string,
+  textes: Record<C, string | null>,
+): Promise<Record<C, RenvoiDroit[]>> {
+  const champs = Object.keys(textes) as C[];
+  const vides = Object.fromEntries(champs.map((c) => [c, []])) as unknown as Record<C, RenvoiDroit[]>;
+  if (champs.every((c) => !textes[c])) return vides;
+  const lignes = await prisma.resumeRenvois.findMany({
+    where: { entite, entiteId, champ: { in: champs } },
+    select: { champ: true, renvois: true, empreinte: true, dateReference: true },
+  });
+  const resultat = { ...vides };
+  for (const l of lignes) {
+    const champ = l.champ as C;
+    const texte = textes[champ];
+    if (!texte || l.empreinte !== createHash('md5').update(texte, 'utf8').digest('hex')) continue;
+    resultat[champ] = renvoisDuTexte(texte, l.dateReference, l.renvois);
+  }
+  return resultat;
+}

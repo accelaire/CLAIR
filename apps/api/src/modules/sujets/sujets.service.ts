@@ -9,6 +9,7 @@ import { parseActesLegislatifs } from '../../utils/parse-actes-legislatifs';
 import { buildJournalOfficielUrl } from '../../utils/journal-officiel';
 import { GROUPE_DE_L_AMENDEMENT } from '../../utils/groupe-epoque';
 import { fetchGoogleNews } from '../../utils/google-news';
+import { renvoisDesResumes } from '../../utils/renvois-legi';
 import type {
   SujetsListQuery,
   SujetScrutinsQuery,
@@ -134,8 +135,13 @@ export class SujetsService {
     // Regroupe les liens sortants par famille (construction / contexte).
     // La famille "presse" n'est pas servie ici (live + cache, cf. plan).
     const { liens, ...rest } = sujet;
+    // Articles et textes de loi cités par le résumé et les enjeux que les
+    // dossiers du sujet citent aussi (#149), liens Légifrance à la date du résumé.
+    const renvois = await renvoisDesResumes(this.prisma, 'sujet', sujet.id, { resume: sujet.resume, enjeux: sujet.enjeux });
     return {
       ...rest,
+      renvoisResume: renvois.resume,
+      renvoisEnjeux: renvois.enjeux,
       liens: {
         construction: liens.filter(l => l.famille === 'construction'),
         contexte: liens.filter(l => l.famille === 'contexte'),
