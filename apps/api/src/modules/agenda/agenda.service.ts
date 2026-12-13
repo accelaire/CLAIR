@@ -9,6 +9,7 @@ import {
 } from '../../utils/interventions';
 import { sommaireDeSeance, type DossierBref } from './sommaire-de-seance';
 import { avecGroupeDuJour } from '../../utils/groupe-epoque';
+import { GouvernementsService, personne, selectionPersonne } from '../gouvernements/gouvernements.service';
 
 
 /**
@@ -147,22 +148,25 @@ export class AgendaService {
       0, 23, 59, 59,
     );
 
-    const cacheKey = `agenda:${query.dateFrom.toISOString()}:${dateTo.toISOString()}:${query.type}:${query.chambre || ''}:${query.commissionId || ''}:${query.page}:${query.limit}`;
+    const cacheKey = `agenda:v2:${query.dateFrom.toISOString()}:${dateTo.toISOString()}:${query.type}:${query.chambre || ''}:${query.commissionId || ''}:${query.page}:${query.limit}:${query.scrutins}`;
     const cached = await this.redis.get(cacheKey);
     if (cached) return JSON.parse(cached);
 
-    // `type` arbitre les deux collections : 'evenement' ne renvoie QUE les repères
+    // `type` arbitre les trois collections : 'evenement' ne renvoie QUE les repères
     // institutionnels (on évite alors la requête réunions), 'commission'/'seance'
-    // ne renvoient que des réunions, 'tous' les deux.
+    // ne renvoient que des réunions, 'gouvernement' les actes du Gouvernement et
+    // les réunions où l'un de ses membres est entendu, 'tous' les trois.
     const wantsReunions = query.type !== 'evenement';
     const wantsEvenements = query.type === 'tous' || query.type === 'evenement';
+    const wantsActes = query.type === 'tous' || query.type === 'gouvernement';
 
     const where: Record<string, unknown> = {
       dateDebut: { gte: query.dateFrom, lte: dateTo },
       etat: { not: 'supprime' },
     };
 
-    if (query.type !== 'tous' && query.type !== 'evenement') where.type = query.type;
+    if (query.type === 'commission' || query.type === 'seance') where.type = query.type;
+    if (query.type === 'gouvernement') where.auditions = { some: {} };
     if (query.commissionId) where.commissionId = query.commissionId;
     if (query.chambre) {
       const existingConditions = { ...where };
@@ -193,9 +197,19 @@ export class AgendaService {
         },
       },
       _count: { select: { participants: true } },
+      auditions: {
+        orderBy: [
+          { poste: { rangProtocolaire: 'asc' } },
+          { membre: { nom: 'asc' } },
+        ] as Prisma.AuditionGouvernementOrderByWithRelationInput[],
+        select: {
+          membre: { select: selectionPersonne },
+          poste: { select: { qualite: true, qualiteAccordee: true, intitule: true, intituleCourt: true } },
+        },
+      },
     } as const;
 
-    const [reunions, total, evenements] = await Promise.all([
+    const [reunions, total, evenements, gouvernement] = await Promise.all([
       wantsReunions
         ? this.prisma.reunion.findMany({
           where,
@@ -208,6 +222,13 @@ export class AgendaService {
       wantsReunions ? this.prisma.reunion.count({ where }) : Promise.resolve(0),
       wantsEvenements
         ? this.getEvenementsSurPeriode(query.dateFrom, dateTo, query.chambre)
+        : Promise.resolve([]),
+      wantsActes
+        ? new GouvernementsService(this.prisma, this.redis).actesSurPeriode(
+          query.dateFrom.toISOString().slice(0, 10),
+          dateTo.toISOString().slice(0, 10),
+          query.chambre,
+        )
         : Promise.resolve([]),
     ]);
 
@@ -299,7 +320,16 @@ export class AgendaService {
         urlVideo: r.urlVideo,
         commission: r.commission,
         nbParticipants: r._count.participants,
-        scrutins: scrutinsByReunionUid[r.uid] || [],
+        nbScrutins: (scrutinsByReunionUid[r.uid] || []).length,
+        ...(query.scrutins === 'complet' ? { scrutins: scrutinsByReunionUid[r.uid] || [] } : {}),
+        membresGouvernement: r.auditions.map((a) => ({
+          ...personne(a.membre),
+          poste: {
+            qualite: a.poste.qualiteAccordee ?? a.poste.qualite,
+            intitule: a.poste.intitule,
+            intituleCourt: a.poste.intituleCourt,
+          },
+        })),
       });
     }
 
@@ -318,6 +348,9 @@ export class AgendaService {
       // (suspension de travaux) et n'appartient donc pas à un jour unique.
       // Le client décide de le rendre en pastille ou en bandeau.
       evenements,
+      // Actes du Gouvernement, par jour (à Paris) : nomination et fin d'un
+      // gouvernement, dépôt d'un projet de loi, 49.3, motion de censure.
+      gouvernement,
     };
 
     await this.redis.setex(cacheKey, this.CACHE_TTL, JSON.stringify(result));

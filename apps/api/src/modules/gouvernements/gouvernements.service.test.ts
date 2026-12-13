@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { PrismaClient } from '@prisma/client';
 import type { Redis } from 'ioredis';
 import { createMockPrismaClient, createMockRedisClient } from '../../test/mocks';
-import { GouvernementsService, gouvernementsRecherches, nommerGouvernements, presidenceAuDebut } from './gouvernements.service';
+import { GouvernementsService, chambreDeReunion, gouvernementsRecherches, nommerGouvernements, presidenceAuDebut } from './gouvernements.service';
 
 const pm = (acteurUid: string, nom: string) => ({ acteurUid, nom });
 
@@ -297,5 +297,110 @@ describe('GouvernementsService, membres', () => {
     const sql = prisma.$queryRaw.mock.calls[0] as unknown[];
     expect(sql).toContainEqual(['PM-eco', 'PM-jus', 'PM-x']);
     expect(sql).toContainEqual(['economie', 'justice', 'autres']);
+  });
+});
+
+describe('chambreDeReunion', () => {
+  it("prend la chambre de l'organe, sinon celle de l'identifiant", () => {
+    expect(chambreDeReunion('SENAT_AGENDA_X', 'assemblee')).toBe('assemblee');
+    expect(chambreDeReunion('RUANR5L17S2027IDC461449', null)).toBe('assemblee');
+    expect(chambreDeReunion('SENAT_CR_COM-FINC_20261102')).toBe('senat');
+    expect(chambreDeReunion('RUSNR5L17S2027IDS1')).toBe('senat');
+  });
+});
+
+describe('GouvernementsService, agenda', () => {
+  let prisma: ReturnType<typeof createMockPrismaClient>;
+  let service: GouvernementsService;
+  const d = (j: string) => new Date(`${j}T00:00:00Z`);
+  const SANS_PHOTO = { photoUrl: null, photoAuteur: null, photoLicence: null, photoLicenceUrl: null, photoSource: null };
+
+  beforeEach(() => {
+    prisma = createMockPrismaClient();
+    const redis = createMockRedisClient();
+    redis._clear();
+    service = new GouvernementsService(prisma as unknown as PrismaClient, redis as unknown as Redis);
+  });
+
+  it('rend null pour un membre inconnu', async () => {
+    prisma.membreGouvernement.findUnique.mockResolvedValueOnce(null);
+    expect(await service.getAuditionsDuMembre('inconnu')).toBeNull();
+  });
+
+  it('liste les auditions d’un membre avec la chambre, le poste du jour et la date du plus ancien agenda', async () => {
+    prisma.membreGouvernement.findUnique.mockResolvedValueOnce({
+      id: 'M1', slug: 'laurent-nunez', acteurUid: 'PA1', civilite: 'M.', prenom: 'Laurent', nom: 'Nunez', parlementaire: null, ...SANS_PHOTO,
+    });
+    prisma.auditionGouvernement.findMany.mockResolvedValueOnce([
+      {
+        poste: { qualite: 'Ministre', qualiteAccordee: null, intitule: 'Ministère de l’Intérieur', intituleCourt: 'Intérieur' },
+        reunion: {
+          uid: 'SENAT_CR_COM-LOIS_20261028', type: 'commission', dateDebut: new Date('2026-10-28T14:00:00Z'), dateFin: null,
+          etat: 'confirme', odjResume: 'Audition de M. Laurent Nuñez', commission: null,
+        },
+      },
+    ]);
+    prisma.reunion.findFirst.mockResolvedValueOnce({ dateDebut: new Date('2024-05-06T22:30:00Z') });
+    const r = await service.getAuditionsDuMembre('laurent-nunez');
+    expect(r.data.total).toBe(1);
+    expect(r.data.membre).toMatchObject({ slug: 'laurent-nunez', parlementaire: null });
+    expect(r.data.auditions[0]).toMatchObject({
+      reunion: { uid: 'SENAT_CR_COM-LOIS_20261028', chambre: 'senat', organe: null },
+      poste: { qualite: 'Ministre', intituleCourt: 'Intérieur' },
+    });
+    // 22 h 30 UTC le 6 mai = le 7 mai à Paris.
+    expect(r.depuis).toBe('2024-05-07');
+    // Les plus récentes d'abord, ordre total.
+    expect(prisma.auditionGouvernement.findMany.mock.calls[0]![0]).toMatchObject({
+      where: { membreId: 'M1' },
+      orderBy: [{ reunion: { dateDebut: 'desc' } }, { reunion: { uid: 'asc' } }],
+    });
+  });
+
+  describe('actesSurPeriode', () => {
+    const gouvernements = [
+      { id: 'G1', uid: 'PO1', slug: 'lecornu', numero: 1, dateDebut: d('2025-09-10'), dateFin: d('2025-10-10'), postes: [] },
+      { id: 'G2', uid: 'PO2', slug: 'lecornu-2', numero: 2, dateDebut: d('2025-10-11'), dateFin: null, postes: [] },
+    ];
+
+    it('date chaque acte au jour à Paris et les ordonne', async () => {
+      // `gouvernementsNommes` (repères), puis la requête des nominations et fins.
+      prisma.gouvernement.findMany
+        .mockResolvedValueOnce(gouvernements)
+        .mockResolvedValueOnce([
+          { id: 'G1', dateDebut: d('2025-09-10'), dateFin: d('2025-10-10') },
+          { id: 'G2', dateDebut: d('2025-10-11'), dateFin: null },
+        ]);
+      prisma.projetLoi.findMany.mockResolvedValueOnce([
+        { id: 'P1', dateDepot: d('2025-10-14'), chambreDepot: 'assemblee', nature: 'finances', gouvernementId: 'G2', dossier: { uid: 'DL1', titre: 'PLF 2026', titreCourt: null } },
+      ]);
+      prisma.engagementResponsabilite.findMany.mockResolvedValueOnce([
+        { id: 'E1', date: d('2025-10-14'), poste: { gouvernementId: 'G2' }, dossier: { uid: 'DLE', titre: 'Engagement…', titreCourt: null }, dossierTexte: { uid: 'DL1', titre: 'PLF 2026', titreCourt: null } },
+      ]);
+      prisma.motionCensure.findMany.mockResolvedValueOnce([
+        // 23 h 30 UTC le 16 = le 17 à Paris, dans la période.
+        { id: 'C1', alinea: 3, gouvernementId: 'G2', premierSignataire: 'X', scrutin: { numero: 1, chambre: 'assemblee', session: '17', legislature: 17, sort: 'rejete', date: new Date('2025-10-16T23:30:00Z'), titre: 'm' } },
+        // 23 h 30 UTC le 20 = le 21 à Paris, hors période.
+        { id: 'C2', alinea: 2, gouvernementId: 'G2', premierSignataire: null, scrutin: { numero: 2, chambre: 'assemblee', session: '17', legislature: 17, sort: 'rejete', date: new Date('2025-10-20T23:30:00Z'), titre: 'm' } },
+      ]);
+      const actes = await service.actesSurPeriode('2025-10-01', '2025-10-20');
+      expect(actes.map((a) => [a.type, a.date, a.gouvernement?.slug])).toEqual([
+        ['fin', '2025-10-10', 'lecornu'],
+        ['nomination', '2025-10-11', 'lecornu-2'],
+        ['engagement', '2025-10-14', 'lecornu-2'],
+        ['projet', '2025-10-14', 'lecornu-2'],
+        ['motion', '2025-10-17', 'lecornu-2'],
+      ]);
+      // Le 49.3 pointe le texte visé, pas le dossier « Engagement de la responsabilité ».
+      expect(actes.find((a) => a.type === 'engagement')).toMatchObject({ dossier: { uid: 'DL1' } });
+    });
+
+    it('au Sénat, ne garde que ses projets de loi et ce qui ne relève d’aucune chambre', async () => {
+      prisma.gouvernement.findMany.mockResolvedValueOnce(gouvernements).mockResolvedValueOnce([]);
+      await service.actesSurPeriode('2025-10-01', '2025-10-31', 'senat');
+      expect(prisma.projetLoi.findMany.mock.calls[0]![0].where).toMatchObject({ chambreDepot: 'senat' });
+      expect(prisma.engagementResponsabilite.findMany).not.toHaveBeenCalled();
+      expect(prisma.motionCensure.findMany).not.toHaveBeenCalled();
+    });
   });
 });

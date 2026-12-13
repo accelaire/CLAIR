@@ -63,6 +63,11 @@ export interface MockPrismaClient {
   question: MockPrismaModel;
   hatvpDeclaration: MockPrismaModel;
   loiApplication: MockPrismaModel;
+  reunion: MockPrismaModel;
+  auditionGouvernement: MockPrismaModel;
+  projetLoi: MockPrismaModel;
+  engagementResponsabilite: MockPrismaModel;
+  motionCensure: MockPrismaModel;
   $connect: Mock;
   $disconnect: Mock;
   $transaction: Mock;
@@ -102,6 +107,12 @@ export function createMockPrismaClient(): MockPrismaClient {
     loiApplication: { ...createMockModel(), findMany: vi.fn(async () => []) },
     // Déclarations HATVP de la fiche (G4) : aucune par défaut.
     hatvpDeclaration: { ...createMockModel(), findMany: vi.fn(async () => []) },
+    // Agenda : réunions, auditions du Gouvernement et actes du bilan, aucun par défaut.
+    reunion: { ...createMockModel(), findMany: vi.fn(async () => []) },
+    auditionGouvernement: { ...createMockModel(), findMany: vi.fn(async () => []) },
+    projetLoi: { ...createMockModel(), findMany: vi.fn(async () => []) },
+    engagementResponsabilite: { ...createMockModel(), findMany: vi.fn(async () => []) },
+    motionCensure: { ...createMockModel(), findMany: vi.fn(async () => []) },
     $connect: vi.fn(),
     $disconnect: vi.fn(),
     $transaction: vi.fn(),
