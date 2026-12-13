@@ -76,6 +76,7 @@ const SECTIONS = [
       "commissions",
       "reunions",
       "reunion_participants",
+      "auditions_gouvernement",
       "avis_commission",
       "dossier_commissions",
       "evenements_institutionnels",
