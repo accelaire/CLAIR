@@ -26,6 +26,7 @@ import { ParcoursParlementaire, type EtapeDuParcours } from '@/components/parcou
 import { ExpandableAmendementCard } from '@/components/ExpandableAmendementCard';
 import { ancreAmendement, type MetadonneesAmendement } from '@/lib/amendements';
 import type { RenvoiDroit } from '@/lib/texte-amendement';
+import { TexteAmendement } from '@/components/TexteAmendement';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -100,6 +101,8 @@ export interface DossierDetail {
   urlLegifrance: string | null;
   urlJournalOfficiel: string | null;
   resumeIA: string | null;
+  /** Articles et textes de loi cités par le résumé que le dossier cite aussi (#149). */
+  renvoisResume?: RenvoiDroit[];
   /** Projet de loi du Gouvernement, 49.3 et motions de censure ; absent d'une réponse antérieure. */
   gouvernement?: ContexteGouvernemental | null;
   /** Pétitions dont ce dossier porte le rapport (procédure « Pétitions ») ; absent d'une réponse antérieure. */
@@ -648,9 +651,13 @@ export default function PageClient({ initialData }: { initialData?: DossierDetai
             <BookOpen className="h-4 w-4" />
             En clair
           </h2>
-          <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">
-            {dossier.resumeIA}
-          </p>
+          <TexteAmendement
+            texte={dossier.resumeIA}
+            renvois={dossier.renvoisResume}
+            brut
+            titreLien="Sur Légifrance, dans la version en vigueur à la date du résumé"
+            className="text-sm text-muted-foreground leading-relaxed"
+          />
           <Link
             href="/methodologie#enrichissement-ia"
             className="mt-2 inline-flex items-center gap-1 text-xs text-muted-foreground/60 hover:text-muted-foreground hover:underline"

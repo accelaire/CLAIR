@@ -57,3 +57,17 @@ describe('segmenterTexteAmendement', () => {
     expect(segments[1]!.renvoi).toBeDefined();
   });
 });
+
+describe('segmenterTexteAmendement, résumé IA (brut)', () => {
+  it('rend le résumé tel quel, sans rien retirer qui ressemble à une balise', () => {
+    const texte = "Le texte « <b>R&amp;D</b> » renvoie à l'article L. 121-1 du code de la consommation.";
+    const debut = texte.indexOf('article');
+    const renvoi = {
+      debut, fin: debut + 'article L. 121-1 du code de la consommation'.length, type: 'article' as const,
+      article: 'LEGIARTI000044142344', texte: 'LEGITEXT000006069565', nature: 'CODE', url: 'https://www.legifrance.gouv.fr/x',
+    };
+    const segments = segmenterTexteAmendement(texte, [renvoi], { brut: true });
+    expect(segments.map((s) => s.texte).join('')).toBe(texte);
+    expect(segments.find((s) => s.renvoi)?.texte).toBe('article L. 121-1 du code de la consommation');
+  });
+});

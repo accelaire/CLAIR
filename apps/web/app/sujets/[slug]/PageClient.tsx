@@ -22,6 +22,8 @@ import { ContexteGouvernementalBandeau } from '@/components/gouvernements/contex
 import type { ContexteGouvernemental } from '@/lib/gouvernements';
 import { PetitionsVisant } from '@/components/petitions/PetitionsVisant';
 import type { PetitionVisant } from '@/lib/petitions';
+import type { RenvoiDroit } from '@/lib/texte-amendement';
+import { TexteAmendement } from '@/components/TexteAmendement';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -53,6 +55,9 @@ export interface SujetDetail {
   dateDernierVote: string | null;
   resume: string | null;
   enjeux: string | null;
+  /** Articles et textes de loi cités que les dossiers du sujet citent aussi (#149). */
+  renvoisResume?: RenvoiDroit[];
+  renvoisEnjeux?: RenvoiDroit[];
   /** Projet de loi du Gouvernement, 49.3 et motions de censure parmi ses dossiers ; absent d'une réponse antérieure. */
   gouvernement?: ContexteGouvernemental | null;
   /** La loi issue du sujet et ses mesures d'application ; absent d'une réponse antérieure. */
@@ -388,7 +393,13 @@ function ContextSection({ sujet, dossiers }: { sujet: SujetDetail; dossiers: Suj
               <BookOpen className="h-4 w-4" />
               Résumé
             </h2>
-            <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">{sujet.resume}</p>
+            <TexteAmendement
+              texte={sujet.resume}
+              renvois={sujet.renvoisResume}
+              brut
+              titreLien="Sur Légifrance, dans la version en vigueur à la date du résumé"
+              className="text-sm text-muted-foreground leading-relaxed"
+            />
           </div>
         )}
         {sujet.enjeux && (
@@ -397,7 +408,13 @@ function ContextSection({ sujet, dossiers }: { sujet: SujetDetail; dossiers: Suj
               <Target className="h-4 w-4" />
               Enjeux
             </h2>
-            <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">{sujet.enjeux}</p>
+            <TexteAmendement
+              texte={sujet.enjeux}
+              renvois={sujet.renvoisEnjeux}
+              brut
+              titreLien="Sur Légifrance, dans la version en vigueur à la date du résumé"
+              className="text-sm text-muted-foreground leading-relaxed"
+            />
           </div>
         )}
         <Link
