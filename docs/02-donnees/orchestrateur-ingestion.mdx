@@ -162,7 +162,7 @@ En fin de batch, la CLI attend 120 s, puis appelle `POST /api/v1/homepage/warm` 
 | `questions.ts`, `questions-liaison.ts` | Questions au Gouvernement des deux chambres, écrites par différence ; rattachement à la fiche de l'auteur, au poste ministériel et, pour une question au Gouvernement, à l'échange en séance (Assemblée par les types et l'ordre des prises de parole, Sénat par le texte publié) |
 | `textes-articles.ts` | Texte des articles des textes de l'Assemblée |
 | `index-legi.ts` | Index de la base LEGI de la DILA (textes et articles de loi, pour les liens vers Légifrance) |
-| `a-la-une/` | « À la une au Parlement » : règles du score et du cycle de vie (`regles.ts`), collecte des signaux (`signaux.ts`), vecteurs (`vecteurs.ts`), un passage (`index.ts`) |
+| `a-la-une/` | « À la une au Parlement » : règles du score et du cycle de vie (`regles.ts`), collecte des signaux (`signaux.ts`), sources de presse écartées (`sources.ts`), vecteurs (`vecteurs.ts`), juge de rattachement (`juge.ts`), journal des appels (`journal.ts`), un passage (`index.ts`) |
 | `renvois-legi.ts` | Renvois au droit en vigueur dans le dispositif et l'exposé des amendements, et dans le titre des scrutins, rattachés à l'index LEGI (grammaire de `@tricoteuses/tisseuse`) |
 | `evenements.ts` | Liste curée des événements institutionnels |
 | `petitions.ts` | Pétitions citoyennes : ingestion des jeux data.gouv.fr par différence, relevés de signatures, parcours (agenda des commissions, dossiers « Pétitions », pages officielles), rattrapage des relevés depuis les archives |
