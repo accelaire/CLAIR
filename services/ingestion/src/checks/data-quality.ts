@@ -1496,6 +1496,43 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
         AND last_modified < now() - interval '15 days'`,
   },
 
+  // ---- Auditions du Gouvernement (agenda, workers/auditions-gouvernement.ts) ----
+  auditions_gouvernement_count: {
+    type: 'threshold',
+    // 675 auditions sur les réunions en base (depuis mai 2024), mesuré le
+    // 13/12/2026 sur la prod. L'étape refuse d'en supprimer plus de 20 % d'un
+    // coup : une chute ici vient d'une base jamais remplie.
+    label: 'Auditions de membres du Gouvernement rapprochées des réunions',
+    min: 600,
+    query: `SELECT COUNT(*)::int AS value FROM auditions_gouvernement`,
+  },
+  auditions_gouvernement_hors_fonction: {
+    type: 'invariant',
+    label: "Auditions rattachées à un poste que le membre n'occupait pas le jour de la réunion",
+    min: 0,
+    max: 0,
+    // Jour à Paris, bornes du poste comprises, comme le rapprochement
+    // (`date_debut` est un timestamp sans fuseau, en UTC : d'où les deux
+    // conversions). Un
+    // poste réécrit par AMO30 (dates corrigées) sans nouveau passage de
+    // l'étape se verrait ici.
+    query: `SELECT COUNT(*)::int AS value FROM auditions_gouvernement a
+      JOIN reunions r ON r.id = a.reunion_id
+      JOIN postes_ministeriels p ON p.id = a.poste_id
+      WHERE p.membre_id <> a.membre_id
+         OR (r.date_debut AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Paris')::date < p.date_debut
+         OR (r.date_debut AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Paris')::date > COALESCE(p.date_fin, 'infinity'::date)`,
+  },
+  auditions_gouvernement_seance: {
+    type: 'invariant',
+    label: 'Auditions rattachées à une séance publique',
+    min: 0,
+    max: 0,
+    query: `SELECT COUNT(*)::int AS value FROM auditions_gouvernement a
+      JOIN reunions r ON r.id = a.reunion_id
+      WHERE r.type = 'seance'`,
+  },
+
   // ---- Application des lois (G3, #126) ----
   application_lois_count: {
     type: 'threshold',

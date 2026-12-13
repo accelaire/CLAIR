@@ -27,6 +27,7 @@ import { syncSenatFonctions } from './senat-fonctions';
 import { calculerParcoursPetitions, syncPetitions } from './petitions';
 import { rapprocherPetitionsTextes } from './petitions-textes';
 import { lierApplicationLois, syncApplicationLois } from './application-lois';
+import { lierAuditionsGouvernement } from './auditions-gouvernement';
 import { syncDeclarationsHatvp } from './declarations-hatvp';
 import { syncBilanGouvernement } from './bilan-gouvernement';
 import { lierQuestions, syncQuestionsAN, syncQuestionsSenat } from './questions';
@@ -2765,6 +2766,8 @@ export interface ResultatIntraday {
   videosSenatSeance: number;
   videosSenatCommission: number;
   videosAn: number;
+  /** Rapprochements écrits (créés, modifiés, supprimés) ; null si l'étape a échoué. */
+  auditionsGouvernement: number | null;
 }
 
 /**
@@ -2808,12 +2811,25 @@ export async function syncIntraday(): Promise<ResultatIntraday> {
   // L'Assemblée sert ses vidéos en deux requêtes, sans pagination : rien à borner.
   const videosAn = await syncAnVideos();
 
+  // Les réunions du Sénat ajoutées ou réécrites ci-dessus : leurs auditions de
+  // ministres, sans attendre la nuit. Tout est recalculé en quelques secondes.
+  // Un échec ne coûte pas les vidéos déjà rattachées : il est journalisé et la
+  // nuit refera le calcul.
+  let auditionsGouvernement: number | null = null;
+  try {
+    const a = await lierAuditionsGouvernement();
+    auditionsGouvernement = a.crees + a.modifiees + a.supprimees;
+  } catch (error) {
+    logger.error({ error: error instanceof Error ? error.message : String(error) }, 'Intraday : auditions du Gouvernement en échec');
+  }
+
   const resultat: ResultatIntraday = {
     agendaSenatReunions: agenda.reunionsCreated + agenda.reunionsUpdated,
     agendaSenatSeances: agenda.created + agenda.updated,
     videosSenatSeance: videosSenat.linked,
     videosSenatCommission: videosSenatCommission.liees,
     videosAn: videosAn.linked,
+    auditionsGouvernement,
   };
 
   logger.info(resultat, 'Rafraîchissement intraday terminé');
@@ -3798,6 +3814,9 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
       //     réunions ci-dessus, et complète l'historique hors fenêtre de l'agenda
       'senat:reunions',
       'senat:dossier_commissions',
+      // 11a. Membres du Gouvernement entendus en commission : lit les ordres du
+      //      jour des deux chambres (8 à 11) et les postes (2d).
+      'clair:auditions_gouvernement',
       // 11b. Pétitions citoyennes (data.gouv.fr), puis leur parcours : après
       //      les commissions (rattachement), les dossiers (procédure
       //      « Pétitions ») et l'agenda AN (étapes en commission).
@@ -3834,7 +3853,7 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
       ...(options.includeApplicationLois ? ['leximpact:application_lois', 'clair:application_lois_liaison'] : []),
       ...(options.includeLobbying ? ['hatvp:lobbyistes'] : []),
       ...(options.includeDeclarations ? ['hatvp:declarations'] : []),
-      ...(options.includeReunions ? ['assemblee_nationale:reunions'] : []),
+      ...(options.includeReunions ? ['assemblee_nationale:reunions', 'clair:auditions_gouvernement'] : []),
       ...(options.includeSeancesODJ ? ['assemblee_nationale:seances_odj'] : []),
       ...(options.includeSenatAgenda ? ['senat:agenda'] : []),
       ...(options.includeSenatReunions ? ['senat:reunions'] : []),
@@ -4128,6 +4147,16 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
             await prisma.syncLog.update({
               where: { id: syncLog.id },
               data: { metadata: application as unknown as Prisma.InputJsonValue },
+            });
+            break;
+          }
+
+          case 'clair:auditions_gouvernement': {
+            const auditions = await lierAuditionsGouvernement();
+            syncResult = { created: auditions.crees, updated: auditions.modifiees + auditions.supprimees };
+            await prisma.syncLog.update({
+              where: { id: syncLog.id },
+              data: { metadata: auditions as unknown as Prisma.InputJsonValue },
             });
             break;
           }

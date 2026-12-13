@@ -161,6 +161,15 @@ export const SOURCES: Record<string, SourceConfig> = {
     url: 'https://barometre.assemblee-nationale.fr/barometre_application_lois_assemblee.csv',
     alwaysSync: true,
   },
+  'clair:auditions_gouvernement': {
+    source: 'clair',
+    dataType: 'auditions_gouvernement',
+    // Calculé depuis la base (ordres du jour des réunions, postes) : les deux
+    // bougent chaque jour, donc à refaire à chaque passage. Quelques secondes,
+    // écriture par différence. L'URL n'est qu'un repère : celle de l'agenda AN.
+    url: `https://data.assemblee-nationale.fr/static/openData/repository/${LEGISLATURE}/vp/reunions/Agenda.json.zip`,
+    alwaysSync: true,
+  },
   'clair:bilan_gouvernement': {
     source: 'clair',
     dataType: 'bilan_gouvernement',

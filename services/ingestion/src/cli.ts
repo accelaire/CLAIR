@@ -2141,6 +2141,7 @@ program
       console.log(`Vidéos Sénat (séance)    : ${r.videosSenatSeance}`);
       console.log(`Vidéos Sénat (commission): ${r.videosSenatCommission}`);
       console.log(`Vidéos AN                : ${r.videosAn}`);
+      console.log(`Auditions du Gouvernement: ${r.auditionsGouvernement ?? 'échec'}`);
       // À la une (U2, mode fantôme) : ne fait jamais échouer le passage.
       const { lancerALaUneSansEchec } = await import('./workers/a-la-une/index.js');
       const une = await lancerALaUneSansEchec('intraday');
@@ -2964,6 +2965,23 @@ program
       process.exit(0);
     } catch (error) {
       logger.error({ error: errorMessage(error) }, 'lier-application-lois failed');
+      process.exit(1);
+    }
+  });
+
+program
+  .command('lier-auditions-gouvernement')
+  .description("Recalculer les membres du Gouvernement entendus par les organes parlementaires (ordres du jour des réunions)")
+  .option('--dry-run', 'Afficher ce qui changerait sans rien écrire')
+  .action(async (options: { dryRun?: boolean }) => {
+    try {
+      const { lierAuditionsGouvernement } = await import('./workers/auditions-gouvernement.js');
+      const a = await lierAuditionsGouvernement({ dryRun: options.dryRun });
+      const [c, m, s] = options.dryRun ? ['à créer', 'à modifier', 'à supprimer'] : ['créées', 'modifiées', 'supprimées'];
+      console.log(`${a.reunions} réunions, ${a.reunionsAvecAudition} avec audition, ${a.auditions} auditions : ${a.crees} ${c}, ${a.modifiees} ${m}, ${a.supprimees} ${s}, ${a.inchangees} inchangées`);
+      process.exit(0);
+    } catch (error) {
+      logger.error({ error: errorMessage(error) }, 'lier-auditions-gouvernement failed');
       process.exit(1);
     }
   });
