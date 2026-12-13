@@ -872,6 +872,36 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
         AND s.date::date >= pm.date_debut
         AND (pm.date_fin IS NULL OR s.date::date <= pm.date_fin)`,
   },
+  gouvernements_historique_frontiere: {
+    type: 'invariant',
+    label: 'Lignes de l’historique (HIST-) et de l’AMO30 du mauvais côté de la frontière du 17/05/2007',
+    min: 0,
+    max: 0,
+    // Deux écrivains, deux périmètres (gouvernements-historiques/frontiere.ts) :
+    // l'historique finit le 16/05/2007, l'AMO30 commence le 17 (Fillon I). Un
+    // poste historique est dans un gouvernement historique, et réciproquement.
+    query: `SELECT (
+        (SELECT COUNT(*) FROM gouvernements
+          WHERE (uid LIKE 'HIST-%' AND (date_debut > '2007-05-16' OR date_fin IS NULL OR date_fin > '2007-05-16'))
+             OR (uid NOT LIKE 'HIST-%' AND date_debut < '2007-05-17'))
+      + (SELECT COUNT(*) FROM postes_ministeriels p JOIN gouvernements g ON g.id = p.gouvernement_id
+          WHERE (p.uid LIKE 'HIST-%') <> (g.uid LIKE 'HIST-%'))
+      + (SELECT COUNT(*) FROM presidences WHERE uid LIKE 'HIST-%' AND (date_fin IS NULL OR date_fin > '2007-05-16'))
+      )::int AS value`,
+  },
+  gouvernements_continuite: {
+    type: 'invariant',
+    label: 'Jours sans gouvernement entre le 08/01/1959 et Fillon I',
+    min: 0,
+    max: 0,
+    // Chaque gouvernement d'avant 2007 finit le jour où commence le suivant :
+    // les affaires courantes d'après une démission lui reviennent (D3). Les
+    // questions d'avant 2002, rattachées par la date (G6, étape 2), en dépendent.
+    // L'AMO30 a ses propres trous (Fillon III → Ayrault I, mai 2012), hors contrôle.
+    query: `SELECT COUNT(*)::int AS value FROM (
+        SELECT date_fin, lead(date_debut) OVER (ORDER BY date_debut, id) AS suivant FROM gouvernements) x
+      WHERE suivant <= '2007-05-17' AND suivant > date_fin + 1`,
+  },
   presidences_chevauchement: {
     type: 'invariant',
     label: 'Présidences qui se chevauchent au-delà du jour de passation',
@@ -1327,9 +1357,12 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
     type: 'threshold',
     // Membres sans fiche : photo de Wikidata (#136). 149 sur 166 le
     // 15/11/2026 (89 %) ; les autres n'ont pas de rapprochement sûr, pas
-    // d'image sur Wikidata, ou une image au crédit inexploitable.
+    // d'image sur Wikidata, ou une image au crédit inexploitable. Avec les
+    // ministres de 1959 à 2007 (G6), 388 sur 575 le 13/12/2026 (67 %) : 111
+    // d'entre eux n'ont aucune image sur Wikidata, les photos libres des
+    // années 1960 et 1970 sont rares.
     label: 'Taux de membres du Gouvernement sans fiche avec photo (%)',
-    min: 85,
+    min: 65,
     query: `SELECT CASE WHEN total = 0 THEN 0 ELSE (avec * 100 / total)::int END AS value FROM (SELECT COUNT(*) AS total, COUNT(photo_url) AS avec FROM membres_gouvernement WHERE parlementaire_id IS NULL) sub`,
   },
   senat_photo_rate: {
@@ -2088,36 +2121,39 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
   },
 
   // ---------------------------------------------------------------------------
-  // Gouvernements (workers/gouvernements.ts, AMO30)
+  // Gouvernements (workers/gouvernements.ts, AMO30, depuis 2007 ; et
+  // workers/gouvernements-historique.ts, 1959-2007, chargés une fois). Seuils :
+  // ceux de l'AMO30 plus l'historique (31 gouvernements, 1 402 postes, 460
+  // membres dont 48 rattachés à une fiche, 7 présidences), mesurés le 13/12/2026.
   // ---------------------------------------------------------------------------
   gouvernements_count: {
     type: 'threshold',
-    label: 'Gouvernements (depuis 2007)',
-    min: 17,
+    label: 'Gouvernements (depuis 1959)',
+    min: 48,
     query: `SELECT COUNT(*)::int AS value FROM gouvernements`,
   },
   postes_ministeriels_count: {
     type: 'threshold',
     label: 'Postes ministériels',
-    min: 766,
+    min: 2168,
     query: `SELECT COUNT(*)::int AS value FROM postes_ministeriels`,
   },
   membres_gouvernement_count: {
     type: 'threshold',
     label: 'Membres du gouvernement',
-    min: 311,
+    min: 771,
     query: `SELECT COUNT(*)::int AS value FROM membres_gouvernement`,
   },
   membres_gouvernement_lies: {
     type: 'threshold',
     label: 'Membres du gouvernement rattachés à leur fiche',
-    min: 145,
+    min: 193,
     query: `SELECT COUNT(*)::int AS value FROM membres_gouvernement WHERE parlementaire_id IS NOT NULL`,
   },
   presidences_count: {
     type: 'threshold',
-    label: 'Présidences de la République (depuis 2007)',
-    min: 3,
+    label: 'Présidences de la République (depuis 1959)',
+    min: 10,
     query: `SELECT COUNT(*)::int AS value FROM presidences`,
   },
   projets_loi_count: {

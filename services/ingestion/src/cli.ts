@@ -806,6 +806,40 @@ program
   });
 
 // =============================================================================
+// COMMANDE: sync-gouvernements-historique
+// =============================================================================
+program
+  .command('sync-gouvernements-historique')
+  .description(
+    'Gouvernements de 1959 à 2007 (fichier du dépôt, relevé data.gouv.fr corrigé) : chargés une fois, à la main, jamais la nuit',
+  )
+  .option('--dry-run', 'Calculer la différence sans rien écrire')
+  .option('--autoriser-suppressions', 'Accepter de supprimer plus de 20 lignes historiques')
+  .action(async (options: { dryRun?: boolean; autoriserSuppressions?: boolean }) => {
+    const { PrismaClient } = await import('@prisma/client');
+    const { syncGouvernementsHistorique } = await import('./workers/gouvernements-historique.js');
+    const prisma = new PrismaClient();
+    let code = 0;
+    try {
+      const r = await syncGouvernementsHistorique(prisma, { dryRun: options.dryRun, autoriserSuppressions: options.autoriserSuppressions });
+      console.log(`\n📊 Gouvernements 1959-2007${r.dryRun ? ' (DRY RUN, rien écrit)' : ''} :`);
+      for (const table of ['gouvernements', 'membres', 'postes', 'presidences'] as const) {
+        const c = r[table];
+        console.log(`   ${table.padEnd(14)}: ${c.crees} créés, ${c.modifies} modifiés, ${c.supprimes} supprimés`);
+      }
+      console.log(`   fiches liées  : ${r.rattaches} par état civil`);
+      if (r.ambiguites.length > 0) for (const a of r.ambiguites) console.log(`   ambiguïté     : ${a}`);
+      if (!r.dryRun) console.log('   À suivre : purge Redis des clés gouvernement*, liaison de l’application des lois (la nuit la fait).');
+    } catch (error) {
+      logger.error({ error: errorMessage(error) }, 'sync-gouvernements-historique failed');
+      code = 1;
+    } finally {
+      await prisma.$disconnect();
+    }
+    process.exit(code);
+  });
+
+// =============================================================================
 // COMMANDE: sync-senateurs-histo
 // =============================================================================
 program

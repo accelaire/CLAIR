@@ -23,6 +23,12 @@
 // senat-fonctions.
 //
 // Ne touche pas à la table `mandats`.
+//
+// Ne lit, ne compare et ne supprime jamais une ligne de l'historique
+// (identifiant `HIST-…`, gouvernements de 1959 à 2007) : elle appartient à
+// `sync-gouvernements-historique`, chargée une fois (frontiere.ts). Un membre
+// de l'AMO30 qui a aussi des postes d'avant 2007 (Alain Juppé) reste écrit
+// ici ; il n'est pas supprimé tant qu'il garde un poste historique.
 // =============================================================================
 
 import { Prisma, PrismaClient } from '@prisma/client';
@@ -39,6 +45,7 @@ import {
 } from '../sources/assemblee-nationale/gouvernements-client';
 import { domaineDuPortefeuille } from '../sources/assemblee-nationale/domaines-ministeriels';
 import { differencier } from '../utils/synchro-differentielle';
+import { horsHistorique, PREFIXE_HISTORIQUE } from '../sources/gouvernements-historiques/frontiere';
 import { logger } from '../utils/logger';
 
 const prisma = new PrismaClient();
@@ -198,25 +205,25 @@ export function lierFiches(
 // Écriture
 // =============================================================================
 
-const jour = (s: string): Date => new Date(`${s}T00:00:00Z`);
-const jourOuNull = (s: string | null): Date | null => (s ? jour(s) : null);
+export const jour = (s: string): Date => new Date(`${s}T00:00:00Z`);
+export const jourOuNull = (s: string | null): Date | null => (s ? jour(s) : null);
 
-const CHAMPS_GOUVERNEMENT = ['libelleSource', 'numero', 'dateDebut', 'dateFin'] as const;
-const CHAMPS_MEMBRE = ['civilite', 'prenom', 'nom', 'dateNaissance', 'parlementaireId', 'liaison'] as const;
-const CHAMPS_POSTE = [
+export const CHAMPS_GOUVERNEMENT = ['libelleSource', 'numero', 'dateDebut', 'dateFin'] as const;
+export const CHAMPS_MEMBRE = ['civilite', 'prenom', 'nom', 'dateNaissance', 'parlementaireId', 'liaison'] as const;
+export const CHAMPS_POSTE = [
   'gouvernementId', 'membreId', 'organeUid', 'qualite', 'qualiteAccordee', 'rangProtocolaire', 'intitule',
   'intituleCourt', 'intituleComplement', 'domaine', 'dateDebut', 'dateFin', 'datePublication',
 ] as const;
-const CHAMPS_PRESIDENCE = ['civilite', 'prenom', 'nom', 'dateDebut', 'dateFin', 'acteurUid', 'parlementaireId', 'liaison'] as const;
+export const CHAMPS_PRESIDENCE = ['civilite', 'prenom', 'nom', 'dateDebut', 'dateFin', 'acteurUid', 'parlementaireId', 'liaison'] as const;
 const CHAMPS_PRESIDENCE_CHAMBRE = ['chambre', 'sourceId', 'prenom', 'nom', 'dateDebut', 'dateFin', 'parlementaireId', 'liaison'] as const;
 
-const selection = <C extends string>(champs: readonly C[]) =>
+export const selection = <C extends string>(champs: readonly C[]) =>
   Object.fromEntries(champs.map((c) => [c, true])) as Record<C, true>;
 
 /** Une transaction : quelques centaines d'écritures au pire, sur une base distante. */
-const DELAI_TRANSACTION = 120_000;
+export const DELAI_TRANSACTION = 120_000;
 
-async function chargerFiches(): Promise<{ fiches: FicheCandidate[]; identifiantsAN: Map<string, string> }> {
+export async function chargerFiches(): Promise<{ fiches: FicheCandidate[]; identifiantsAN: Map<string, string> }> {
   // `date_naissance` est un timestamp sans fuseau, écrit en UTC : lu tel quel,
   // sans conversion qui ferait dépendre le jour du fuseau de la session.
   const fiches = await prisma.$queryRaw<FicheCandidate[]>`
@@ -289,6 +296,22 @@ export async function syncGouvernements(): Promise<RapportGouvernements> {
     return l && !('ambigu' in l) ? l : null;
   };
   const { liens, ambiguites } = lierFiches(donnees.membres, fiches, identifiantsAN);
+  // Une fiche tenue par un membre de l'historique n'est pas donnée une seconde
+  // fois (`parlementaire_id` est unique) : le lien est écarté et signalé.
+  const tenuesParHistorique = new Map(
+    (
+      await prisma.membreGouvernement.findMany({
+        where: { acteurUid: { startsWith: PREFIXE_HISTORIQUE }, parlementaireId: { not: null } },
+        select: { acteurUid: true, parlementaireId: true },
+      })
+    ).map((m) => [m.parlementaireId!, m.acteurUid]),
+  );
+  for (const [acteur, l] of liens) {
+    const tenue = tenuesParHistorique.get(l.parlementaireId);
+    if (!tenue) continue;
+    ambiguites.push(`${acteur} : fiche ${l.parlementaireId} déjà tenue par ${tenue} (historique), aucun lien`);
+    liens.delete(acteur);
+  }
   // Un président est rattaché comme membre s'il l'a été ; sinon par son PA seul
   // (étapes 1 et 2), la présidence ne portant pas d'état civil.
   const lienPresident = (acteurUid: string | null) => {
@@ -347,7 +370,10 @@ async function ecrire(
   }));
 
   // --- Postes absents, puis membres absents ou dont la fiche change ----------
-  const postesExistants = await tx.posteMinisteriel.findMany({ select: { id: true, uid: true, ...selection(CHAMPS_POSTE) } });
+  const postesExistants = await tx.posteMinisteriel.findMany({
+    where: { uid: horsHistorique },
+    select: { id: true, uid: true, ...selection(CHAMPS_POSTE) },
+  });
   const postesVoulusUids = new Set(d.postes.map((p) => p.uid));
   const postesAbsents = postesExistants.filter((p) => !postesVoulusUids.has(p.uid));
   if (postesAbsents.length > 0) {
@@ -355,8 +381,26 @@ async function ecrire(
     rapport.postes.supprimes = postesAbsents.length;
   }
 
-  const membresExistants = await tx.membreGouvernement.findMany({ select: { id: true, acteurUid: true, slug: true, ...selection(CHAMPS_MEMBRE) } });
+  const membresExistants = await tx.membreGouvernement.findMany({
+    where: { acteurUid: horsHistorique },
+    select: { id: true, acteurUid: true, slug: true, ...selection(CHAMPS_MEMBRE) },
+  });
   const dm = differencier(membresExistants, membresVoulus, { existant: (e) => e.acteurUid, voulu: (v) => v.acteurUid }, CHAMPS_MEMBRE);
+  // Un membre absent de l'archive qui garde un poste historique n'est pas
+  // supprimé : ses postes d'avant 2007 partiraient en cascade.
+  const avecPosteHistorique = new Set(
+    (
+      await tx.posteMinisteriel.findMany({
+        where: { uid: { startsWith: PREFIXE_HISTORIQUE }, membreId: { in: dm.aSupprimer.map((e) => e.id) } },
+        select: { membreId: true },
+      })
+    ).map((p) => p.membreId),
+  );
+  const gardes = dm.aSupprimer.filter((e) => avecPosteHistorique.has(e.id));
+  if (gardes.length > 0) {
+    logger.warn({ membres: gardes.map((e) => e.acteurUid) }, 'Gouvernements : membres absents de l\'AMO30 gardés pour leurs postes historiques');
+    dm.aSupprimer = dm.aSupprimer.filter((e) => !avecPosteHistorique.has(e.id));
+  }
   // `parlementaire_id` est unique : on libère d'abord les fiches qui changent de
   // main, sans quoi une permutation échouerait au milieu de la transaction.
   const liberes = [
@@ -372,9 +416,13 @@ async function ecrire(
   }
 
   // --- Gouvernements --------------------------------------------------------
-  const gouvernementsExistants = await tx.gouvernement.findMany({ select: { id: true, uid: true, slug: true, ...selection(CHAMPS_GOUVERNEMENT) } });
+  const gouvernementsExistants = await tx.gouvernement.findMany({
+    where: { uid: horsHistorique },
+    select: { id: true, uid: true, slug: true, ...selection(CHAMPS_GOUVERNEMENT) },
+  });
   const dg = differencier(gouvernementsExistants, gouvernementsVoulus, { existant: (e) => e.uid, voulu: (v) => v.uid }, CHAMPS_GOUVERNEMENT);
-  const slugsGouvernements = new Set(gouvernementsExistants.map((g) => g.slug));
+  // Les slugs de l'historique sont pris aussi : un slug est unique dans toute la table.
+  const slugsGouvernements = new Set((await tx.gouvernement.findMany({ select: { slug: true } })).map((g) => g.slug));
   for (const { existant, voulu } of dg.aModifier) {
     const { uid: _cle, ...valeurs } = voulu;
     await tx.gouvernement.update({ where: { id: existant.id }, data: valeurs });
@@ -388,7 +436,7 @@ async function ecrire(
   rapport.gouvernements.modifies = dg.aModifier.length;
 
   // --- Membres --------------------------------------------------------------
-  const slugsMembres = new Set(membresExistants.map((m) => m.slug));
+  const slugsMembres = new Set((await tx.membreGouvernement.findMany({ select: { slug: true } })).map((m) => m.slug));
   for (const { existant, voulu } of dm.aModifier) {
     const { acteurUid: _cle, ...valeurs } = voulu;
     await tx.membreGouvernement.update({ where: { id: existant.id }, data: valeurs });
@@ -458,7 +506,10 @@ async function ecrire(
       liaison: lien?.liaison ?? null,
     };
   });
-  const presidencesExistantes = await tx.presidence.findMany({ select: { id: true, uid: true, ...selection(CHAMPS_PRESIDENCE) } });
+  const presidencesExistantes = await tx.presidence.findMany({
+    where: { uid: horsHistorique },
+    select: { id: true, uid: true, ...selection(CHAMPS_PRESIDENCE) },
+  });
   const dpr = differencier(presidencesExistantes, presidencesVoulues, { existant: (e) => e.uid, voulu: (v) => v.uid }, CHAMPS_PRESIDENCE);
   if (dpr.aSupprimer.length > 0) await tx.presidence.deleteMany({ where: { id: { in: dpr.aSupprimer.map((p) => p.id) } } });
   for (const { existant, voulu } of dpr.aModifier) {
