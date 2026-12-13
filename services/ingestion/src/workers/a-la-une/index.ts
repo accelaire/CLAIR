@@ -15,11 +15,13 @@
 // 4. calcule la chaleur de chaque sujet sur les signaux de la fenêtre, et
 //    décide de son état (`regles.ts`) ;
 // 5. écrit les sujets, leurs entités, les signaux et l'instantané du passage
-//    (`une_passages.classement`), de quoi évaluer le mode fantôme.
+//    (`une_passages.classement`), de quoi évaluer le mode fantôme ;
+// 6. fait écrire un titre et un chapô aux sujets à la une, sur les seuls faits
+//    de la base, contrôlés avant d'être gardés (`redaction.ts`).
 //
 // `--dry-run` et les passages rejoués dans le passé (`--maintenant`) n'écrivent
 // rien dans les tables de la une. Les vecteurs calculés restent en cache
-// (`embeddings`), et les appels aux modèles (embeddings, juge) sont
+// (`embeddings`), et les appels aux modèles (embeddings, juge, rédaction) sont
 // journalisés (`llm_appels`) : ce sont des dépenses réelles.
 // =============================================================================
 
@@ -54,6 +56,7 @@ import { idEmbedding, signauxDePresse, signauxDuParlement, type PresseDuPassage,
 import { Vecteurs } from './vecteurs';
 import { Journal } from './journal';
 import { JUGE, Juge, assemblerCandidats, type BilanJuge, type FicheCandidat, type LotAJuger, type NatureTitre } from './juge';
+import { REDACTION, Redacteur, type BilanRedaction, type TexteDuPassage } from './redaction';
 import type { TexteCandidat } from '../petitions-textes';
 
 let client: PrismaClient | undefined;
@@ -138,6 +141,9 @@ export interface BilanALaUne {
   histoires: number;
   rattaches: { identifiant: number; juge: number; aucun: number; embedding: number; nonRattaches: number };
   juge: BilanJuge | null;
+  /** Titre et chapô des sujets à la une (`redaction.ts`) ; null si rien à rédiger */
+  redaction: BilanRedaction | null;
+  textes: TexteDuPassage[];
   appelsLlm: number;
   jetons: number;
   coutEstime: number;
@@ -169,6 +175,11 @@ export async function calculerALaUne(options: {
   /** Rattachement par le seul plus proche voisin, comme au lot 0 */
   sansJuge?: boolean;
   modeleJuge?: string;
+  /** Pas de titre ni de chapô */
+  sansRedaction?: boolean;
+  modeleRedaction?: string;
+  /** Rédige ces sujets (clés), même à faits inchangés ou dans un passage rejoué : banc d'essai */
+  rediger?: string[];
 }): Promise<BilanALaUne> {
   const prisma = db();
   const maintenant = options.maintenant ?? new Date();
@@ -620,6 +631,27 @@ export async function calculerALaUne(options: {
     await prisma.uneSignal.deleteMany({ where: { famille: 'presse', uneSujetId: null, derniereVue: { lt: limite } } });
     await prisma.embedding.deleteMany({ where: { entite: { in: ['presse', 'seance', 'qag'] }, createdAt: { lt: limite } } });
   }
+  // ---------------------------------------------------------------------------
+  // 6. Titre et chapô des sujets à la une, sur les faits de la base
+  // ---------------------------------------------------------------------------
+  let redacteur: Redacteur | null = null;
+  const forcer = (options.rediger?.length ?? 0) > 0;
+  const aRediger = forcer ? options.rediger! : aLaUne.map((l) => l.cle);
+  if (!options.sansRedaction && aRediger.length > 0 && (forcer || !rejoue)) {
+    const rang = new Map(aRediger.map((cle, i) => [cle, i]));
+    const sujetsDb = (await prisma.uneSujet.findMany({
+      where: { cle: { in: aRediger }, masque: false },
+      select: { id: true, cle: true, intitule: true, iaContentHash: true },
+    })).sort((a, b) => rang.get(a.cle)! - rang.get(b.cle)!);
+    redacteur = new Redacteur(prisma, journal, options.modeleRedaction ?? REDACTION.modele);
+    try {
+      await redacteur.rediger(sujetsDb, maintenant, { ecrire, forcer });
+    } catch (error) {
+      erreurs.push(`Rédaction : ${errorMessage(error)}`);
+    }
+    if (redacteur.bilan.echecs > 0) erreurs.push(`Rédaction : ${redacteur.bilan.echecs} appel(s) en échec, sujets réécrits au passage suivant`);
+  }
+
   await journal.ecrire(prisma);
 
   const compte = (f: Famille) => courants.filter((s) => s.famille === f).length;
@@ -641,6 +673,8 @@ export async function calculerALaUne(options: {
       nonRattaches: courants.filter((s) => !s.rattachement).length,
     },
     juge: juge?.bilan ?? null,
+    redaction: redacteur?.bilan ?? null,
+    textes: redacteur?.textes ?? [],
     appelsLlm: journal.appels.length,
     jetons: journal.jetons,
     coutEstime: Math.round(journal.cout * 1_000_000) / 1_000_000,
@@ -671,7 +705,7 @@ export async function calculerALaUne(options: {
         coutEstime: bilan.coutEstime,
         classement: {
           aLaUne, candidats, transitions, rapprochements: bilan.rapprochements, rattaches: bilan.rattaches, signaux: bilan.signaux,
-          juge: bilan.juge, presseEcartee,
+          juge: bilan.juge, presseEcartee, redaction: bilan.redaction, textes: bilan.textes,
         } as unknown as Prisma.InputJsonValue,
         erreurs: erreurs.length > 0 ? erreurs : Prisma.DbNull,
       },
@@ -679,7 +713,7 @@ export async function calculerALaUne(options: {
   }
 
   logger.info(
-    { declencheur: options.declencheur, ecrit: ecrire, presse: etatPresse, signaux: courants.length, nouveaux, aLaUne: aLaUne.map((s) => s.cle), juge: juge?.bilan, jetons: journal.jetons },
+    { declencheur: options.declencheur, ecrit: ecrire, presse: etatPresse, signaux: courants.length, nouveaux, aLaUne: aLaUne.map((s) => s.cle), juge: juge?.bilan, redaction: redacteur?.bilan, jetons: journal.jetons },
     'À la une : passage terminé',
   );
   return bilan;

@@ -3028,10 +3028,16 @@ program
   .option('--dry-run', "N'écrire aucune table de la une (les vecteurs calculés restent en cache et l'appel est journalisé)")
   .option('--sans-presse', 'Passage sans Google Actualités')
   .option('--sans-juge', 'Rattacher au seul plus proche voisin par embedding, sans modèle juge (comme au lot 0)')
-  .option('--modele-juge <modele>', 'Modèle Mistral du juge de rattachement (banc d’essai) ; défaut : mistral-small-2603')
+  .option('--modele-juge <modele>', 'Modèle Mistral du juge de rattachement (banc d’essai) ; défaut : mistral-large-4-0')
+  .option('--sans-redaction', 'Ne pas écrire de titre ni de chapô')
+  .option('--modele-redaction <modele>', 'Modèle Mistral de la rédaction (banc d’essai) ; défaut : mistral-large-4-0')
+  .option('--rediger <cles>', 'Rédiger ces sujets (clés séparées par des virgules), même à faits inchangés ou dans un passage rejoué')
   .option('--maintenant <date>', 'Rejouer le calcul à cette date (ISO 8601) ; implique --dry-run et --sans-presse au-delà de 6 h d’écart')
   .option('--sortie <chemin>', 'Écrire le bilan complet du passage dans ce fichier JSON')
-  .action(async (options: { dryRun?: boolean; sansPresse?: boolean; sansJuge?: boolean; modeleJuge?: string; maintenant?: string; sortie?: string }) => {
+  .action(async (options: {
+    dryRun?: boolean; sansPresse?: boolean; sansJuge?: boolean; modeleJuge?: string; sansRedaction?: boolean; modeleRedaction?: string;
+    rediger?: string; maintenant?: string; sortie?: string;
+  }) => {
     try {
       const { calculerALaUne, fermerALaUne } = await import('./workers/a-la-une/index.js');
       const maintenant = options.maintenant ? new Date(options.maintenant) : undefined;
@@ -3039,6 +3045,8 @@ program
       const b = await calculerALaUne({
         declencheur: 'manuel', maintenant, dryRun: options.dryRun, sansPresse: options.sansPresse,
         sansJuge: options.sansJuge, modeleJuge: options.modeleJuge,
+        sansRedaction: options.sansRedaction, modeleRedaction: options.modeleRedaction,
+        rediger: options.rediger?.split(',').map((c) => c.trim()).filter(Boolean),
       });
       await fermerALaUne();
 
@@ -3056,10 +3064,22 @@ program
       if (b.juge) {
         console.log(`Juge ${b.juge.modele} : ${b.juge.appels} appels (${b.juge.echecs} en échec), ${b.juge.rattaches} rattachés, ${b.juge.aucun} « aucun », ${b.juge.reportes} reportés`);
       }
+      if (b.redaction) {
+        const r = b.redaction;
+        console.log(`Rédaction ${r.modele} : ${r.appels} appels (${r.echecs} en échec), ${r.ecrits} écrits, ${r.refuses} refusés, ${r.inchanges} inchangés, ${r.reportes} reportés`);
+      }
       console.log(`Modèles : ${b.appelsLlm} appels, ${b.jetons} jetons, ${b.coutEstime.toFixed(4)} $`);
       console.log('\nÀ LA UNE');
       for (const s of b.aLaUne) console.log(`  [${s.piste}] ${f(s.chaleur)}  ${s.intitule}  — ${detail(s.detail)}`);
       if (b.aLaUne.length === 0) console.log('  (aucun sujet)');
+      if (b.textes.length > 0) {
+        console.log('\nTITRES ET CHAPÔS ÉCRITS PAR CE PASSAGE');
+        for (const x of b.textes) {
+          console.log(`  ${x.cle}`);
+          if (x.titre) console.log(`    ${x.titre}\n    ${x.chapo}`);
+          else console.log(`    refusé : ${x.motifs.join(' ; ')}`);
+        }
+      }
       console.log('\nCANDIDATS');
       for (const s of b.candidats) console.log(`  ${f(s.chaleur)}  ${s.intitule}  — ${detail(s.detail)}`);
       if (b.transitions.length > 0) {
