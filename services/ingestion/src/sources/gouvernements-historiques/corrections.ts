@@ -20,6 +20,8 @@ export interface CorrectionLigne {
   code?: string;
   prenom?: string;
   nom?: string;
+  /** Date de fin corrigée, AAAA-MM-JJ */
+  fin?: string;
   /** La ligne est retirée (doublon) */
   supprimer?: true;
 }
@@ -64,6 +66,12 @@ export const CORRECTIONS: readonly CorrectionLigne[] = [
     fonction: 'Premier ministre',
     motif: 'Raymond Barre n’a pas gardé l’économie et les finances dans son troisième gouvernement, partagées entre René Monory (économie) et Maurice Papon (budget)',
     preuve: 'Lignes 576 et 584 du relevé : René Monory, ministre de l’économie, et Maurice Papon, ministre du budget, aux mêmes dates (05/04/1978 → 13/05/1981) ; la ligne 568 reprend celles des deux gouvernements Barre précédents',
+  },
+  {
+    ligne: 1228,
+    fin: '2000-03-27',
+    motif: 'Christian Sautter est resté ministre de l’économie, des finances et de l’industrie jusqu’à l’arrivée de Laurent Fabius, le 27/03/2000 ; le relevé le fait partir le 03/01/2000, jour où Florence Parly devient secrétaire d’État au budget',
+    preuve: 'Ligne 1233 du relevé : Laurent Fabius, ministre de l’économie, des finances et de l’industrie à partir du 27/03/2000 ; lignes 1210, 1213, 1227 et 1229 : quatre secrétaires d’État « auprès du ministre de l’économie, des finances et de l’industrie » en fonction du 03/01 au 27/03/2000, sans ministre selon la ligne 1228',
   },
 ];
 

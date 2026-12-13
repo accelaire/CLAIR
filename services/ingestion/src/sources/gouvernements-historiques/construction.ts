@@ -117,6 +117,7 @@ export function appliquerCorrections(
       nom: c?.nom ?? nom,
       code: c?.code ?? l.code,
       fonction: c?.fonction ?? l.fonction,
+      fin: c?.fin ?? l.fin,
     });
   }
   return resultat;
