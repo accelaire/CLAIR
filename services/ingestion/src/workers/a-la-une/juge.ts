@@ -78,9 +78,16 @@ export interface FicheCandidat {
   duMoment: string[];
 }
 
+/** Un titre à juger ; le média d'un article dit au juge d'où parle le titre. */
+export interface TitreAJuger {
+  cle: string;
+  texte: string;
+  media?: string | null;
+}
+
 export interface LotAJuger {
   nature: NatureTitre;
-  titres: { cle: string; texte: string }[];
+  titres: TitreAJuger[];
   candidats: FicheCandidat[];
   /** Les lots les plus prioritaires passent d'abord (nombre de médias de l'histoire) */
   priorite: number;
@@ -123,7 +130,7 @@ export const SYSTEME_JUGE = `Tu relies des titres d'actualité (articles de pres
 Un titre PARLE D'UN texte quand il porte sur ce texte précis : son contenu, son dépôt, son examen, son vote, son adoption ou son rejet, un engagement de la responsabilité du Gouvernement (49.3) sur ce texte, une motion de censure déposée en réponse, sa promulgation ou sa décision du Conseil constitutionnel. La ligne « Au Parlement ces jours-ci » d'une fiche dit ce qui vient de se passer sur ce texte.
 
 Réponds « aucun » :
-- si le titre parle d'un autre pays, d'un parlement étranger, du Parlement européen ou d'une loi étrangère ;
+- si le titre parle d'un autre pays, d'un parlement étranger, du Parlement européen ou d'une loi étrangère. Le média d'un article est donné entre crochets : un média étranger qui parle de « l'Assemblée nationale », du « Sénat », du « budget » ou d'une « commission des finances » sans nommer la France parle d'ordinaire du parlement de son pays ;
 - si le titre traite seulement du même thème qu'un texte, sans parler de ce texte (un fait divers, une mesure prise par décret, une prise de position générale) ;
 - si plusieurs textes conviennent et que le titre ne permet pas de choisir ;
 - dans le doute.
@@ -140,7 +147,7 @@ const jourFr = (d: Date) =>
   new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long', year: 'numeric' }).format(d);
 
 /** Le message du juge : les titres numérotés, puis les fiches [T1]…[Tn]. */
-export function promptJuge(nature: NatureTitre, titres: string[], candidats: FicheCandidat[], aujourdhui: Date): string {
+export function promptJuge(nature: NatureTitre, titres: { texte: string; media?: string | null }[], candidats: FicheCandidat[], aujourdhui: Date): string {
   const fiches = candidats.map((c, i) => {
     const lignes = [`[T${i + 1}] ${c.intitule}`];
     for (const t of c.titresOfficiels.filter((t) => t !== c.intitule).slice(0, 2)) lignes.push(`  Intitulé officiel : ${t}`);
@@ -154,7 +161,7 @@ export function promptJuge(nature: NatureTitre, titres: string[], candidats: Fic
   return `Nous sommes le ${jourFr(aujourdhui)}.
 
 ${NATURES[nature]}
-${titres.map((t, i) => `${i + 1}. ${t}`).join('\n')}
+${titres.map((t, i) => `${i + 1}. ${t.texte}${t.media ? ` [${t.media}]` : ''}`).join('\n')}
 
 TEXTES CANDIDATS
 ${fiches.join('\n\n')}
@@ -254,7 +261,7 @@ export class Juge {
           if (lances >= JUGE.appelsMaxParPassage || depense >= JUGE.budget24hUsd) return;
           lances++;
           this.bilan.appels++;
-          const prompt = promptJuge(lot.nature, lot.titres.map((t) => t.texte), lot.candidats, maintenant);
+          const prompt = promptJuge(lot.nature, lot.titres, lot.candidats, maintenant);
           const debut = Date.now();
           try {
             const r = await this.mistral.completeDetaille(SYSTEME_JUGE, prompt, reglages);

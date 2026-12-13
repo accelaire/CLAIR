@@ -41,7 +41,7 @@ La sélection des articles est celle de Google Actualités : CLAIR ne choisit pa
 - les institutions publiques (Assemblée, Sénat, Gouvernement, administrations en `gouv.fr`) : l'activité du Parlement est déjà comptée par ses propres signaux ;
 - les réseaux sociaux.
 
-La liste des domaines est publique (`services/ingestion/src/workers/a-la-une/sources.ts`). Un site de ces catégories qui apparaît dans le flux y est ajouté. Les titres qui ne sont pas en écriture latine sont aussi écartés : le flux français remonte parfois des dépêches en coréen, en chinois ou en arabe. Une presse étrangère en français reste lue : c'est le rattachement qui écarte un article sur un parlement étranger, d'après son sujet et non d'après son origine.
+La liste des domaines est publique (`services/ingestion/src/workers/a-la-une/sources.ts`). Un site de ces catégories qui apparaît dans le flux y est ajouté. Les titres qui ne sont pas en écriture latine sont aussi écartés : le flux français remonte parfois des dépêches en coréen, en chinois ou en arabe. Une presse étrangère en français reste lue : c'est le rattachement qui écarte un article sur un parlement étranger.
 
 ### Chaleur
 
@@ -61,7 +61,7 @@ Les candidats viennent de deux sources :
 - **les textes les plus proches par embedding** (`mistral-embed`) : ceux du centre de l'histoire de presse, puis ceux de chaque titre ;
 - **les textes dont le Parlement s'occupe en ce moment** : un vote, un 49.3, une motion de censure, un point de séance. « Nouveau 49.3 sur le budget » ne ressemble à aucun intitulé, mais le projet de loi de finances vient de faire l'objet d'un 49.3. La fiche du texte le dit au juge (« Au Parlement ces jours-ci »).
 
-Chaque candidat est présenté par une fiche : intitulés, auteurs, date de dépôt, état, résumé, et ce qui vient de se passer au Parlement. Le juge répond « aucun » pour un parlement étranger ou le Parlement européen, pour un titre qui partage seulement le thème d'un texte, quand plusieurs textes conviennent, et dans le doute. Le prompt est dans `juge.ts`.
+Chaque candidat est présenté par une fiche : intitulés, auteurs, date de dépôt, état, résumé, et ce qui vient de se passer au Parlement. Chaque titre de presse est suivi du nom de son média : « La commission des finances de l'Assemblée nationale examine le budget » parle du parlement mauritanien quand le média est mauritanien, et le titre seul ne le dit pas. Le juge répond « aucun » pour un parlement étranger ou le Parlement européen, pour un titre qui partage seulement le thème d'un texte, quand plusieurs textes conviennent, et dans le doute. Le prompt est dans `juge.ts`.
 
 **Un titre n'est jugé qu'une fois.** Le verdict est gardé avec le signal (`rattachement` = `juge`, ou `aucun`). Les articles de presse sont regroupés en histoires (deux titres très proches racontent la même chose) : les titres d'une histoire sont jugés ensemble, mais chacun reçoit son propre verdict, car une histoire peut mêler le budget de l'État et celui de la Sécurité sociale.
 

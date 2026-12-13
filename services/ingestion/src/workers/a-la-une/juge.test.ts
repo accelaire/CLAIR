@@ -57,7 +57,7 @@ describe('lireReponseJuge', () => {
 describe('promptJuge', () => {
   const p = promptJuge(
     'presse',
-    ['Budget : nouveau 49.3 à l’Assemblée', 'Le Sénat américain adopte une loi'],
+    [{ texte: 'Budget : nouveau 49.3 à l’Assemblée', media: 'Le Monde' }, { texte: 'Le Sénat américain adopte une loi' }],
     [
       fiche('sujet:plf-2027', {
         intitule: 'Budget de l’État pour 2027',
@@ -74,7 +74,7 @@ describe('promptJuge', () => {
   );
 
   it('numérote les titres et les candidats', () => {
-    expect(p).toContain('1. Budget : nouveau 49.3 à l’Assemblée\n2. Le Sénat américain adopte une loi');
+    expect(p).toContain('1. Budget : nouveau 49.3 à l’Assemblée [Le Monde]\n2. Le Sénat américain adopte une loi\n');
     expect(p).toContain('[T1] Budget de l’État pour 2027');
     expect(p).toContain('[T2] Texte dossier:X');
     expect(p).toContain('Nous sommes le 13 décembre 2026.');

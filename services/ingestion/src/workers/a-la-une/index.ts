@@ -360,7 +360,7 @@ export async function calculerALaUne(options: {
       const listes = [voisins, ...nouveaux.map((a) => plusProches(a.vecteur, reference, JUGE.voisinsParTitre))];
       const candidats = assemblerCandidats(listes, duMoment, similariteA(h.centre)).map(fiche);
       const medias = new Set(h.articles.map((a) => a.signal.media ?? a.cle)).size;
-      lots.push({ nature: 'presse', titres: nouveaux.map((a) => ({ cle: cleSignal('presse', a.cle), texte: a.signal.texteLibre! })), candidats, priorite: medias });
+      lots.push({ nature: 'presse', titres: nouveaux.map((a) => ({ cle: cleSignal('presse', a.cle), texte: a.signal.texteLibre!, media: a.signal.media })), candidats, priorite: medias });
       for (const a of nouveaux) {
         enAttente.set(cleSignal('presse', a.cle), { voisins: voisins.slice(0, RATTACHEMENT.voisins), candidats: lisibles(candidats), histoire: h.cle, seuil: RATTACHEMENT.seuil.presse });
       }
