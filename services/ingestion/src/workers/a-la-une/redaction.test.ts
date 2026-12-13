@@ -1,0 +1,171 @@
+import { describe, expect, it } from 'vitest';
+import { composerFaits, controlerRedaction, lexiqueGroupes, lireReponseRedaction, nombresDe, promptRedaction, type DonneesFaits } from './redaction';
+
+const donnees: DonneesFaits = {
+  intitule: "Budget de l'État pour 2027",
+  textes: [
+    {
+      titre: 'Projet de loi de finances pour 2027',
+      procedure: 'Projet de loi de finances',
+      etat: 'en_cours',
+      depot: new Date('2026-10-01T10:00:00Z'),
+      adoption: null,
+      loi: null,
+      navette: ['3 décembre 2026 — Commission mixte paritaire : désaccord'],
+    },
+  ],
+  votes: [
+    {
+      date: new Date('2026-12-14T00:00:00Z'),
+      chambre: 'Assemblée nationale',
+      titre: 'Motion de censure déposée en application de l’article 49, alinéa 3, de la Constitution',
+      sort: 'rejete',
+      solennel: false,
+      motion: true,
+      pour: 251,
+      contre: null,
+      abstention: null,
+      groupes: [{ sigle: 'LFI-NFP', nom: 'La France insoumise - Nouveau Front Populaire', pour: 71, contre: null, abstention: null }],
+    },
+    {
+      date: new Date('2026-12-10T00:00:00Z'),
+      chambre: 'Assemblée nationale',
+      titre: 'Première partie du projet de loi de finances pour 2027',
+      sort: 'adopte',
+      solennel: true,
+      motion: false,
+      pour: 289,
+      contre: 270,
+      abstention: 1,
+      groupes: [{ sigle: 'RN', nom: 'Rassemblement National', pour: 0, contre: 123, abstention: 0 }],
+    },
+  ],
+  evenements: [
+    { date: new Date('2026-12-11T11:00:00Z'), avenir: false, nature: 'evenement', libelle: 'Engagement de la responsabilité du Gouvernement (article 49, alinéa 3) : Projet de loi de finances pour 2027' },
+    { date: new Date('2026-12-16T14:00:00Z'), avenir: true, nature: 'seance', libelle: 'Projet de loi de finances pour 2027 (lecture définitive)' },
+  ],
+  presse: [{ titre: 'Budget : la censure se jouera lundi', media: 'Le Monde' }],
+};
+
+const faits = composerFaits(donnees);
+const lexique = lexiqueGroupes([
+  { sigle: 'RN', nom: 'Rassemblement National' },
+  { sigle: 'LFI-NFP', nom: 'La France insoumise - Nouveau Front Populaire' },
+  { sigle: 'SOC', nom: 'Socialistes et apparentés' },
+  { sigle: 'NI', nom: 'Non inscrit' },
+]);
+
+const bon = {
+  titre: 'Budget 2027 : la motion de censure rejetée après le 49.3',
+  chapo:
+    'Le 14 décembre, la motion de censure déposée après le 49.3 du 11 décembre a recueilli 251 voix, dont 71 du groupe LFI-NFP. ' +
+    'Le projet de loi de finances pour 2027 est inscrit en séance le 16 décembre pour sa lecture définitive.',
+};
+
+describe('composerFaits', () => {
+  it('met les faits en texte, sans la presse ni tiret cadratin', () => {
+    expect(faits.texte).toContain("SUJET : Budget de l'État pour 2027");
+    expect(faits.texte).toContain('Navette : 3 décembre 2026, Commission mixte paritaire : désaccord');
+    expect(faits.texte).toContain('- Projet de loi de finances pour 2027 (Projet de loi de finances ; en cours d\'examen ; déposé le 1er octobre 2026)');
+    expect(faits.texte).not.toContain('—');
+    expect(faits.texte).toContain('rejeté, 251 voix pour');
+    expect(faits.texte).toContain('adopté par 289 voix pour, 270 contre, 1 abstention');
+    expect(faits.texte).toContain('LFI-NFP (La France insoumise - Nouveau Front Populaire) : 71 pour');
+    expect(faits.texte).toContain('RN (Rassemblement National) : 0 pour, 123 contre, 0 abstention');
+    expect(faits.texte).toContain('(49.3)');
+    expect(faits.texte).toContain('16 décembre 2026, prévu en séance');
+    expect(faits.texte).not.toContain('Le Monde');
+    expect(faits.presse).toEqual(['- Budget : la censure se jouera lundi [Le Monde]']);
+  });
+
+  it('ordonne les votes par date et donne un hash qui ignore la presse', () => {
+    expect(faits.texte.indexOf('10 décembre 2026')).toBeLessThan(faits.texte.indexOf('14 décembre 2026'));
+    expect(composerFaits({ ...donnees, presse: [] }).hash).toBe(faits.hash);
+    expect(composerFaits({ ...donnees, votes: donnees.votes.slice(1) }).hash).not.toBe(faits.hash);
+  });
+});
+
+describe('nombresDe', () => {
+  it('normalise les milliers et le 49.3', () => {
+    expect(nombresDe('1 234 voix, 49-3, 49,3 et 49.3 le 11 décembre 2026')).toEqual(['1234', '49.3', '49.3', '49.3', '11', '2026']);
+  });
+});
+
+describe('controlerRedaction', () => {
+  it('garde un texte fidèle aux faits', () => {
+    expect(controlerRedaction(bon, faits.texte, lexique)).toEqual([]);
+  });
+
+  it('refuse un nombre absent des faits', () => {
+    const motifs = controlerRedaction({ ...bon, chapo: bon.chapo.replace('251', '262') }, faits.texte, lexique);
+    expect(motifs).toEqual(['nombres absents des faits : 262']);
+  });
+
+  it('refuse un groupe absent des faits, sous quelque nom que ce soit', () => {
+    expect(controlerRedaction({ ...bon, chapo: `${bon.chapo.slice(0, -1)}, selon les socialistes.` }, faits.texte, lexique)).toEqual([
+      'groupe absent des faits : « socialistes »',
+    ]);
+    expect(controlerRedaction({ ...bon, chapo: bon.chapo.replace('LFI-NFP', 'des insoumis') }, faits.texte, lexique)).toEqual([]);
+  });
+
+  it('refuse le vocabulaire qui juge, les blocs et les dates relatives', () => {
+    const motifs = (chapo: string) => controlerRedaction({ ...bon, chapo: `${bon.chapo} ${chapo}` }, faits.texte, lexique);
+    expect(motifs('Un revers pour le Gouvernement.')).toContain('vocabulaire qui juge : « revers »');
+    expect(motifs('Un échec cuisant.')).toContain('vocabulaire qui juge : « échec cuisant »');
+    expect(motifs('Une affaire scandaleuse.')[0]).toMatch(/^vocabulaire qui juge/);
+    expect(motifs('La gauche a voté pour.')).toContain('bloc politique : « La gauche »');
+    expect(motifs('Le vote a eu lieu hier.')).toContain('date relative : « hier »');
+    expect(motifs('Le vote aura lieu bientôt.')).toContain('date relative : « bientôt »');
+    expect(motifs('Le texte n’a pas encore été voté.')).toContain('date relative : « pas encore »');
+  });
+
+  it('ne confond pas un groupe nommé avec un bloc ni un mot courant avec un sigle', () => {
+    const faitsGdr = `${faits.texte}\n  GDR (Gauche démocrate et républicaine) : 17 pour`;
+    const lex = lexiqueGroupes([{ sigle: 'GDR', nom: 'Gauche démocrate et républicaine' }]);
+    expect(controlerRedaction({ ...bon, chapo: `${bon.chapo} Les 17 députés de la Gauche démocrate et républicaine ont voté pour.` }, faitsGdr, lex)).toEqual([]);
+    // « ni » en minuscules n'est pas le sigle des non-inscrits
+    expect(controlerRedaction({ ...bon, chapo: `${bon.chapo} Ni le texte ni la motion ne changent.` }, faits.texte, lexique)).toEqual([]);
+  });
+
+  it('borne la forme', () => {
+    expect(controlerRedaction({ titre: 'Court', chapo: bon.chapo }, faits.texte, lexique)[0]).toMatch(/^titre de 5 caractères/);
+    expect(controlerRedaction({ ...bon, titre: `${bon.titre}.` }, faits.texte, lexique)).toEqual(['point final au titre']);
+    expect(controlerRedaction({ ...bon, chapo: `${bon.chapo} Une phrase. Encore une.` }, faits.texte, lexique)[0]).toMatch(/phrases/);
+    expect(controlerRedaction({ ...bon, titre: 'Budget 2027 — la motion rejetée' }, faits.texte, lexique)).toEqual(['tiret cadratin']);
+    expect(controlerRedaction({ ...bon, titre: '**Budget 2027** : la motion rejetée' }, faits.texte, lexique)).toEqual([
+      'mise en forme (markdown ou retour à la ligne)',
+    ]);
+  });
+
+  it('refuse une prédiction sur la mesure', () => {
+    const motifs = controlerRedaction({ ...bon, chapo: 'Le 14 décembre, la motion a été rejetée. La mesure ne sera pas appliquée.' }, faits.texte, lexique);
+    expect(motifs.some((m) => m.startsWith('prédiction sur la mesure'))).toBe(true);
+  });
+
+  it('sans faits, ne contrôle que ce qui ne dépend pas d’eux', () => {
+    expect(controlerRedaction({ ...bon, chapo: bon.chapo.replace('251', '262') }, null, lexique)).toEqual([]);
+  });
+});
+
+describe('promptRedaction', () => {
+  it('donne la date, les faits, la presse à part, et les motifs d’un refus', () => {
+    const p = promptRedaction(faits, new Date('2026-12-14T17:00:00Z'), { texte: bon, motifs: ['nombres absents des faits : 262'] });
+    expect(p).toContain('Nous sommes le 14 décembre 2026, 18:00.');
+    expect(p.indexOf('FAITS')).toBeLessThan(p.indexOf('TITRES DE PRESSE'));
+    expect(p).toContain('[Le Monde]');
+    expect(p).toContain('- nombres absents des faits : 262');
+  });
+});
+
+describe('lireReponseRedaction', () => {
+  it('lit le JSON, même entouré de texte', () => {
+    expect(lireReponseRedaction('Voici : {"titre":" Un  titre ","chapo":"Un chapô."}')).toEqual({ titre: 'Un titre', chapo: 'Un chapô.' });
+    expect(lireReponseRedaction('{"titre":"Un titre","chapô":"Un chapô."}')).toEqual({ titre: 'Un titre', chapo: 'Un chapô.' });
+  });
+
+  it('rend null pour une réponse illisible ou incomplète', () => {
+    expect(lireReponseRedaction('pas de JSON')).toBeNull();
+    expect(lireReponseRedaction('{"titre":"Un titre"}')).toBeNull();
+    expect(lireReponseRedaction('{"titre":')).toBeNull();
+  });
+});
