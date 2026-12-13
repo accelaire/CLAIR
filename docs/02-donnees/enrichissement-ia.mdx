@@ -103,6 +103,6 @@ Les renvois sont calculés par `sync-renvois-legi` (`resumes_renvois`), la nuit 
 
 ## ✅ Contrôle qualité
 
-`check-ia-quality` confronte les textes des dossiers et des sujets aux votes réels : inversions pour/contre, abstentions décrites comme des votes, positions prêtées à des groupes absents des données. Seuils et détails : [Qualité des données](/donnees/qualite-des-donnees).
+`check-ia-quality` confronte les textes des dossiers et des sujets aux votes réels : inversions pour/contre, abstentions décrites comme des votes, positions prêtées à des groupes absents des données. Il repasse aussi le contrôle d'écriture sur chaque titre et chapô d'« À la une » ([À la une](/donnees/a-la-une)). Seuils et détails : [Qualité des données](/donnees/qualite-des-donnees).
 
 > Après toute modification d'un prompt ou du code d'enrichissement, relancer `check-ia-quality` avant de fusionner. Si la modification change les empreintes, le batch de la nuit qui suit le déploiement régénère les entités concernées en production : le contrôle doit donc avoir lieu avant le déploiement, pas après.

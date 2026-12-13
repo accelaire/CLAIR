@@ -7,16 +7,16 @@ description: Comment CLAIR repère les sujets dont on parle et ce que le Parleme
 
 « À la une au Parlement » ([#172](https://github.com/accelaire/CLAIR/issues/172)) doit remplacer le carrousel des dossiers de la page d'accueil. Il montrera, plusieurs fois par jour, les sujets dont on parle et ce que le Parlement en fait.
 
-**État au 13 décembre 2026 : mode fantôme.** Le calcul tourne et écrit ses résultats en base, mais rien n'est encore servi par l'API ni affiché sur le site. Ce temps de collecte sert à caler les seuils sur des journées réelles avant de montrer quoi que ce soit.
+**État au 13 décembre 2026 : mode fantôme.** Le calcul tourne et écrit ses résultats en base, titres et chapôs compris, mais rien n'est encore servi par l'API ni affiché sur le site. Ce temps de collecte sert à caler les seuils sur des journées réelles avant de montrer quoi que ce soit.
 
-Code : `services/ingestion/src/workers/a-la-une/` (`regles.ts` pour toutes les règles, `signaux.ts` pour la collecte, `sources.ts` pour les sources de presse écartées, `juge.ts` pour le rattachement par un modèle, `index.ts` pour un passage).
+Code : `services/ingestion/src/workers/a-la-une/` (`regles.ts` pour toutes les règles, `signaux.ts` pour la collecte, `sources.ts` pour les sources de presse écartées, `juge.ts` pour le rattachement par un modèle, `redaction.ts` pour le titre et le chapô, `index.ts` pour un passage).
 
 ---
 
 ## 🧭 Trois principes
 
 1. **Pas de sujet sans ancrage parlementaire.** Un sujet est toujours un texte de CLAIR : les dossiers d'un même sujet, ou d'un même texte au Sénat. Exception : une motion de censure spontanée, qui est un scrutin. Une actualité que le Parlement n'a pas encore touchée n'entre pas.
-2. **La sélection est déterministe.** Ce qui est à la une, et dans quel ordre, découle d'un score calculé à partir de signaux datés. La formule est décrite ci-dessous : un même état de la base donne toujours le même résultat. Aucun modèle de langage ne choisit les sujets ni leur ordre. Un modèle sert à une seule chose : dire de quel texte parle un titre, parmi des candidats qu'on lui propose.
+2. **La sélection est déterministe.** Ce qui est à la une, et dans quel ordre, découle d'un score calculé à partir de signaux datés. La formule est décrite ci-dessous : un même état de la base donne toujours le même résultat. Aucun modèle de langage ne choisit les sujets ni leur ordre. Un modèle sert à deux choses, toujours encadrées : dire de quel texte parle un titre, parmi des candidats qu'on lui propose, et rédiger le titre et le chapô d'un sujet déjà retenu, sur les seuls faits de la base.
 3. **La presse se cite en liens seuls.** Un article est gardé avec son titre, son média, sa date et son URL, rien de plus. La sélection est celle de Google Actualités et sera présentée comme telle.
 
 ---
@@ -89,14 +89,40 @@ Toutes ces valeurs sont des points de départ, à caler sur le corpus du mode fa
 
 ---
 
+## ✍️ Rédiger le titre et le chapô
+
+Une fois les sujets mis à jour, un modèle écrit pour chaque sujet à la une (à chaud ou de fond, non masqué) un titre neutre et un chapô de 2 ou 3 phrases (`redaction.ts`).
+
+**Il ne reçoit que des faits de la base**, lus à la date du passage :
+- les textes du sujet : intitulé, procédure, état, dates de dépôt et d'adoption, loi et date du Journal officiel, dernières étapes de la navette ;
+- les votes des 14 derniers jours, avec le résultat et la position de chaque groupe au jour du vote (sur une motion de censure, seules les voix pour existent) ;
+- le 49.3, la promulgation, les points de séance passés et prévus, les questions au Gouvernement, les étapes de pétitions.
+
+Les titres de presse des derniers jours lui sont donnés à part, avec leur média, pour savoir de quoi on parle : il n'en reprend ni chiffre, ni affirmation, ni citation.
+
+**Chaque texte est contrôlé avant d'être gardé** (`controlerRedaction`) :
+- chaque nombre écrit doit figurer dans les faits ;
+- un groupe politique n'est nommé que s'il figure dans les faits, sous l'un de ses noms (sigle, nom complet, nom courant) ;
+- aucun mot qui juge ou dramatise (« polémique », « passage en force », « camouflet », « revers », « historique », « bras de fer »…) ;
+- aucun bloc politique (« la gauche », « la droite », « l'opposition », « la majorité présidentielle »…) : un groupe se nomme par son nom, au titre d'un fait ;
+- aucune date relative (« hier », « demain », « cette semaine », « il y a », « pas encore »…) : le texte reste en ligne après ce jour ;
+- aucune prédiction sur le sort d'une mesure, comme pour les autres résumés ([Enrichissement IA](/donnees/enrichissement-ia)) ;
+- un titre de 15 à 110 caractères sans point final, un chapô de 80 à 480 caractères et de 3 phrases au plus, en texte brut.
+
+Un texte refusé est redemandé une fois, avec les motifs du refus. Refusé deux fois, rien n'est gardé : le sujet s'affichera sans chapô, avec ses seuls chiffres. L'empreinte des faits (`ia_content_hash`) ne compte ni la presse ni ce que le modèle a écrit : un sujet n'est réécrit que si ses faits changent.
+
+**Le modèle est celui du juge, Mistral Large 4.** Au banc d'essai, Mistral Small 4 a écrit un nombre absent des faits et des affirmations invérifiables (« déposé il y a plus de trois mois », « n'a pas encore fait l'objet d'un vote ») ; ces tournures sont depuis refusées par le contrôle.
+
+---
+
 ## ⏱️ Quand le calcul tourne
 
 - À la fin de chaque passage `sync-intraday`, toutes les deux heures de 6 h à 20 h UTC, et à la fin du batch de nuit, qui apporte les votes de la veille. Voir [Orchestrateur d'ingestion](/donnees/orchestrateur-ingestion).
 - Un échec ne fait jamais échouer la synchronisation : il est journalisé, et la synchronisation continue.
 - `A_LA_UNE_DESACTIVEE=1` coupe le calcul.
-- À la main : `a-la-une`, avec `--dry-run` (n'écrit pas les tables de la une), `--sans-presse`, `--sans-juge` (rattachement au seul plus proche voisin), `--modele-juge <modèle>` (banc d'essai), `--maintenant <date ISO>` (rejoue le calcul à une date passée, sans presse ni écriture) et `--sortie <fichier>` (bilan complet en JSON). Voir [Commandes CLI](/donnees/commandes-cli).
+- À la main : `a-la-une`, avec `--dry-run` (n'écrit pas les tables de la une), `--sans-presse`, `--sans-juge` (rattachement au seul plus proche voisin), `--modele-juge <modèle>` (banc d'essai), `--sans-redaction`, `--modele-redaction <modèle>` (banc d'essai), `--rediger <clés>` (rédige ces sujets, clés séparées par des virgules, même à faits inchangés ou dans un passage rejoué), `--maintenant <date ISO>` (rejoue le calcul à une date passée, sans presse ni écriture) et `--sortie <fichier>` (bilan complet en JSON). Voir [Commandes CLI](/donnees/commandes-cli).
 
-Chaque passage laisse une ligne dans `une_passages`. On y trouve l'état de la presse et les compteurs de signaux. On y trouve aussi l'instantané du classement : sujets à la une, quinze premiers candidats avec le détail de leur chaleur, transitions, bilan du juge, articles écartés par catégorie, et pour chaque histoire de presse et chaque point de séance, le texte retenu et les candidats proposés. C'est sur cet instantané que se fait l'évaluation du mode fantôme.
+Chaque passage laisse une ligne dans `une_passages`. On y trouve l'état de la presse et les compteurs de signaux. On y trouve aussi l'instantané du classement : sujets à la une, quinze premiers candidats avec le détail de leur chaleur, transitions, bilan du juge, bilan de la rédaction et textes écrits (titre et chapô, ou motifs du refus), articles écartés par catégorie, et pour chaque histoire de presse et chaque point de séance, le texte retenu et les candidats proposés. C'est sur cet instantané que se fait l'évaluation du mode fantôme.
 
 ---
 
@@ -104,4 +130,4 @@ Chaque passage laisse une ligne dans `une_passages`. On y trouve l'état de la p
 
 Chaque appel à un modèle est inscrit dans `llm_appels` : fonction, fournisseur, modèle, jetons, latence, succès, et coût estimé au tarif public (`services/ingestion/src/llm/tarifs.ts`, en dollars US). Un modèle absent du barème a un coût nul plutôt qu'un prix deviné. Les vecteurs déjà calculés ne coûtent rien.
 
-Les textes actifs ne sont embarqués qu'une fois, puis seulement quand ils changent : un passage ordinaire n'embarque que les nouveaux titres de presse, et ne fait juger que les titres qu'il n'a jamais vus. Le juge a deux plafonds : un nombre d'appels par passage et une dépense sur 24 heures glissantes. Au-delà, les titres restants attendent le passage suivant. Les titres d'une histoire passent par lots, et les plus reprises passent en premier, après les points de séance et les questions.
+Les textes actifs ne sont embarqués qu'une fois, puis seulement quand ils changent : un passage ordinaire n'embarque que les nouveaux titres de presse, et ne fait juger que les titres qu'il n'a jamais vus. Le juge et la rédaction ont chacun deux plafonds : un nombre d'appels par passage et une dépense sur 24 heures glissantes. Au-delà, les titres ou les sujets restants attendent le passage suivant. Les titres d'une histoire passent par lots, et les plus reprises passent en premier, après les points de séance et les questions.
