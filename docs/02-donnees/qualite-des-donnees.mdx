@@ -130,15 +130,16 @@ Code : `services/ingestion/src/checks/data-quality.ts`. Le contrôle réussit si
 | Déclarations HATVP dont le contenu reprend le nom du conjoint |
 | Liste des déclarations de la HATVP inchangée depuis plus de 30 jours |
 | Questions au Gouvernement de chambre, nature ou statut hors des valeurs prévues |
-| Questions datées avant juin 2017 ou plus de 14 jours dans le futur (date mal lue ; les chambres publient d'avance le prochain Journal officiel) |
+| Questions datées avant juin 2017 (Assemblée), avant le 14 février 1978 (Sénat) ou plus de 14 jours dans le futur (date mal lue ; les chambres publient d'avance le prochain Journal officiel) |
 | Questions répondues sans date de réponse, ou porteuses d'une réponse sans être répondues |
-| Questions dont la réponse est publiée avant la question |
+| Questions dont la réponse est publiée avant la question (hors 34 réponses du Sénat d'avant 2017 publiées ainsi) |
 | Questions sans ministère attributaire |
-| Chambres dont plus de 0,5 % des questions répondues n'ont pas de poste ministériel |
+| Chambres dont plus de 0,5 % des questions répondues n'ont pas de poste ministériel (1 % pour le Sénat avant le 21 juin 2017) |
 | Questions répondues rattachées à un poste qui ne couvre pas la date de réponse (hors réponse publiée après le départ du ministre, et poste lu sur la réponse en séance) |
 | Questions répondues plus de 31 jours après la fin du poste auquel elles sont rattachées |
+| Questions au ministre déduit du thème (`theme_date`) hors du Sénat d'avant le 21 juin 2017 |
 | Lots de questions (chambre, législature, nature) dont plus de 1 % n'ont pas de titre |
-| Chambres dont plus de 1 % des questions n'ont pas la fiche de leur auteur |
+| Chambres dont plus de 1 % des questions n'ont pas la fiche de leur auteur (hors Sénat avant le 21 juin 2017 : les sénateurs partis avant 1998 n'ont pas de fiche) |
 | Plus de 5 % des questions au Gouvernement de l'Assemblée sans leur échange en séance, la séance de la veille étant en base |
 | Plus de 2 % des questions au Gouvernement du Sénat sans leur échange en séance, leur texte publié et la séance de la veille étant en base |
 | Chambres sans question écrite publiée depuis plus de 21 jours |
@@ -208,7 +209,7 @@ Code : `services/ingestion/src/checks/data-quality.ts`. Le contrôle réussit si
 | Recours au 49.3 depuis juin 2017 | 32 |
 | Motions de censure votées depuis juin 2017 | 56 |
 | Questions de l'Assemblée (15e législature et suivantes) | 96 000 |
-| Questions du Sénat depuis le 21 juin 2017 | 61 000 |
+| Questions du Sénat depuis 1978 | 290 000 |
 
 **Une question caduque n'est pas une question sans réponse ordinaire.** L'Assemblée n'a pas de code « caduque » : les questions laissées sans réponse à la fin d'une législature y sont closes « fin de mandat » (`FM`) le dernier jour, plus de 10 000 d'un coup en 2022. Une question close `FM` à la date de fin de la législature ou après prend donc le statut `caduque`, comme au Sénat ; les autres restent `fin_mandat` (départ de leur auteur). Les dates de fin de législature sont figées dans le code (`FIN_LEGISLATURE_AN`), et l'invariant des « fin de mandat » en masse signale une législature qui s'achève sans y avoir été ajoutée. Le code brut reste dans `code_cloture`.
 
