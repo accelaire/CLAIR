@@ -176,6 +176,8 @@ CREATE OR REPLACE TRIGGER reunions_updated_at BEFORE INSERT OR UPDATE ON reunion
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
 CREATE OR REPLACE TRIGGER reunion_participants_updated_at BEFORE INSERT OR UPDATE ON reunion_participants
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
+CREATE OR REPLACE TRIGGER auditions_gouvernement_updated_at BEFORE INSERT OR UPDATE ON auditions_gouvernement
+  FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
 CREATE OR REPLACE TRIGGER evenements_institutionnels_updated_at BEFORE INSERT OR UPDATE ON evenements_institutionnels
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
 
