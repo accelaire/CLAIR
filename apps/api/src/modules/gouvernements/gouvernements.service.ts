@@ -895,11 +895,17 @@ export class GouvernementsService {
     const couverts = postes.filter((p) => aDesDonnees('questions', jour(p.dateDebut), jourOuNull(p.dateFin), dateCalcul));
     const [reperes, stats] = await Promise.all([
       this.reperesGouvernements(),
-      couverts.length > 0 ? this.questions.desPostes(couverts.map((p) => p.id), dateCalcul) : Promise.resolve(null),
+      // Une personne : les questions au ministre déduit à part (D16.5).
+      couverts.length > 0 ? this.questions.desPostes(couverts.map((p) => p.id), dateCalcul, { deduites: 'a_part' }) : Promise.resolve(null),
     ]);
     const result = {
       data: {
         membre: personne(identite),
+        // Ce que couvrent ses questions, sur tous ses postes (couverture.ts) : le Sénat seul avant juin 2017.
+        couvertureQuestions: couvertures(
+          postes.map((p) => ({ debut: jour(p.dateDebut), fin: jourOuNull(p.dateFin) })),
+          dateCalcul,
+        ).questions,
         total: stats?.total ?? null,
         postes: postes.map((p) => ({
           uid: p.uid,
@@ -1114,9 +1120,15 @@ export class GouvernementsService {
       this.comparaison.reponsesEnSeance(
         tousPostes.filter((p) => couvert('reponsesSeance', p)).map((p) => ({ posteId: p.id, groupe: p.membreId })),
       ),
-      this.questions.desGroupes(questionsCouvertes.map((p) => ({ posteId: p.id, groupe: p.membreId })), dateCalcul, { parPoste: true }),
+      this.questions.desGroupes(questionsCouvertes.map((p) => ({ posteId: p.id, groupe: p.membreId })), dateCalcul, {
+        parPoste: true,
+        deduites: 'a_part',
+      }),
       // Par poste : une question est héritée si elle précède le début du poste.
-      this.comparaison.questionsHeritees(questionsCouvertes.map((p) => ({ posteId: p.id, groupe: p.id, debut: jour(p.dateDebut) }))),
+      this.comparaison.questionsHeritees(
+        questionsCouvertes.map((p) => ({ posteId: p.id, groupe: p.id, debut: jour(p.dateDebut) })),
+        { sansDeduites: true },
+      ),
       this.application.desMembres(ids, dateCalcul),
       this.bilan.desPostes(postesPM.map((p) => p.id), false),
       this.application.source(),
@@ -1344,7 +1356,7 @@ export class GouvernementsService {
     const [gouvernementsNommes, bilans, questions] = await Promise.all([
       postes.length > 0 ? this.gouvernementsNommes() : Promise.resolve([]),
       this.bilan.desPostes(postes.map((p) => p.id), false),
-      couverts.length > 0 ? this.questions.desPostes(couverts) : Promise.resolve(null),
+      couverts.length > 0 ? this.questions.desPostes(couverts, undefined, { deduites: 'a_part' }) : Promise.resolve(null),
     ]);
     const gouvernements = new Map(gouvernementsNommes.map((g) => [g.id, g]));
     return [
@@ -1383,7 +1395,7 @@ export class GouvernementsService {
           membreSlug: p.membre.slug,
           // Comptes seulement ; null pour un poste fini avant juin 2017.
           bilan: bilans.get(p.id) ?? null,
-          // Questions reçues (cf. questions-stats.ts) ; null pour un poste fini avant juin 2017.
+          // Questions reçues (cf. questions-stats.ts) ; null pour un poste fini avant 1978.
           questions: questions?.parPoste.get(p.id) ?? null,
         };
       }),

@@ -27,12 +27,19 @@ import { jourAParis } from '../../utils/jour-paris';
 //   caduque compte pour le poste en fonction à sa clôture (Borne hérite des
 //   questions laissées sans réponse à la fin de la 15e, un mois après sa
 //   nomination) : les deux taux vont ensemble.
+// - Questions DÉDUITES (Sénat avant le 21/06/2017, surtout avant le 17/06/2002,
+//   `liaison = 'theme_date'`,
+//   G6 D16.5) : le Sénat ne nomme pas le ministre, CLAIR le déduit du thème de
+//   la réponse et de la date (bon ministre 91 fois sur 100, bon domaine 93 fois
+//   sur 100 quand on peut le vérifier). Elles comptent pour un gouvernement et
+//   un domaine (`deduites.comptees`) ; pour une personne, à part, hors de ses
+//   chiffres (`a_part`).
 // =============================================================================
 
 export const SOURCE_QUESTIONS = {
   nom:
     'open data de l’Assemblée nationale (questions écrites, orales sans débat et au Gouvernement, ' +
-    '15e législature et suivantes) et du Sénat (base des questions, depuis le 21 juin 2017)',
+    '15e législature et suivantes) et du Sénat (base des questions, depuis 1978)',
   url: 'https://data.assemblee-nationale.fr/travaux-parlementaires/questions',
 } as const;
 
@@ -75,7 +82,12 @@ export interface LigneStatsQuestions {
   signaleesRepondues: number;
   signaleesDansLesDixJours: number;
   delaiMedianSignalement: number | null;
+  /** Dont rattachées par déduction (`theme_date`) */
+  deduites: number;
 }
+
+/** Comment traiter les questions au ministre déduit (cf. en-tête). */
+export type ModeDeduites = 'comptees' | 'a_part';
 
 /** Une part en pourcentage, à une décimale : 99,6 % ne s'arrondit pas en 100 %. */
 function pourcentage(n: number, sur: number): number | null {
@@ -125,11 +137,22 @@ export function statsNature(l: LigneStatsQuestions | undefined) {
 
 export type StatsNatureQuestions = ReturnType<typeof statsNature>;
 
-/** Les statistiques d'un groupe, par nature, à partir de ses lignes (une par nature au plus). */
-export function statsQuestions(lignes: readonly LigneStatsQuestions[]) {
+/**
+ * Les statistiques d'un groupe, par nature, à partir de ses lignes (une par
+ * nature au plus). `aPart` : questions déduites tenues hors des lignes.
+ */
+export function statsQuestions(lignes: readonly LigneStatsQuestions[], aPart: number | null = null) {
   const parNature = (nature: NatureQuestion) => lignes.find((l) => l.nature === nature);
   const qg = parNature('gouvernement');
   return {
+    /**
+     * Questions au ministre déduit du thème (Sénat avant 2017) : comptées
+     * dans les chiffres (`comptees`), ou à part, hors des chiffres.
+     */
+    deduites:
+      aPart === null
+        ? { nombre: lignes.reduce((n, l) => n + Number(l.deduites ?? 0), 0), comptees: true }
+        : { nombre: aPart, comptees: false },
     ecrites: statsNature(parNature('ecrite')),
     orales: statsNature(parNature('orale')),
     // Posée et répondue en séance le même jour : ni taux ni délai.
@@ -150,10 +173,11 @@ export class QuestionsStats {
    * médianes portent sur l'ensemble des questions, elles ne s'additionnent
    * pas). Index `questions (poste_id, statut)`.
    */
-  async desPostes(posteIds: readonly string[], aujourdhui: string = jourAParis(new Date())) {
+  async desPostes(posteIds: readonly string[], aujourdhui: string = jourAParis(new Date()), options: { deduites?: ModeDeduites } = {}) {
     const { parGroupe, total } = await this.desGroupes(
       posteIds.map((posteId) => ({ posteId, groupe: posteId })),
       aujourdhui,
+      options,
     );
     return { parPoste: parGroupe, total };
   }
@@ -167,12 +191,13 @@ export class QuestionsStats {
   async desGroupes(
     membres: ReadonlyArray<{ posteId: string; groupe: string }>,
     aujourdhui: string = jourAParis(new Date()),
-    options: { parPoste?: boolean } = {},
+    options: { parPoste?: boolean; deduites?: ModeDeduites } = {},
   ) {
+    const aPart = options.deduites === 'a_part';
     const vide = {
       parGroupe: new Map<string, StatsQuestions>(),
       parPoste: new Map<string, StatsQuestions>(),
-      total: statsQuestions([]),
+      total: statsQuestions([], aPart ? 0 : null),
     };
     if (membres.length === 0) return vide;
     const postes = membres.map((m) => m.posteId);
@@ -219,20 +244,40 @@ export class QuestionsStats {
           WHERE ${signaleeRepondue} AND q.date_reponse - q.date_signalement <= ${DELAI_SIGNALEMENT_JOURS}
         )::int AS "signaleesDansLesDixJours",
         percentile_cont(0.5) WITHIN GROUP (ORDER BY q.date_reponse - q.date_signalement)
-          FILTER (WHERE ${signaleeRepondue}) AS "delaiMedianSignalement"
+          FILTER (WHERE ${signaleeRepondue}) AS "delaiMedianSignalement",
+        COUNT(*) FILTER (WHERE q.liaison = 'theme_date')::int AS deduites
       FROM questions q
       JOIN unnest(${postes}::text[], ${groupes}::text[]) AS g(poste_id, groupe) ON g.poste_id = q.poste_id
+      ${aPart ? Prisma.sql`WHERE q.liaison IS DISTINCT FROM 'theme_date'` : Prisma.empty}
       GROUP BY ${ensembles}`;
+
+    // À part : les déduites de chaque poste, hors des lignes ci-dessus.
+    const deduitesParPoste = new Map<string, number>();
+    if (aPart) {
+      const comptes = await this.prisma.$queryRaw<Array<{ posteId: string; n: number }>>`
+        SELECT q.poste_id AS "posteId", COUNT(*)::int AS n FROM questions q
+        WHERE q.poste_id = ANY(${postes}::text[]) AND q.liaison = 'theme_date'
+        GROUP BY q.poste_id`;
+      for (const c of comptes) deduitesParPoste.set(c.posteId, Number(c.n));
+    }
+    const somme = (ids: readonly string[]): number | null =>
+      aPart ? [...new Set(ids)].reduce((n, id) => n + (deduitesParPoste.get(id) ?? 0), 0) : null;
 
     const parGroupe = new Map<string, StatsQuestions>();
     for (const groupe of new Set(groupes)) {
-      parGroupe.set(groupe, statsQuestions(lignes.filter((l) => l.horsGroupe === 0 && l.groupe === groupe)));
+      parGroupe.set(
+        groupe,
+        statsQuestions(
+          lignes.filter((l) => l.horsGroupe === 0 && l.groupe === groupe),
+          somme(membres.filter((m) => m.groupe === groupe).map((m) => m.posteId)),
+        ),
+      );
     }
     const parPoste = new Map<string, StatsQuestions>();
     if (options.parPoste) {
-      for (const id of postes) parPoste.set(id, statsQuestions(lignes.filter((l) => l.horsPoste === 0 && l.posteId === id)));
+      for (const id of postes) parPoste.set(id, statsQuestions(lignes.filter((l) => l.horsPoste === 0 && l.posteId === id), somme([id])));
     }
-    const total = statsQuestions(lignes.filter((l) => l.horsPoste === 1 && l.horsGroupe === 1));
+    const total = statsQuestions(lignes.filter((l) => l.horsPoste === 1 && l.horsGroupe === 1), somme(postes));
     return { parGroupe, parPoste, total };
   }
 }

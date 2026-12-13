@@ -3,7 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import { Nom } from '@/components/gouvernements/bilan-gouvernement';
 import { dateLongue, libellePoste, nombre, nomComplet } from '@/lib/gouvernements';
 import { totalRecues, type PosteAvecQuestions, type QuestionsDuGouvernement, type StatsQuestions } from '@/lib/questions';
-import { LigneQuestionsPoste, ResumePoste, ResumeQuestions } from './questions-postes';
+import { LigneQuestionsPoste, MarqueQuestionsPartielles, ResumePoste, ResumeQuestions } from './questions-postes';
 import { LienQuestionsRecues } from './lien-questions-recues';
 import { QuestionsRecuesListe } from './questions-recues';
 
@@ -60,7 +60,8 @@ export function QuestionsGouvernement({ reponse }: { reponse: QuestionsDuGouvern
     <div>
       {total && (
         <>
-          <div className="mb-3 flex justify-end">
+          <div className="mb-3 flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
+            <MarqueQuestionsPartielles couverture={reponse.data.couvertureQuestions} />
             <LienQuestionsRecues className="inline-flex items-center gap-1 text-sm text-primary hover:underline">
               Voir les {totalRecues(total).toLocaleString('fr-FR')} questions
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

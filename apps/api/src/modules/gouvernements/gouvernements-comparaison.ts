@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 import { compterProjets } from './gouvernements-bilan';
 import type { StatsNatureQuestions, StatsQuestions } from '../questions/questions-stats';
 
@@ -67,6 +67,8 @@ export function questionsComparees(
     gouvernement: { ...s.gouvernement, parMois: parMois(s.gouvernement.recues, jours) },
     /** Écrites et orales déposées pendant l'exercice, par mois (sans les héritées) */
     deposeesPendantParMois: parMois(deposeesPendant, jours),
+    /** Questions au ministre déduit du thème (Sénat avant 2017) : comptées, ou à part pour une personne */
+    deduites: s.deduites,
   };
 }
 
@@ -212,7 +214,7 @@ export class ComparaisonRequetes {
    * avant leur date de référence (D4), par nature. Les dates passent en texte,
    * jamais nulles (piège 22P03 des tableaux de dates, cf. application-lois-stats).
    */
-  async questionsHeritees(membres: readonly MembreHeritage[]) {
+  async questionsHeritees(membres: readonly MembreHeritage[], options: { sansDeduites?: boolean } = {}) {
     const resultat = new Map<string, { ecrite?: Heritees; orale?: Heritees }>();
     if (membres.length === 0) return resultat;
     const lignes = await this.prisma.$queryRaw<Array<{ groupe: string; nature: 'ecrite' | 'orale'; recues: number; caduques: number }>>`
@@ -226,6 +228,7 @@ export class ComparaisonRequetes {
         ${membres.map((m) => m.debut)}::text[]
       ) AS g(poste_id, groupe, debut) ON g.poste_id = q.poste_id
       WHERE q.nature IN ('ecrite', 'orale') AND q.date_depot < g.debut::date
+        ${options.sansDeduites ? Prisma.sql`AND q.liaison IS DISTINCT FROM 'theme_date'` : Prisma.empty}
       GROUP BY g.groupe, q.nature`;
     for (const l of lignes) {
       const r = resultat.get(l.groupe) ?? {};

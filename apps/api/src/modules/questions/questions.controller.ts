@@ -63,10 +63,12 @@ export const questionsRoutes: FastifyPluginAsync = async (fastify) => {
       summary: 'Une question au Gouvernement et sa réponse',
       description:
         'Une question écrite, orale sans débat ou au Gouvernement, de l’Assemblée nationale (15e législature et ' +
-        'suivantes) ou du Sénat (depuis le 21 juin 2017) : texte, réponse publiée au Journal officiel, délai de ' +
+        'suivantes) ou du Sénat (depuis 1978 ; avant le 21 juin 2017, sans texte, à lire sur senat.fr par `urlSource`) : ' +
+        'texte, réponse publiée au Journal officiel, délai de ' +
         'réponse en jours (dates de JO), `dansLesDelais` (réponse au plus tard deux mois après la question), ' +
         'attributions successives aux ministères, poste ministériel qui a répondu (`poste` ; pour une question en ' +
-        'attente, celui du dernier attributaire à ce jour ; `liaison` dit comment il a été trouvé), signalement et ' +
+        'attente, celui du dernier attributaire à ce jour ; `liaison` dit comment il a été trouvé, `theme_date` quand ' +
+        'le ministre est déduit du thème de la réponse et de la date, au Sénat avant le 17 juin 2002), signalement et ' +
         'renouvellements (Assemblée), rappels et transformation en question orale (Sénat). Pour une question au ' +
         'Gouvernement de l’Assemblée, `texte` est null : la source publie l’échange en séance dans la réponse, et ' +
         '`seance` donne la séance (`reunionUid`, à lire sous /agenda/:uid) et son compte rendu (`uid`). Textes en clair, sans HTML.',

@@ -83,6 +83,10 @@ function sections(gs: readonly GouvernementCompare[]): Section[] {
     lignes: [
       ligne('Reçues', (g) => c(g.questions, (q) => q[cle].recues, { lien: page(g, 'questions') })),
       ligne('dont déposées avant sa nomination', (g) => c(g.questions, (q) => q[cle].heritees.recues), { detail: true, aide: DEFINITIONS.heritees }),
+      // Sénat avant 2017 (surtout avant juin 2002) : une fois, sous les écrites, et seulement quand un gouvernement en a.
+      ...(cle === 'ecrites' && gs.some((g) => (g.questions.valeurs?.deduites?.nombre ?? 0) > 0)
+        ? [ligne('Au ministre déduit, toutes natures', (g) => c(g.questions, (q) => q.deduites?.nombre ?? 0), { detail: true, aide: DEFINITIONS.deduitesComptees })]
+        : []),
       ligne('Répondues', (g) => c(g.questions, (q) => q[cle].repondues)),
       ligne('Taux de réponse, caduques comprises', (g) => c(g.questions, (q) => q[cle].tauxReponseCaduquesComprises, { texte: (q) => pc(q[cle].tauxReponseCaduquesComprises) }), {
         aide: DEFINITIONS.tauxCaduquesComprises,

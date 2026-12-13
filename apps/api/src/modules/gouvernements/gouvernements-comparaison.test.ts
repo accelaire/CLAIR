@@ -27,7 +27,7 @@ const ligne = (nature: string, v: Partial<LigneStatsQuestions>): LigneStatsQuest
   posteId: null, groupe: 'G', nature, horsPoste: 1, horsGroupe: 0, recues: 0, assemblee: 0, senat: 0, repondues: 0,
   enAttente: 0, enAttenteEchues: 0, caduques: 0, retirees: 0, transformees: 0, finMandat: 0, annulees: 0,
   dansLesDelais: 0, delaiMedian: null, signalees: 0, signaleesRepondues: 0, signaleesDansLesDixJours: 0,
-  delaiMedianSignalement: null, ...v,
+  delaiMedianSignalement: null, deduites: 0, ...v,
 });
 
 describe('questions comparées', () => {

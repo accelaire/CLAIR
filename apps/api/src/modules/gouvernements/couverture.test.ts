@@ -41,8 +41,30 @@ describe('couverture', () => {
     const fillon2 = [{ debut: '2007-06-18', fin: '2010-11-13' }];
     expect(couverture('composition', fillon2, AUJOURDHUI).etat).toBe('complete');
     expect(couverture('application', fillon2, AUJOURDHUI).etat).toBe('complete');
-    expect(couverture('questions', fillon2, AUJOURDHUI).etat).toBe('aucune');
+    // Questions : le Sénat seul avant juin 2017 (G6, étape 2).
+    expect(couverture('questions', fillon2, AUJOURDHUI)).toEqual({ etat: 'partielle', perimetre: 'Sénat seul' });
     expect(couvertureBilan('2007-06-18', '2010-11-13')).toBe('avant_2017');
+  });
+
+  it('avant 1978, aucune question ; de 1978 à 2002, le ministre est déduit, et la bulle le dit', () => {
+    const debre = [{ debut: '1959-01-08', fin: '1962-04-14' }];
+    expect(couverture('questions', debre, AUJOURDHUI)).toEqual({ etat: 'aucune', perimetre: null });
+    const barre2 = [{ debut: '1977-03-30', fin: '1978-04-05' }];
+    expect(couverture('questions', barre2, AUJOURDHUI)).toEqual({
+      etat: 'partielle',
+      perimetre: 'Sénat seul ; ministre déduit du thème de la réponse et de la date ; depuis le 14 février 1978',
+    });
+    // Deux périodes partielles : « Sénat seul » n'est dit qu'une fois.
+    const juppe = [{ debut: '1993-03-30', fin: '1995-05-17' }, { debut: '2007-05-18', fin: '2007-06-18' }];
+    expect(couverture('questions', juppe, AUJOURDHUI)).toEqual({
+      etat: 'partielle',
+      perimetre: 'Sénat seul ; ministre déduit du thème de la réponse et de la date',
+    });
+    const jospin = [{ debut: '1997-06-02', fin: '2002-05-06' }];
+    expect(couverture('questions', jospin, AUJOURDHUI)).toEqual({
+      etat: 'partielle',
+      perimetre: 'Sénat seul ; ministre déduit du thème de la réponse et de la date',
+    });
   });
 
   it('un membre en poste avant et après juin 2017 est partiel, et dit depuis quand on sait', () => {
@@ -50,7 +72,10 @@ describe('couverture', () => {
       { debut: '2012-05-16', fin: '2017-05-17' },
       { debut: '2017-05-17', fin: '2022-05-20' },
     ];
-    expect(couverture('questions', leDrian, AUJOURDHUI)).toEqual({ etat: 'partielle', perimetre: 'depuis le 20 juin 2017' });
+    // Le Sénat seul jusqu'en juin 2017, puis les deux chambres.
+    expect(couverture('questions', leDrian, AUJOURDHUI)).toEqual({ etat: 'partielle', perimetre: 'Sénat seul' });
+    const avant1978 = [{ debut: '1976-08-27', fin: '1981-05-13' }, { debut: '2017-06-21', fin: '2018-01-01' }];
+    expect(couverture('textes', avant1978, AUJOURDHUI)).toEqual({ etat: 'partielle', perimetre: 'depuis le 20 juin 2017' });
   });
 
   it('un gouvernement en fonction est jugé jusqu’au jour du calcul', () => {
@@ -98,7 +123,9 @@ describe('jours d’exercice', () => {
 
   it('ne garde, pour un rapport au mois, que les jours couverts par l’indicateur', () => {
     const leDrian = [{ debut: '2012-05-16', fin: '2022-05-20' }];
-    expect(joursCouverts('questions', leDrian, AUJOURDHUI)).toBe(joursExercice([{ debut: '2017-06-20', fin: '2022-05-20' }], AUJOURDHUI));
+    expect(joursCouverts('textes', leDrian, AUJOURDHUI)).toBe(joursExercice([{ debut: '2017-06-20', fin: '2022-05-20' }], AUJOURDHUI));
     expect(joursCouverts('composition', leDrian, AUJOURDHUI)).toBe(joursExercice(leDrian, AUJOURDHUI));
+    const barre = [{ debut: '1976-08-27', fin: '1981-05-13' }];
+    expect(joursCouverts('questions', barre, AUJOURDHUI)).toBe(joursExercice([{ debut: '1978-02-14', fin: '1981-05-13' }], AUJOURDHUI));
   });
 });

@@ -85,6 +85,10 @@ function sections(ms: readonly MembreCompare[]): Section[] {
       lignes: [
         ligne('Reçues', (m) => c(m.questions, (q) => q.ecrites.recues, { lien: page(m) })),
         ligne('dont déposées avant le début du poste', (m) => c(m.questions, (q) => q.ecrites.heritees.recues), { detail: true, aide: DEFINITIONS.heritees }),
+        // Sénat avant 2017 (surtout avant juin 2002) : hors des chiffres d'une personne, et seulement quand un ministre en a.
+        ...(ms.some((m) => (m.questions.valeurs?.deduites?.nombre ?? 0) > 0)
+          ? [ligne('Attribuées par déduction, à part', (m) => c(m.questions, (q) => q.deduites?.nombre ?? 0), { detail: true, aide: DEFINITIONS.deduitesAPart })]
+          : []),
         ligne('Répondues', (m) => c(m.questions, (q) => q.ecrites.repondues)),
         ligne('Taux de réponse, caduques comprises', (m) => c(m.questions, (q) => q.ecrites.tauxReponseCaduquesComprises, { texte: (q) => pc(q.ecrites.tauxReponseCaduquesComprises) }), {
           aide: DEFINITIONS.tauxCaduquesComprises,

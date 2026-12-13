@@ -45,6 +45,8 @@ export interface QuestionsComparees {
   orales: NatureComparee;
   gouvernement: { recues: number; parChambre: { assemblee: number; senat: number }; parMois: number | null };
   deposeesPendantParMois: number | null;
+  /** Questions au ministre déduit (Sénat avant 2017, surtout avant juin 2002) : comptées (gouvernement), à part (ministre). Absent d'une réponse ancienne. */
+  deduites?: { nombre: number; comptees: boolean };
 }
 
 export interface Sources {
@@ -160,6 +162,10 @@ export const DEFINITIONS = {
   questionsEcrites:
     'Une question compte pour le poste qui y a répondu ; en attente, pour son dernier destinataire ; close sans réponse, pour le poste en fonction à sa clôture.',
   questionsOrales: 'Les questions orales sans débat, posées en séance un jour fixé à l’avance. Mêmes règles que les questions écrites.',
+  deduitesComptees:
+    'Toutes natures. Le Sénat ne nomme pas le ministre qui répond avant juin 2002, et pas toujours jusqu’en 2017 : CLAIR le déduit du thème de la réponse et du gouvernement en fonction à sa date. Comptées dans les chiffres ci-dessus.',
+  deduitesAPart:
+    'Toutes natures. Le Sénat ne nomme pas le ministre qui répond avant juin 2002, et pas toujours jusqu’en 2017 : CLAIR le déduit du thème de la réponse et du gouvernement en fonction à sa date. La déduction désigne le bon ministre 91 fois sur 100 seulement : ces questions restent hors des chiffres ci-dessus.',
   heritees:
     'Reçues par ce gouvernement (ou ce poste) mais déposées avant sa nomination. Une question close sans réponse compte pour le gouvernement en fonction à sa clôture : c’est ainsi qu’un gouvernement récent hérite des questions caduques d’une fin de législature.',
   tauxCaduquesComprises:

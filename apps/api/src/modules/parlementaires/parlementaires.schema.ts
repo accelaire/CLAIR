@@ -202,7 +202,7 @@ export const parlementaireStatsSchema = z.object({
   questions: z
     .number()
     .describe(
-      "Questions au Gouvernement déposées : écrites, orales sans débat et au Gouvernement, quel que soit leur sort (Assemblée : 15e législature et suivantes ; Sénat : depuis le 21 juin 2017).",
+      "Questions au Gouvernement déposées : écrites, orales sans débat et au Gouvernement, quel que soit leur sort (Assemblée : 15e législature et suivantes ; Sénat : depuis 1978).",
     ),
   questionsParNature: z
     .object({ ecrite: z.number(), orale: z.number(), gouvernement: z.number() })
