@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { questionSenat, reponseVide, statutSenat, type ContexteSenat } from './questions-client';
+import { dansLaPeriode, questionSenat, reponseVide, statutSenat, type ContexteSenat } from './questions-client';
 import { QuestionIllisible } from '../questions-source';
 import type { LigneDump } from './sens-client';
 
@@ -124,8 +124,32 @@ describe('questionSenat', () => {
   });
 
   it('lève QuestionIllisible : nature disparue, réponse sans date, sort incohérent', () => {
-    expect(() => questionSenat(ligne({ natquecod: 'QC' }), undefined, ctx)).toThrow(QuestionIllisible);
+    // QC (cribles) est lue depuis G6 : une nature inconnue reste illisible.
+    expect(() => questionSenat(ligne({ natquecod: 'QX' }), undefined, ctx)).toThrow(QuestionIllisible);
     expect(() => questionSenat(ligne(), reponse({ datejorep: null }), ctx)).toThrow(/réponse sans date/);
     expect(() => questionSenat(ligne({ sorquecod: '10' }), undefined, ctx)).toThrow(/sans réponse/);
+  });
+});
+
+describe('questions du Sénat d’avant 2017 (G6, D16)', () => {
+  it('deux périmètres disjoints par la date de dépôt', () => {
+    expect(dansLaPeriode('2017-06-21', 'nuit')).toBe(true);
+    expect(dansLaPeriode('2017-06-20', 'nuit')).toBe(false);
+    expect(dansLaPeriode('2017-06-20', 'historique')).toBe(true);
+    expect(dansLaPeriode('1978-02-14', 'historique')).toBe(true);
+    expect(dansLaPeriode(null, 'historique')).toBe(false);
+  });
+  it('cribles : au Gouvernement ; orales avec débat et européennes : orales', () => {
+    expect(questionSenat(ligne({ natquecod: 'QC' }), undefined, ctx).nature).toBe('gouvernement');
+    expect(questionSenat(ligne({ natquecod: 'QOAD' }), undefined, ctx).nature).toBe('orale');
+    expect(questionSenat(ligne({ natquecod: 'QOAE' }), undefined, ctx).nature).toBe('orale');
+  });
+  it('sans texte : ni la question ni la réponse, le reste gardé', () => {
+    const q = questionSenat(ligne(), reponse(), ctx, { sansTexte: true });
+    expect(q.texte).toBeNull();
+    expect(q.reponseTexte).toBeNull();
+    expect(q.titre).toBe('Foudroiement des équipements aéroportuaires');
+    expect(q.statut).toBe('repondue');
+    expect(q.dateReponse).toBe('2025-05-08');
   });
 });

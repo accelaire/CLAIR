@@ -13,7 +13,14 @@
 //   l'intitulé ;
 // - QG de l'AN reliée à sa séance : le poste de la réponse en séance, plus sûr
 //   que l'organe (la source attribue des QG du 11/02/2026 à un organe créé le
-//   27/02).
+//   27/02) ;
+// - Sénat avant le 21/06/2017, sans nom de ministre (G6, D16.4) : de 2002 à
+//   2017, l'intitulé daté du ministère (`libelle`) ; avant le 17/06/2002, et en
+//   dernier recours après, le ministre DÉDUIT du thème de la réponse et de la
+//   composition du gouvernement à sa date (`theme_date`). La déduction trouve
+//   le bon ministre 91 fois sur 100, le bon domaine 93 fois sur 100 quand on
+//   peut la vérifier (2007-2017, SPEC-HISTORIQUE-GOUVERNEMENTS.md §12.2) : elle
+//   compte pour un gouvernement et un domaine, à part pour une personne.
 //
 // La date de référence est celle de la réponse ; pour une question en attente,
 // la date du jour (le ministre chargé aujourd'hui) ; pour une question close
@@ -26,13 +33,24 @@
 /** Écart maximal entre la fin du poste et la date de référence pour `apres_depart`. */
 export const DELAI_APRES_DEPART_JOURS = 31;
 
-export type Liaison = 'organe' | 'libelle' | 'nom_intitule' | 'apres_depart' | 'seance';
+export type Liaison = 'organe' | 'libelle' | 'nom_intitule' | 'apres_depart' | 'seance' | 'theme_date';
+
+/** Dépôt à partir duquel la nuit relit les questions du Sénat (questions-client.ts). */
+const DEBUT_NUIT_SENAT = '2017-06-21';
+/**
+ * Avant ce jour, les ministères du Sénat sont 163 libellés « reprise », valables
+ * de 1978 à 2002 d'un bloc : un thème, pas un ministère daté.
+ */
+export const DEBUT_MINISTERES_DATES_SENAT = '2002-06-17';
 
 export interface PostePourQuestion {
   id: string;
   organeUid: string;
   intitule: string;
   intituleCourt: string | null;
+  /** « Ministre », « Secrétaire d'État »… */
+  qualite: string;
+  membreId: string;
   prenom: string;
   nom: string;
   rangProtocolaire: number;
@@ -197,6 +215,190 @@ function parNom(attributions: readonly AttributionPourLiaison[], jour: string, i
   return { posteId: meilleur.id, liaison: actif(meilleur, jour) ? 'nom_intitule' : 'apres_depart' };
 }
 
+// -----------------------------------------------------------------------------
+// Sénat avant 2017 : intitulé daté, puis thème et date (G6, D16.4)
+// -----------------------------------------------------------------------------
+
+/** Mots vides des libellés et des intitulés. */
+const MOTS_VIDES = new Set([
+  'et', 'de', 'des', 'du', 'la', 'le', 'les', 'l', 'd', 'a', 'aux', 'au', 'en', 'pour', 'charge', 'chargee', 'aupres',
+]);
+
+/** Un mot, au pluriel près (« postes » = « poste »). */
+const racine = (m: string): string => (m.length > 3 && /[sx]$/.test(m) ? m.slice(0, -1) : m);
+
+/** Les mots significatifs, « outre-mer » d'un seul tenant (sinon « Mer » désignerait l'outre-mer). */
+export function motsDuLibelle(valeur: string | null | undefined): string[] {
+  return normaliserLibelle(valeur)
+    .replace(/\boutre mer\b/g, 'outremer')
+    .split(' ')
+    .filter((m) => m !== '' && !MOTS_VIDES.has(m))
+    .map(racine);
+}
+
+/**
+ * Les libellés « reprise » dont les mots ne sont pas ceux de l'intitulé du
+ * poste : d'autres jeux de mots, dont un seul doit s'y trouver. Clé : les mots
+ * du libellé (`motsDuLibelle`), joints par une espace.
+ */
+export const SYNONYMES_THEMES: Readonly<Record<string, readonly (readonly string[])[]>> = {
+  poste: [['poste'], ['p', 't'], ['telecommunication']],
+  'relation exterieure': [['relation', 'exterieure']],
+  handicape: [['handicape'], ['handicapee']],
+  'dom tom': [['outremer']],
+  'departement territoire outremer dom tom': [['outremer']],
+  'enseignement superieur': [['enseignement', 'superieur'], ['universite']],
+  'droit femme': [['droit', 'femme'], ['condition', 'feminine']],
+  'condition feminine': [['condition', 'feminine'], ['droit', 'femme']],
+  'collectivite locale': [['collectivite'], ['decentralisation']],
+  'collectivite territoriale': [['collectivite'], ['decentralisation']],
+};
+
+/** Rang d'une qualité, du plus haut (0) au plus bas (4). */
+export function rangDeQualite(qualite: string): number {
+  const q = normaliserLibelle(qualite);
+  if (q.startsWith('premier ministre')) return 0;
+  if (q.startsWith('ministre d etat')) return 1;
+  if (q.startsWith('ministre delegue') || q.startsWith('ministre conseiller')) return 3;
+  if (q.startsWith('secretaire d etat')) return 4;
+  return 2;
+}
+
+/** « Budget (M.D.) » : un ministre délégué ; « Défense (S.E.) » : un secrétaire d'État. */
+function rangImpose(libelle: string): number | null {
+  if (/\(\s*m\.\s*d\.\s*\)/i.test(libelle)) return 3;
+  if (/\(\s*s\.\s*e\.\s*\)/i.test(libelle)) return 4;
+  return null;
+}
+
+/** Les jeux de mots d'un libellé, sans ses mentions entre parenthèses. */
+export function clesDuTheme(libelle: string): readonly (readonly string[])[] {
+  const mots = motsDuLibelle(libelle.replace(/\([^)]*\)/g, ' '));
+  return SYNONYMES_THEMES[mots.join(' ')] ?? [mots];
+}
+
+const motsDuPoste = (p: PostePourQuestion): Set<string> => new Set(motsDuLibelle(`${p.intituleCourt ?? ''} ${p.intitule}`));
+const motsDuPortefeuille = (p: PostePourQuestion): string[] => motsDuLibelle(p.intituleCourt ?? p.intitule);
+
+/**
+ * Le ministre déduit du thème de la réponse (`libelle` court du Sénat) et de la
+ * composition du gouvernement à sa date :
+ * 1. les postes en fonction à la date dont l'intitulé contient les mots du
+ *    thème (« (S.E.) », « (M.D.) » : de ce rang seulement) ; « Premier
+ *    ministre » seul : le Premier ministre ;
+ * 2. le jour d'une passation, le sortant (la réponse publiée ce jour-là a été
+ *    signée avant) ;
+ * 3. plusieurs personnes : le plus haut rang, puis le thème dans le
+ *    portefeuille propre du poste (pas seulement « auprès du ministre de… »),
+ *    puis le portefeuille le plus étroit. Sinon, rien : jamais un choix au
+ *    hasard entre deux postes que rien ne départage.
+ *
+ * Prototype : 99,5 % des 123 774 réponses d’avant 2002 rattachées (99,4 % en base le 13/12/2026), 0,2 %
+ * d'égalités, 0,3 % sans poste ; sur 2007-2017, bon ministre 91 %.
+ */
+export function parTheme(libelle: string, jour: string, index: IndexPostes): Rattachement | null {
+  const enFonction = index.postes.filter((p) => actif(p, jour));
+  const theme = normaliserLibelle(libelle.replace(/\([^)]*\)/g, ' '));
+  let candidats: PostePourQuestion[];
+  if (theme === 'premier ministre' && !/\(/.test(libelle)) {
+    candidats = enFonction.filter((p) => rangDeQualite(p.qualite) === 0);
+  } else {
+    const cles = clesDuTheme(libelle);
+    if (cles.every((c) => c.length === 0)) return null;
+    candidats = enFonction.filter((p) => {
+      const mots = motsDuPoste(p);
+      return cles.some((c) => c.length > 0 && c.every((m) => mots.has(m)));
+    });
+    const impose = rangImpose(libelle);
+    if (impose !== null) {
+      const duRang = candidats.filter((p) => rangDeQualite(p.qualite) === impose);
+      if (duRang.length > 0) candidats = duRang;
+    }
+  }
+  if (candidats.length === 0) return null;
+
+  // Jour de passation : le sortant l'emporte sur l'entrant.
+  const sortants = candidats.filter((p) => p.dateFin === jour);
+  if (sortants.length > 0 && sortants.length < candidats.length) {
+    const membresSortants = new Set(sortants.map((p) => p.membreId));
+    candidats = candidats.filter((p) => !(p.dateDebut === jour && !membresSortants.has(p.membreId)));
+  }
+
+  const unSeul = (postes: readonly PostePourQuestion[]): Rattachement | null => {
+    if (new Set(postes.map((p) => p.membreId)).size !== 1) return null;
+    // Une personne, plusieurs postes (ministre d'État et ministre) : le plus
+    // haut, puis le plus étroit, puis le plus ancien (ordre stable).
+    const tri = [...postes].sort(
+      (a, b) =>
+        rangDeQualite(a.qualite) - rangDeQualite(b.qualite) ||
+        motsDuPortefeuille(a).length - motsDuPortefeuille(b).length ||
+        a.dateDebut.localeCompare(b.dateDebut) ||
+        a.id.localeCompare(b.id),
+    );
+    return { posteId: tri[0]!.id, liaison: 'theme_date' };
+  };
+
+  const seul = unSeul(candidats);
+  if (seul) return seul;
+  const haut = Math.min(...candidats.map((p) => rangDeQualite(p.qualite)));
+  let restants = candidats.filter((p) => rangDeQualite(p.qualite) === haut);
+  const parRang = unSeul(restants);
+  if (parRang) return parRang;
+
+  // Le thème dans le portefeuille propre du poste ; aucun (deux secrétaires
+  // d'État « auprès du Premier ministre ») : pas de choix.
+  const cles = clesDuTheme(libelle);
+  const propres = restants.filter((p) => {
+    const mots = new Set(motsDuPortefeuille(p));
+    return cles.some((c) => c.length > 0 && c.every((m) => mots.has(m)));
+  });
+  if (propres.length === 0) return null;
+  restants = propres;
+  const parPortefeuille = unSeul(restants);
+  if (parPortefeuille) return parPortefeuille;
+
+  const etroit = Math.min(...restants.map((p) => motsDuPortefeuille(p).length));
+  return unSeul(restants.filter((p) => motsDuPortefeuille(p).length === etroit));
+}
+
+/** « Ministère de la santé et des solidarités » → les mots de « Santé et solidarités ». */
+export function coeurDuMinistere(libelle: string | null | undefined): string {
+  const n = normaliserLibelle(libelle).replace(
+    /^(ministere|ministre|secretariat d etat|secretaire d etat)( delegue)?( (a|aux|au|aupres|charge|chargee))*( (de|du|des))?( (la|l|le|les|d))?\s*/,
+    '',
+  );
+  return motsDuLibelle(n).join(' ');
+}
+
+/**
+ * De 2002 à 2017, sans nom : le ministère daté de la réponse désigne-t-il un
+ * seul ministre en fonction (intitulé égal à celui de son poste) ?
+ */
+export function parIntituleDate(a: Pick<AttributionPourLiaison, 'libelle'>, jour: string, index: IndexPostes): Rattachement | null {
+  const coeur = coeurDuMinistere(a.libelle);
+  if (!coeur) return null;
+  const postes = index.postes.filter((p) => coeurDuMinistere(p.intituleCourt ?? p.intitule) === coeur);
+  const actifs = postes.filter((p) => actif(p, jour));
+  if (actifs.length > 0) {
+    return new Set(actifs.map((p) => p.membreId)).size === 1 ? { posteId: actifs[0]!.id, liaison: 'libelle' } : null;
+  }
+  return choisir(postes, jour, 'libelle');
+}
+
+/**
+ * Sénat avant le 21/06/2017, quand aucun nom ne désigne le ministre : la
+ * réponse (dernière attribution), par son ministère daté puis par son thème.
+ */
+function senatSansNom(q: QuestionPourLiaison, jour: string, index: IndexPostes): Rattachement | null {
+  const derniere = q.attributions[q.attributions.length - 1];
+  if (!derniere) return null;
+  if (q.dateDepot >= DEBUT_MINISTERES_DATES_SENAT) {
+    const r = parIntituleDate(derniere, jour, index);
+    if (r) return r;
+  }
+  return parTheme(derniere.libelleCourt ?? derniere.libelle, jour, index);
+}
+
 /**
  * Le poste d'une question, ou null. `posteSeance` : celui de la réponse en
  * séance d'une QG reliée à ses interventions.
@@ -209,7 +411,11 @@ export function rattacherQuestion(
 ): Rattachement | null {
   if (posteSeance) return { posteId: posteSeance, liaison: 'seance' };
   const jour = dateDeReference(q, aujourdhui);
-  if (q.chambre === 'senat') return parNom(q.attributions, jour, index);
+  if (q.chambre === 'senat') {
+    const r = parNom(q.attributions, jour, index);
+    if (r || q.dateDepot >= DEBUT_NUIT_SENAT) return r;
+    return senatSansNom(q, jour, index);
+  }
   if (q.attributions.some((a) => a.ministereRef)) return parOrgane(q.attributions, jour, index);
   return parLibelle(q.attributions, jour, index);
 }
@@ -217,14 +423,21 @@ export function rattacherQuestion(
 /**
  * Le poste d'une attribution à sa propre date de JO (sans date, comme en
  * AN 15e, pas de poste). Sert à compter les questions REÇUES par un poste.
+ * Sénat de 2002 à 2017 sans nom : l'intitulé daté ; jamais par déduction du
+ * thème, qui ne vaut que pour la question.
  */
 export function rattacherAttribution(
   chambre: 'assemblee' | 'senat',
   a: AttributionPourLiaison,
   index: IndexPostes,
+  dateDepot: string | null = null,
 ): string | null {
   if (!a.dateJo) return null;
-  if (chambre === 'senat') return parNom([a], a.dateJo, index)?.posteId ?? null;
+  if (chambre === 'senat') {
+    const r = parNom([a], a.dateJo, index);
+    if (r || !dateDepot || dateDepot >= DEBUT_NUIT_SENAT || dateDepot < DEBUT_MINISTERES_DATES_SENAT) return r?.posteId ?? null;
+    return parIntituleDate(a, a.dateJo, index)?.posteId ?? null;
+  }
   if (!a.ministereRef) return null;
   return choisir(index.parOrgane.get(a.ministereRef) ?? [], a.dateJo, 'organe')?.posteId ?? null;
 }

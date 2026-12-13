@@ -5,8 +5,9 @@
 // `questions.zip` (data.senat.fr) : dump PostgreSQL de la base Questions,
 // 284 Mo zippés, 1 Go de SQL, régénéré chaque nuit (Last-Modified vers 3 h 20
 // UTC). Trois tables utiles :
-// - `tam_questions` : une ligne par question depuis 1978 (on garde celles
-//   déposées depuis le 21/06/2017) ;
+// - `tam_questions` : une ligne par question depuis 1978. La nuit garde celles
+//   déposées depuis le 21/06/2017 ; les plus anciennes, figées, sont chargées
+//   une fois, sans leur texte (`sync-questions-historique --senat`, G6) ;
 // - `tam_reponses` : la réponse, une au plus par question sur la période ;
 // - `tam_ministeres` : les ministères du Sénat, datés, avec le nom du ministre.
 //
@@ -37,10 +38,38 @@ export const DUMP_QUESTIONS: DumpSenat = {
   nom: 'questions',
 };
 
-/** Début de la couverture : 15e législature de l'AN, comme le bilan des gouvernements. */
+/**
+ * Frontière des deux périmètres, par la date de dépôt : la nuit lit les
+ * questions déposées à partir de ce jour (15e législature de l'AN, comme le
+ * bilan des gouvernements), la commande historique celles d'avant.
+ */
 export const DEBUT_QUESTIONS_SENAT = '2017-06-21';
 
-const NATURES: Record<string, NatureQuestion> = { QE: 'ecrite', QOSD: 'orale', QG: 'gouvernement' };
+/** Première question du dump (14/02/1978). */
+export const PREMIERE_QUESTION_SENAT = '1978-02-14';
+
+/**
+ * Natures du Sénat. Avant 2017 seulement (G6, D16.3) : les questions cribles
+ * thématiques (QC, en séance, 2009-2015) sont des questions au Gouvernement ;
+ * les orales avec débat (QOAD) et européennes avec débat (QOAE), des orales.
+ */
+const NATURES: Record<string, NatureQuestion> = {
+  QE: 'ecrite',
+  QOSD: 'orale',
+  QG: 'gouvernement',
+  QC: 'gouvernement',
+  QOAD: 'orale',
+  QOAE: 'orale',
+};
+
+/** Les deux périmètres de lecture du dump. */
+export type PeriodeSenat = 'nuit' | 'historique';
+
+/** La question déposée ce jour-là appartient-elle à la période ? */
+export function dansLaPeriode(dateDepot: string | null, periode: PeriodeSenat): boolean {
+  if (!dateDepot) return false;
+  return periode === 'nuit' ? dateDepot >= DEBUT_QUESTIONS_SENAT : dateDepot < DEBUT_QUESTIONS_SENAT;
+}
 
 /** `sortquestion` du dump. 200 (« directe ») n'existe plus depuis 2017 : lu comme inconnu. */
 export function statutSenat(sorquecod: string | null, aUneReponse: boolean): StatutQuestion {
@@ -136,8 +165,17 @@ export function reponseVide(r: LigneDump): boolean {
   return !chaine(r.datejorep) && !chaine(r.txtrep);
 }
 
-/** Une question du dump et sa réponse. Lève `QuestionIllisible`. */
-export function questionSenat(q: LigneDump, ligneReponse: LigneDump | undefined, ctx: ContexteSenat): QuestionSource {
+/**
+ * Une question du dump et sa réponse. Lève `QuestionIllisible`. `sansTexte` :
+ * ni la question ni la réponse ne sont gardées (période historique, D16.2 :
+ * le texte reste sur senat.fr).
+ */
+export function questionSenat(
+  q: LigneDump,
+  ligneReponse: LigneDump | undefined,
+  ctx: ContexteSenat,
+  options: { sansTexte?: boolean } = {},
+): QuestionSource {
   const reponse = ligneReponse && !reponseVide(ligneReponse) ? ligneReponse : undefined;
   const uid = chaine(q.reference);
   if (!uid) throw new QuestionIllisible(`id ${q.id ?? '?'}`, 'reference absente');
@@ -176,12 +214,12 @@ export function questionSenat(q: LigneDump, ligneReponse: LigneDump | undefined,
     groupeSource: chaine(q.groupe),
     titre: texteDetache(q.titre),
     rubrique: chaine(q.rubrique),
-    texte: avecErratum(texteDetache(q.txtque), q.txterrque),
+    texte: options.sansTexte ? null : avecErratum(texteDetache(q.txtque), q.txterrque),
     dateDepot,
     statut,
     codeCloture: chaine(q.sorquecod),
     dateCloture: dateJo(q.datecloture),
-    reponseTexte: reponse ? avecErratum(texteDetache(reponse.txtrep), reponse.txterrrep) : null,
+    reponseTexte: reponse && !options.sansTexte ? avecErratum(texteDetache(reponse.txtrep), reponse.txterrrep) : null,
     dateReponse,
     ministereReponse: reponse ? attributions[attributions.length - 1]!.libelle : null,
     dateSignalement: dateJo(q.datesignal),
@@ -203,10 +241,14 @@ export interface LectureQuestionsSenat {
 }
 
 /**
- * Télécharge le dump (ou lit `archive`) et rend les questions déposées depuis
- * le 21/06/2017 avec leur réponse.
+ * Télécharge le dump (ou lit `archive`) et rend les questions de la période
+ * avec leur réponse : par défaut celles de la nuit (déposées depuis le
+ * 21/06/2017) ; `historique`, celles d'avant, sans texte.
  */
-export async function lireQuestionsSenat(options: { archive?: string } = {}): Promise<LectureQuestionsSenat> {
+export async function lireQuestionsSenat(
+  options: { archive?: string; periode?: PeriodeSenat } = {},
+): Promise<LectureQuestionsSenat> {
+  const periode = options.periode ?? 'nuit';
   // Rien n'est retenu des lignes écartées : une sous-chaîne d'une ligne garde
   // toute la ligne en mémoire (2,2 Go mesurés quand on gardait l'uuid de
   // chacune des 294 000 questions). Ce qui est gardé est copié (`detacher`).
@@ -222,7 +264,7 @@ export async function lireQuestionsSenat(options: { archive?: string } = {}): Pr
       filtres: {
         tam_questions: (l) => {
           questionsLues = true;
-          const garder = (dateJo(l.datejodepot) ?? '') >= DEBUT_QUESTIONS_SENAT;
+          const garder = dansLaPeriode(dateJo(l.datejodepot), periode);
           if (garder && l.id) gardees.add(l.id);
           return garder;
         },
@@ -260,7 +302,7 @@ export async function lireQuestionsSenat(options: { archive?: string } = {}): Pr
     lignes[i] = undefined as unknown as LigneDump;
     try {
       if (doubles.has(l.id!)) throw new QuestionIllisible(l.reference ?? `id ${l.id}`, 'deux réponses dans le dump');
-      questions.push(questionSenat(l, reponses.get(l.id!), ctx));
+      questions.push(questionSenat(l, reponses.get(l.id!), ctx, { sansTexte: periode === 'historique' }));
     } catch (e) {
       illisibles.push({ uid: l.reference ?? `id ${l.id}`, raison: (e as Error).message });
     }

@@ -13,12 +13,20 @@
 //    remplacerait des réponses par des questions « en attente ».
 //
 // 2. RATTACHEMENTS (`lierQuestions`), recalculés en entier à chaque passage
-//    (jamais une passe « IS NULL » qui comblerait sans corriger) :
+//    (jamais une passe « IS NULL » qui comblerait sans corriger), périmètre par
+//    périmètre :
 //    - la fiche de l'auteur (identifiant source, puis identifiant conservé
 //      d'un changement de chambre) ;
 //    - l'échange en séance d'une QG (Assemblée par les types et l'ordre des
 //      prises, Sénat par le texte publié) ;
 //    - le poste ministériel de la question et de chacune de ses attributions.
+//
+// Deux périmètres disjoints (G6, SPEC-HISTORIQUE-GOUVERNEMENTS.md §12) :
+// - la NUIT : l'Assemblée, et le Sénat depuis le 21/06/2017 ;
+// - l'HISTORIQUE : le Sénat de 1978 au 20/06/2017, figé, chargé et relié par
+//   `sync-questions-historique --senat`, jamais relu la nuit. La nuit ne le
+//   compte pas dans ses garde-fous : sinon, 233 000 questions « absentes » du
+//   fichier filtré bloqueraient chaque écriture.
 // =============================================================================
 
 import { randomUUID } from 'crypto';
@@ -30,7 +38,7 @@ import {
   type ArchiveQuestionsAN,
 } from '../sources/assemblee-nationale/questions-client';
 import { LEGISLATURE_AN_COURANTE } from './mandats';
-import { lireQuestionsSenat } from '../sources/senat/questions-client';
+import { DEBUT_QUESTIONS_SENAT, lireQuestionsSenat } from '../sources/senat/questions-client';
 import type { QuestionSource } from '../sources/questions-source';
 import { empreinte } from '../utils/empreinte';
 import { logger } from '../utils/logger';
@@ -74,7 +82,29 @@ const TRANCHE_QUESTIONS = 500;
 const TRANCHE_ATTRIBUTIONS = 2_000;
 const DELAI_TRANSACTION = 300_000;
 
+/**
+ * Le chargement historique du Sénat doit lire au moins autant de questions :
+ * 233 313 déposées avant le 21/06/2017 dans le dump du 19/11/2026, dont
+ * environ 250 illisibles ou écartées (deux réponses, sort inconnu).
+ */
+export const MINIMUM_QUESTIONS_SENAT_HISTORIQUE = 225_000;
+
+/** Les deux périmètres des questions. */
+export type PerimetreQuestions = 'nuit' | 'historique';
+
 const jour = (s: string): Date => new Date(`${s}T00:00:00Z`);
+
+/** Les questions du Sénat d'avant le 21/06/2017 (alias `q`). */
+const SQL_HISTORIQUE = Prisma.sql`(q.chambre = 'senat' AND q.date_depot < ${DEBUT_QUESTIONS_SENAT}::date)`;
+
+/** Le filtre SQL d'un périmètre, sur `questions q`. */
+export function filtrePerimetre(perimetre: PerimetreQuestions): Prisma.Sql {
+  return perimetre === 'historique' ? SQL_HISTORIQUE : Prisma.sql`NOT ${SQL_HISTORIQUE}`;
+}
+
+/** Le même filtre pour Prisma, sur le Sénat. */
+const SENAT_NUIT: Prisma.QuestionWhereInput = { chambre: 'senat', dateDepot: { gte: jour(DEBUT_QUESTIONS_SENAT) } };
+const SENAT_HISTORIQUE: Prisma.QuestionWhereInput = { chambre: 'senat', dateDepot: { lt: jour(DEBUT_QUESTIONS_SENAT) } };
 const jourOuNull = (s: string | null): Date | null => (s ? jour(s) : null);
 
 /** La date du jour à Paris, AAAA-MM-JJ : celle des dates de JO. */
@@ -304,10 +334,34 @@ async function syncArchiveAN(
 /** Les questions du Sénat depuis le 21/06/2017. `archive` : questions.zip déjà téléchargé. */
 export async function syncQuestionsSenat(options: { archive?: string; dryRun?: boolean } = {}): Promise<RapportContenu> {
   const lecture = await lireQuestionsSenat({ archive: options.archive });
-  const ecriture = await ecrireQuestions({ nom: 'Sénat', where: { chambre: 'senat' } }, lecture.questions, { dryRun: options.dryRun });
+  const ecriture = await ecrireQuestions({ nom: 'Sénat', where: SENAT_NUIT }, lecture.questions, { dryRun: options.dryRun });
   const rapport: RapportContenu = { ...ecriture, illisibles: lecture.illisibles };
   journaliser('Sénat', rapport);
   return rapport;
+}
+
+/**
+ * Les questions du Sénat de 1978 au 20/06/2017, sans texte (G6, D16) : chargées
+ * une fois, à la main, puis reliées (fiches, postes) dans leur seul périmètre.
+ * Une lecture trop courte (dump tronqué, fichier vide) n'écrit rien.
+ */
+export async function syncQuestionsSenatHistorique(
+  options: { archive?: string; dryRun?: boolean; aujourdhui?: string } = {},
+): Promise<{ contenu: RapportContenu; liaison: RapportLiaison | null }> {
+  const lecture = await lireQuestionsSenat({ archive: options.archive, periode: 'historique' });
+  if (lecture.questions.length < MINIMUM_QUESTIONS_SENAT_HISTORIQUE) {
+    throw new Error(
+      `Sénat avant le ${DEBUT_QUESTIONS_SENAT} : ${lecture.questions.length} questions lisibles, ` +
+        `${MINIMUM_QUESTIONS_SENAT_HISTORIQUE} attendues au moins, rien n'est écrit`,
+    );
+  }
+  const ecriture = await ecrireQuestions({ nom: 'Sénat historique', where: SENAT_HISTORIQUE }, lecture.questions, { dryRun: options.dryRun });
+  const contenu: RapportContenu = { ...ecriture, illisibles: lecture.illisibles };
+  journaliser('Sénat historique', contenu);
+  // En essai à blanc, rien n'est écrit : les rattachements porteraient sur une
+  // base qui n'a pas les questions.
+  const liaison = options.dryRun ? null : await lierQuestions({ perimetre: 'historique', aujourdhui: options.aujourdhui });
+  return { contenu, liaison };
 }
 
 function journaliser(nom: string, r: RapportContenu) {
@@ -348,27 +402,33 @@ export interface RapportLiaison {
  * choisir une boucle imbriquée qui recalculait l'agrégat par ligne (> 10 min
  * au lieu de 0,6 s, mesuré le 22/11/2026).
  */
-const FICHES_VOULUES = Prisma.sql`
+const fichesVoulues = (filtre: Prisma.Sql) => Prisma.sql`
     WITH candidats AS MATERIALIZED (
       SELECT q.id AS qid, p.id AS fiche FROM questions q JOIN parlementaires p ON p.source_id = q.auteur_ref
+      WHERE ${filtre}
       UNION
       SELECT q.id, i.personne_id FROM questions q
       JOIN parlementaires_identifiants i ON i.chambre = q.chambre AND i.source_id = q.auteur_ref
+      WHERE ${filtre}
     ), uniques AS MATERIALIZED (
       SELECT qid, min(fiche) AS fiche FROM candidats GROUP BY qid HAVING count(DISTINCT fiche) = 1
     )
-    SELECT q.id, u.fiche FROM questions q LEFT JOIN uniques u ON u.qid = q.id`;
+    SELECT q.id, u.fiche FROM questions q LEFT JOIN uniques u ON u.qid = q.id WHERE ${filtre}`;
 
-async function lierFiches(dryRun: boolean): Promise<RapportLiaison['fiches']> {
+/** Les fiches voulues des questions de la nuit. */
+const FICHES_VOULUES = fichesVoulues(filtrePerimetre('nuit'));
+
+async function lierFiches(dryRun: boolean, perimetre: PerimetreQuestions): Promise<RapportLiaison['fiches']> {
+  const voulues = fichesVoulues(filtrePerimetre(perimetre));
   const [compte] = await prisma.$queryRaw<Array<{ modifiees: number; sans: number }>>`
-    WITH v AS MATERIALIZED (${FICHES_VOULUES})
+    WITH v AS MATERIALIZED (${voulues})
     SELECT count(*) FILTER (WHERE q.parlementaire_id IS DISTINCT FROM v.fiche)::int AS modifiees,
            count(*) FILTER (WHERE v.fiche IS NULL)::int AS sans
     FROM questions q JOIN v ON v.id = q.id`;
   const { modifiees, sans } = compte!;
   if (!dryRun && modifiees > 0) {
     await prisma.$executeRaw`
-      WITH v AS MATERIALIZED (${FICHES_VOULUES})
+      WITH v AS MATERIALIZED (${voulues})
       UPDATE questions q SET parlementaire_id = v.fiche
       FROM v WHERE v.id = q.id AND q.parlementaire_id IS DISTINCT FROM v.fiche`;
   }
@@ -378,6 +438,7 @@ async function lierFiches(dryRun: boolean): Promise<RapportLiaison['fiches']> {
 async function chargerPostes(): Promise<PostePourQuestion[]> {
   return prisma.$queryRaw<PostePourQuestion[]>`
     SELECT p.id, p.organe_uid AS "organeUid", p.intitule, p.intitule_court AS "intituleCourt",
+           p.qualite, p.membre_id AS "membreId",
            m.prenom, m.nom, p.rang_protocolaire AS "rangProtocolaire",
            to_char(p.date_debut, 'YYYY-MM-DD') AS "dateDebut", to_char(p.date_fin, 'YYYY-MM-DD') AS "dateFin"
     FROM postes_ministeriels p JOIN membres_gouvernement m ON m.id = p.membre_id`;
@@ -477,26 +538,38 @@ export async function liaisonsDesQG(): Promise<{ an: LiaisonsQG; senat: Liaisons
   return { an: liaisonsQG, senat: liaisonsSenat };
 }
 
-/** Recalcule fiches, échanges de séance et postes de toutes les questions. */
-export async function lierQuestions(options: { aujourdhui?: string; dryRun?: boolean } = {}): Promise<RapportLiaison> {
+/**
+ * Recalcule fiches, échanges de séance et postes des questions d'un périmètre
+ * (la nuit par défaut). L'historique n'a pas d'échange de séance : ses QG
+ * n'ont pas de texte, et les séances du Sénat en base commencent après.
+ */
+export async function lierQuestions(
+  options: { aujourdhui?: string; dryRun?: boolean; perimetre?: PerimetreQuestions } = {},
+): Promise<RapportLiaison> {
   const aujourdhui = options.aujourdhui ?? aujourdhuiParis();
   const dryRun = options.dryRun ?? false;
+  const perimetre = options.perimetre ?? 'nuit';
+  const filtre = filtrePerimetre(perimetre);
 
   // --- Fiches -----------------------------------------------------------------
-  const fiches = await lierFiches(dryRun);
+  const fiches = await lierFiches(dryRun, perimetre);
 
   // --- QG ↔ séance ------------------------------------------------------------
-  const { an: liaisonsQG, senat: liaisonsSenat } = await liaisonsDesQG();
+  const vide: LiaisonsQG = { echanges: new Map(), sansEchange: [], ambigues: [] };
+  const { an: liaisonsQG, senat: liaisonsSenat } = perimetre === 'nuit' ? await liaisonsDesQG() : { an: vide, senat: vide };
 
   // Les deux chambres ensemble : la différence porte sur toute la table.
   const echangesVoulus = new Map([...liaisonsQG.echanges, ...liaisonsSenat.echanges]);
   const liensVoulus = [...echangesVoulus].flatMap(([questionId, e]) =>
     e.interventions.map((i) => ({ questionId, interventionId: i.id, role: i.role })),
   );
-  const liensExistants = await prisma.questionIntervention.findMany({ select: { questionId: true, interventionId: true, role: true } });
+  // L'historique ne touche à aucun lien : il n'en a pas, et la différence porte
+  // sur toute la table.
+  const liensExistants =
+    perimetre === 'nuit' ? await prisma.questionIntervention.findMany({ select: { questionId: true, interventionId: true, role: true } }) : [];
   const cleLien = (l: { questionId: string; interventionId: string }) => `${l.questionId}|${l.interventionId}`;
   const dl = differencier(liensExistants, liensVoulus, { existant: cleLien, voulu: cleLien }, ['role'] as const);
-  if (!dryRun) {
+  if (!dryRun && perimetre === 'nuit') {
     await prisma.$transaction(
       async (tx) => {
         for (const lot of tranches(dl.aSupprimer, 1_000)) {
@@ -523,14 +596,15 @@ export async function lierQuestions(options: { aujourdhui?: string; dryRun?: boo
     id: string; chambre: 'assemblee' | 'senat'; statut: string; dateDepot: string; dateReponse: string | null;
     dateCloture: string | null; posteId: string | null; liaison: string | null;
   }>>`
-    SELECT id, chambre, statut, to_char(date_depot, 'YYYY-MM-DD') AS "dateDepot",
-           to_char(date_reponse, 'YYYY-MM-DD') AS "dateReponse", to_char(date_cloture, 'YYYY-MM-DD') AS "dateCloture",
-           poste_id AS "posteId", liaison
-    FROM questions`;
+    SELECT q.id, q.chambre, q.statut, to_char(q.date_depot, 'YYYY-MM-DD') AS "dateDepot",
+           to_char(q.date_reponse, 'YYYY-MM-DD') AS "dateReponse", to_char(q.date_cloture, 'YYYY-MM-DD') AS "dateCloture",
+           q.poste_id AS "posteId", q.liaison
+    FROM questions q WHERE ${filtre}`;
   const attributions = await prisma.$queryRaw<Array<AttributionPourLiaison & { id: string; questionId: string; posteId: string | null }>>`
-    SELECT id, question_id AS "questionId", rang, ministere_ref AS "ministereRef", libelle, libelle_court AS "libelleCourt",
-           nom_ministre AS "nomMinistre", to_char(date_jo, 'YYYY-MM-DD') AS "dateJo", poste_id AS "posteId"
-    FROM questions_attributions ORDER BY question_id, rang`;
+    SELECT a.id, a.question_id AS "questionId", a.rang, a.ministere_ref AS "ministereRef", a.libelle, a.libelle_court AS "libelleCourt",
+           a.nom_ministre AS "nomMinistre", to_char(a.date_jo, 'YYYY-MM-DD') AS "dateJo", a.poste_id AS "posteId"
+    FROM questions_attributions a JOIN questions q ON q.id = a.question_id
+    WHERE ${filtre} ORDER BY a.question_id, a.rang`;
   const attributionsParQuestion = new Map<string, typeof attributions>();
   for (const a of attributions) {
     const l = attributionsParQuestion.get(a.questionId);
@@ -554,7 +628,7 @@ export async function lierQuestions(options: { aujourdhui?: string; dryRun?: boo
       questionsAModifier.push({ id: q.id, posteId: r?.posteId ?? null, liaison: r?.liaison ?? null });
     }
     atts.forEach((a, i) => {
-      let posteId = rattacherAttribution(q.chambre, a, index);
+      let posteId = rattacherAttribution(q.chambre, a, index, q.dateDepot);
       // AN 15e : attributions sans date ; la dernière est celle de la question
       // (le poste qui a répondu, en séance pour une QG reliée).
       if (posteId === null && !a.dateJo && i === atts.length - 1 && r) posteId = r.posteId;
@@ -598,6 +672,6 @@ export async function lierQuestions(options: { aujourdhui?: string; dryRun?: boo
     postes: { modifiees: questionsAModifier.length, sansPoste, parLiaison },
     attributions: { modifiees: attributionsAModifier.length, sansPoste: attributionsSansPoste },
   };
-  logger.info({ ...rapport, dryRun }, 'Questions rattachées');
+  logger.info({ ...rapport, perimetre, dryRun }, 'Questions rattachées');
   return rapport;
 }

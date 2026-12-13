@@ -1,7 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import {
+  clesDuTheme,
+  coeurDuMinistere,
   dateDeReference,
   IndexPostes,
+  motsDuLibelle,
+  parIntituleDate,
+  parTheme,
+  rangDeQualite,
   intituleCorrespond,
   nomCorrespond,
   normaliserLibelle,
@@ -20,7 +26,8 @@ import {
 } from './questions-liaison';
 
 const poste = (p: Partial<PostePourQuestion> & Pick<PostePourQuestion, 'id' | 'organeUid' | 'dateDebut'>): PostePourQuestion => ({
-  intitule: 'Ministère', intituleCourt: null, prenom: 'Prénom', nom: 'Nom', rangProtocolaire: 10, dateFin: null, ...p,
+  intitule: 'Ministère', intituleCourt: null, qualite: 'Ministre', prenom: 'Prénom', nom: 'Nom', rangProtocolaire: 10, dateFin: null,
+  membreId: `${p.prenom ?? 'Prénom'} ${p.nom ?? 'Nom'}`, ...p,
 });
 
 // Gouvernements Barnier (21/09/2024 → 23/12/2024) et Bayrou (23/12/2024 → …).
@@ -335,5 +342,110 @@ describe('QG du Sénat ↔ séance, par le texte', () => {
     const r = relierQGSenat([qgDemilly, { ...qgDemilly, id: 'doublon' }], parJour);
     expect(r.ambigues.sort()).toEqual(['doublon', 'qg-demilly']);
     expect(r.echanges.size).toBe(0);
+  });
+});
+
+// -----------------------------------------------------------------------------
+// Sénat avant 2017 : intitulé daté, puis thème et date (G6, D16.4)
+// -----------------------------------------------------------------------------
+
+// Postes historiques, inspirés de la composition réelle (Fabius, Chirac II, Jospin).
+const anciens = [
+  poste({ id: 'agri-nallet', organeUid: 'HIST-O-1', intitule: "Ministre de l'agriculture", intituleCourt: 'Agriculture', prenom: 'Henri', nom: 'Nallet', dateDebut: '1985-04-04', dateFin: '1986-03-20' }),
+  poste({ id: 'agri-guillaume', organeUid: 'HIST-O-1', intitule: "Ministre de l'agriculture", intituleCourt: 'Agriculture', prenom: 'François', nom: 'Guillaume', dateDebut: '1986-03-20', dateFin: '1988-05-10' }),
+  poste({ id: 'mer-lengagne', organeUid: 'HIST-O-2', qualite: "Secrétaire d'État", intitule: "Secrétaire d'État auprès du ministre de l'urbanisme, chargé de la mer", intituleCourt: 'Mer', prenom: 'Guy', nom: 'Lengagne', dateDebut: '1984-07-19', dateFin: '1986-03-20' }),
+  poste({ id: 'domtom-lemoine', organeUid: 'HIST-O-3', qualite: "Secrétaire d'État", intitule: "Secrétaire d'État chargé des départements et territoires d'outre-mer", intituleCourt: "Départements et territoires d'outre-mer", prenom: 'Georges', nom: 'Lemoine', dateDebut: '1984-07-19', dateFin: '1986-03-20' }),
+  poste({ id: 'eco-fabius', organeUid: 'HIST-O-4', intitule: "Ministre de l'économie, des finances et de l'industrie", intituleCourt: 'Économie, finances et industrie', prenom: 'Laurent', nom: 'Fabius', dateDebut: '2000-03-27', dateFin: '2002-05-06' }),
+  poste({ id: 'budget-parly', organeUid: 'HIST-O-5', qualite: "Secrétaire d'État", intitule: "Secrétaire d'État auprès du ministre de l'économie, des finances et de l'industrie, chargée du budget", intituleCourt: 'Budget', prenom: 'Florence', nom: 'Parly', dateDebut: '2000-01-03', dateFin: '2002-05-06' }),
+  poste({ id: 'industrie-pierret', organeUid: 'HIST-O-6', qualite: "Secrétaire d'État", intitule: "Secrétaire d'État auprès du ministre de l'économie, des finances et de l'industrie, chargé de l'industrie", intituleCourt: 'Industrie', prenom: 'Christian', nom: 'Pierret', dateDebut: '1997-06-04', dateFin: '2002-05-06' }),
+  poste({ id: 'pm-jospin', organeUid: 'HIST-O-7', qualite: 'Premier ministre', intitule: 'Premier ministre', intituleCourt: 'Premier ministre', prenom: 'Lionel', nom: 'Jospin', dateDebut: '1997-06-02', dateFin: '2002-05-06' }),
+  poste({ id: 'se-pm-a', organeUid: 'HIST-O-8', qualite: "Secrétaire d'État", intitule: "Secrétaire d'État auprès du Premier ministre, chargé de la fonction publique", intituleCourt: 'Fonction publique', prenom: 'Anne', nom: 'Un', dateDebut: '1997-06-04', dateFin: '2002-05-06' }),
+  poste({ id: 'se-pm-b', organeUid: 'HIST-O-9', qualite: "Secrétaire d'État", intitule: "Secrétaire d'État auprès du Premier ministre, chargé du plan", intituleCourt: 'Plan', prenom: 'Bruno', nom: 'Deux', dateDebut: '1997-06-04', dateFin: '2002-05-06' }),
+  poste({ id: 'sante-2005', organeUid: 'HIST-O-10', intitule: 'Ministre de la santé et des solidarités', intituleCourt: 'Santé et solidarités', prenom: 'Xavier', nom: 'Bertrand', dateDebut: '2005-06-02', dateFin: '2007-03-26' }),
+];
+const indexAncien = new IndexPostes(anciens);
+
+describe('thème et date : les mots', () => {
+  it('mots entiers au pluriel près, « outre-mer » d’un seul tenant', () => {
+    expect(motsDuLibelle('Postes et télécommunications')).toEqual(['poste', 'telecommunication']);
+    expect(motsDuLibelle("Départements et territoires d'outre-mer")).toEqual(['departement', 'territoire', 'outremer']);
+    expect(clesDuTheme('Budget (M.D.)')).toEqual([['budget']]);
+    expect(clesDuTheme('Postes')).toEqual([['poste'], ['p', 't'], ['telecommunication']]);
+  });
+  it('rang des qualités, du Premier ministre au secrétaire d’État', () => {
+    expect(rangDeQualite('Premier ministre')).toBe(0);
+    expect(rangDeQualite("Ministre d'État, ministre")).toBe(1);
+    expect(rangDeQualite('Garde des sceaux, ministre de la justice')).toBe(2);
+    expect(rangDeQualite('Ministre délégué')).toBe(3);
+    expect(rangDeQualite("Secrétaire d'État")).toBe(4);
+  });
+  it('le cœur d’un ministère daté du Sénat est celui de l’intitulé du poste', () => {
+    expect(coeurDuMinistere('Ministère de la santé et des solidarités')).toBe(coeurDuMinistere('Santé et solidarités'));
+    expect(coeurDuMinistere("Ministère délégué à la ville et à la rénovation urbaine")).toBe('ville renovation urbaine');
+  });
+});
+
+describe('parTheme : le ministre déduit du thème et de la date', () => {
+  it('un seul poste au thème ce jour-là', () => {
+    expect(parTheme('Agriculture', '1985-05-30', indexAncien)).toEqual({ posteId: 'agri-nallet', liaison: 'theme_date' });
+  });
+  it('« Mer » ne désigne pas l’outre-mer', () => {
+    expect(parTheme('Mer', '1985-05-30', indexAncien)?.posteId).toBe('mer-lengagne');
+  });
+  it('le jour d’une passation, le sortant : la réponse a été signée avant', () => {
+    expect(parTheme('Agriculture', '1986-03-20', indexAncien)?.posteId).toBe('agri-nallet');
+  });
+  it('plusieurs personnes : le plus haut rang (« Économie » : le ministre, pas ses secrétaires d’État)', () => {
+    expect(parTheme('Économie', '2001-01-10', indexAncien)?.posteId).toBe('eco-fabius');
+  });
+  it('« (S.E.) » ne retient que les secrétaires d’État ; deux à égalité : aucun', () => {
+    expect(parTheme('Premier ministre (S.E.)', '2001-01-10', indexAncien)).toBeNull();
+  });
+  it('« Premier ministre » seul : le Premier ministre', () => {
+    expect(parTheme('Premier ministre', '2001-01-10', indexAncien)?.posteId).toBe('pm-jospin');
+  });
+  it('« Budget » : le seul poste au portefeuille du budget, même secrétaire d’État', () => {
+    expect(parTheme('Budget', '2001-01-10', indexAncien)?.posteId).toBe('budget-parly');
+  });
+  it('aucun poste au thème : rien', () => {
+    expect(parTheme('Commerce et artisanat', '2001-01-10', indexAncien)).toBeNull();
+  });
+});
+
+describe('parIntituleDate : le ministère daté de 2002 à 2017', () => {
+  it('l’intitulé du ministère désigne un seul ministre en fonction', () => {
+    expect(parIntituleDate({ libelle: 'Ministère de la santé et des solidarités' }, '2006-01-12', indexAncien)).toEqual({
+      posteId: 'sante-2005',
+      liaison: 'libelle',
+    });
+  });
+});
+
+describe('rattacherQuestion : Sénat sans nom de ministre', () => {
+  const question = (dateDepot: string, dateReponse: string, libelle: string, libelleCourt: string): QuestionPourLiaison => ({
+    chambre: 'senat',
+    statut: 'repondue',
+    dateDepot,
+    dateReponse,
+    dateCloture: null,
+    attributions: [{ rang: 0, ministereRef: '1', libelle, libelleCourt, nomMinistre: null, dateJo: dateReponse }],
+  });
+  it('avant 2002 : le thème', () => {
+    expect(rattacherQuestion(question('2000-11-02', '2001-01-10', 'Économie', 'Économie'), indexAncien, '2026-12-13')?.liaison).toBe('theme_date');
+  });
+  it('de 2002 à 2017 : l’intitulé daté d’abord', () => {
+    expect(
+      rattacherQuestion(question('2005-10-06', '2006-01-12', 'Ministère de la santé et des solidarités', 'Santé et solidarités'), indexAncien, '2026-12-13'),
+    ).toEqual({ posteId: 'sante-2005', liaison: 'libelle' });
+  });
+  it('depuis le 21/06/2017, la nuit ne déduit rien : sans nom, pas de poste', () => {
+    const recent = new IndexPostes([poste({ id: 'agri-2020', organeUid: 'PO1', intitule: "Ministère de l'agriculture", intituleCourt: 'Agriculture', dateDebut: '2020-07-06' })]);
+    expect(rattacherQuestion(question('2021-01-07', '2021-03-04', 'Agriculture', 'Agriculture'), recent, '2026-12-13')).toBeNull();
+  });
+  it('une attribution d’avant 2002 n’est jamais rattachée par déduction', () => {
+    const a = { rang: 0, ministereRef: '1', libelle: 'Économie', libelleCourt: 'Économie', nomMinistre: null, dateJo: '2001-01-10' };
+    expect(rattacherAttribution('senat', a, indexAncien, '2000-11-02')).toBeNull();
+    const b = { ...a, libelle: 'Ministère de la santé et des solidarités', libelleCourt: 'Santé et solidarités', dateJo: '2006-01-12' };
+    expect(rattacherAttribution('senat', b, indexAncien, '2005-10-06')).toBe('sante-2005');
   });
 });
