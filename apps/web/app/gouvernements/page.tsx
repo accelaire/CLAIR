@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { Landmark } from 'lucide-react';
 import { fetchRessource } from '@/lib/api-server';
 import { BreadcrumbJsonLd } from '@/components/seo/JsonLd';
-import { LigneSources, SOURCE_AN } from '@/components/ui/ligne-sources';
+import { LigneSources, SOURCE_AN, SOURCE_HISTORIQUE } from '@/components/ui/ligne-sources';
 import { GouvernementsParPresidence, type GroupePresidence } from '@/components/gouvernements/liste-gouvernements';
 import { aujourdhui, de, duree, joursDuGouvernement as jours, nomComplet, type GouvernementResume, type SourceGouvernements } from '@/lib/gouvernements';
 
@@ -13,17 +13,17 @@ const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://clair.vote';
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: 'Gouvernements de la Ve République depuis 2007',
+  title: 'Gouvernements de la Ve République depuis 1959',
   description:
-    'Tous les gouvernements depuis Fillon I (2007) : Premier ministre, président de la République, dates et composition, ' +
-    "d'après l'open data de l'Assemblée nationale.",
+    'Tous les gouvernements de la Ve République, de Debré à aujourd’hui : Premier ministre, président de la République, ' +
+    'dates et composition, d’après les décrets de composition et l’open data de l’Assemblée nationale.',
   alternates: { canonical: `${BASE_URL}/gouvernements` },
 };
 
 /**
  * Les gouvernements regroupés par la présidence pendant laquelle ils ont
  * commencé, dans l'ordre reçu (le plus récent d'abord). Les durées se comparent
- * au sein d'une présidence : à l'échelle du plus long gouvernement depuis 2007,
+ * au sein d'une présidence : à l'échelle du plus long gouvernement depuis 1959,
  * les gouvernements d'un quinquennat agité paraîtraient tous minuscules.
  */
 function parPresidence(gouvernements: GouvernementResume[], jour: string): GroupePresidence[] {
@@ -59,7 +59,9 @@ function parPresidence(gouvernements: GouvernementResume[], jour: string): Group
 export default async function GouvernementsPage() {
   // `fetchRessource` lève sur une panne de l'API : la page garde alors sa
   // version précédente au lieu d'être remplacée par une page vide.
-  const reponse = await fetchRessource<{ data: GouvernementResume[]; source: SourceGouvernements }>('/gouvernements');
+  const reponse = await fetchRessource<{ data: GouvernementResume[]; source: SourceGouvernements; sourceHistorique?: SourceGouvernements }>(
+    '/gouvernements',
+  );
   const gouvernements = reponse?.data ?? [];
   const jour = aujourdhui();
 
@@ -91,7 +93,10 @@ export default async function GouvernementsPage() {
             {reponse?.source && (
               <LigneSources
                 className="mt-3 text-xs text-muted-foreground"
-                sources={[{ ...SOURCE_AN, url: reponse.source.url }]}
+                sources={[
+                  { ...SOURCE_AN, url: reponse.source.url },
+                  ...(reponse.sourceHistorique ? [{ ...SOURCE_HISTORIQUE, url: reponse.sourceHistorique.url }] : []),
+                ]}
                 methodologie="/methodologie#gouvernements"
                 liens={[{ libelle: 'Tous les ministres', href: '/gouvernements/membres' }]}
               />

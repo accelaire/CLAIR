@@ -129,7 +129,11 @@ function CarteGouvernement({
           <p className="mt-2 inline-flex items-center gap-1 text-sm text-muted-foreground">
             <Users className="h-3.5 w-3.5" />
             {g.nbMembres} membres
-            {femmes !== null && `, dont ${femmes} femmes (${Math.round((100 * femmes) / Math.max(g.nbMembres, 1))} %)`}
+            {/* Avant 1967, aucune femme dans certains gouvernements : « dont aucune femme », pas « 0 femmes ». */}
+            {femmes !== null &&
+              (femmes === 0
+                ? ', dont aucune femme'
+                : `, dont ${femmes} ${femmes > 1 ? 'femmes' : 'femme'} (${Math.round((100 * femmes) / Math.max(g.nbMembres, 1))} %)`)}
           </p>
           {/* Absent d'une réponse antérieure au bilan, null hors couverture (pas de données, et non zéro). */}
           {g.bilan && (

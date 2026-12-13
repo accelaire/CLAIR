@@ -10,7 +10,7 @@ import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
 import { FilterBar } from '@/components/FilterBar';
 import { ComparisonSelectionBar, useComparisonSelection, type SelectedParlementaire } from '@/components/comparison';
 import { PortraitImage } from '@/components/gouvernements/portrait';
-import { LigneSources, SOURCE_AN } from '@/components/ui/ligne-sources';
+import { LigneSources, SOURCE_AN, SOURCE_HISTORIQUE } from '@/components/ui/ligne-sources';
 import { nomComplet } from '@/lib/gouvernements';
 
 // La liste des ministres (G5, #157), sur le modèle de celle des députés :
@@ -141,6 +141,7 @@ export function ListeMinistres({
   gouvernements,
   depuis,
   source,
+  sourceHistorique,
 }: {
   membres: readonly MinistreListe[];
   domaines: ReadonlyArray<{ cle: string; libelle: string }>;
@@ -149,6 +150,8 @@ export function ListeMinistres({
   /** L'année du plus ancien gouvernement servi */
   depuis: string;
   source: string;
+  /** Adresse du relevé des décrets (gouvernements d'avant 2007) ; absente d'une réponse plus ancienne. */
+  sourceHistorique?: string | null;
 }) {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -221,7 +224,7 @@ export function ListeMinistres({
           </p>
           <LigneSources
             className="mt-1 text-xs text-muted-foreground"
-            sources={[{ ...SOURCE_AN, url: source }]}
+            sources={[{ ...SOURCE_AN, url: source }, ...(sourceHistorique ? [{ ...SOURCE_HISTORIQUE, url: sourceHistorique }] : [])]}
             methodologie="/methodologie#gouvernements"
             liens={[{ libelle: 'Tous les gouvernements', href: '/gouvernements' }]}
           />

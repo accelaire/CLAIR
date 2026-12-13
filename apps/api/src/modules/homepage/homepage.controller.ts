@@ -34,7 +34,7 @@ interface HomepageStats {
   amendements: number;
   /** Pétitions des deux chambres, closes comprises. */
   petitions: number;
-  /** Gouvernements depuis 2007, celui en fonction compris. */
+  /** Gouvernements depuis 1959, celui en fonction compris. */
   gouvernements: number;
 }
 

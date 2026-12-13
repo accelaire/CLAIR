@@ -16,7 +16,7 @@ import type { ApplicationDuMembre } from '@/lib/application-lois';
 import type { ReponseDeclarations } from '@/lib/declarations-hatvp';
 import { DeclarationsHatvp } from '@/components/declarations-hatvp/declarations-hatvp';
 import { OngletsMembre } from '@/components/gouvernements/onglets-membre';
-import { LigneSources, SOURCE_AN, SOURCE_SENAT, sourceLexImpact } from '@/components/ui/ligne-sources';
+import { LigneSources, SOURCE_HISTORIQUE, SOURCE_SENAT, sourceComposition, sourceLexImpact } from '@/components/ui/ligne-sources';
 import { cumulerStatsQuestions, totalRecues, type QuestionsDuMembre } from '@/lib/questions';
 import { QuestionsRecuesListe } from '@/components/questions/questions-recues';
 import {
@@ -44,7 +44,13 @@ export function generateStaticParams() {
   return [];
 }
 
-type Reponse = { data: MembreGouvernement; source: SourceGouvernements; sourceBilan?: SourceGouvernements };
+type Reponse = {
+  data: MembreGouvernement;
+  source: SourceGouvernements;
+  /** Postes d'avant 2007 : le relevé des décrets ; null sans eux (absent d'une réponse plus ancienne). */
+  sourceHistorique?: SourceGouvernements | null;
+  sourceBilan?: SourceGouvernements;
+};
 
 async function getMembre(slug: string) {
   // `null` sur un vrai 404 seulement : une panne de l'API lève, et la version
@@ -102,7 +108,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
 
 /**
  * La page d'un membre du Gouvernement qui n'a pas de fiche de député ou de
- * sénateur (166 sur 311 depuis 2007), au gabarit d'une fiche : en-tête, bilan
+ * sénateur (la plupart des ministres d'avant 2007), au gabarit d'une fiche : en-tête, bilan
  * au Gouvernement avec les mêmes cartes, parcours avec la même frise. Une
  * personne qui a une fiche y est redirigée : une seule page par personne.
  */
@@ -203,7 +209,8 @@ export default async function MembrePage({ params }: { params: { slug: string } 
             <LigneSources
               className=""
               sources={[
-                { ...SOURCE_AN, url: reponse.source.url },
+                sourceComposition(reponse.source.url),
+                ...(reponse.sourceHistorique ? [{ ...SOURCE_HISTORIQUE, url: reponse.sourceHistorique.url }] : []),
                 ...((questions && totalRecues(questions.data.total) > 0) || m.postes.some((p) => p.bilan) ? [SOURCE_SENAT] : []),
                 ...(applicationLois?.data.chefDeFile || applicationLois?.data.cosignataire
                   ? [sourceLexImpact(applicationLois.source.url)]
