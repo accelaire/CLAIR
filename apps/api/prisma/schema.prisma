@@ -451,8 +451,10 @@ model Presidence {
   nom       String
   dateDebut DateTime  @map("date_debut") @db.Date
   dateFin   DateTime? @map("date_fin") @db.Date // null = en cours
+  // Intérim du président du Sénat (Alain Poher, 1969 et 1974) : pas une présidence élue.
+  interim   Boolean   @default(false)
 
-  acteurUid       String?        @map("acteur_uid") // PA…, absent pour Nicolas Sarkozy
+  acteurUid       String?        @map("acteur_uid") // PA… ou HIST-M-…, absent pour Nicolas Sarkozy
   parlementaireId String?        @map("parlementaire_id")
   parlementaire   Parlementaire? @relation(fields: [parlementaireId], references: [id], onDelete: SetNull)
   liaison         String? // comme MembreGouvernement.liaison
