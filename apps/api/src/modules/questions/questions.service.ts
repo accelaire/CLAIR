@@ -101,6 +101,7 @@ const selectionListe = {
   groupeSource: true,
   dateSignalement: true,
   urlSource: true,
+  liaison: true,
   attributions: { orderBy: { rang: 'desc' }, take: 1, select: { libelle: true, libelleCourt: true } },
   poste: { select: selectionPoste },
 } as const;
@@ -127,6 +128,8 @@ function questionListee(q: QuestionListee) {
     groupeSource: q.groupeSource,
     signalee: q.dateSignalement !== null,
     poste: poste(q.poste),
+    /** Le ministre est déduit du thème de la réponse et de la date (Sénat avant 2017), pas publié. */
+    ministreDeduit: q.liaison === 'theme_date',
     urlSource: q.urlSource,
   };
 }

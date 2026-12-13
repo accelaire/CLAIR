@@ -236,7 +236,7 @@ describe('GouvernementsService, membres', () => {
     });
   });
 
-  it('questions d’un membre : chaque poste depuis juin 2017, et le total ; rien d’inventé avant', async () => {
+  it('questions d’un membre : chaque poste couvert (questions du Sénat depuis 1978), et le total ; rien d’inventé avant', async () => {
     const poste = (id: string, debut: string, fin: string | null) => ({
       id,
       uid: id,
@@ -251,13 +251,15 @@ describe('GouvernementsService, membres', () => {
     });
     prisma.membreGouvernement.findUnique.mockResolvedValueOnce({
       ...identite('jean-dupont', 'Jean', 'Dupont', null),
-      postes: [poste('PM2', '2024-12-24', null), poste('PM1', '2012-05-16', '2014-03-31')],
+      postes: [poste('PM2', '2024-12-24', null), poste('PM1', '1962-04-15', '1966-01-08')],
     });
     // Une ligne par groupe (ici, un poste chacun) et le total (`horsGroupe` = 1).
     const ligne = (groupe: string | null, horsGroupe: number, recues: number, repondues: number) => ({
       posteId: null, groupe, horsPoste: 1, horsGroupe, nature: 'ecrite', recues, repondues, enAttenteEchues: recues - repondues,
     });
     prisma.$queryRaw.mockResolvedValueOnce([ligne('PM2', 0, 10, 8), ligne(null, 1, 10, 8)]);
+    // Une personne : les questions au ministre déduit, à part (D16.5).
+    prisma.$queryRaw.mockResolvedValueOnce([{ posteId: 'PM2', n: 0 }]);
 
     const { data } = await service.getQuestionsDuMembre('jean-dupont');
 

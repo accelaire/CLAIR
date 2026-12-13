@@ -1174,14 +1174,17 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
   },
   questions_dates_hors_bornes: {
     type: 'invariant',
-    label: 'Questions datées avant juin 2017 ou plus de 14 jours dans le futur (date mal lue)',
+    label: 'Questions datées avant leur source (AN : juin 2017, Sénat : 14/02/1978) ou plus de 14 jours dans le futur (date mal lue)',
     min: 0,
     max: 0,
     // Les deux chambres publient d'avance ce qui paraîtra au prochain JO : le
     // 22/11/2026, des réponses datées du jeudi 26 (Sénat) et des clôtures du
-    // mardi 24 (AN). Au-delà de deux semaines, c'est une date mal lue.
+    // mardi 24 (AN). Au-delà de deux semaines, c'est une date mal lue. Le Sénat
+    // remonte à la première question de son dump (G6, étape 2).
     query: `SELECT COUNT(*)::int AS value FROM questions
-      WHERE date_depot < DATE '2017-06-01' OR date_depot > CURRENT_DATE + 14
+      WHERE (chambre = 'assemblee' AND date_depot < DATE '2017-06-01')
+         OR (chambre = 'senat' AND date_depot < DATE '1978-02-14')
+         OR date_depot > CURRENT_DATE + 14
          OR date_reponse > CURRENT_DATE + 14 OR date_cloture > CURRENT_DATE + 14`,
   },
   questions_statut_reponse_incoherents: {
@@ -1195,10 +1198,14 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
   },
   questions_reponse_avant_depot: {
     type: 'invariant',
-    label: 'Questions dont la réponse est publiée avant la question',
+    label: 'Questions dont la réponse est publiée avant la question (Sénat avant 2017 : au-delà des 34 publiées ainsi)',
     min: 0,
     max: 0,
-    query: `SELECT COUNT(*)::int AS value FROM questions WHERE date_reponse < date_depot`,
+    // Le dump du Sénat date 34 réponses d'avant 2017 avant leur question
+    // (mesuré le 13/12/2026) : gardées telles que publiées, tolérées.
+    query: `SELECT (COUNT(*) FILTER (WHERE NOT (chambre = 'senat' AND date_depot < DATE '2017-06-21'))
+      + GREATEST(COUNT(*) FILTER (WHERE chambre = 'senat' AND date_depot < DATE '2017-06-21') - 34, 0))::int AS value
+      FROM questions WHERE date_reponse < date_depot`,
   },
   questions_sans_attribution: {
     type: 'invariant',
@@ -1210,14 +1217,18 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
   },
   questions_repondues_sans_poste: {
     type: 'invariant',
-    label: 'Chambres dont plus de 0,5 % des questions répondues n’ont pas de poste ministériel',
+    label: 'Chambres dont plus de 0,5 % des questions répondues n’ont pas de poste ministériel (Sénat avant 2017 : 1 %)',
     min: 0,
     max: 0,
-    // Mesuré le 22/11/2026 (base locale) : AN 0,23 %, Sénat 0,11 %.
+    // Mesuré le 22/11/2026 (base locale) : AN 0,23 %, Sénat 0,11 %. Le Sénat
+    // d'avant le 21/06/2017, sans nom de ministre jusqu'en 2007 : 0,46 % le
+    // 13/12/2026 (thèmes sans portefeuille, égalités de la déduction).
     query: `SELECT COUNT(*)::int AS value FROM (
-      SELECT chambre FROM questions WHERE statut = 'repondue'
-      GROUP BY chambre
-      HAVING COUNT(*) FILTER (WHERE poste_id IS NULL) > 0.005 * COUNT(*)) x`,
+      SELECT chambre, historique FROM (
+        SELECT chambre, poste_id, (chambre = 'senat' AND date_depot < DATE '2017-06-21') AS historique
+        FROM questions WHERE statut = 'repondue') r
+      GROUP BY chambre, historique
+      HAVING COUNT(*) FILTER (WHERE poste_id IS NULL) > (CASE WHEN historique THEN 0.01 ELSE 0.005 END) * COUNT(*)) x`,
   },
   questions_poste_hors_periode: {
     type: 'invariant',
@@ -1252,11 +1263,15 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
   },
   questions_sans_fiche: {
     type: 'invariant',
-    label: 'Chambres dont plus de 1 % des questions n’ont pas la fiche de leur auteur',
+    label: 'Chambres dont plus de 1 % des questions n’ont pas la fiche de leur auteur (hors Sénat avant 2017)',
     min: 0,
     max: 0,
+    // Les sénateurs partis avant 1998 n'ont pas de fiche : 53,5 % seulement des
+    // questions du Sénat d'avant 2017 ont la leur (13/12/2026), hors contrôle.
     query: `SELECT COUNT(*)::int AS value FROM (
-      SELECT chambre FROM questions GROUP BY chambre
+      SELECT chambre FROM questions
+      WHERE NOT (chambre = 'senat' AND date_depot < DATE '2017-06-21')
+      GROUP BY chambre
       HAVING COUNT(*) FILTER (WHERE parlementaire_id IS NULL) > 0.01 * COUNT(*)) x`,
   },
   questions_qg_non_reliees: {
@@ -1294,6 +1309,16 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
                       AND i.date >= q.date_depot - 1 AND i.date < q.date_depot)
       HAVING COUNT(*) FILTER (WHERE NOT EXISTS (
         SELECT 1 FROM questions_interventions qi WHERE qi.question_id = q.id)) > 0.02 * COUNT(*)) x`,
+  },
+  questions_theme_date_hors_historique: {
+    type: 'invariant',
+    label: 'Questions au ministre déduit du thème hors du Sénat d’avant le 21/06/2017',
+    min: 0,
+    max: 0,
+    // La déduction (`theme_date`, G6 D16.4) ne vaut que pour le Sénat sans nom
+    // de ministre : ailleurs, la source le nomme ou donne son organe.
+    query: `SELECT COUNT(*)::int AS value FROM questions
+      WHERE liaison = 'theme_date' AND NOT (chambre = 'senat' AND date_depot < DATE '2017-06-21')`,
   },
   questions_fraicheur: {
     type: 'invariant',
@@ -1342,9 +1367,10 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
   },
   questions_senat_count: {
     type: 'threshold',
-    label: 'Questions du Sénat depuis le 21/06/2017',
-    // 61 282 le 22/11/2026.
-    min: 61_000,
+    label: 'Questions du Sénat depuis 1978',
+    // 61 282 depuis le 21/06/2017 le 22/11/2026 ; avec l'historique (G6,
+    // étape 2) : 294 732 en local le 13/12/2026 (233 065 avant le 21/06/2017).
+    min: 290_000,
     query: `SELECT COUNT(*)::int AS value FROM questions WHERE chambre = 'senat'`,
   },
   parlementaires_count: {

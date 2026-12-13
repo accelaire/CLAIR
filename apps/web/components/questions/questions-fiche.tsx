@@ -28,6 +28,9 @@ import {
 
 const TAILLE_PAGE = 20;
 
+/** Avant ce jour, les questions du Sénat sont chargées sans leur texte (G6) : il se lit sur senat.fr. */
+const DEBUT_TEXTES_SENAT = '2017-06-21';
+
 /** Ce que la ligne dit du sort de la question : la réponse et son délai, ou depuis quand elle attend. */
 function Sort({ q }: { q: QuestionListee }) {
   // Une question au Gouvernement est posée et répondue en séance le même jour.
@@ -86,7 +89,27 @@ function DetailQuestion({ uid }: { uid: string }) {
           texte={q.reponse.texte}
         />
       )}
-      {!q.texte && !q.reponse?.texte && <p className="text-xs text-muted-foreground">La source ne publie pas de texte pour cette question.</p>}
+      {!q.texte && !q.reponse?.texte && (
+        <p className="text-xs text-muted-foreground">
+          {q.chambre === 'senat' && q.dateDepot < DEBUT_TEXTES_SENAT ? (
+            // Questions du Sénat d'avant le 21/06/2017 : chargées sans leur texte (G6).
+            <>
+              Le texte de cette question et de sa réponse se lit sur le site du Sénat
+              {q.urlSource && (
+                <>
+                  {' : '}
+                  <a href={q.urlSource} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                    senat.fr
+                  </a>
+                </>
+              )}
+              .
+            </>
+          ) : (
+            'La source ne publie pas de texte pour cette question.'
+          )}
+        </p>
+      )}
 
       <ul className="space-y-1 text-xs text-muted-foreground">
         {attributions.length > 1 && (
@@ -101,13 +124,19 @@ function DetailQuestion({ uid }: { uid: string }) {
             ))}
           </li>
         )}
+        {q.liaison === 'theme_date' && (
+          <li>
+            Le Sénat ne nomme pas le ministre qui a répondu (jamais avant juin 2002, pas toujours jusqu’en 2017) : CLAIR le
+            déduit du thème de la réponse et du gouvernement en fonction à sa date.
+          </li>
+        )}
         {q.dateSignalement && <li>Signalée le {dateLongue(q.dateSignalement)} par un président de groupe : réponse attendue sous dix jours.</li>}
         {q.renouvellements.length > 0 && (
           <li>Renouvelée le {q.renouvellements.map(dateLongue).join(', le ')}.</li>
         )}
         {q.rappels.length > 0 && <li>Rappelée {q.rappels.length === 1 ? 'une fois' : `${q.rappels.length} fois`} par son auteur.</li>}
         {q.questionRappelee && (
-          <li>Rappel d’une question {q.questionRappelee.dateDepot ? `publiée le ${dateLongue(q.questionRappelee.dateDepot)}` : 'antérieure à juin 2017'}.</li>
+          <li>Rappel d’une question {q.questionRappelee.dateDepot ? `publiée le ${dateLongue(q.questionRappelee.dateDepot)}` : 'antérieure à 1978'}.</li>
         )}
         {q.transformeeEn && (
           <li>Transformée en question orale{q.transformeeEn.dateDepot && <> le {dateLongue(q.transformeeEn.dateDepot)}</>}.</li>
@@ -191,6 +220,11 @@ function LigneQuestion({ q }: { q: QuestionListee & { auteur?: AuteurQuestion } 
         <PastilleStatut statut={q.statut} />
         {q.auteur && <Auteur a={q.auteur} />}
         {q.ministere && <span>{q.ministere}</span>}
+        {q.ministreDeduit && (
+          <span title="Le Sénat ne nomme pas ce ministre : CLAIR le déduit du thème de la réponse et de la date">
+            Ministre déduit
+          </span>
+        )}
         <Sort q={q} />
         {q.signalee && (
           <span className="inline-flex items-center gap-1" title="Signalée par un président de groupe : réponse attendue sous dix jours">
@@ -400,7 +434,7 @@ export function QuestionsFiche({
       filtreChambre={!!parcours?.deuxChambres}
       note={
         <p className="text-xs text-muted-foreground">
-          Questions publiées au Journal officiel depuis la XVe législature à l’Assemblée et depuis le 21 juin 2017 au Sénat. Le délai de
+          Questions publiées au Journal officiel depuis la XVe législature à l’Assemblée et depuis 1978 au Sénat (avant juin 2017, le texte se lit sur senat.fr). Le délai de
           réponse va de la publication de la question à celle de la réponse ; le règlement des deux chambres donne un mois au ministre,
           renouvelable une fois.{' '}
           <Link href="/methodologie#questions" className="underline hover:text-foreground">

@@ -65,7 +65,14 @@ import { syncGouvernements } from './workers/gouvernements.js';
 import { libererArchivesAMO30 } from './sources/assemblee-nationale/amo30-archive.js';
 import { SENAT_SESSION_MIN } from './workers/mandats.js';
 import { separerHomonyme, lierIdentifiant, fusionnerFiches } from './workers/identite-fiches.js';
-import { LEGISLATURE_QUESTIONS_COURANTE, lierQuestions, syncQuestionsAN, syncQuestionsSenat, type RapportContenu } from './workers/questions.js';
+import {
+  LEGISLATURE_QUESTIONS_COURANTE,
+  lierQuestions,
+  syncQuestionsAN,
+  syncQuestionsSenat,
+  syncQuestionsSenatHistorique,
+  type RapportContenu,
+} from './workers/questions.js';
 import { archivesQuestionsAN } from './sources/assemblee-nationale/questions-client.js';
 import { logger } from './utils/logger';
 import { errorMessage } from './utils/errors';
@@ -830,6 +837,11 @@ program
       console.log(`   fiches liées  : ${r.rattaches} par état civil`);
       if (r.ambiguites.length > 0) for (const a of r.ambiguites) console.log(`   ambiguïté     : ${a}`);
       if (!r.dryRun) console.log('   À suivre : purge Redis des clés gouvernement*, liaison de l’application des lois (la nuit la fait).');
+      const postesTouches = r.postes.crees + r.postes.modifies + r.postes.supprimes + r.membres.crees + r.membres.modifies + r.membres.supprimes;
+      if (!r.dryRun && postesTouches > 0) {
+        // La nuit ne relit pas les questions du Sénat d'avant 2017 (D16.6).
+        console.log('   À relancer : sync-questions-historique --senat (postes des questions du Sénat d’avant le 21/06/2017).');
+      }
     } catch (error) {
       logger.error({ error: errorMessage(error) }, 'sync-gouvernements-historique failed');
       code = 1;
@@ -1085,6 +1097,30 @@ function afficherLiaison(r: Awaited<ReturnType<typeof lierQuestions>>) {
   console.log(`   sans poste    : ${Object.entries(r.postes.sansPoste).sort().map(([k, v]) => `${k} ${v}`).join(', ') || 'aucune'}`);
   console.log(`   attributions  : ${r.attributions.modifiees} modifiées, ${r.attributions.sansPoste} sans poste`);
 }
+
+program
+  .command('sync-questions-historique')
+  .description(
+    'Questions du Sénat de 1978 au 20/06/2017, sans texte, chargées une fois (G6) puis reliées (fiches, postes, ministre déduit du thème avant 2002). Jamais la nuit.',
+  )
+  .requiredOption('--senat', 'Le Sénat (seule chambre disponible)')
+  .option('--archive <chemin>', 'questions.zip déjà téléchargé')
+  .option('--aujourdhui <date>', 'Date de référence des questions en attente (AAAA-MM-JJ, défaut : aujourd’hui à Paris)')
+  .option('--dry-run', 'Compter sans rien écrire')
+  .action(async (options) => {
+    try {
+      const dryRun = Boolean(options.dryRun);
+      console.log(`\n📨 Questions du Sénat d'avant le 21/06/2017${dryRun ? ' (essai à blanc, rien écrit)' : ''} :`);
+      const r = await syncQuestionsSenatHistorique({ archive: options.archive, dryRun, aujourdhui: options.aujourdhui });
+      afficherContenu('Sénat historique', r.contenu);
+      if (r.liaison) afficherLiaison(r.liaison);
+      if (!dryRun) console.log('\n   À suivre : purge Redis des clés gouvernement* et questions*.');
+      process.exit(0);
+    } catch (error) {
+      logger.error({ error: errorMessage(error) }, 'sync-questions-historique failed');
+      process.exit(1);
+    }
+  });
 
 program
   .command('lier-questions')

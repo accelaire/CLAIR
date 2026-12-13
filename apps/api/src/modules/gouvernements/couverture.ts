@@ -35,7 +35,7 @@ export interface PeriodeCouverture {
 }
 
 /**
- * Le bilan et les questions commencent avec Philippe II (20 juin 2017),
+ * Le bilan et les questions de l’Assemblée commencent avec Philippe II (20 juin 2017),
  * premier gouvernement de la 15e législature, qui s'ouvre le 21. Rien n'est
  * publié son premier jour : aucune question au JO du Sénat entre le 15 et le
  * 22 juin 2017, aucun projet de loi déposé avant le 22 (mesuré le 12/12/2026).
@@ -81,6 +81,23 @@ export const COUVERTURES: Record<Indicateur, readonly PeriodeCouverture[]> = {
     },
   ],
   questions: [
+    {
+      // Sénat de 1978 à 2017 (G6, étape 2) : chargé une fois, sans texte. Avant
+      // le 17/06/2002, le Sénat ne nomme pas le ministre qui répond ; il est
+      // déduit du thème de la réponse et de la composition à sa date.
+      debut: '1978-02-14',
+      fin: '2002-06-16',
+      etat: 'partielle',
+      perimetre: 'Sénat seul ; ministre déduit du thème de la réponse et de la date',
+      source: 'base des questions du Sénat (data.senat.fr), ministre déduit par CLAIR',
+    },
+    {
+      debut: '2002-06-17',
+      fin: '2017-06-19',
+      etat: 'partielle',
+      perimetre: 'Sénat seul',
+      source: 'base des questions du Sénat (data.senat.fr)',
+    },
     {
       debut: DEBUT_15E,
       fin: null,
@@ -204,7 +221,8 @@ export function couverture(
       couverts += fin - debut + 1;
       if (p.etat === 'partielle') {
         toutComplet = false;
-        if (p.perimetre && !perimetres.includes(p.perimetre)) perimetres.push(p.perimetre);
+        // Morceau par morceau : « Sénat seul » n'est dit qu'une fois, même sur deux périodes.
+        for (const m of p.perimetre?.split(' ; ') ?? []) if (!perimetres.includes(m)) perimetres.push(m);
       }
     }
   }

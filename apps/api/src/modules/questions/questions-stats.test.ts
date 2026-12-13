@@ -10,6 +10,7 @@ const ligne = (l: Partial<LigneStatsQuestions>): LigneStatsQuestions => ({
   horsPoste: 1,
   horsGroupe: 0,
   recues: 0,
+  deduites: 0,
   assemblee: 0,
   senat: 0,
   repondues: 0,
@@ -145,6 +146,35 @@ describe('QuestionsStats.desPostes', () => {
     const fragment = (v: unknown) => (v && typeof v === 'object' && 'sql' in v ? String((v as { sql: string }).sql) : '?');
     expect(morceaux.map((m, i) => m + (i < valeurs.length ? fragment(valeurs[i]) : '')).join('')).toContain(
       'GROUPING SETS ((q.poste_id, q.nature), (g.groupe, q.nature), (q.nature))',
+    );
+  });
+
+  it('questions au ministre déduit : comptées pour un domaine, à part pour une personne (D16.5)', async () => {
+    const prisma = createMockPrismaClient();
+    // Comptées : la colonne `deduites` des lignes, dans les chiffres.
+    prisma.$queryRaw.mockResolvedValueOnce([
+      ligne({ groupe: 'agriculture', recues: 40, deduites: 30 }),
+      ligne({ groupe: 'agriculture', nature: 'orale', recues: 2, deduites: 2 }),
+      ligne({ groupe: null, horsGroupe: 1, recues: 40, deduites: 30 }),
+      ligne({ groupe: null, horsGroupe: 1, nature: 'orale', recues: 2, deduites: 2 }),
+    ]);
+    const stats = new QuestionsStats(prisma as unknown as PrismaClient);
+    const comptees = await stats.desGroupes([{ posteId: 'p1', groupe: 'agriculture' }], '2026-12-13');
+    expect(comptees.parGroupe.get('agriculture')!.deduites).toEqual({ nombre: 32, comptees: true });
+    expect(comptees.total.ecrites.recues).toBe(40);
+
+    // À part : hors de la requête des chiffres, comptées par une seconde.
+    prisma.$queryRaw.mockResolvedValueOnce([ligne({ groupe: 'p1', recues: 10 }), ligne({ groupe: null, horsGroupe: 1, recues: 10 })]);
+    prisma.$queryRaw.mockResolvedValueOnce([{ posteId: 'p1', n: 32 }]);
+    const aPart = await stats.desPostes(['p1', 'p2'], '2026-12-13', { deduites: 'a_part' });
+    expect(aPart.parPoste.get('p1')!.ecrites.recues).toBe(10);
+    expect(aPart.parPoste.get('p1')!.deduites).toEqual({ nombre: 32, comptees: false });
+    expect(aPart.parPoste.get('p2')!.deduites).toEqual({ nombre: 0, comptees: false });
+    expect(aPart.total.deduites).toEqual({ nombre: 32, comptees: false });
+    const [morceaux, ...valeurs] = prisma.$queryRaw.mock.calls[1] as [string[], ...unknown[]];
+    const fragment = (v: unknown) => (v && typeof v === 'object' && 'sql' in v ? String((v as { sql: string }).sql) : '?');
+    expect(morceaux.map((m, i) => m + (i < valeurs.length ? fragment(valeurs[i]) : '')).join('')).toContain(
+      "WHERE q.liaison IS DISTINCT FROM 'theme_date'",
     );
   });
 

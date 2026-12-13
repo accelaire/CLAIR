@@ -19,7 +19,10 @@ const DEFINITIONS_QUESTIONS =
   'délais des répondues (dates de JO). `reponduesDansLesDelais` : au plus tard deux mois après la question. ' +
   '`signalement` (Assemblée) : questions signalées, réponse attendue sous dix jours. `dateCalcul` : le jour qui fait ' +
   'passer une question en attente hors délai. Les questions au Gouvernement, posées et répondues en séance, ne sont ' +
-  'que comptées.';
+  'que comptées. Avant juin 2017, le Sénat seul (depuis 1978, sans texte). Avant le 17 juin 2002, le Sénat ne ' +
+  'nomme pas le ministre qui répond : CLAIR le déduit du thème de la réponse et de la composition du gouvernement à ' +
+  'sa date (`liaison` = `theme_date`). `deduites` : ces questions, comptées pour un gouvernement et un domaine ' +
+  '(`comptees` = true), tenues à part, hors des chiffres, pour une personne (`comptees` = false).';
 
 const DEFINITIONS_COMPARER =
   'Chaque bloc (`composition`, `textes`, `censure`, `questions`, `reponsesSeance`, `application`) porte sa ' +
@@ -251,7 +254,7 @@ export const gouvernementsRoutes: FastifyPluginAsync = async (fastify) => {
       summary: 'Questions reçues par un membre du Gouvernement',
       description:
         'Les questions écrites, orales et au Gouvernement des parlementaires reçues par un membre, poste par poste ' +
-        '(depuis juin 2017 : `questions` null pour un poste fini avant), et sur l’ensemble de ses postes (`total`). ' +
+        '(`questions` null pour un poste fini avant 1978), et sur l’ensemble de ses postes (`total`). ' +
         DEFINITIONS_QUESTIONS,
       params: {
         type: 'object',

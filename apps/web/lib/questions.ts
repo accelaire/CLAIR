@@ -44,6 +44,18 @@ export interface StatsQuestions {
   orales: StatsNatureQuestions;
   /** Posées et répondues en séance le même jour : ni taux ni délai, des comptes seulement. */
   gouvernement: { recues: number; parChambre: { assemblee: number; senat: number } };
+  /**
+   * Questions au ministre déduit du thème de la réponse et de la date (Sénat
+   * avant 2017, surtout avant juin 2002) : comptées dans les chiffres d'un gouvernement ou d'un
+   * domaine, à part pour une personne. Absent d'une réponse en cache plus ancienne.
+   */
+  deduites?: { nombre: number; comptees: boolean };
+}
+
+/** Ce que couvrent des chiffres (couverture.ts de l'API). */
+export interface CouvertureQuestions {
+  etat: 'complete' | 'partielle' | 'aucune';
+  perimetre: string | null;
 }
 
 export interface SourceQuestions {
@@ -82,6 +94,8 @@ export interface QuestionListee {
   groupeSource: string | null;
   signalee: boolean;
   poste: PosteQuestion | null;
+  /** Ministre déduit du thème de la réponse et de la date (Sénat avant 2017) ; absent d'une réponse en cache plus ancienne. */
+  ministreDeduit?: boolean;
   urlSource: string | null;
 }
 
@@ -194,6 +208,8 @@ export interface QuestionsDuGouvernement {
   data: {
     gouvernement: { uid: string; slug: string; nom: string; dateDebut: string; dateFin: string | null; enCours: boolean };
     couverture: 'depuis_2017' | 'avant_2017';
+    /** Ce que couvrent ses questions ; absent d'une réponse ancienne. */
+    couvertureQuestions?: CouvertureQuestions;
     total: StatsQuestions | null;
     /** Par domaine de portefeuille, dans l'ordre de présentation d'un gouvernement ; absent d'une réponse ancienne. */
     domaines?: Array<{ cle: string; libelle: string; questions: StatsQuestions | null; postes: string[] }>;
@@ -206,6 +222,8 @@ export interface QuestionsDuGouvernement {
 export interface QuestionsDuMembre {
   data: {
     membre: PersonneGouvernement & { slug: string };
+    /** Ce que couvrent ses questions, sur tous ses postes ; absent d'une réponse ancienne. */
+    couvertureQuestions?: CouvertureQuestions;
     total: StatsQuestions | null;
     postes: PosteAvecQuestions[];
   };

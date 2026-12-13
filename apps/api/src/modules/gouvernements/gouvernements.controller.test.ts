@@ -71,7 +71,8 @@ describe('Comparateur des gouvernements : routes', () => {
     expect(barnier.textes.valeurs.portes).toBe(0);
     // Avant juin 2017 : pas de données, et non zéro.
     expect(fillon.textes).toEqual({ couverture: { etat: 'aucune', perimetre: null }, valeurs: null });
-    expect(fillon.questions.valeurs).toBeNull();
+    // Questions : le Sénat seul avant juin 2017 (G6, étape 2), partielles.
+    expect(fillon.questions.couverture).toEqual({ etat: 'partielle', perimetre: 'Sénat seul' });
     expect(fillon.composition.couverture.etat).toBe('complete');
     expect(body.couvertures.map((c: { indicateur: string }) => c.indicateur)).toContain('questions');
   });

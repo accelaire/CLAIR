@@ -630,8 +630,9 @@ export default function MethodologiePage() {
         </h2>
         <p className="mt-4 text-muted-foreground">
           Les questions écrites, les questions orales sans débat et les questions au Gouvernement posées en séance, publiées au
-          Journal officiel : à l&apos;Assemblée nationale depuis la XVe législature (juin 2017), au Sénat depuis le 21 juin 2017.
-          Leur texte et celui de la réponse viennent de l&apos;open data des deux chambres.
+          Journal officiel : à l&apos;Assemblée nationale depuis la XVe législature (juin 2017), au Sénat depuis février
+          1978. Leur texte et celui de la réponse viennent de l&apos;open data des deux chambres ; pour le Sénat avant le 21
+          juin 2017, CLAIR garde le titre, les dates, le sort et le ministère, et le texte se lit sur senat.fr.
         </p>
 
         <div className="mt-8 space-y-6">
@@ -678,6 +679,39 @@ export default function MethodologiePage() {
                 l&apos;Assemblée par la prise de parole de son auteur, au Sénat par le texte publié, retrouvé dans le
                 compte rendu. Quelques-unes n&apos;ont pas d&apos;échange, faute de compte rendu dans l&apos;open data
                 (Assemblée, séances du 11 et du 18 mars 2026).
+              </li>
+            </ul>
+          </div>
+
+          <div className="rounded-lg border p-6">
+            <h3 className="font-semibold">Avant juin 2017 : le Sénat seul</h3>
+            <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
+              <li>
+                <strong>Chiffres partiels</strong> : avant la XVe législature, seules les questions du Sénat sont en base
+                (environ 233 000, de 1978 à 2017). Les chiffres d&apos;un gouvernement ou d&apos;un ministre de cette période
+                sont marqués « partiels ».
+              </li>
+              <li>
+                <strong>De 2007 à 2017</strong>, le Sénat nomme le ministre qui a répondu. <strong>De 2002 à 2007</strong>, il
+                donne le ministère, sous son nom du moment : CLAIR le rapproche de l&apos;intitulé du poste en fonction à la
+                date de la réponse (92 % des réponses). Quand ni le nom ni l&apos;intitulé ne suffisent, jusqu&apos;en 2017, le
+                ministre est déduit du thème, comme avant 2002 (environ 7 000 réponses de 2002 à 2017).
+              </li>
+              <li>
+                <strong>Avant le 17 juin 2002</strong>, le Sénat ne donne qu&apos;un thème, le même de 1978 à 2002 («
+                Agriculture », « Budget (M.D.) »…). CLAIR en déduit le ministre : les postes en fonction à la date de la
+                réponse dont l&apos;intitulé porte ce thème, puis, s&apos;il en reste plusieurs, le plus haut rang, et le
+                portefeuille le plus proche du thème. Le jour d&apos;un changement de gouvernement, le sortant l&apos;emporte : la
+                réponse publiée ce jour-là a été signée avant. 99,4 % des réponses d&apos;avant 2002 trouvent ainsi un
+                ministre.
+              </li>
+              <li>
+                <strong>Ce que vaut la déduction</strong> : appliquée aux réponses de 2007 à 2017, où le Sénat nomme le
+                ministre, elle trouve toujours le bon gouvernement, le bon domaine 93 fois sur 100, et le bon ministre 91 fois
+                sur 100 seulement (un secrétaire d&apos;État que le thème désigne sans le dire, une réponse publiée juste après
+                un remaniement). Ces questions comptent donc pour un gouvernement et un domaine, mais restent à part pour une
+                personne : sur la page d&apos;un ministre et dans le comparateur des ministres, elles sont données à côté de ses
+                chiffres, jamais dedans. Chacune porte la mention « ministre déduit ».
               </li>
             </ul>
           </div>
@@ -778,9 +812,10 @@ export default function MethodologiePage() {
               </li>
               <li>
                 <strong>Aujourd&apos;hui</strong> : la composition des gouvernements remonte à Debré (janvier 1959) ; les
-                projets de loi, les 49.3, les motions de censure, les questions et les réponses en séance, à Philippe II
-                (20 juin 2017) ; l&apos;application des lois, aux lois de juillet 2002. Un ministre en poste avant et après
-                juin 2017 a donc des chiffres partiels.
+                projets de loi, les 49.3, les motions de censure et les réponses en séance, à Philippe II (20 juin 2017) ;
+                les questions, à février 1978 pour le Sénat seul et à juin 2017 pour les deux chambres ; l&apos;application
+                des lois, aux lois de juillet 2002. Un ministre en poste avant et après juin 2017 a donc des chiffres
+                partiels.
               </li>
               <li>
                 <strong>Gouvernement en fonction</strong> : ses chiffres sont provisoires. Ses projets de loi sont encore en

@@ -6,6 +6,7 @@ import {
   pourcentage,
   tauxAffiche,
   totalRecues,
+  type CouvertureQuestions,
   type NatureQuestion,
   type StatsNatureQuestions,
   type StatsQuestions,
@@ -35,7 +36,44 @@ const AIDE = {
     'Médiane du nombre de jours entre la publication de la question au Journal officiel et celle de sa réponse, sur les questions répondues.',
   attente: 'Questions sans réponse à ce jour. Au-delà de deux mois, le délai réglementaire est dépassé.',
   seance: 'Posées et répondues le même jour, en séance : ni taux de réponse ni délai.',
+  deduitesComptees:
+    'Le Sénat ne nomme pas le ministre qui répond avant juin 2002, et pas toujours jusqu’en 2017 : CLAIR le déduit alors du thème de la réponse et du gouvernement en fonction à sa date. Vérifiée sur 2007-2017, où le Sénat le nomme, la déduction désigne le bon domaine 93 fois sur 100 : ces questions comptent pour le gouvernement et le domaine.',
+  deduitesAPart:
+    'Le Sénat ne nomme pas le ministre qui répond avant juin 2002, et pas toujours jusqu’en 2017 : CLAIR le déduit alors du thème de la réponse et du gouvernement en fonction à sa date. Vérifiée sur 2007-2017, la déduction désigne le bon ministre 91 fois sur 100 seulement : ces questions sont comptées à part, hors des chiffres de la personne.',
 } as const;
+
+/**
+ * Des chiffres partiels (questions du Sénat seul avant juin 2017) : le mot, et
+ * ce qu'ils couvrent dans la bulle, comme dans les comparateurs.
+ */
+export function MarqueQuestionsPartielles({ couverture }: { couverture: CouvertureQuestions | null | undefined }) {
+  if (couverture?.etat !== 'partielle') return null;
+  return (
+    <span className="inline-flex items-center gap-0.5 text-xs text-amber-700 dark:text-amber-400">
+      Chiffres partiels
+      <DidacticielTooltip
+        content={`Chiffres partiels : ${couverture.perimetre ?? 'une partie de la période seulement'}.`}
+        learnMoreHref={METHODOLOGIE}
+      />
+    </span>
+  );
+}
+
+/** Les questions au ministre déduit : dont (gouvernement, domaine), ou à part (une personne). */
+function BlocDeduites({ deduites }: { deduites: NonNullable<StatsQuestions['deduites']> }) {
+  return (
+    <section className="rounded-xl border bg-card p-4 md:col-span-2">
+      <h3 className="flex items-center gap-1 text-sm font-semibold">
+        {deduites.comptees ? 'Dont au ministre déduit (Sénat, avant 2017)' : 'Attribuées par déduction (Sénat, avant 2017)'}
+        <DidacticielTooltip content={deduites.comptees ? AIDE.deduitesComptees : AIDE.deduitesAPart} learnMoreHref={METHODOLOGIE} />
+      </h3>
+      <p className="mt-1 text-sm">
+        <span className="text-lg font-semibold">{fr(deduites.nombre)}</span>{' '}
+        <span className="text-muted-foreground">{deduites.comptees ? 'comptées ci-dessus' : 'hors de ces chiffres'}</span>
+      </p>
+    </section>
+  );
+}
 
 /** Les questions signalées par un président de groupe (Assemblée), ajoutées à la bulle « En attente ». */
 function aideSignalement(s: StatsNatureQuestions): string {
@@ -158,19 +196,30 @@ export function ResumeQuestions({ stats, termine }: { stats: StatsQuestions; ter
           </span>
         </p>
       </section>
+      {stats.deduites && stats.deduites.nombre > 0 && <BlocDeduites deduites={stats.deduites} />}
     </div>
   );
 }
 
 /** La ligne d'un poste : ses questions écrites en clair, les autres en comptes. */
 export function ResumePoste({ stats, termine }: { stats: StatsQuestions | null; termine: boolean }) {
-  if (!stats) return <p className="text-xs text-muted-foreground">Pas de données avant juin 2017.</p>;
-  if (totalRecues(stats) === 0) return <p className="text-xs text-muted-foreground">Aucune question reçue.</p>;
+  if (!stats) return <p className="text-xs text-muted-foreground">Pas de données avant 1978.</p>;
+  const aPart = stats.deduites && !stats.deduites.comptees ? stats.deduites.nombre : 0;
+  if (totalRecues(stats) === 0) {
+    return (
+      <p className="text-xs text-muted-foreground">
+        {aPart > 0
+          ? `Aucune question au ministre publié ; ${fr(aPart)} attribuée${aPart > 1 ? 's' : ''} par déduction du thème et de la date (Sénat, avant 2017).`
+          : 'Aucune question reçue.'}
+      </p>
+    );
+  }
   const e = stats.ecrites;
   const taux = tauxAffiche(e, termine);
   const autres = [
     stats.orales.recues > 0 && `${fr(stats.orales.recues)} question${stats.orales.recues > 1 ? 's' : ''} orale${stats.orales.recues > 1 ? 's' : ''} sans débat`,
     stats.gouvernement.recues > 0 && `${fr(stats.gouvernement.recues)} en séance`,
+    aPart > 0 && `${fr(aPart)} attribuée${aPart > 1 ? 's' : ''} par déduction, hors de ces chiffres`,
   ].filter((m): m is string => !!m);
   return (
     <div className="text-xs text-muted-foreground">
@@ -195,7 +244,9 @@ export function ResumePoste({ stats, termine }: { stats: StatsQuestions | null; 
  * celle d'une page de membre. Le taux ne va jamais sans les caduques (D3).
  */
 export function LigneQuestionsPoste({ stats, termine }: { stats: StatsQuestions | null; termine: boolean }) {
-  if (!stats || totalRecues(stats) === 0) return null;
+  if (!stats) return null;
+  const aPart = stats.deduites && !stats.deduites.comptees ? stats.deduites.nombre : 0;
+  if (totalRecues(stats) === 0 && aPart === 0) return null;
   const pluriel = (n: number, mot: string) => `${fr(n)} ${mot}${n > 1 ? 's' : ''}`;
   const e = stats.ecrites;
   const taux = tauxAffiche(e, termine);
@@ -210,5 +261,7 @@ export function LigneQuestionsPoste({ stats, termine }: { stats: StatsQuestions 
   }
   if (stats.orales.recues > 0) morceaux.push(`${pluriel(stats.orales.recues, 'orale')} sans débat`);
   if (stats.gouvernement.recues > 0) morceaux.push(`${fr(stats.gouvernement.recues)} en séance`);
+  // Une personne : les questions au ministre déduit, à part (Sénat avant 2017).
+  if (aPart > 0) morceaux.push(`${fr(aPart)} attribuée${aPart > 1 ? 's' : ''} par déduction (Sénat, avant 2017)`);
   return <p>{morceaux.join(' · ')}</p>;
 }
