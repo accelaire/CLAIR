@@ -14,3 +14,8 @@ export const VERSION_DETECTION = 2;
  * changer l'une ne relance pas l'autre.
  */
 export const VERSION_DETECTION_TITRES = 1;
+
+/**
+ * Version de la lecture des résumés IA (`resumes_renvois`), à part elle aussi.
+ */
+export const VERSION_DETECTION_RESUMES = 1;

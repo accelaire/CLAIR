@@ -4797,10 +4797,11 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
     // articles des textes (le contexte du dispositif) et l'index LEGI. Les
     // titres de l'index restent en mémoire jusqu'à la fin du batch (0,9 Go
     // pour le processus seul, mesuré sur 3 000 amendements). Puis les titres
-    // des scrutins nouveaux, modifiés ou récents, écrits plus haut.
+    // des scrutins nouveaux, modifiés ou récents, écrits plus haut. Les résumés
+    // IA sont lus après leur enrichissement, plus bas.
     try {
       const { synchroniserRenvoisLegi } = await import('./renvois-legi.js');
-      const renvois = await synchroniserRenvoisLegi();
+      const renvois = await synchroniserRenvoisLegi({ resumes: false });
       logger.info(renvois, 'Renvois LEGI des amendements et des titres de scrutins à jour');
     } catch (error) {
       logger.error({ error: errorMessage(error) }, 'Renvois LEGI : calcul échoué (non bloquant)');
@@ -5098,6 +5099,20 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
       }, 'Parlementaires IA rotation refresh completed');
     } catch (error) {
       logger.error({ error: errorMessage(error) }, 'IA enrichment failed (non-blocking)');
+    }
+  }
+
+  // Renvois au droit dans les résumés IA (#149), juste après leur écriture :
+  // un résumé réécrit cette nuit est lié dès ce matin. Seules les références
+  // que la source du résumé cite aussi sont liées. Les résumés nouveaux,
+  // réécrits ou dont la source bouge encore (vote de moins de 45 jours).
+  if (options.all) {
+    try {
+      const { synchroniserRenvoisLegi } = await import('./renvois-legi.js');
+      const renvois = await synchroniserRenvoisLegi({ seulement: 'resumes' });
+      logger.info(renvois.resumes, 'Renvois LEGI des résumés IA à jour');
+    } catch (error) {
+      logger.error({ error: errorMessage(error) }, 'Renvois LEGI des résumés IA : calcul échoué (non bloquant)');
     }
   }
 

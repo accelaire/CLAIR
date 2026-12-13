@@ -3,6 +3,12 @@ import type { PrismaClient } from '@prisma/client';
 import {
   alineaCite,
   cadrerPassage,
+  CANDIDAT_RESUME,
+  cleArticle,
+  confirmeParLaSource,
+  premieresMentions,
+  sansDernierePartielle,
+  sourceVide,
   creerResolveur,
   detecterRenvois,
   enVigueur,
@@ -195,6 +201,72 @@ describe('titres des scrutins', () => {
 
   it("ne relie pas un texte publié après le vote", async () => {
     expect(await lire("ratifiant l'ordonnance n° 2021-1605 du 8 décembre 2021", '2021-11-01')).toEqual([]);
+  });
+});
+
+describe('résumés IA (#149)', () => {
+  const avecNum = (r: RenvoiLegi) => ({
+    ...r, num: ARTICLES.find((a) => a.id === r.article)?.num ?? null,
+  });
+
+  it('ne lie une référence du résumé que si sa source la cite aussi', async () => {
+    const resume = "Cette résolution s'appuie sur l'article 34-1 de la Constitution. Elle demande de modifier "
+      + "l'article L. 121-1 du code de la consommation et de supprimer l'article 3 du projet de loi.";
+    const trouves = await detecterRenvois(t, resolveur, { texte: resume, date: '2024-03-01', texteNomme: true });
+    // L'article 3 du texte en discussion n'est même pas lu.
+    expect(extraits(resume, trouves)).toEqual(['article 34-1 de la Constitution', 'article L. 121-1 du code de la consommation']);
+    const source = sourceVide();
+    source.cids.add(CONSTITUTION);
+    source.articles.add(cleArticle(CONSTITUTION, '34-1'));
+    // Le code est cité par la source, pas cet article : non lié.
+    source.cids.add(CONSOMMATION);
+    expect(trouves.map(avecNum).map((r) => confirmeParLaSource(r, source))).toEqual([true, false]);
+  });
+
+  it('compare un article par son texte et son numéro, pas par sa version', () => {
+    const source = sourceVide();
+    source.articles.add(cleArticle(CONSOMMATION, 'L121-1'));
+    const r = { type: 'article' as const, cid: CONSOMMATION, nature: 'CODE', num: 'L121-1' };
+    expect(confirmeParLaSource(r, source)).toBe(true);
+    expect(confirmeParLaSource({ ...r, num: 'L121-2' }, source)).toBe(false);
+    expect(confirmeParLaSource({ ...r, num: null }, source)).toBe(false);
+    expect(confirmeParLaSource({ ...r, cid: LME }, source)).toBe(false);
+  });
+
+  it("lie un code ou la Constitution nommés en entier, pas une loi reconnue par son titre hors de la source", () => {
+    const vide = sourceVide();
+    expect(confirmeParLaSource({ type: 'texte', cid: CONSOMMATION, nature: 'CODE', num: null }, vide)).toBe(true);
+    expect(confirmeParLaSource({ type: 'texte', cid: CONSTITUTION, nature: 'CONSTITUTION', num: null }, vide)).toBe(true);
+    // « le décret de nationalisation » d'ArcelorMittal, reconnu comme la loi de nationalisation de 1982.
+    expect(confirmeParLaSource({ type: 'texte', cid: LME, nature: 'LOI', num: null }, vide)).toBe(false);
+    const source = sourceVide();
+    source.cids.add(LME);
+    expect(confirmeParLaSource({ type: 'texte', cid: LME, nature: 'LOI', num: null }, source)).toBe(true);
+    // Un article de la Constitution, lui, doit être dans la source.
+    expect(confirmeParLaSource({ type: 'article', cid: CONSTITUTION, nature: 'CONSTITUTION', num: '49' }, vide)).toBe(false);
+  });
+
+  it("n'appelle tisseuse que sur un résumé qui peut citer du droit", () => {
+    expect(CANDIDAT_RESUME.test('Les députés ont adopté le texte sur la fin de vie.')).toBe(false);
+    for (const t of ["l'article 49", 'la Constitution', 'le code pénal', 'la loi du 9 décembre 1905', 'la loi n° 2024-42',
+      "l'ordonnance n° 2021-1605", 'la loi organique du 1er août 2001']) {
+      expect(CANDIDAT_RESUME.test(t)).toBe(true);
+    }
+  });
+
+  it('ne lie que la première mention de chaque article ou texte', () => {
+    const r = (debut: number, type: 'article' | 'texte', cid: string, article?: string): RenvoiLegi =>
+      ({ debut, fin: debut + 5, type, cid, nature: null, ...(article ? { article } : {}) });
+    const renvois = [r(40, 'texte', CONSTITUTION), r(0, 'texte', CONSTITUTION), r(10, 'article', CONSTITUTION, 'A1'),
+      r(20, 'article', CONSTITUTION, 'A2'), r(30, 'article', CONSTITUTION, 'A1')];
+    expect(premieresMentions(renvois).map((x) => x.debut)).toEqual([0, 10, 20]);
+  });
+
+  it("ne coupe pas un sujet entre son résumé et ses enjeux d'un lot à l'autre", () => {
+    const lot = [{ id: 'a' }, { id: 'a' }, { id: 'b' }];
+    expect(sansDernierePartielle(lot, 3)).toEqual([{ id: 'a' }, { id: 'a' }]);
+    expect(sansDernierePartielle(lot, 4)).toEqual(lot);
+    expect(sansDernierePartielle([{ id: 'a' }, { id: 'a' }], 2)).toEqual([{ id: 'a' }, { id: 'a' }]);
   });
 });
 
