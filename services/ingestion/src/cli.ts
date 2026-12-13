@@ -2975,14 +2975,19 @@ program
   .description("À la une au Parlement (U2, mode fantôme) : signaux, rattachements, chaleur et état des sujets ; rien n'est servi par l'API")
   .option('--dry-run', "N'écrire aucune table de la une (les vecteurs calculés restent en cache et l'appel est journalisé)")
   .option('--sans-presse', 'Passage sans Google Actualités')
+  .option('--sans-juge', 'Rattacher au seul plus proche voisin par embedding, sans modèle juge (comme au lot 0)')
+  .option('--modele-juge <modele>', 'Modèle Mistral du juge de rattachement (banc d’essai) ; défaut : mistral-small-2603')
   .option('--maintenant <date>', 'Rejouer le calcul à cette date (ISO 8601) ; implique --dry-run et --sans-presse au-delà de 6 h d’écart')
   .option('--sortie <chemin>', 'Écrire le bilan complet du passage dans ce fichier JSON')
-  .action(async (options: { dryRun?: boolean; sansPresse?: boolean; maintenant?: string; sortie?: string }) => {
+  .action(async (options: { dryRun?: boolean; sansPresse?: boolean; sansJuge?: boolean; modeleJuge?: string; maintenant?: string; sortie?: string }) => {
     try {
       const { calculerALaUne, fermerALaUne } = await import('./workers/a-la-une/index.js');
       const maintenant = options.maintenant ? new Date(options.maintenant) : undefined;
       if (maintenant && Number.isNaN(maintenant.getTime())) throw new Error(`Date illisible : ${options.maintenant}`);
-      const b = await calculerALaUne({ declencheur: 'manuel', maintenant, dryRun: options.dryRun, sansPresse: options.sansPresse });
+      const b = await calculerALaUne({
+        declencheur: 'manuel', maintenant, dryRun: options.dryRun, sansPresse: options.sansPresse,
+        sansJuge: options.sansJuge, modeleJuge: options.modeleJuge,
+      });
       await fermerALaUne();
 
       const f = (x: number) => x.toFixed(2).padStart(6);
@@ -2990,8 +2995,16 @@ program
         Object.entries(d).filter(([k]) => k !== 'medias').map(([k, v]) => `${k} ${v}`).join(', ') + (d.medias ? ` (${d.medias} médias)` : '');
       console.log(`\nPassage du ${b.maintenant}${b.ecrit ? '' : ' (rien écrit)'} ; presse : ${b.presse}`);
       console.log(`Textes actifs : ${b.textesActifs} ; signaux : ${Object.entries(b.signaux).map(([k, v]) => `${k} ${v}`).join(', ')} (${b.nouveaux} nouveaux)`);
-      console.log(`Rattachés : ${b.rattaches.identifiant} par identifiant, ${b.rattaches.embedding} par similarité, ${b.rattaches.nonRattaches} non rattachés ; ${b.histoires} histoires de presse`);
-      console.log(`Embeddings : ${b.appelsLlm} appels, ${b.jetons} jetons, ${b.coutEstime.toFixed(4)} $`);
+      const ecartes = Object.entries(b.presseEcartee).map(([k, v]) => `${k} ${v}`).join(', ');
+      if (ecartes) console.log(`Presse écartée : ${ecartes}`);
+      console.log(
+        `Rattachés : ${b.rattaches.identifiant} par identifiant, ${b.rattaches.juge} par le juge (${b.rattaches.aucun} « aucun »), ` +
+          `${b.rattaches.embedding} par similarité seule, ${b.rattaches.nonRattaches} non rattachés ; ${b.histoires} histoires de presse`,
+      );
+      if (b.juge) {
+        console.log(`Juge ${b.juge.modele} : ${b.juge.appels} appels (${b.juge.echecs} en échec), ${b.juge.rattaches} rattachés, ${b.juge.aucun} « aucun », ${b.juge.reportes} reportés`);
+      }
+      console.log(`Modèles : ${b.appelsLlm} appels, ${b.jetons} jetons, ${b.coutEstime.toFixed(4)} $`);
       console.log('\nÀ LA UNE');
       for (const s of b.aLaUne) console.log(`  [${s.piste}] ${f(s.chaleur)}  ${s.intitule}  — ${detail(s.detail)}`);
       if (b.aLaUne.length === 0) console.log('  (aucun sujet)');
@@ -3005,7 +3018,9 @@ program
       for (const h of b.rapprochements.presse.slice(0, 15)) {
         const v = h.candidats[0];
         console.log(`  ${String(h.medias).padStart(2)} médias  ${h.libelle.slice(0, 90)}`);
-        console.log(`           → ${h.intitule ?? `non rattachée (plus proche : ${v ? `${v.intitule.slice(0, 60)} ${v.similarite}` : 'aucun'})`}`);
+        console.log(
+          `           → ${h.intitule ? `${h.intitule.slice(0, 80)} (${h.mode}, ${h.rattaches}/${h.articles} articles)` : `non rattachée (${h.mode ?? 'non jugée'} ; plus proche : ${v ? `${v.intitule.slice(0, 60)} ${v.similarite}` : 'aucun'})`}`,
+        );
       }
       if (b.erreurs.length > 0) console.log(`\n⚠️  ${b.erreurs.join('\n⚠️  ')}`);
       if (options.sortie) {
