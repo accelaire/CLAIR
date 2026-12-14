@@ -29,6 +29,12 @@ export const TYPES_PROJET = new Set(['pjl', 'pjlo', 'pjlc', 'pjlr', 'pjlf', 'pjf
 
 /** Origine « déposé au Sénat » d'un texte (`oritxt`). */
 const ORIGINE_DEPOT_SENAT = '1';
+/**
+ * Origine « déposé à l'Assemblée nationale » : le texte de dépôt d'un projet
+ * transmis ensuite au Sénat. Lu pour l'historique seulement (G6, étape 3) ;
+ * depuis 2017, la nuit lit ces projets dans les dossiers de l'Assemblée.
+ */
+const ORIGINE_DEPOT_AN = '4';
 /** Type d'auteur « ministre » (`typaut`). */
 const AUTEUR_MINISTRE = '4';
 /**
@@ -49,6 +55,8 @@ export interface AuteurMinistre {
 export interface DepotSenat {
   /** `pjl24-661`, la fin de l'URL du dossier sur senat.fr */
   signet: string;
+  /** Chambre du premier dépôt : toujours le Sénat la nuit ; l'Assemblée aussi pour l'historique */
+  chambre: 'senat' | 'assemblee';
   typloicod: string;
   /** Titre long (`loiint`, à défaut `loitit`) : le titre court ne dit pas toujours la nature */
   titreLong: string;
@@ -90,6 +98,23 @@ function grouper(lignes: readonly LigneDump[] | undefined, colonne: string): Map
  * l'Assemblée) n'y figure pas.
  */
 export function depotsSenat(tables: ReadonlyMap<string, LigneDump[]>, depuis: string): DepotSenat[] {
+  return lireDepots(tables, { origines: [ORIGINE_DEPOT_SENAT], debut: depuis, avant: null });
+}
+
+/**
+ * Les projets déposés du `debut` inclus à `avant` exclu (YYYY-MM-DD), au Sénat
+ * ou à l'Assemblée : le premier texte de dépôt, l'un ou l'autre, fait la date.
+ * L'Assemblée n'est vue que pour les projets transmis ensuite au Sénat. Avant
+ * 1997, ses textes de dépôt ne nomment aucun ministre (SPEC G6, §13.1).
+ */
+export function depotsHistoriques(tables: ReadonlyMap<string, LigneDump[]>, debut: string, avant: string): DepotSenat[] {
+  return lireDepots(tables, { origines: [ORIGINE_DEPOT_SENAT, ORIGINE_DEPOT_AN], debut, avant });
+}
+
+function lireDepots(
+  tables: ReadonlyMap<string, LigneDump[]>,
+  periode: { origines: readonly string[]; debut: string; avant: string | null },
+): DepotSenat[] {
   const lectures = grouper(tables.get('lecture'), 'loicod');
   const lecass = grouper(tables.get('lecass'), 'lecidt');
   const textes = grouper(tables.get('texte'), 'lecassidt');
@@ -107,10 +132,11 @@ export function depotsSenat(tables: ReadonlyMap<string, LigneDump[]>, depuis: st
       .flatMap((le) => lecass.get(t(le.lecidt)) ?? [])
       .flatMap((la) => textes.get(t(la.lecassidt)) ?? []);
     const depot = textesLoi
-      .filter((x) => t(x.oritxtcod) === ORIGINE_DEPOT_SENAT && jour(x.txtoritxtdat))
+      .filter((x) => periode.origines.includes(t(x.oritxtcod)) && jour(x.txtoritxtdat))
       .sort((a, b) => jour(a.txtoritxtdat)!.localeCompare(jour(b.txtoritxtdat)!) || Number(a.texcod) - Number(b.texcod))[0];
     const dateDepot = depot ? jour(depot.txtoritxtdat) : null;
-    if (!depot || !dateDepot || dateDepot < depuis) continue;
+    if (!depot || !dateDepot || dateDepot < periode.debut) continue;
+    if (periode.avant !== null && dateDepot >= periode.avant) continue;
 
     // Une décision de séance : `oriordre = 1` (adopté, modifié, rejeté…), à
     // distinguer des textes de commission (2) et des dépôts ou transmissions
@@ -127,6 +153,7 @@ export function depotsSenat(tables: ReadonlyMap<string, LigneDump[]>, depuis: st
 
     depots.push({
       signet,
+      chambre: t(depot.oritxtcod) === ORIGINE_DEPOT_AN ? 'assemblee' : 'senat',
       typloicod,
       titreLong: t(loi.loiint) || t(loi.loitit) || t(loi.loient),
       dateDepot,

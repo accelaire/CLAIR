@@ -195,7 +195,7 @@ function DossiersPageContent({ initialDossiers, initialPage = 1 }: PageClientPro
         </div>
 
         {/* Projets du Gouvernement et textes passés au 49.3 (bilan des
-            gouvernements, depuis juin 2017). */}
+            gouvernements, depuis octobre 1977). */}
         <div className="relative md:w-auto">
           <select
             value={filters.gouvernement}

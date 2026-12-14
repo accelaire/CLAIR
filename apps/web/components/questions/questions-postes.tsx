@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { DidacticielTooltip } from '@/components/ui/didacticiel-tooltip';
+import { MarqueChiffresPartiels } from '@/components/ui/marque-chiffres-partiels';
 import { LienQuestionsRecues } from './lien-questions-recues';
 import {
   delaiEnJours,
@@ -47,16 +48,7 @@ const AIDE = {
  * ce qu'ils couvrent dans la bulle, comme dans les comparateurs.
  */
 export function MarqueQuestionsPartielles({ couverture }: { couverture: CouvertureQuestions | null | undefined }) {
-  if (couverture?.etat !== 'partielle') return null;
-  return (
-    <span className="inline-flex items-center gap-0.5 text-xs text-amber-700 dark:text-amber-400">
-      Chiffres partiels
-      <DidacticielTooltip
-        content={`Chiffres partiels : ${couverture.perimetre ?? 'une partie de la période seulement'}.`}
-        learnMoreHref={METHODOLOGIE}
-      />
-    </span>
-  );
+  return <MarqueChiffresPartiels couverture={couverture} methodologie={METHODOLOGIE} />;
 }
 
 /** Les questions au ministre déduit : dont (gouvernement, domaine), ou à part (une personne). */

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { scrutinHref } from '@/lib/scrutin-url';
+import { MarqueChiffresPartiels } from '@/components/ui/marque-chiffres-partiels';
 import {
   LIBELLES_STADE,
   dateLongue,
@@ -7,6 +8,7 @@ import {
   nombre,
   nomComplet,
   type BilanGouvernement,
+  type CouvertureChiffres,
   type Domaine,
   type MotionCensure,
   type PersonneGouvernement,
@@ -123,25 +125,53 @@ export const textesPortes = (b: BilanGouvernement) =>
  * portés par domaine du ministre chef de file, puis les ratifications
  * d'ordonnances et les conventions, comptées à part.
  */
-export function BilanTextes({ bilan, domaines }: { bilan: BilanGouvernement; domaines: Domaine[] }) {
+export function BilanTextes({
+  bilan,
+  domaines,
+  couverture = null,
+}: {
+  bilan: BilanGouvernement;
+  domaines: Domaine[];
+  /** Partielle avant juin 2017 : dite en tête, comme les questions */
+  couverture?: CouvertureChiffres | null;
+}) {
   const { textes } = bilan;
   const portes = textesPortes(bilan);
   const aPart = textes.liste.filter((p) => p.nature === 'ratification_ordonnance' || p.nature === 'convention');
   const s = textes.parStadePortes;
 
+  // Un <div> : la bulle de la marque rend un <div>, interdit dans un <p>.
+  const partiels = couverture?.etat === 'partielle' && (
+    <div className="text-sm">
+      <MarqueChiffresPartiels couverture={couverture} methodologie="/methodologie#gouvernements" />
+    </div>
+  );
+
   if (textes.total === 0) {
-    return <p className="text-sm text-muted-foreground">Aucun projet de loi déposé pendant ce gouvernement.</p>;
+    return (
+      <div className="space-y-2">
+        {partiels}
+        <p className="text-sm text-muted-foreground">
+          {partiels ? 'Aucun projet de loi connu pendant ce gouvernement.' : 'Aucun projet de loi déposé pendant ce gouvernement.'}
+        </p>
+      </div>
+    );
   }
 
   // Rangés par domaine du ministre chef de file, dans l'ordre de présentation
-  // d'un gouvernement ; « Premier ministre seul » à la fin.
+  // d'un gouvernement ; « Premier ministre seul » à la fin, puis les projets
+  // dont la source ne nomme aucun ministre (avant 1997).
   const libelleDomaine = new Map(domaines.map((d) => [d.cle, d.libelle]));
   const groupes = new Map<string, typeof portes>();
   for (const p of portes) {
-    const cle = p.chefDeFile ? p.chefDeFile.domaine ?? 'autres' : 'premier-ministre-seul';
+    const cle = p.chefDeFile
+      ? p.chefDeFile.domaine ?? 'autres'
+      : p.signatairesConnus === false
+        ? 'sans-ministre'
+        : 'premier-ministre-seul';
     groupes.set(cle, [...(groupes.get(cle) ?? []), p]);
   }
-  const ordre = [...domaines.map((d) => d.cle), 'autres', 'premier-ministre-seul'];
+  const ordre = [...domaines.map((d) => d.cle), 'autres', 'premier-ministre-seul', 'sans-ministre'];
   const sections = ordre
     .filter((cle) => groupes.has(cle))
     .map((cle) => ({
@@ -149,7 +179,9 @@ export function BilanTextes({ bilan, domaines }: { bilan: BilanGouvernement; dom
       titre:
         cle === 'premier-ministre-seul'
           ? 'Signés du Premier ministre seul'
-          : cle === 'autres'
+          : cle === 'sans-ministre'
+            ? 'Ministre non nommé par la source'
+            : cle === 'autres'
             ? 'Autres portefeuilles'
             : libelleDomaine.get(cle) ?? cle,
       projets: groupes.get(cle)!,
@@ -157,6 +189,7 @@ export function BilanTextes({ bilan, domaines }: { bilan: BilanGouvernement; dom
 
   return (
     <div className="space-y-6">
+      {partiels}
       {textes.portes > 0 && (
         <p className="text-sm text-muted-foreground">
           Sur {nombre(textes.portes, 'texte porté', 'textes portés')} : {nombre(s.promulgue, 'promulgué')}
@@ -211,6 +244,8 @@ export function BilanTextes({ bilan, domaines }: { bilan: BilanGouvernement; dom
 /** Recours au 49.3 et motions de censure (SPEC-BILAN-MINISTRE.md, §3 et §4), en frise. */
 export function BilanCensure({ bilan }: { bilan: BilanGouvernement }) {
   const { engagements, motions } = bilan;
+  // Avant juin 2017 : pas de données (et non « aucun recours ») ; la page ne montre pas l'onglet.
+  if (!engagements || !motions) return null;
   const motionsSpontanees = motions.liste.filter((m) => m.alinea === 2);
   const motions493SansEngagement = motions.liste.filter((m) => m.alinea === 3 && !m.engagementDossierUid);
   // Les motions sans engagement identifié votées dans les 10 jours d'un 49.3.

@@ -1035,11 +1035,35 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
   },
   projets_loi_sans_signataire: {
     type: 'invariant',
-    label: 'Projets de loi sans aucun signataire rattaché à un poste',
+    label: 'Projets de loi déposés depuis juin 2017 sans aucun signataire rattaché à un poste',
     min: 0,
     max: 0,
+    // Avant juin 2017 (G6, étape 3), DOSLEG ne nomme pas toujours le ministre :
+    // voir `projets_loi_historiques_avec_ministre`.
     query: `SELECT COUNT(*)::int AS value FROM projets_loi p
-      WHERE NOT EXISTS (SELECT 1 FROM projets_loi_signataires s WHERE s.projet_id = p.id)`,
+      WHERE p.date_depot >= DATE '2017-06-21'
+        AND NOT EXISTS (SELECT 1 FROM projets_loi_signataires s WHERE s.projet_id = p.id)`,
+  },
+  projets_loi_historiques_avec_ministre: {
+    type: 'threshold',
+    label: '% des projets déposés du 02/06/1997 au 20/06/2017 avec au moins un ministre signataire',
+    min: 95,
+    // 96,5 % le 14/12/2026. Avant 1997, les textes de dépôt à l'Assemblée ne
+    // nomment aucun ministre (SPEC G6, §13.1) : la couverture le dit.
+    query: `SELECT COALESCE(FLOOR(100.0 * COUNT(*) FILTER (WHERE EXISTS (
+        SELECT 1 FROM projets_loi_signataires s WHERE s.projet_id = p.id)) / NULLIF(COUNT(*), 0)), 0)::int AS value
+      FROM projets_loi p WHERE p.date_depot >= DATE '1997-06-02' AND p.date_depot < DATE '2017-06-21'`,
+  },
+  projets_loi_historiques_sur_dossier_an: {
+    type: 'invariant',
+    label: 'Projets déposés avant juin 2017 rattachés à un dossier de l’Assemblée',
+    min: 0,
+    max: 0,
+    // L'historique vient de DOSLEG seul : toujours le dossier du Sénat. Les
+    // dossiers AN de la 14e viendront avec leur archive (étape 4).
+    query: `SELECT COUNT(*)::int AS value FROM projets_loi p
+      JOIN dossiers_legislatifs d ON d.id = p.dossier_id
+      WHERE p.date_depot < DATE '2017-06-21' AND d.uid NOT LIKE 'SENAT-%'`,
   },
   projets_loi_hors_poste: {
     type: 'invariant',
@@ -2223,14 +2247,24 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
     type: 'threshold',
     label: 'Projets de loi du Gouvernement depuis juin 2017',
     min: 780,
-    query: `SELECT COUNT(*)::int AS value FROM projets_loi`,
+    query: `SELECT COUNT(*)::int AS value FROM projets_loi WHERE date_depot >= DATE '2017-06-21'`,
+  },
+  projets_loi_historiques_count: {
+    type: 'threshold',
+    label: 'Projets de loi déposés d’octobre 1977 à juin 2017 (DOSLEG)',
+    min: 3_400,
+    // 3 640 le 14/12/2026, chargés une fois (`sync-projets-loi-historique`).
+    query: `SELECT COUNT(*)::int AS value FROM projets_loi WHERE date_depot < DATE '2017-06-21'`,
   },
   projets_loi_signataires_senat: {
     type: 'threshold',
-    label: 'Signataires de projets lus dans DOSLEG (projets déposés au Sénat)',
+    label: 'Signataires de projets lus dans DOSLEG (projets déposés au Sénat depuis juin 2017)',
     min: 450,
     // Sans eux, les projets déposés au Sénat ne seraient portés que par le PM.
-    query: `SELECT COUNT(*)::int AS value FROM projets_loi_signataires WHERE source = 'senat'`,
+    // Depuis juin 2017 seulement : les signataires de l'historique (G6, étape 3)
+    // masqueraient une panne de la nuit.
+    query: `SELECT COUNT(*)::int AS value FROM projets_loi_signataires s JOIN projets_loi p ON p.id = s.projet_id
+      WHERE s.source = 'senat' AND p.date_depot >= DATE '2017-06-21'`,
   },
   engagements_responsabilite_count: {
     type: 'threshold',

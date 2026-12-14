@@ -24,7 +24,15 @@
 
 import { Prisma, PrismaClient } from '@prisma/client';
 import { PROCEDURES_PROJET } from '../sources/assemblee-nationale/dossiers-client';
-import { telechargerDepotsSenat, type DepotSenat } from '../sources/senat/dosleg-depots';
+import {
+  DUMP_DOSLEG,
+  TABLES_DOSLEG_DEPOTS,
+  depotsHistoriques,
+  telechargerDepotsSenat,
+  type DepotSenat,
+} from '../sources/senat/dosleg-depots';
+import { dossierSenatDeLoi, loiDeLigneDump } from '../sources/senat/dossiers-client';
+import { telechargerTablesDump } from '../sources/senat/sens-client';
 import { differencier, tranches } from '../utils/synchro-differentielle';
 import { logger } from '../utils/logger';
 
@@ -39,6 +47,14 @@ export const DEBUT_COUVERTURE = '2017-06-21';
  * n'est écrit plutôt que d'effacer les signataires venus du Sénat.
  */
 const DEPOTS_SENAT_MIN = 350;
+
+/**
+ * Projets historiques (SPEC G6, §13) : DOSLEG est régulier depuis la session
+ * 1977-1978 ; avant, on n'y trouve que 31 projets encore en navette.
+ */
+export const DEBUT_PROJETS_HISTORIQUES = '1977-10-01';
+/** 3 641 projets du 01/10/1977 au 20/06/2017 (mesuré le 14/12/2026) : au-dessous, le dump est tenu pour tronqué. */
+const PROJETS_HISTORIQUES_MIN = 3_400;
 
 export { PROCEDURES_PROJET };
 
@@ -373,7 +389,10 @@ export function calculerProjets(entree: {
 
   const ministresSenat = (depot: DepotSenat): Array<{ poste: PosteRef; source: SourceSignataire }> =>
     depot.ministres.flatMap((m) => {
-      const poste = posteALaDate(parPersonne.get(clePersonne(m.prenom, m.nom)) ?? [], depot.dateDepot);
+      // Puis par nom composé : « Roselyne Bachelot-Narquin » dans DOSLEG, « Bachelot » dans la composition.
+      const poste =
+        posteALaDate(parPersonne.get(clePersonne(m.prenom, m.nom)) ?? [], depot.dateDepot) ??
+        posteParNomCompose(entree.postes, m.prenom, m.nom, depot.dateDepot);
       if (!poste) {
         anomalies.auteursSenatNonRattaches.push(`${depot.signet} : ${m.prenom} ${m.nom} (${depot.dateDepot})`);
         return [];
@@ -460,9 +479,11 @@ export function calculerProjets(entree: {
   }
 
   // Projets déposés au Sénat qu'aucun dossier AN ne cite : le dossier du Sénat.
+  // Pour l'historique (aucun dossier AN), aussi ceux déposés à l'Assemblée et
+  // transmis au Sénat : `chambre` dit où.
   for (const depot of entree.depotsSenat) {
     if (signetsPris.has(depot.signet)) continue;
-    const dossierId = entree.dossiersSenat.get(depot.signet);
+    const dossierId = entree.dossiersSenat.get(depot.signet.toLowerCase());
     if (!dossierId) continue;
     const voulus = rolesSignataires(ministresSenat(depot));
     const gouvernementId = gouvernementDuProjet(voulus, depot.dateDepot, `SENAT-${depot.signet}`);
@@ -471,7 +492,7 @@ export function calculerProjets(entree: {
       dossierId,
       gouvernementId,
       nature: natureProjet({ typloicod: depot.typloicod, titres: [depot.titreLong] }),
-      chambreDepot: 'senat',
+      chambreDepot: depot.chambre,
       dateDepot: depot.dateDepot,
       stade: depot.promulgue ? 'promulgue' : depot.adopteDefinitivement ? 'adopte' : depot.examine ? 'examine' : 'depose',
       signataires: voulus,
@@ -743,6 +764,173 @@ export async function syncBilanGouvernement(options: { archiveDosleg?: string } 
   return resultat;
 }
 
+export interface RapportProjetsHistoriques {
+  depots: number;
+  /** Dossiers `SENAT-<signet>` créés (ou à créer, en dry-run) */
+  dossiersCrees: number;
+  projets: Compteurs;
+  signataires: Compteurs;
+  sansMinistre: number;
+  sansGouvernement: string[];
+  anomalies: Anomalies;
+}
+
+/**
+ * Charge une fois les projets de loi déposés avant le 21/06/2017 (G6, étape 3),
+ * depuis le dump DOSLEG : déposés au Sénat, ou déposés à l'Assemblée et
+ * transmis au Sénat. Crée les dossiers du Sénat qui manquent (jamais ne
+ * modifie un dossier existant), puis écrit par différence sur le seul
+ * périmètre historique. Jamais lancé la nuit.
+ */
+export async function syncProjetsLoiHistoriques(options: { archive?: string; dryRun?: boolean } = {}): Promise<RapportProjetsHistoriques> {
+  const tables = await telechargerTablesDump(DUMP_DOSLEG, TABLES_DOSLEG_DEPOTS, { archive: options.archive });
+  const depots = depotsHistoriques(tables, DEBUT_PROJETS_HISTORIQUES, DEBUT_COUVERTURE);
+  if (depots.length < PROJETS_HISTORIQUES_MIN) {
+    throw new Error(
+      `DOSLEG : ${depots.length} projets déposés du ${DEBUT_PROJETS_HISTORIQUES} au ${DEBUT_COUVERTURE} (au moins ${PROJETS_HISTORIQUES_MIN} attendus) : rien n'est écrit`,
+    );
+  }
+
+  // Les dossiers du Sénat de ces projets : ceux qui manquent sont créés, avec
+  // la construction de la synchro des dossiers.
+  const signets = new Set(depots.map((d) => d.signet.toLowerCase()));
+  const existants = new Map(
+    (await prisma.dossierLegislatif.findMany({ where: { uid: { startsWith: 'SENAT-' } }, select: { id: true, uid: true } }))
+      .map((d) => [d.uid.slice('SENAT-'.length).toLowerCase(), d.id]),
+  );
+  const aCreer = (tables.get('loi') ?? [])
+    .map(loiDeLigneDump)
+    .map(dossierSenatDeLoi)
+    .filter((d): d is NonNullable<typeof d> => !!d && signets.has(d.ref) && !existants.has(d.ref));
+  const dejaVus = new Set<string>();
+  const dossiersACreer = aCreer.filter((d) => !dejaVus.has(d.uid) && dejaVus.add(d.uid));
+  if (!options.dryRun && dossiersACreer.length > 0) {
+    for (const lot of tranches(dossiersACreer, 500)) {
+      await prisma.dossierLegislatif.createMany({
+        data: lot.map((d) => ({
+          uid: d.uid,
+          legislature: 0, // Sénat n'a pas de législature
+          titre: d.titre,
+          titreCourt: d.titreCourt,
+          procedureCode: d.procedureCode,
+          procedureLibelle: d.procedureLibelle,
+          urlSenat: d.urlSenat,
+          urlAN: d.urlAN,
+          etat: d.etat,
+          loiNumero: d.loiNumero,
+          loiDateJO: d.loiDateJO,
+        })),
+        skipDuplicates: true,
+      });
+    }
+  }
+  const dossiersSenat = options.dryRun
+    ? new Map([...existants, ...dossiersACreer.map((d): [string, string] => [d.ref, `a-creer:${d.ref}`])])
+    : new Map(
+        (await prisma.dossierLegislatif.findMany({ where: { uid: { startsWith: 'SENAT-' } }, select: { id: true, uid: true } }))
+          .map((d) => [d.uid.slice('SENAT-'.length).toLowerCase(), d.id]),
+      );
+
+  const { postes, gouvernements } = await chargerPostes();
+  const { projets, anomalies } = calculerProjets({ dossiersAN: [], depotsSenat: depots, dossiersSenat, postes, gouvernements });
+  const pris = new Set(projets.map((p) => p.dossierId));
+  const sansGouvernement = depots.filter((d) => !pris.has(dossiersSenat.get(d.signet.toLowerCase()) ?? '')).map((d) => `${d.signet} (${d.dateDepot})`);
+
+  const ecrit = await prisma.$transaction((tx) => ecrireProjets(tx, projets, 'historique', { dryRun: options.dryRun }), {
+    timeout: 600_000,
+    maxWait: 30_000,
+  });
+  const rapport: RapportProjetsHistoriques = {
+    depots: depots.length,
+    dossiersCrees: dossiersACreer.length,
+    ...ecrit,
+    sansMinistre: projets.filter((p) => p.signataires.length === 0).length,
+    sansGouvernement,
+    anomalies,
+  };
+  logger.info({ ...rapport, anomalies: undefined, sansGouvernement: sansGouvernement.length }, 'Projets de loi historiques');
+  return rapport;
+}
+
+const compte = (d: { aCreer: unknown[]; aModifier: unknown[]; aSupprimer: unknown[] }): Compteurs => ({
+  crees: d.aCreer.length, modifies: d.aModifier.length, supprimes: d.aSupprimer.length,
+});
+
+/**
+ * Les deux périmètres des projets de loi (SPEC G6, D17.2), disjoints par la
+ * date de dépôt : la nuit écrit et supprime depuis le 21/06/2017, la commande
+ * historique avant. Aucune des deux ne voit les lignes de l'autre.
+ */
+export type PerimetreProjets = 'nuit' | 'historique';
+
+const projetsDuPerimetre = (perimetre: PerimetreProjets): Prisma.ProjetLoiWhereInput =>
+  perimetre === 'nuit' ? { dateDepot: { gte: jour(DEBUT_COUVERTURE) } } : { dateDepot: { lt: jour(DEBUT_COUVERTURE) } };
+
+/**
+ * Écrit les projets et leurs signataires par différence, sur un périmètre.
+ * `dryRun` : compte sans écrire (les signataires d'un projet à créer sont
+ * comptés comme créés).
+ */
+async function ecrireProjets(
+  tx: Prisma.TransactionClient,
+  projets: readonly ProjetVoulu[],
+  perimetre: PerimetreProjets,
+  options: { dryRun?: boolean } = {},
+): Promise<{ projets: Compteurs; signataires: Compteurs }> {
+  const dansLePerimetre = (dateDepot: string) => (perimetre === 'nuit' ? dateDepot >= DEBUT_COUVERTURE : dateDepot < DEBUT_COUVERTURE);
+  const horsPerimetre = projets.filter((p) => !dansLePerimetre(p.dateDepot));
+  if (horsPerimetre.length > 0) {
+    throw new Error(`${horsPerimetre.length} projets hors du périmètre « ${perimetre} » (${horsPerimetre[0]!.dateDepot}) : rien n'est écrit`);
+  }
+  const where = projetsDuPerimetre(perimetre);
+
+  const CHAMPS_PROJET = ['gouvernementId', 'nature', 'chambreDepot', 'dateDepot', 'stade'] as const;
+  const projetsVoulus = projets.map((p) => ({
+    dossierId: p.dossierId, gouvernementId: p.gouvernementId, nature: p.nature,
+    chambreDepot: p.chambreDepot, dateDepot: jour(p.dateDepot), stade: p.stade,
+  }));
+  const projetsExistants = await tx.projetLoi.findMany({
+    where,
+    select: { id: true, dossierId: true, gouvernementId: true, nature: true, chambreDepot: true, dateDepot: true, stade: true },
+  });
+  const dp = differencier(projetsExistants, projetsVoulus, { existant: (e) => e.dossierId, voulu: (p) => p.dossierId }, CHAMPS_PROJET);
+  if (!options.dryRun) {
+    for (const lot of tranches(dp.aSupprimer.map((e) => e.id), 500)) await tx.projetLoi.deleteMany({ where: { id: { in: lot } } });
+    for (const { existant, voulu } of dp.aModifier) {
+      const { dossierId: _cle, ...data } = voulu;
+      await tx.projetLoi.update({ where: { id: existant.id }, data });
+    }
+    for (const lot of tranches(dp.aCreer, 1000)) await tx.projetLoi.createMany({ data: lot });
+  }
+
+  // --- Signataires des projets du périmètre ----------------------------------
+  const idProjet = new Map(
+    (await tx.projetLoi.findMany({ where, select: { id: true, dossierId: true } })).map((p) => [p.dossierId, p.id]),
+  );
+  const CHAMPS_SIGNATAIRE = ['rang', 'role', 'source'] as const;
+  const aCreerSansProjet = projets.filter((p) => !idProjet.has(p.dossierId)).reduce((n, p) => n + p.signataires.length, 0);
+  const signatairesVoulus = projets
+    .filter((p) => idProjet.has(p.dossierId))
+    .flatMap((p) =>
+      p.signataires.map((s) => ({ projetId: idProjet.get(p.dossierId)!, posteId: s.posteId, rang: s.rang, role: s.role, source: s.source })),
+    );
+  const signatairesExistants = await tx.projetLoiSignataire.findMany({
+    where: { projet: where },
+    select: { id: true, projetId: true, posteId: true, rang: true, role: true, source: true },
+  });
+  const cleSignataire = (s: { projetId: string; posteId: string }) => `${s.projetId}|${s.posteId}`;
+  const ds = differencier(signatairesExistants, signatairesVoulus, { existant: cleSignataire, voulu: cleSignataire }, CHAMPS_SIGNATAIRE);
+  if (!options.dryRun) {
+    for (const lot of tranches(ds.aSupprimer.map((e) => e.id), 500)) await tx.projetLoiSignataire.deleteMany({ where: { id: { in: lot } } });
+    for (const { existant, voulu } of ds.aModifier) {
+      await tx.projetLoiSignataire.update({ where: { id: existant.id }, data: { rang: voulu.rang, role: voulu.role, source: voulu.source } });
+    }
+    for (const lot of tranches(ds.aCreer, 1000)) await tx.projetLoiSignataire.createMany({ data: lot });
+  }
+  const signataires = compte(ds);
+  return { projets: compte(dp), signataires: { ...signataires, crees: signataires.crees + aCreerSansProjet } };
+}
+
 async function ecrire(
   tx: Prisma.TransactionClient,
   v: {
@@ -753,43 +941,8 @@ async function ecrire(
     textes: Map<string, string>;
   },
 ): Promise<Omit<RapportBilan, 'reponsesNonRattachees' | 'anomalies'>> {
-  const compte = (d: { aCreer: unknown[]; aModifier: unknown[]; aSupprimer: unknown[] }): Compteurs => ({
-    crees: d.aCreer.length, modifies: d.aModifier.length, supprimes: d.aSupprimer.length,
-  });
 
-  // --- Projets ---------------------------------------------------------------
-  const CHAMPS_PROJET = ['gouvernementId', 'nature', 'chambreDepot', 'dateDepot', 'stade'] as const;
-  const projetsVoulus = v.projets.map((p) => ({
-    dossierId: p.dossierId, gouvernementId: p.gouvernementId, nature: p.nature,
-    chambreDepot: p.chambreDepot, dateDepot: jour(p.dateDepot), stade: p.stade,
-  }));
-  const projetsExistants = await tx.projetLoi.findMany({
-    select: { id: true, dossierId: true, gouvernementId: true, nature: true, chambreDepot: true, dateDepot: true, stade: true },
-  });
-  const dp = differencier(projetsExistants, projetsVoulus, { existant: (e) => e.dossierId, voulu: (p) => p.dossierId }, CHAMPS_PROJET);
-  for (const lot of tranches(dp.aSupprimer.map((e) => e.id), 500)) await tx.projetLoi.deleteMany({ where: { id: { in: lot } } });
-  for (const { existant, voulu } of dp.aModifier) {
-    const { dossierId: _cle, ...data } = voulu;
-    await tx.projetLoi.update({ where: { id: existant.id }, data });
-  }
-  if (dp.aCreer.length > 0) await tx.projetLoi.createMany({ data: dp.aCreer });
-
-  // --- Signataires -----------------------------------------------------------
-  const idProjet = new Map((await tx.projetLoi.findMany({ select: { id: true, dossierId: true } })).map((p) => [p.dossierId, p.id]));
-  const CHAMPS_SIGNATAIRE = ['rang', 'role', 'source'] as const;
-  const signatairesVoulus = v.projets.flatMap((p) =>
-    p.signataires.map((s) => ({ projetId: idProjet.get(p.dossierId)!, posteId: s.posteId, rang: s.rang, role: s.role, source: s.source })),
-  );
-  const signatairesExistants = await tx.projetLoiSignataire.findMany({
-    select: { id: true, projetId: true, posteId: true, rang: true, role: true, source: true },
-  });
-  const cleSignataire = (s: { projetId: string; posteId: string }) => `${s.projetId}|${s.posteId}`;
-  const ds = differencier(signatairesExistants, signatairesVoulus, { existant: cleSignataire, voulu: cleSignataire }, CHAMPS_SIGNATAIRE);
-  for (const lot of tranches(ds.aSupprimer.map((e) => e.id), 500)) await tx.projetLoiSignataire.deleteMany({ where: { id: { in: lot } } });
-  for (const { existant, voulu } of ds.aModifier) {
-    await tx.projetLoiSignataire.update({ where: { id: existant.id }, data: { rang: voulu.rang, role: voulu.role, source: voulu.source } });
-  }
-  for (const lot of tranches(ds.aCreer, 1000)) await tx.projetLoiSignataire.createMany({ data: lot });
+  const { projets: cp, signataires: cs } = await ecrireProjets(tx, v.projets, 'nuit');
 
   // --- Engagements -----------------------------------------------------------
   const CHAMPS_ENGAGEMENT = ['posteId', 'date', 'dossierTexteId'] as const;
@@ -842,8 +995,8 @@ async function ecrire(
   for (const lot of tranches(dr.aCreer, 2000)) await tx.reponseGouvernement.createMany({ data: lot });
 
   return {
-    projets: compte(dp),
-    signataires: compte(ds),
+    projets: cp,
+    signataires: cs,
     engagements: compte(de),
     motions: compte(dm),
     reponses: compte(dr),

@@ -66,6 +66,8 @@ export interface GouvernementResume {
   couverture?: Couverture;
   /** Recours au 49.3 et motions de censure ; null avant juin 2017. */
   bilan?: { engagements: number; motions: number } | null;
+  /** Couverture de chaque indicateur sur les jours du gouvernement (couverture.ts de l'API) */
+  couvertures?: Partial<Record<'composition' | 'textes' | 'censure' | 'questions' | 'reponsesSeance' | 'application', CouvertureChiffres>>;
 }
 
 /** « avant_2017 » : pas de données de bilan (ni dossiers ni scrutins avant la 15e législature). */
@@ -114,10 +116,19 @@ export interface BilanGouvernement {
   textes: ComptesProjets & {
     liste: Array<ProjetLoi & {
       chefDeFile: { posteUid: string; intitule: string; intituleCourt: string | null; domaine: string | null; membre: PersonneGouvernement } | null;
+      /** Faux quand la source ne nomme aucun ministre (projets d'avant 1997) ; absent d'une réponse plus ancienne */
+      signatairesConnus?: boolean;
     }>;
   };
-  engagements: Array<Engagement & { motions: MotionCensure[] }>;
-  motions: { total: number; alinea2: number; alinea3: number; adoptees: number; liste: MotionCensure[] };
+  /** null avant juin 2017 : des textes (DOSLEG), mais pas de données de 49.3 ni de censure */
+  engagements: Array<Engagement & { motions: MotionCensure[] }> | null;
+  motions: { total: number; alinea2: number; alinea3: number; adoptees: number; liste: MotionCensure[] } | null;
+}
+
+/** Ce que couvrent des chiffres (couverture.ts de l'API). */
+export interface CouvertureChiffres {
+  etat: 'complete' | 'partielle' | 'aucune';
+  perimetre: string | null;
 }
 
 /** Un gouvernement désigné dans une autre page (dossier, scrutin). */
@@ -157,8 +168,15 @@ export interface MotionDuScrutin extends MotionCensure {
 
 /** Bilan d'un poste : comptes sur la fiche, listes sur la page d'un membre. */
 export interface BilanPoste {
-  textes: { chefDeFile: ComptesProjets; cosignataire: number; liste?: Array<ProjetLoi & { role: string }> } | null;
-  reponses: { assemblee: number; senat: number };
+  textes: {
+    chefDeFile: ComptesProjets;
+    cosignataire: number;
+    liste?: Array<ProjetLoi & { role: string }>;
+    /** Partielle avant juin 2017 ; absente d'une réponse antérieure à G6 */
+    couverture?: CouvertureChiffres;
+  } | null;
+  /** null avant juin 2017 : pas de données, et non zéro */
+  reponses: { assemblee: number; senat: number } | null;
   premierMinistre: {
     engagements: number;
     motions: number;
@@ -209,7 +227,7 @@ export interface GouvernementDetail extends Omit<GouvernementResume, 'bilan'> {
   precedent: { slug: string; nom: string } | null;
   suivant: { slug: string; nom: string } | null;
   postes: PosteMinisteriel[];
-  /** null avant juin 2017 (`couverture` = « avant_2017 ») ; absent d'une réponse antérieure au bilan. */
+  /** null avant octobre 1977 (`couverture` = « avant_2017 ») ; absent d'une réponse antérieure au bilan. */
   bilan?: BilanGouvernement | null;
 }
 
@@ -330,6 +348,21 @@ function cumulerComptes(a: ComptesProjets, b: ComptesProjets): ComptesProjets {
   };
 }
 
+/**
+ * La couverture de postes reconduits : partielle si l'un l'est, avec les
+ * morceaux de périmètre de chacun, une fois chacun (comme couverture.ts).
+ */
+export function cumulerCouvertures(
+  a: CouvertureChiffres | undefined,
+  b: CouvertureChiffres | undefined,
+): CouvertureChiffres | undefined {
+  if (!a || !b) return a ?? b;
+  if (a.etat !== 'partielle' && b.etat !== 'partielle') return a.etat === 'complete' ? a : b;
+  const morceaux: string[] = [];
+  for (const c of [a, b]) for (const m of c.perimetre?.split(' ; ') ?? []) if (!morceaux.includes(m)) morceaux.push(m);
+  return { etat: 'partielle', perimetre: morceaux.length > 0 ? morceaux.join(' ; ') : null };
+}
+
 const concatener = <T>(a: T[] | undefined, b: T[] | undefined): T[] | undefined =>
   a === undefined && b === undefined ? undefined : [...(a ?? []), ...(b ?? [])];
 
@@ -349,9 +382,13 @@ export function cumulerBilans(bilans: ReadonlyArray<BilanPoste | null | undefine
             chefDeFile: cumulerComptes(a.textes.chefDeFile, b.textes.chefDeFile),
             cosignataire: a.textes.cosignataire + b.textes.cosignataire,
             liste: concatener(a.textes.liste, b.textes.liste),
+            couverture: cumulerCouvertures(a.textes.couverture, b.textes.couverture),
           }
         : (a.textes ?? b.textes),
-    reponses: { assemblee: a.reponses.assemblee + b.reponses.assemblee, senat: a.reponses.senat + b.reponses.senat },
+    reponses:
+      a.reponses && b.reponses
+        ? { assemblee: a.reponses.assemblee + b.reponses.assemblee, senat: a.reponses.senat + b.reponses.senat }
+        : (a.reponses ?? b.reponses),
     premierMinistre:
       a.premierMinistre && b.premierMinistre
         ? {

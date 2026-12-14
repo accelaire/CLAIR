@@ -60,7 +60,7 @@ import { syncSenateursHistoriques } from './workers/senat-histo.js';
 import { completerPhotosSenateurs, type ResultatPhotosSenat } from './workers/photos-senat.js';
 import { corrigerOrateursAN } from './workers/orateurs-an.js';
 import { syncSenatFonctions } from './workers/senat-fonctions.js';
-import { syncBilanGouvernement } from './workers/bilan-gouvernement.js';
+import { syncBilanGouvernement, syncProjetsLoiHistoriques } from './workers/bilan-gouvernement.js';
 import { syncGouvernements } from './workers/gouvernements.js';
 import { libererArchivesAMO30 } from './sources/assemblee-nationale/amo30-archive.js';
 import { SENAT_SESSION_MIN } from './workers/mandats.js';
@@ -841,6 +841,7 @@ program
       if (!r.dryRun && postesTouches > 0) {
         // La nuit ne relit pas les questions du Sénat d'avant 2017 (D16.6).
         console.log('   À relancer : sync-questions-historique --senat (postes des questions du Sénat d’avant le 21/06/2017).');
+        console.log('   À relancer : sync-projets-loi-historique (signataires des projets de loi d’avant le 21/06/2017).');
       }
     } catch (error) {
       logger.error({ error: errorMessage(error) }, 'sync-gouvernements-historique failed');
@@ -1036,6 +1037,36 @@ program
       process.exit(0);
     } catch (error) {
       logger.error({ error: errorMessage(error) }, 'sync-bilan-gouvernement failed');
+      process.exit(1);
+    }
+  });
+
+program
+  .command('sync-projets-loi-historique')
+  .description(
+    'Projets de loi déposés du 01/10/1977 au 20/06/2017 (G6, étape 3), lus une fois dans DOSLEG : crée les dossiers du Sénat qui manquent, ' +
+      'écrit projets et signataires par différence sur ce seul périmètre. Jamais la nuit ; à relancer après un rechargement de la composition historique',
+  )
+  .option('--archive <chemin>', 'Lire un dosleg.zip déjà téléchargé plutôt que la version du jour')
+  .option('--dry-run', 'Compter sans écrire')
+  .action(async (options) => {
+    try {
+      const r = await syncProjetsLoiHistoriques({ archive: options.archive, dryRun: !!options.dryRun });
+      console.log(`\n📜 Projets de loi historiques${options.dryRun ? ' (dry-run)' : ''} :`);
+      console.log(`   dépôts lus                    : ${r.depots}`);
+      console.log(`   dossiers du Sénat créés       : ${r.dossiersCrees}`);
+      for (const table of ['projets', 'signataires'] as const) {
+        const c = r[table];
+        console.log(`   ${table.padEnd(30)}: ${c.crees} créés, ${c.modifies} modifiés, ${c.supprimes} supprimés`);
+      }
+      console.log(`   projets sans ministre nommé   : ${r.sansMinistre}`);
+      console.log(`   dépôts sans gouvernement      : ${r.sansGouvernement.length}${r.sansGouvernement.length ? ` (${r.sansGouvernement.slice(0, 5).join(', ')})` : ''}`);
+      console.log(`   auteurs sans poste            : ${r.anomalies.auteursSenatNonRattaches.length}`);
+      for (const a of r.anomalies.auteursSenatNonRattaches.slice(0, 30)) console.log(`     - ${a}`);
+      console.log(`   signataires hors gouvernement : ${r.anomalies.horsGouvernement.length}`);
+      process.exit(0);
+    } catch (error) {
+      logger.error({ error: errorMessage(error) }, 'sync-projets-loi-historique failed');
       process.exit(1);
     }
   });
