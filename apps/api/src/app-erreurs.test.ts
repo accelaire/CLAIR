@@ -33,7 +33,13 @@ describe("buildApp : erreurs de validation des routes", () => {
     const response = await app.inject({ method: 'GET', url: '/api/v1/petitions?page=-1' });
 
     expect(response.statusCode).toBe(400);
-    expect(response.json().code).toBe('VALIDATION_ERROR');
+    expect(response.json()).toEqual({
+      statusCode: 400,
+      code: 'VALIDATION_ERROR',
+      error: 'Bad Request',
+      message: 'Les données fournies sont invalides',
+      details: [expect.objectContaining({ path: 'page' })],
+    });
   });
 
   it('garde le format Fastify des erreurs validées par le schéma de la route (page=0)', async () => {
