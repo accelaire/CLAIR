@@ -77,80 +77,132 @@ export function internalError(message = 'Erreur interne du serveur'): ApiError {
 // ERROR HANDLER
 // =============================================================================
 
-export function errorHandler(
-  error: FastifyError | ApiError | ZodError | Error,
-  request: FastifyRequest,
-  reply: FastifyReply
-) {
-  request.log.error({ err: error }, 'Error occurred');
+// Champs internes de Fastify qui ne doivent pas sortir dans la réponse.
+const FASTIFY_INTERNAL_FIELDS = new Set(['validation', 'validationContext']);
 
-  // Zod validation errors
+interface ErrorResponse {
+  status: number;
+  body: Record<string, unknown>;
+}
+
+// Format commun à toutes les erreurs : statusCode, code, error (libellé HTTP),
+// message, et details quand il existe. C'est celui du gestionnaire par défaut de Fastify,
+// que les réutilisateurs connaissent déjà.
+function buildErrorResponse(
+  error: FastifyError | ApiError | ZodError | Error
+): ErrorResponse {
+  // Zod validation errors (validation faite dans le contrôleur)
   if (error instanceof ZodError) {
-    return reply.status(400).send({
-      error: 'Validation Error',
-      code: 'VALIDATION_ERROR',
-      message: 'Les données fournies sont invalides',
-      details: error.errors.map((e) => ({
-        path: e.path.join('.'),
-        message: e.message,
-      })),
-    });
+    return {
+      status: 400,
+      body: {
+        statusCode: 400,
+        code: 'VALIDATION_ERROR',
+        error: STATUS_CODES[400],
+        message: 'Les données fournies sont invalides',
+        details: error.errors.map((e) => ({
+          path: e.path.join('.'),
+          message: e.message,
+        })),
+      },
+    };
   }
 
   // Custom API errors
   if (error instanceof ApiError) {
-    const response: Record<string, unknown> = {
-      error: error.name,
+    const body: Record<string, unknown> = {
+      statusCode: error.statusCode,
       code: error.code,
+      error: STATUS_CODES[error.statusCode] || error.name,
       message: error.message,
     };
     if (error.details) {
-      response.details = error.details;
+      body.details = error.details;
     }
-    return reply.status(error.statusCode).send(response);
+    return { status: error.statusCode, body };
   }
 
-  // Fastify errors (validation, etc.) : même format que le gestionnaire par défaut de Fastify
-  // (statusCode, code, error = libellé HTTP, message), que les réutilisateurs connaissent déjà.
+  // Erreurs Fastify (validation du schéma, rate-limit, etc.) : leurs champs en plus
+  // (par exemple retryAfter du rate-limit) passent tels quels.
   if ('statusCode' in error && error.statusCode) {
-    return reply.status(error.statusCode).send({
-      statusCode: error.statusCode,
-      code: error.code || 'ERROR',
-      error: STATUS_CODES[error.statusCode] || error.name || 'Error',
-      message: error.message,
-    });
+    const extras = Object.fromEntries(
+      Object.entries(error).filter(
+        ([key]) =>
+          !['statusCode', 'code', 'error', 'message', 'name', 'stack'].includes(key) &&
+          !FASTIFY_INTERNAL_FIELDS.has(key)
+      )
+    );
+    return {
+      status: error.statusCode,
+      body: {
+        ...extras,
+        statusCode: error.statusCode,
+        code: error.code || 'ERROR',
+        error: STATUS_CODES[error.statusCode] || error.name || 'Error',
+        message: error.message,
+      },
+    };
   }
 
   // Prisma errors
   if (error.name === 'PrismaClientKnownRequestError') {
     const prismaError = error as { code?: string };
-    
+
     if (prismaError.code === 'P2002') {
-      return reply.status(409).send({
-        error: 'Conflict',
-        code: 'DUPLICATE_ENTRY',
-        message: 'Une entrée avec ces données existe déjà',
-      });
+      return {
+        status: 409,
+        body: {
+          statusCode: 409,
+          code: 'DUPLICATE_ENTRY',
+          error: STATUS_CODES[409],
+          message: 'Une entrée avec ces données existe déjà',
+        },
+      };
     }
 
     if (prismaError.code === 'P2025') {
-      return reply.status(404).send({
-        error: 'Not Found',
-        code: 'NOT_FOUND',
-        message: 'Ressource non trouvée',
-      });
+      return {
+        status: 404,
+        body: {
+          statusCode: 404,
+          code: 'NOT_FOUND',
+          error: STATUS_CODES[404],
+          message: 'Ressource non trouvée',
+        },
+      };
     }
   }
 
   // Unknown errors
   const isProduction = process.env.NODE_ENV === 'production';
-  
-  return reply.status(500).send({
-    error: 'Internal Server Error',
-    code: 'INTERNAL_ERROR',
-    message: isProduction ? 'Une erreur est survenue' : error.message,
-    ...(!isProduction && { stack: error.stack }),
-  });
+
+  return {
+    status: 500,
+    body: {
+      statusCode: 500,
+      code: 'INTERNAL_ERROR',
+      error: STATUS_CODES[500],
+      message: isProduction ? 'Une erreur est survenue' : error.message,
+      ...(!isProduction && { stack: error.stack }),
+    },
+  };
+}
+
+export function errorHandler(
+  error: FastifyError | ApiError | ZodError | Error,
+  request: FastifyRequest,
+  reply: FastifyReply
+) {
+  const { status, body } = buildErrorResponse(error);
+
+  // 4xx : erreur du client (requête invalide, 404 de robot...) en info ; 5xx en error.
+  if (status >= 500) {
+    request.log.error({ err: error }, 'Error occurred');
+  } else {
+    request.log.info({ err: error, statusCode: status }, 'Client error');
+  }
+
+  return reply.status(status).send(body);
 }
 
 // =============================================================================

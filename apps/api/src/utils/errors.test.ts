@@ -142,7 +142,7 @@ describe('isApiError', () => {
 
 describe('errorHandler', () => {
   const mockRequest = {
-    log: { error: vi.fn() },
+    log: { error: vi.fn(), info: vi.fn() },
   } as unknown as FastifyRequest;
 
   const createMockReply = () => ({
@@ -161,7 +161,8 @@ describe('errorHandler', () => {
 
     expect(reply.status).toHaveBeenCalledWith(400);
     expect(reply.send).toHaveBeenCalledWith({
-      error: 'Validation Error',
+      statusCode: 400,
+      error: 'Bad Request',
       code: 'VALIDATION_ERROR',
       message: 'Les données fournies sont invalides',
       details: [{ path: 'email', message: 'Expected string' }],
@@ -176,10 +177,59 @@ describe('errorHandler', () => {
 
     expect(reply.status).toHaveBeenCalledWith(404);
     expect(reply.send).toHaveBeenCalledWith({
-      error: 'ApiError',
+      statusCode: 404,
       code: 'DEPUTE_NOT_FOUND',
+      error: 'Not Found',
       message: 'Député non trouvé',
     });
+  });
+
+  it('garde statusCode et le libellé HTTP pour une 404 ApiError (sans details)', () => {
+    const reply = createMockReply();
+
+    errorHandler(new ApiError(404, 'Ressource non trouvée'), mockRequest, reply as unknown as FastifyReply);
+
+    expect(reply.send).toHaveBeenCalledWith({
+      statusCode: 404,
+      code: 'NOT_FOUND',
+      error: 'Not Found',
+      message: 'Ressource non trouvée',
+    });
+  });
+
+  it('transmet tels quels les champs en plus d\'une erreur 429 (retryAfter)', () => {
+    const reply = createMockReply();
+    const error = {
+      statusCode: 429,
+      error: 'Too Many Requests',
+      code: 'RATE_LIMITED',
+      message: 'Trop de requêtes',
+      retryAfter: 60,
+    } as unknown as FastifyError;
+
+    errorHandler(error, mockRequest, reply as unknown as FastifyReply);
+
+    expect(reply.status).toHaveBeenCalledWith(429);
+    expect(reply.send).toHaveBeenCalledWith({
+      statusCode: 429,
+      code: 'RATE_LIMITED',
+      error: 'Too Many Requests',
+      message: 'Trop de requêtes',
+      retryAfter: 60,
+    });
+  });
+
+  it('journalise une 4xx en info et une 5xx en error', () => {
+    const reply = createMockReply();
+    const log = { error: vi.fn(), info: vi.fn() };
+    const request = { log } as unknown as FastifyRequest;
+
+    errorHandler(new ApiError(404, 'Non trouvé'), request, reply as unknown as FastifyReply);
+    expect(log.info).toHaveBeenCalledTimes(1);
+    expect(log.error).not.toHaveBeenCalled();
+
+    errorHandler(new Error('Boom'), request, createMockReply() as unknown as FastifyReply);
+    expect(log.error).toHaveBeenCalledTimes(1);
   });
 
   it('devrait inclure les détails dans ApiError si présents', () => {
@@ -218,6 +268,7 @@ describe('errorHandler', () => {
 
     expect(reply.status).toHaveBeenCalledWith(409);
     expect(reply.send).toHaveBeenCalledWith({
+      statusCode: 409,
       error: 'Conflict',
       code: 'DUPLICATE_ENTRY',
       message: 'Une entrée avec ces données existe déjà',
@@ -232,6 +283,7 @@ describe('errorHandler', () => {
 
     expect(reply.status).toHaveBeenCalledWith(404);
     expect(reply.send).toHaveBeenCalledWith({
+      statusCode: 404,
       error: 'Not Found',
       code: 'NOT_FOUND',
       message: 'Ressource non trouvée',
@@ -247,6 +299,7 @@ describe('errorHandler', () => {
 
     expect(reply.status).toHaveBeenCalledWith(500);
     expect(reply.send).toHaveBeenCalledWith({
+      statusCode: 500,
       error: 'Internal Server Error',
       code: 'INTERNAL_ERROR',
       message: 'Une erreur est survenue',
