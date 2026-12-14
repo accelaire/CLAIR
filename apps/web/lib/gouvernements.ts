@@ -99,28 +99,34 @@ export interface MotionCensure {
   date: string;
   alinea: number;
   premierSignataire: string | null;
-  pour: number;
+  pour: number | null;
   majoriteRequise: number | null;
   adoptee: boolean;
-  scrutin: { numero: number; chambre: string; session: string };
+  /** null avant juin 2017 : CLAIR n'a pas le scrutin (liste des motions de l'Assemblée) */
+  scrutin: { numero: number; chambre: string; session: string } | null;
   engagementDossierUid: string | null;
+  /** Reliée à un recours au 49.3 (par son dossier depuis 2017, par la liste de l'Assemblée avant) */
+  engagementIdentifie: boolean;
 }
 
 export interface Engagement {
   date: string;
-  dossier: { uid: string; titre: string };
-  texte: { uid: string; titre: string } | null;
+  /** null avant juin 2017 : le recours vient de la liste de l'Assemblée, sans dossier */
+  dossier: { uid: string; titre: string } | null;
+  /** uid null avant 2012 : le titre du texte tel que publié, sans dossier dans CLAIR */
+  texte: { uid: string | null; titre: string } | null;
 }
 
 export interface BilanGouvernement {
-  textes: ComptesProjets & {
+  /** null avant octobre 1977 : pas de données de projets de loi (la censure seule, depuis 1959) */
+  textes: null | ComptesProjets & {
     liste: Array<ProjetLoi & {
       chefDeFile: { posteUid: string; intitule: string; intituleCourt: string | null; domaine: string | null; membre: PersonneGouvernement } | null;
       /** Faux quand la source ne nomme aucun ministre (projets d'avant 1997) ; absent d'une réponse plus ancienne */
       signatairesConnus?: boolean;
     }>;
   };
-  /** null avant juin 2017 : des textes (DOSLEG), mais pas de données de 49.3 ni de censure */
+  /** null hors de la couverture de la censure (avant 1959) : pas de données de 49.3 ni de censure */
   engagements: Array<Engagement & { motions: MotionCensure[] }> | null;
   motions: { total: number; alinea2: number; alinea3: number; adoptees: number; liste: MotionCensure[] } | null;
 }

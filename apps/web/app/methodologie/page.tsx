@@ -610,8 +610,7 @@ export default function MethodologiePage() {
                 (un projet sur cinq de 2012 à 2017). Les chiffres sont donc marqués « partiels ». Les ministres auteurs du texte
                 de dépôt sont rattachés à leur poste par leur nom et la date (99 % des 2 543 auteurs). Avant juin 1997, les
                 textes déposés à l&apos;Assemblée ne nomment aucun ministre : ces projets comptent pour le gouvernement, pas
-                pour une personne. Les 49.3, les motions de censure et les réponses en séance commencent en juin 2017 : avant,
-                « pas de données ».
+                pour une personne. Les réponses en séance commencent en juin 2017 : avant, « pas de données ».
               </li>
               <li>
                 <strong>Projets de loi</strong> : un projet est rattaché au poste de chacun de ses signataires ; son stade
@@ -619,8 +618,13 @@ export default function MethodologiePage() {
                 signe au nom du gouvernement sont sur la page de ce gouvernement.
               </li>
               <li>
-                <strong>49.3 et motions de censure</strong> : une motion de censure compte pour le gouvernement en fonction le
-                jour du vote.
+                <strong>49.3 et motions de censure</strong> : un recours au 49.3 compte pour le Premier ministre du jour, une
+                motion de censure pour le gouvernement en fonction le jour du vote. Depuis juin 2017, ils sont lus dans les
+                dossiers et les scrutins de l&apos;Assemblée. De janvier 1959 à juin 2017, ils viennent des deux listes que
+                l&apos;Assemblée publie (recours au 49.3 et motions de censure depuis 1958), chargées une fois : 88 recours et
+                106 motions, dont une seule adoptée, en octobre 1962. Ces listes donnent le texte visé par un 49.3, mais pas
+                son dossier : avant 2012, il est cité par son titre, sans lien. Elles ne nomment pas l&apos;auteur d&apos;une
+                motion en réponse à un 49.3.
               </li>
               <li>
                 <strong>Sources</strong> : les dossiers législatifs, les scrutins et les comptes rendus de l&apos;Assemblée
@@ -828,8 +832,8 @@ export default function MethodologiePage() {
               </li>
               <li>
                 <strong>Aujourd&apos;hui</strong> : la composition des gouvernements remonte à Debré (janvier 1959) ; les
-                projets de loi, à octobre 1977 (partiels jusqu&apos;en juin 2012) ; les 49.3, les motions de censure et les
-                réponses en séance, à Philippe II (20 juin 2017) ;
+                projets de loi, à octobre 1977 (partiels jusqu&apos;en juin 2012) ; les 49.3 et les motions de censure, à Debré
+                (janvier 1959) ; les réponses en séance, à Philippe II (20 juin 2017) ;
                 les questions, à février 1978 pour le Sénat seul et à juin 2012 pour les deux chambres ; l&apos;application
                 des lois, aux lois de juillet 2002. Un ministre en poste avant ces dates a donc des chiffres partiels.
               </li>

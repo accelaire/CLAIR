@@ -79,10 +79,9 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   const description =
     `Le gouvernement ${g.nom}${g.premierMinistre ? `, dirigé par ${nomComplet(g.premierMinistre)}` : ''}, ${periode} : ` +
     `${g.nbMembres} membres, leurs portefeuilles par domaine, les remaniements` +
-    (g.bilan
-      ? g.bilan.engagements && g.bilan.motions
-        ? `, ${g.bilan.textes.portes} projets de loi portés, ${g.bilan.engagements.length} recours au 49.3 et ${g.bilan.motions.total} motions de censure`
-        : `, ${g.bilan.textes.portes} projets de loi portés connus`
+    (g.bilan?.textes ? `, ${g.bilan.textes.portes} projets de loi portés${g.couvertures?.textes?.etat === 'partielle' ? ' connus' : ''}` : '') +
+    (g.bilan?.engagements && g.bilan.motions
+      ? `, ${g.bilan.engagements.length} recours au 49.3 et ${g.bilan.motions.total} motions de censure`
       : '') +
     `, d'après l'open data de l'Assemblée nationale.`;
   const url = `${BASE_URL}/gouvernements/${g.slug}`;
@@ -183,6 +182,8 @@ export default async function GouvernementPage({ params }: { params: { slug: str
   const totalQuestions = questions?.data.total ? totalRecues(questions.data.total) : 0;
   const pm = g.premierMinistre;
   const bilan = g.bilan ?? null;
+  // Avant octobre 1977 : la censure seule, pas de projets de loi (null, et non zéro).
+  const textes = bilan?.textes ?? null;
   // Avant juin 2017 : les projets de loi (partiels avant juin 2012), sans 49.3 ni censure (null, et non zéro).
   const censure = bilan?.engagements && bilan.motions ? { engagements: bilan.engagements, motions: bilan.motions } : null;
   const couvertureTextes = g.couvertures?.textes ?? null;
@@ -211,12 +212,12 @@ export default async function GouvernementPage({ params }: { params: { slug: str
         />
       ),
     },
-    ...(bilan
+    ...(bilan && textes
       ? [
           {
             cle: 'textes',
             libelle: 'Textes portés',
-            compte: bilan.textes.portes,
+            compte: textes.portes,
             contenu: <BilanTextes bilan={bilan} domaines={domaines} couverture={couvertureTextes} />,
           },
         ]
@@ -319,19 +320,23 @@ export default async function GouvernementPage({ params }: { params: { slug: str
               <>
                 <p className="mt-5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Bilan</p>
                 <dl className="mt-1 divide-y">
-                  <Fait libelle="Textes portés">
-                    <a href="#textes" className="hover:text-primary hover:underline">
-                      {bilan.textes.portes}
-                    </a>
-                    {couvertureTextes?.etat === 'partielle' && (
-                      <span className="ml-1">
-                        <MarqueChiffresPartiels couverture={couvertureTextes} methodologie="/methodologie#gouvernements" />
-                      </span>
-                    )}
-                  </Fait>
-                  <Fait libelle="dont promulgués">{bilan.textes.parStadePortes.promulgue}</Fait>
-                  {bilan.textes.total > bilan.textes.portes && (
-                    <Fait libelle="Ratifications et conventions">{bilan.textes.total - bilan.textes.portes}</Fait>
+                  {textes && (
+                    <>
+                      <Fait libelle="Textes portés">
+                        <a href="#textes" className="hover:text-primary hover:underline">
+                          {textes.portes}
+                        </a>
+                        {couvertureTextes?.etat === 'partielle' && (
+                          <span className="ml-1">
+                            <MarqueChiffresPartiels couverture={couvertureTextes} methodologie="/methodologie#gouvernements" />
+                          </span>
+                        )}
+                      </Fait>
+                      <Fait libelle="dont promulgués">{textes.parStadePortes.promulgue}</Fait>
+                      {textes.total > textes.portes && (
+                        <Fait libelle="Ratifications et conventions">{textes.total - textes.portes}</Fait>
+                      )}
+                    </>
                   )}
                   {censure && (
                     <>
@@ -379,8 +384,11 @@ export default async function GouvernementPage({ params }: { params: { slug: str
                 </dl>
               </>
             )}
-            {g.couverture === 'avant_2017' && (
+            {!bilan && (
               <p className="mt-4 text-xs text-muted-foreground">Pas de données de bilan pour ce gouvernement.</p>
+            )}
+            {bilan && !textes && (
+              <p className="mt-4 text-xs text-muted-foreground">Projets de loi : pas de données pour ce gouvernement.</p>
             )}
             {bilan && !censure && (
               <p className="mt-4 text-xs text-muted-foreground">49.3 et motions de censure : pas de données pour ce gouvernement.</p>
