@@ -84,6 +84,7 @@ Toutes les routes métier sont sous le préfixe `/api/v1`. La spécification Ope
 | `/search` | `/`, `/suggest` |
 | `/analytics` | `/stats`, `/groupes`, `/voting-trends`, `/top-deputes`, `/lobbying-sectors`, `/scrutins`, `/dissidents`, `/themes`, `/controverses`, `/lobbying-top` |
 | `/homepage` | `GET /` ; `POST /warm` (réservé au trafic interne de CLAIR, voir [Limites & Cache](/guide/api-reference/authentification-et-limites)) |
+| `/a-la-une` | `GET /` (sujets à chaud et sujet de fond de l'accueil, dernier vote d'ensemble ou censure, prochaine séance et liens de presse ; cache Redis 5 min) |
 | `/sitemap` | `/` (données du sitemap du site) |
 | `/feedback` | `POST /` : retour anonyme depuis le site |
 

@@ -2,12 +2,12 @@
 title: "À la une au Parlement"
 sidebar_label: "À la une"
 sidebar_icon: "newspaper"
-description: Comment CLAIR repère les sujets dont on parle et ce que le Parlement en fait. Signaux, rattachement aux textes, score de chaleur, cycle de vie d'un sujet, et le mode fantôme qui précède l'affichage.
+description: Comment CLAIR repère les sujets dont on parle et ce que le Parlement en fait. Signaux, rattachement aux textes, score de chaleur, cycle de vie d'un sujet, affichage et API.
 ---
 
-« À la une au Parlement » ([#172](https://github.com/accelaire/CLAIR/issues/172)) doit remplacer le carrousel des dossiers de la page d'accueil. Il montrera, plusieurs fois par jour, les sujets dont on parle et ce que le Parlement en fait.
+« À la une au Parlement » ([#172](https://github.com/accelaire/CLAIR/issues/172)) remplace le carrousel des dossiers de la page d'accueil. Il montre, plusieurs fois par jour, les sujets dont on parle et ce que le Parlement en fait.
 
-**État au 13 décembre 2026 : mode fantôme.** Le calcul tourne et écrit ses résultats en base, titres et chapôs compris, mais rien n'est encore affiché sur le site. Ce temps de collecte sert à caler les seuils sur des journées réelles avant de montrer quoi que ce soit.
+**État : servi et affiché.** Le calcul écrit ses résultats en base, l'API les sert (`GET /api/v1/a-la-une`) et la page d'accueil les affiche sous le hero.
 
 Code : `services/ingestion/src/workers/a-la-une/` (`regles.ts` pour toutes les règles, `signaux.ts` pour la collecte, `sources.ts` pour les sources de presse écartées, `juge.ts` pour le rattachement par un modèle, `redaction.ts` pour le titre et le chapô, `verrou.ts` pour le verrou entre passages, `index.ts` pour un passage).
 
@@ -83,7 +83,7 @@ Les textes actifs sont ceux de la législature en cours de l'Assemblée, ceux d�
 - **De fond** : 1 place pour un sujet latent. Il faut de l'activité parlementaire sur au moins 3 jours distincts en 14 jours, et au moins 3 articles de presse en 7 jours. Le choix se fait sur une chaleur calculée sur 14 jours, à décroissance lente.
 - **Ordre** : chaleur décroissante, puis le plus ancien à la une, puis la clé du sujet. Le tri est total : deux ex æquo ne s'échangent pas d'un passage à l'autre.
 - **Archivage** : 30 jours sans aucun signal. Un sujet archivé qui reçoit de nouveaux signaux redevient candidat.
-- **Contrôle humain** : un sujet épinglé est à la une d'office, un sujet masqué n'y est jamais. Ils se gèrent en CLI (`a-la-une-liste`, `a-la-une-epingler`, `a-la-une-retirer`).
+- **Contrôle humain** : un sujet épinglé est à la une d'office (signalé sur le site), un sujet masqué n'y est jamais. Ils se gèrent en CLI (`a-la-une-liste`, `a-la-une-epingler`, `a-la-une-retirer`).
 
 Toutes ces valeurs sont des points de départ, à caler sur le corpus du mode fantôme.
 
@@ -119,6 +119,19 @@ Un texte refusé est redemandé une fois, avec les motifs du refus. Refusé deux
 
 ---
 
+## 🖥️ Affichage et API
+
+- **Route et cache** : `GET /api/v1/a-la-une` (publique, tag OpenAPI « À la une »). Cache Redis 5 min (`a-la-une:v1`), sans invalidation par l'ingestion (recalcul toutes les 2 h).
+- **Réponse** : `misAJour` (fin du dernier passage), `presseDisponible` (Google Actualités a répondu), `aChaud` (triés chaleur décroissante, entrée à la une, clé), `deFond` (ou `null`). Seuls les sujets `a_la_une` non masqués sont servis.
+- **Sujet** : `slug`, `piste`, `epingle`, `intitule` (déterministe), `titre` et `chapo` (IA, `null` ensemble si absents ou refusés), `ia` (`modele`, `genereLe`), `entreeUne`, `sujets` (`slug`, `titre`), `dossiers` (`uid`, `titre`, `chambre` ; un lien par titre, procédure ajoutée si un titre DOSLEG du Sénat manque de nature), `dernierVote`, `prochaineSeance`, `presse`.
+- **`dernierVote`** : dernier vote des 30 jours sur l'ensemble (`nature_vote = 'ensemble'`, partie du texte comprise) ou motion de censure (scrutin du dossier, ou réponse à un 49.3 via `engagements_responsabilite.dossier_texte_id`). Votes d'article, d'amendement et motions de procédure exclus. Champs : `numero`, `chambre`, `session`, `date`, `titre`, `sort`, `pour`, `contre`, `abstention`, `censure`.
+- **`prochaineSeance`** : premier point d'ordre du jour (`seance`) dès minuit à Paris (`date`, `libelle`, `chambre`). Connu jusqu'au lendemain soir, rien au-delà ; aucune prochaine étape demandée au modèle.
+- **`presse`** : articles des 3 derniers jours ; `medias` (médias distincts) et `articles` (5 au plus, 1 par média, plus récent d'abord, liens seuls : `titre`, `media`, `url`, `date`).
+- **Encart** : `apps/web/app/page.tsx` (serveur, revalidation 5 min) charge `/a-la-une` pour `HomePageClient.tsx` et `components/a-la-une/EncartALaUne.tsx`, sous le hero. Un sujet principal, les autres et le sujet de fond en grille fixe (sans défilement). Pastilles « À chaud » / « De fond », mention « Mis à la une à la main » si épinglé, mention IA sous chaque chapô (lien `/methodologie#a-la-une`), mention sélection automatique, date de mise à jour, avertissement si la presse n'a pas répondu, liens de presse marqués Google Actualités.
+- **Repli** : sans sujet à la une, les 6 derniers dossiers discutés en grille fixe.
+
+---
+
 ## ⏱️ Quand le calcul tourne
 
 - À la fin de chaque passage `sync-intraday` (toutes les deux heures de 6 h à 20 h UTC, même si le rafraîchissement a échoué) et à la fin du batch de nuit, qui apporte les votes de la veille. Voir [Orchestrateur d'ingestion](/donnees/orchestrateur-ingestion).
@@ -126,7 +139,7 @@ Un texte refusé est redemandé une fois, avec les motifs du refus. Refusé deux
 - Un échec ne fait jamais échouer la synchronisation : il est journalisé, et la synchronisation continue.
 - `A_LA_UNE_DESACTIVEE=1` coupe le calcul.
 - À la main : `a-la-une`, avec `--dry-run` (n'écrit pas les tables de la une), `--sans-presse`, `--sans-juge` (rattachement au seul plus proche voisin), `--modele-juge <modèle>` (banc d'essai), `--sans-redaction`, `--modele-redaction <modèle>` (banc d'essai), `--rediger <clés>` (rédige ces sujets, clés séparées par des virgules, même à faits inchangés ou dans un passage rejoué), `--maintenant <date ISO>` (rejoue le calcul à une date passée, sans presse ni écriture) et `--sortie <fichier>` (bilan complet en JSON). Voir [Commandes CLI](/donnees/commandes-cli).
-- Contrôle humain : `a-la-une-liste [--limite n]`, `a-la-une-epingler <slug> [--annuler]` (au passage suivant) et `a-la-une-retirer <slug> [--annuler]`.
+- Contrôle humain : `a-la-une-liste [--limite n]`, `a-la-une-epingler <slug> [--annuler]` (au passage suivant) et `a-la-une-retirer <slug> [--annuler]` (effet après 5 min de cache).
 
 Chaque passage laisse une ligne dans `une_passages`. On y trouve l'état de la presse et les compteurs de signaux. On y trouve aussi l'instantané du classement : sujets à la une, quinze premiers candidats avec le détail de leur chaleur, transitions, bilan des rattachements (dont les articles isolés laissés hors du juge), bilan du juge, bilan de la rédaction et textes écrits (titre et chapô, ou motifs du refus), articles écartés par catégorie, et pour chaque histoire de presse et chaque point de séance, le texte retenu et les candidats proposés. C'est sur cet instantané que se fait l'évaluation du mode fantôme.
 
