@@ -47,7 +47,7 @@ interface ANActeLegislatif {
   };
 }
 
-interface ANDossierParlementaire {
+export interface ANDossierParlementaire {
   '@xmlns'?: string;
   '@xmlns:xsi'?: string;
   '@xsi:type'?: string;
@@ -494,6 +494,14 @@ export class DossiersLegislatifsClient {
   // ===========================================================================
   // TRANSFORM
   // ===========================================================================
+
+  /**
+   * La construction de la synchro, pour un dossier lu hors de l'archive de
+   * la législature (archive de la 14e, figée, chargée une fois : G6, §14).
+   */
+  transformer(raw: ANDossierParlementaire): TransformedDossier | null {
+    return this.transformDossier(raw);
+  }
 
   private transformDossier(raw: ANDossierParlementaire): TransformedDossier | null {
     try {

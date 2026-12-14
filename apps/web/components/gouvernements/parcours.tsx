@@ -56,7 +56,7 @@ export function resumeBilanPoste(b: BilanPoste): string[] {
 
 /**
  * La ligne de résumé, et « Chiffres partiels » quand les textes du poste ne
- * sont connus qu'en partie (avant juin 2017, DOSLEG).
+ * sont connus qu'en partie (avant juin 2012, DOSLEG).
  */
 export function LigneResumeBilan({ bilan, morceaux }: { bilan: BilanPoste; morceaux: string[] }) {
   if (morceaux.length === 0) return null;

@@ -1,7 +1,10 @@
-import { readFileSync } from 'fs';
+import { execFileSync } from 'child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import os from 'os';
 import path from 'path';
 import { describe, it, expect } from 'vitest';
-import { archivesQuestionsAN, parserQuestionAN, statutAN } from './questions-client';
+import { archivesQuestionsAN, lireArchiveQuestionsAN, parserQuestionAN, statutAN } from './questions-client';
+import type { QuestionSource } from '../questions-source';
 import { dateJo, QuestionIllisible } from '../questions-source';
 
 // Fichiers réels des archives du 22/11/2026, textes longs raccourcis.
@@ -143,5 +146,56 @@ describe('parserQuestionAN', () => {
     const typeInconnu = structuredClone(fixtures.qe17_en_attente!);
     typeInconnu.question.type = 'QC';
     expect(() => parserQuestionAN(typeInconnu)).toThrow(/type inconnu/);
+  });
+});
+
+// Questions réelles de la 14e (archives figées d'avril 2018), textes raccourcis.
+const fixtures14 = JSON.parse(
+  readFileSync(path.join(__dirname, '__fixtures__', 'questions-an-14.json'), 'utf-8'),
+) as Record<string, { question: Record<string, unknown> }>;
+
+describe('14e législature (G6, étape 4)', () => {
+  it('archives suffixées _XIV', () => {
+    expect(archivesQuestionsAN(14).map((a) => a.url.split('/').pop())).toEqual([
+      'Questions_ecrites_XIV.json.zip',
+      'Questions_gouvernement_XIV.json.zip',
+      'Questions_orales_sans_debat_XIV.json.zip',
+    ]);
+  });
+
+  it('un FM du 20/06/2017 est une caduque, un FM antérieur un départ', () => {
+    expect(statutAN('FM', 14, '2017-06-20', false)).toBe('caduque');
+    expect(statutAN('FM', 14, '2016-04-05', false)).toBe('fin_mandat');
+    expect(parserQuestionAN(fixtures14.qe_fm_fin_legislature).statut).toBe('caduque');
+  });
+
+  it('lit une QE et une QG de la 14e : dates ISO, attributions par libellé seul', () => {
+    const qe = parserQuestionAN(fixtures14.qe_repondue);
+    expect(qe).toMatchObject({ uid: 'QANR5L14QE99317', legislature: 14, nature: 'ecrite', statut: 'repondue', dateReponse: '2017-01-24' });
+    expect(qe.attributions.length).toBe(2);
+    expect(qe.attributions.every((a) => a.ministereRef === null && a.libelle)).toBe(true);
+    const qg = parserQuestionAN(fixtures14.qg);
+    expect(qg).toMatchObject({ nature: 'gouvernement', texte: null, dateDepot: '2014-11-27', statut: 'repondue' });
+  });
+
+  it('lit une archive à JSON unique, en flux, et écarte ce qui est illisible', async () => {
+    const dossier = mkdtempSync(path.join(os.tmpdir(), 'clair-test-q14-'));
+    try {
+      const sansAttribution = structuredClone(fixtures14.qe_repondue!.question);
+      sansAttribution.uid = 'QANR5L14QE1';
+      delete sansAttribution.minAttribs;
+      const json = { questionsEcrites: { question: [fixtures14.qe_fm_fin_legislature!.question, fixtures14.qe_repondue!.question, sansAttribution] } };
+      writeFileSync(path.join(dossier, 'Questions_ecrites_XIV.json'), JSON.stringify(json));
+      execFileSync('zip', ['-q', '-j', path.join(dossier, 'a.zip'), path.join(dossier, 'Questions_ecrites_XIV.json')]);
+      const lues: QuestionSource[] = [];
+      const lecture = await lireArchiveQuestionsAN(archivesQuestionsAN(14)[0]!, async (lot) => { lues.push(...lot); }, {
+        zip: path.join(dossier, 'a.zip'),
+      });
+      expect(lecture.fichiers).toBe(3);
+      expect(lues.map((q) => q.uid)).toEqual(['QANR5L14QE75754', 'QANR5L14QE99317']);
+      expect(lecture.illisibles).toEqual([{ fichier: 'QANR5L14QE1', raison: 'QANR5L14QE1 : aucun ministère attributaire' }]);
+    } finally {
+      rmSync(dossier, { recursive: true, force: true });
+    }
   });
 });

@@ -4,6 +4,9 @@ import {
   alineaMotion,
   calculerMotions,
   calculerProjets,
+  dossiersANDeProjet,
+  stadeDepotDosleg,
+  texteDepotAN,
   texteDepotSenat,
   calculerReponses,
   clePersonne,
@@ -378,6 +381,240 @@ describe('calculerProjets', () => {
       gouvernements,
     });
     expect(projets.map((p) => [p.dossierId, p.nature, p.signataires.map((s) => s.posteId)])).toEqual([['id-DL4', 'convention', ['min']]]);
+  });
+
+  describe('historique : dossiers de la 14e législature (G6, étape 4)', () => {
+    const periode = { debut: '1977-10-01', avant: '2023-01-01' };
+    const an1 = (date: string, numero: string) => ({ codeActe: 'AN1-DEPOT', dateActe: date, texteAssocie: `PRJLANR5L14B${numero}` });
+
+    it('lit le texte de dépôt à l’Assemblée cité par l’acte AN1-DEPOT', () => {
+      expect(texteDepotAN(actesDossier({ actesLegislatifs: { acteLegislatif: [an1('2016-07-19', '3968')] } }))).toEqual({ numero: 3968, date: '2016-07-19' });
+      expect(texteDepotAN([acte('SN1-DEPOT', '2016-07-19')])).toBeNull();
+    });
+
+    it('sans lien vers le Sénat, retrouve un dépôt DOSLEG à l’Assemblée par son numéro et sa date : un seul projet, sur le dossier AN', () => {
+      const { projets, signetsPris } = calculerProjets({
+        // Prorogation de l'état d'urgence, juillet 2016 : l'archive de la 14e ne donne pas le signet.
+        dossiersAN: [dossierAN('DL7', ['PM1', 'PM2'], [an1('2022-07-19', '3968')])],
+        depotsSenat: [depot('pjl15-803', { chambre: 'assemblee', numeroTexte: 3968, dateDepot: '2022-07-19', promulgue: true })],
+        dossiersSenat: new Map([['pjl15-803', 'senat-803']]),
+        postes: [pm, ministre],
+        gouvernements,
+        periode,
+      });
+      expect(projets.map((p) => [p.dossierId, p.chambreDepot, p.stade])).toEqual([['id-DL7', 'assemblee', 'promulgue']]);
+      expect([...signetsPris]).toEqual(['pjl15-803']);
+    });
+
+    it('un numéro de texte de l’Assemblée ne retrouve pas un dépôt du Sénat de même numéro', () => {
+      const { projets } = calculerProjets({
+        dossiersAN: [dossierAN('DL8', ['PM1', 'PM2'], [an1('2022-07-19', '377')])],
+        depotsSenat: [depot('pjl21-377', { numeroTexte: 377, dateDepot: '2022-07-19' })],
+        dossiersSenat: new Map([['pjl21-377', 'senat-377']]),
+        postes: [pm, ministre],
+        gouvernements,
+        periode,
+      });
+      expect(projets.map((p) => p.dossierId)).toEqual(['id-DL8', 'senat-377']);
+    });
+
+    it('un lien faux vers le Sénat (ppl pour pjl) est traité comme absent', () => {
+      const sn1 = { codeActe: 'SN1-DEPOT', dateActe: '2022-06-15', texteAssocie: 'PRJLSNR5S259B0348' };
+      const { projets } = calculerProjets({
+        dossiersAN: [dossierAN('DL9', ['PM1', 'PM2'], [an1('2022-06-10', '2586'), sn1], 'ppl15-348')],
+        depotsSenat: [depot('pjl15-348', { chambre: 'assemblee', numeroTexte: 2586, dateDepot: '2022-06-10' })],
+        dossiersSenat: new Map([['pjl15-348', 'senat-348']]),
+        postes: [pm, ministre],
+        gouvernements,
+        periode,
+      });
+      expect(projets.map((p) => p.dossierId)).toEqual(['id-DL9']);
+    });
+
+    it('ne retient que les dépôts de la période demandée', () => {
+      const { projets } = calculerProjets({
+        dossiersAN: [dossierAN('DL10', ['PM1'], [an1('2023-02-01', '1')])],
+        depotsSenat: [],
+        dossiersSenat: new Map(),
+        postes: [pm, ministre],
+        gouvernements,
+        periode,
+      });
+      expect(projets).toEqual([]);
+    });
+
+    it('un texte « déposé » qui n’ouvre pas de nouveau dépôt (texte transmis) retrouve son dépôt par son numéro', () => {
+      // Loi de modernisation de l'économie : déposée à l'Assemblée, le texte adopté est « déposé » au Sénat.
+      const transmis = dossierAN('DL-S', ['PM1'], [{ codeActe: 'SN1-DEPOT', dateActe: '2022-09-18', texteAssocie: 'PRJLSNR5S079B0398' }]);
+      const { projets, anomalies } = calculerProjets({
+        dossiersAN: [dossierAN('DL-A', ['PM1', 'PM2'], [an1('2022-06-28', '0842')]), transmis],
+        depotsSenat: [],
+        depotsReference: [depot('pjl07-398', {
+          chambre: 'assemblee', numeroTexte: 842, dateDepot: '2022-06-28',
+          textes: [{ chambre: 'assemblee', numero: 842, date: '2022-06-28' }, { chambre: 'senat', numero: 398, date: '2022-09-18' }],
+        })],
+        dossiersSenat: new Map(),
+        postes: [pm, ministre],
+        gouvernements,
+        periode,
+      });
+      expect(projets.map((p) => [p.dossierId, p.dateDepot])).toEqual([['id-DL-A', '2022-06-28']]);
+      expect(anomalies.doublonsAN).toEqual(['DL-S → DL-A']);
+    });
+
+    it('une transmission ne fait pas un second projet : le dossier du premier dépôt le porte (accord avec les Pays-Bas)', () => {
+      const sn1 = { codeActe: 'SN1-DEPOT', dateActe: '2022-06-08', texteAssocie: 'PRJLSNR5S359B0654' };
+      const { projets, anomalies } = calculerProjets({
+        dossiersAN: [
+          dossierAN('DLR5L16N45914', ['PM2'], [{ codeActe: 'AN1-DEPOT', dateActe: '2022-06-30' }], 'pjl21-654', '6'),
+          dossierAN('DLR5L15N45830', ['PM1', 'PM2'], [sn1], 'pjl21-654', '6'),
+        ],
+        depotsSenat: [],
+        depotsReference: [depot('pjl21-654', { numeroTexte: 654, dateDepot: '2022-06-08', decisions: [{ chambre: 'senat', date: '2022-06-21' }] })],
+        dossiersSenat: new Map(),
+        postes: [pm, ministre],
+        gouvernements,
+      });
+      expect(projets.map((p) => [p.dossierId, p.dateDepot, p.chambreDepot])).toEqual([['id-DLR5L15N45830', '2022-06-08', 'senat']]);
+      expect(anomalies.doublonsAN).toEqual(['DLR5L16N45914 → DLR5L15N45830']);
+    });
+
+    it('deux dossiers AN pour un même dépôt au Sénat : un projet, sur le plus complet (convention avec le Niger, 2019)', () => {
+      const sn1 = { codeActe: 'SN1-DEPOT', dateActe: '2022-09-04', texteAssocie: 'PRJLSNR5S319B0709' };
+      const { projets, anomalies } = calculerProjets({
+        dossiersAN: [
+          dossierAN('DLR5L15N37722', ['PM1'], [sn1], undefined, '6'),
+          dossierAN('DLR5L15N37727', ['PM1'], [sn1, { codeActe: 'AN1-DEPOT', dateActe: '2022-12-19' }], 'pjl18-709', '6'),
+        ],
+        depotsSenat: [depot('pjl18-709', { numeroTexte: 709, dateDepot: '2022-09-04', typloicod: 'cvn' })],
+        dossiersSenat: new Map([['pjl18-709', 'senat-709']]),
+        postes: [pm, ministre],
+        gouvernements,
+      });
+      expect(projets.map((p) => [p.dossierId, p.signataires.map((s) => s.posteId)])).toEqual([['id-DLR5L15N37727', ['pm', 'min']]]);
+      expect(anomalies.doublonsAN).toEqual(['DLR5L15N37722 → DLR5L15N37727']);
+    });
+
+    it('un redépôt dans l’autre chambre d’un texte jamais examiné est un second projet (convention avec le Cambodge, 14e)', () => {
+      const sn1 = { codeActe: 'SN1-DEPOT', dateActe: '2022-09-27', texteAssocie: 'PRJLSNR5S279B0523' };
+      const { projets, anomalies } = calculerProjets({
+        dossiersAN: [
+          dossierAN('DLR5L14N35771', ['PM2'], [sn1], 'pjl16-523', '6'),
+          dossierAN('DLR5L14N35263', ['PM1', 'PM2'], [an1('2022-06-28', '4065')], undefined, '6'),
+        ],
+        // Deux dépôts DOSLEG, séparés par un retrait à l'Assemblée.
+        depotsSenat: [depot('pjl16-523', { chambre: 'assemblee', numeroTexte: 4065, dateDepot: '2022-06-28', typloicod: 'cvn' })],
+        depotsReference: [
+          depot('pjl16-523', { chambre: 'assemblee', numeroTexte: 4065, dateDepot: '2022-06-28', typloicod: 'cvn' }),
+          depot('pjl16-523', { numeroTexte: 523, dateDepot: '2022-09-27', typloicod: 'cvn' }),
+        ],
+        dossiersSenat: new Map([['pjl16-523', 'senat-523']]),
+        postes: [pm, ministre],
+        gouvernements,
+        periode,
+      });
+      expect(projets.map((p) => [p.dossierId, p.dateDepot, p.chambreDepot])).toEqual([
+        ['id-DLR5L14N35771', '2022-09-27', 'senat'],
+        ['id-DLR5L14N35263', '2022-06-28', 'assemblee'],
+      ]);
+      expect(anomalies.doublonsAN).toEqual([]);
+    });
+
+    it('la promulgation du projet ne vaut que pour son dernier dépôt', () => {
+      const premier = depot('pjl16-523', { chambre: 'assemblee', numeroTexte: 4065, dateDepot: '2022-02-01', promulgue: true, typloicod: 'cvn' });
+      const dernier = depot('pjl16-523', { numeroTexte: 665, dateDepot: '2022-06-15', promulgue: true, typloicod: 'cvn' });
+      const { projets } = calculerProjets({
+        dossiersAN: [
+          dossierAN('DL-A', ['PM1', 'PM2'], [an1('2022-02-01', '4065')], undefined, '6'),
+          dossierAN('DL-S', ['PM1', 'PM2'], [{ codeActe: 'SN1-DEPOT', dateActe: '2022-06-15', texteAssocie: 'PRJLSNR5S459B0665' }], undefined, '6'),
+        ],
+        depotsSenat: [],
+        depotsReference: [premier, dernier],
+        dossiersSenat: new Map(),
+        postes: [pm, ministre],
+        gouvernements,
+        periode,
+      });
+      expect(projets.map((p) => [p.dossierId, p.stade])).toEqual([['id-DL-A', 'depose'], ['id-DL-S', 'promulgue']]);
+      expect(stadeDepotDosleg(premier, dernier)).toBe('depose');
+      expect(stadeDepotDosleg({ ...premier, decisions: [{ chambre: 'assemblee', date: '2022-03-01' }] }, dernier)).toBe('examine');
+      expect(stadeDepotDosleg(dernier, undefined)).toBe('promulgue');
+    });
+
+    it('un texte du Sénat repris par l’Assemblée dans la législature suivante prend la date de son dépôt au Sénat, hors de la nuit', () => {
+      // Physicien médical : déposé au Sénat le 30/03/2017 (Cazeneuve), dossier AN de la 15e daté du 29/06/2017.
+      const transmis = dossierAN('DLR5L15N35846', ['PM1'], [{ codeActe: 'AN1-DEPOT', dateActe: '2017-06-29' }], 'pjl16-489');
+      const reference = [depot('pjl16-489', { dateDepot: '2017-03-30', decisions: [{ chambre: 'senat', date: '2017-05-10' }] })];
+      const nuit = calculerProjets({ dossiersAN: [transmis], depotsSenat: [], depotsReference: reference, dossiersSenat: new Map(), postes: [pm, ministre], gouvernements });
+      expect(nuit.projets).toEqual([]);
+      expect([...nuit.signetsPris]).toEqual(['pjl16-489']);
+      // Pour l'historique, sans dossier AN de la 14e : le dossier du Sénat.
+      const historique = calculerProjets({
+        dossiersAN: [],
+        depotsSenat: reference,
+        dossiersSenat: new Map([['pjl16-489', 'senat-489']]),
+        postes: [pm, poste({ id: 'min', uid: 'PM2', prenom: 'Bruno', nom: 'Le Maire', dateDebut: '2017-01-01' })],
+        gouvernements: [{ id: 'g0', dateDebut: '2016-12-06', dateFin: '2017-05-14' }, ...gouvernements],
+        periode: { debut: '1977-10-01', avant: '2017-06-21' },
+      });
+      expect(historique.projets.map((p) => [p.dossierId, p.dateDepot])).toEqual([['senat-489', '2017-03-30']]);
+    });
+
+    it('un nouveau dépôt dans la même chambre garde sa date (convention redéposée au début de la 14e)', () => {
+      const { projets, anomalies } = calculerProjets({
+        dossiersAN: [dossierAN('DLR5L14N28859', ['PM1', 'PM2'], [an1('2022-06-27', '0012')], undefined, '6')],
+        // DOSLEG garde le dépôt de la législature précédente, devenu caduc.
+        depotsSenat: [],
+        depotsReference: [depot('pjl11-500', { chambre: 'assemblee', numeroTexte: 12, dateDepot: '2022-06-27' }), depot('pjl11-501', { chambre: 'assemblee', dateDepot: '2022-01-10' })],
+        dossiersSenat: new Map(),
+        postes: [pm, ministre],
+        gouvernements,
+        periode,
+      });
+      expect(projets.map((p) => [p.dateDepot, p.chambreDepot])).toEqual([['2022-06-27', 'assemblee']]);
+      expect(anomalies.horsGouvernement).toEqual([]);
+    });
+
+    it('un redépôt au Sénat d’un projet déposé à l’Assemblée sous une législature précédente reste un second projet', () => {
+      // Ratification déposée à l'Assemblée en 2018 (texte 727), redéposée au Sénat par Borne le 15/06/2022.
+      const an2018 = dossierAN('DLR5L15N36426', ['PM1', 'PM2'], [{ codeActe: 'AN1-DEPOT', dateActe: '2022-02-28', texteAssocie: 'PRJLANR5L15B0727' }]);
+      const { projets } = calculerProjets({
+        dossiersAN: [an2018],
+        depotsSenat: [depot('pjl21-670', { dateDepot: '2022-06-15' })],
+        depotsReference: [depot('pjl21-670', { chambre: 'assemblee', numeroTexte: 727, dateDepot: '2022-02-28' })],
+        dossiersSenat: new Map([['pjl21-670', 'senat-670']]),
+        postes: [pm, ministre],
+        gouvernements,
+      });
+      expect(projets.map((p) => [p.dossierId, p.dateDepot])).toEqual([['id-DLR5L15N36426', '2022-02-28'], ['senat-670', '2022-06-15']]);
+    });
+
+    it('un texte retiré puis redéposé sans dossier AN : un projet sur le dossier du Sénat, son dernier dépôt', () => {
+      const { projets } = calculerProjets({
+        dossiersAN: [],
+        depotsSenat: [
+          depot('pjl06-328', { chambre: 'assemblee', dateDepot: '2022-01-10', ministres: [] }),
+          depot('pjl06-328', { dateDepot: '2022-06-07', promulgue: true }),
+        ],
+        dossiersSenat: new Map([['pjl06-328', 'senat-328']]),
+        postes: [pm, ministre],
+        gouvernements,
+        periode,
+      });
+      expect(projets.map((p) => [p.dossierId, p.dateDepot, p.stade, p.signataires.map((s) => s.posteId)])).toEqual([
+        ['senat-328', '2022-06-07', 'promulgue', ['min']],
+      ]);
+    });
+
+    it('dossiersANDeProjet : procédure de projet ou initiateur ministre, sans 49.3 ni déclaration', () => {
+      const brut = (uid: string, code: string, mandats: string[]) =>
+        ({ uid, legislature: '14', procedureParlementaire: { code }, initiateur: { acteurs: { acteur: mandats.map((m) => ({ mandatRef: m })) } } }) as never;
+      const retenus = dossiersANDeProjet(
+        [brut('A', '1', []), brut('B', '5', ['PM2']), brut('C', '2', ['PA-depute']), brut('D', '13', ['PM1']), brut('E', '11', ['PM1'])],
+        [pm, ministre],
+      );
+      expect(retenus.map((d) => (d as { uid: string }).uid)).toEqual(['A', 'B']);
+    });
   });
 
   it('signale un auteur du Sénat sans poste à la date du dépôt', () => {

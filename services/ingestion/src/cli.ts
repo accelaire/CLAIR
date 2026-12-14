@@ -67,9 +67,11 @@ import { SENAT_SESSION_MIN } from './workers/mandats.js';
 import { separerHomonyme, lierIdentifiant, fusionnerFiches } from './workers/identite-fiches.js';
 import {
   LEGISLATURE_QUESTIONS_COURANTE,
+  LEGISLATURES_QUESTIONS_AN_HISTORIQUES,
   lierQuestions,
   syncQuestionsAN,
   syncQuestionsSenat,
+  syncQuestionsANHistorique,
   syncQuestionsSenatHistorique,
   type RapportContenu,
 } from './workers/questions.js';
@@ -1044,17 +1046,20 @@ program
 program
   .command('sync-projets-loi-historique')
   .description(
-    'Projets de loi déposés du 01/10/1977 au 20/06/2017 (G6, étape 3), lus une fois dans DOSLEG : crée les dossiers du Sénat qui manquent, ' +
-      'écrit projets et signataires par différence sur ce seul périmètre. Jamais la nuit ; à relancer après un rechargement de la composition historique',
+    'Projets de loi déposés du 01/10/1977 au 20/06/2017 (G6, étapes 3 et 4), lus une fois dans DOSLEG et dans les dossiers AN de la 14e législature : ' +
+      'crée les dossiers qui manquent, écrit projets et signataires par différence sur ce seul périmètre. Jamais la nuit ; à relancer après un rechargement de la composition historique',
   )
   .option('--archive <chemin>', 'Lire un dosleg.zip déjà téléchargé plutôt que la version du jour')
+  .option('--archive-an14 <chemin>', 'Lire Dossiers_Legislatifs_XIV.json.zip déjà téléchargé (archive figée de la 14e)')
   .option('--dry-run', 'Compter sans écrire')
   .action(async (options) => {
     try {
-      const r = await syncProjetsLoiHistoriques({ archive: options.archive, dryRun: !!options.dryRun });
+      const r = await syncProjetsLoiHistoriques({ archive: options.archive, archiveAN14: options.archiveAn14, dryRun: !!options.dryRun });
       console.log(`\n📜 Projets de loi historiques${options.dryRun ? ' (dry-run)' : ''} :`);
-      console.log(`   dépôts lus                    : ${r.depots}`);
+      console.log(`   dépôts lus (DOSLEG)           : ${r.depots}`);
       console.log(`   dossiers du Sénat créés       : ${r.dossiersCrees}`);
+      console.log(`   dossiers AN 14e (projets)     : ${r.dossiersAN.candidats} lus, ${r.dossiersAN.crees} créés, ${r.dossiersAN.projets} projets`);
+      if (r.dossiersAN.sansProjet.length) console.log(`     sans projet : ${r.dossiersAN.sansProjet.slice(0, 10).join(', ')}`);
       for (const table of ['projets', 'signataires'] as const) {
         const c = r[table];
         console.log(`   ${table.padEnd(30)}: ${c.crees} créés, ${c.modifies} modifiés, ${c.supprimes} supprimés`);
@@ -1063,7 +1068,9 @@ program
       console.log(`   dépôts sans gouvernement      : ${r.sansGouvernement.length}${r.sansGouvernement.length ? ` (${r.sansGouvernement.slice(0, 5).join(', ')})` : ''}`);
       console.log(`   auteurs sans poste            : ${r.anomalies.auteursSenatNonRattaches.length}`);
       for (const a of r.anomalies.auteursSenatNonRattaches.slice(0, 30)) console.log(`     - ${a}`);
-      console.log(`   signataires hors gouvernement : ${r.anomalies.horsGouvernement.length}`);
+      console.log(`   signataires hors gouvernement : ${r.anomalies.horsGouvernement.length}${r.anomalies.horsGouvernement.length ? ` (${r.anomalies.horsGouvernement.slice(0, 10).join(', ')})` : ''}`);
+      console.log(`   dossiers AN en double         : ${r.anomalies.doublonsAN.length}`);
+      for (const a of r.anomalies.doublonsAN.slice(0, 30)) console.log(`     - ${a}`);
       process.exit(0);
     } catch (error) {
       logger.error({ error: errorMessage(error) }, 'sync-projets-loi-historique failed');
@@ -1132,18 +1139,41 @@ function afficherLiaison(r: Awaited<ReturnType<typeof lierQuestions>>) {
 program
   .command('sync-questions-historique')
   .description(
-    'Questions du Sénat de 1978 au 20/06/2017, sans texte, chargées une fois (G6) puis reliées (fiches, postes, ministre déduit du thème avant 2002). Jamais la nuit.',
+    'Questions d’avant juin 2017, sans texte, chargées une fois (G6) puis reliées : Sénat de 1978 au 20/06/2017 (fiches, postes, ministre déduit du thème avant 2002), Assemblée de la 14e législature (2012-2017, postes par libellé). Jamais la nuit.',
   )
-  .requiredOption('--senat', 'Le Sénat (seule chambre disponible)')
-  .option('--archive <chemin>', 'questions.zip déjà téléchargé')
+  .option('--senat', 'Le Sénat, de 1978 au 20/06/2017')
+  .option('--an', 'L’Assemblée, 14e législature')
+  .option('--archive <chemin>', 'Sénat : questions.zip déjà téléchargé')
+  .option('--zips <dossier>', "AN : archives déjà téléchargées, sous leur nom d'origine (Questions_ecrites_XIV.json.zip…)")
   .option('--aujourdhui <date>', 'Date de référence des questions en attente (AAAA-MM-JJ, défaut : aujourd’hui à Paris)')
   .option('--dry-run', 'Compter sans rien écrire')
   .action(async (options) => {
     try {
+      if (Boolean(options.senat) === Boolean(options.an)) throw new Error('Une chambre : --senat ou --an');
       const dryRun = Boolean(options.dryRun);
-      console.log(`\n📨 Questions du Sénat d'avant le 21/06/2017${dryRun ? ' (essai à blanc, rien écrit)' : ''} :`);
-      const r = await syncQuestionsSenatHistorique({ archive: options.archive, dryRun, aujourdhui: options.aujourdhui });
-      afficherContenu('Sénat historique', r.contenu);
+      const r = options.senat
+        ? await (async () => {
+            console.log(`\n📨 Questions du Sénat d'avant le 21/06/2017${dryRun ? ' (essai à blanc, rien écrit)' : ''} :`);
+            const s = await syncQuestionsSenatHistorique({ archive: options.archive, dryRun, aujourdhui: options.aujourdhui });
+            afficherContenu('Sénat historique', s.contenu);
+            return s;
+          })()
+        : await (async () => {
+            console.log(`\n📨 Questions de l'Assemblée, 14e législature${dryRun ? ' (essai à blanc, rien écrit)' : ''} :`);
+            let zips: Map<string, string> | undefined;
+            if (options.zips) {
+              zips = new Map();
+              for (const l of LEGISLATURES_QUESTIONS_AN_HISTORIQUES) {
+                for (const a of archivesQuestionsAN(l)) zips.set(a.url, `${options.zips}/${a.url.split('/').pop()}`);
+              }
+            }
+            const a = await syncQuestionsANHistorique({ zips, dryRun, aujourdhui: options.aujourdhui });
+            for (const l of a.archives) {
+              console.log(`   ${l.legislature}e ${l.nature.padEnd(12)} : ${l.elements} éléments, ${l.lues} lues, ${l.illisibles} illisibles`);
+            }
+            afficherContenu('AN historique', a.contenu);
+            return a;
+          })();
       if (r.liaison) afficherLiaison(r.liaison);
       if (!dryRun) console.log('\n   À suivre : purge Redis des clés gouvernement* et questions*.');
       process.exit(0);

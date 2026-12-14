@@ -23,8 +23,9 @@
 //
 // Deux périmètres disjoints (G6, SPEC-HISTORIQUE-GOUVERNEMENTS.md §12) :
 // - la NUIT : l'Assemblée, et le Sénat depuis le 21/06/2017 ;
-// - l'HISTORIQUE : le Sénat de 1978 au 20/06/2017, figé, chargé et relié par
-//   `sync-questions-historique --senat`, jamais relu la nuit. La nuit ne le
+// - l'HISTORIQUE, figé, chargé et relié par `sync-questions-historique`,
+//   jamais relu la nuit : le Sénat de 1978 au 20/06/2017 (`--senat`), et
+//   l'Assemblée de la 14e législature, 2012-2017 (`--an`, §14). La nuit ne le
 //   compte pas dans ses garde-fous : sinon, 233 000 questions « absentes » du
 //   fichier filtré bloqueraient chaque écriture.
 // =============================================================================
@@ -89,13 +90,24 @@ const DELAI_TRANSACTION = 300_000;
  */
 export const MINIMUM_QUESTIONS_SENAT_HISTORIQUE = 225_000;
 
+/**
+ * Le chargement de la 14e législature de l'Assemblée doit lire au moins autant
+ * de questions : 110 542 dans les archives figées d'avril 2018 (104 143
+ * écrites, 4 717 au Gouvernement, 1 682 orales sans débat).
+ */
+export const MINIMUM_QUESTIONS_AN_HISTORIQUE = 105_000;
+
+/** Les législatures de l'Assemblée chargées une fois, avant la première lue la nuit. */
+export const LEGISLATURES_QUESTIONS_AN_HISTORIQUES: readonly number[] = [14];
+
 /** Les deux périmètres des questions. */
 export type PerimetreQuestions = 'nuit' | 'historique';
 
 const jour = (s: string): Date => new Date(`${s}T00:00:00Z`);
 
-/** Les questions du Sénat d'avant le 21/06/2017 (alias `q`). */
-const SQL_HISTORIQUE = Prisma.sql`(q.chambre = 'senat' AND q.date_depot < ${DEBUT_QUESTIONS_SENAT}::date)`;
+/** Les questions du Sénat d'avant le 21/06/2017 et de l'Assemblée d'avant la 15e (alias `q`). */
+const SQL_HISTORIQUE = Prisma.sql`((q.chambre = 'senat' AND q.date_depot < ${DEBUT_QUESTIONS_SENAT}::date)
+  OR (q.chambre = 'assemblee' AND q.legislature < ${PREMIERE_LEGISLATURE_QUESTIONS_AN}))`;
 
 /** Le filtre SQL d'un périmètre, sur `questions q`. */
 export function filtrePerimetre(perimetre: PerimetreQuestions): Prisma.Sql {
@@ -105,6 +117,7 @@ export function filtrePerimetre(perimetre: PerimetreQuestions): Prisma.Sql {
 /** Le même filtre pour Prisma, sur le Sénat. */
 const SENAT_NUIT: Prisma.QuestionWhereInput = { chambre: 'senat', dateDepot: { gte: jour(DEBUT_QUESTIONS_SENAT) } };
 const SENAT_HISTORIQUE: Prisma.QuestionWhereInput = { chambre: 'senat', dateDepot: { lt: jour(DEBUT_QUESTIONS_SENAT) } };
+const AN_HISTORIQUE: Prisma.QuestionWhereInput = { chambre: 'assemblee', legislature: { lt: PREMIERE_LEGISLATURE_QUESTIONS_AN } };
 const jourOuNull = (s: string | null): Date | null => (s ? jour(s) : null);
 
 /** La date du jour à Paris, AAAA-MM-JJ : celle des dates de JO. */
@@ -362,6 +375,62 @@ export async function syncQuestionsSenatHistorique(
   // base qui n'a pas les questions.
   const liaison = options.dryRun ? null : await lierQuestions({ perimetre: 'historique', aujourdhui: options.aujourdhui });
   return { contenu, liaison };
+}
+
+/** Ce qu'une archive historique de l'Assemblée a donné. */
+export interface LectureHistoriqueAN {
+  legislature: number;
+  nature: string;
+  /** Éléments de l'archive */
+  elements: number;
+  /** Questions lisibles */
+  lues: number;
+  illisibles: number;
+}
+
+/**
+ * Les questions de l'Assemblée de la 14e législature (2012-2017), sans texte de
+ * question ni de réponse (G6, D18) : chargées une fois, à la main, puis reliées
+ * (fiches, postes par libellé) avec le reste de l'historique. Les trois
+ * archives sont lues avant d'écrire : une lecture trop courte n'écrit rien.
+ * `zips` : archives déjà téléchargées, par URL.
+ */
+export async function syncQuestionsANHistorique(
+  options: { zips?: ReadonlyMap<string, string>; dryRun?: boolean; aujourdhui?: string } = {},
+): Promise<{ archives: LectureHistoriqueAN[]; contenu: RapportContenu; liaison: RapportLiaison | null }> {
+  const questions: QuestionSource[] = [];
+  const lectures: Array<{ archive: ArchiveQuestionsAN; lues: number; lecture: Awaited<ReturnType<typeof lireArchiveQuestionsAN>> }> = [];
+  for (const legislature of LEGISLATURES_QUESTIONS_AN_HISTORIQUES) {
+    for (const archive of archivesQuestionsAN(legislature)) {
+      const avant = questions.length;
+      const lecture = await lireArchiveQuestionsAN(archive, async (lot) => {
+        // Sans texte, comme le Sénat d'avant 2017 : le titre, la rubrique et le
+        // lien vers l'Assemblée suffisent, et la base ne prend que ~50 Mo.
+        for (const q of lot) questions.push({ ...q, texte: null, reponseTexte: null });
+      }, { zip: options.zips?.get(archive.url) });
+      lectures.push({ archive, lues: questions.length - avant, lecture });
+    }
+  }
+  if (questions.length < MINIMUM_QUESTIONS_AN_HISTORIQUE) {
+    throw new Error(
+      `Assemblée avant la ${PREMIERE_LEGISLATURE_QUESTIONS_AN}e : ${questions.length} questions lisibles, ` +
+        `${MINIMUM_QUESTIONS_AN_HISTORIQUE} attendues au moins, rien n'est écrit`,
+    );
+  }
+  const nom = 'AN historique';
+  const ecriture = await ecrireQuestions({ nom, where: AN_HISTORIQUE }, questions, { dryRun: options.dryRun });
+  const illisibles = lectures.flatMap((l) => l.lecture.illisibles.map((i) => ({ uid: i.fichier, raison: i.raison })));
+  const contenu: RapportContenu = { ...ecriture, illisibles };
+  journaliser(nom, contenu);
+  const archives = lectures.map(({ archive, lues, lecture }) => ({
+    legislature: archive.legislature,
+    nature: archive.nature,
+    elements: lecture.fichiers,
+    lues,
+    illisibles: lecture.illisibles.length,
+  }));
+  const liaison = options.dryRun ? null : await lierQuestions({ perimetre: 'historique', aujourdhui: options.aujourdhui });
+  return { archives, contenu, liaison };
 }
 
 function journaliser(nom: string, r: RapportContenu) {

@@ -98,9 +98,11 @@ Code : `services/ingestion/src/checks/data-quality.ts`. Le contrôle réussit si
 | Écart à une seule présidence en cours par chambre |
 | Présidences du Sénat et lignes du bureau (`mandats`, `SENBUR-…`) qui ne concordent pas |
 | Fonctions du bureau d'âge de l'Assemblée sans date de fin (il ne siège que jusqu'à l'élection du président, le jour même) |
-| Projets de loi déposés depuis juin 2017 absents du bilan |
+| Projets de loi absents du bilan (dossiers de l'Assemblée de la 14e législature, et depuis juin 2017), hors dossier dont le texte de dépôt porte déjà un projet |
+| Projets de loi dont le texte de dépôt porte déjà un autre projet (deux dossiers de l'Assemblée pour un même dépôt) |
 | Projets de loi déposés depuis juin 2017 sans aucun signataire rattaché à un poste |
-| Projets déposés avant juin 2017 rattachés à un dossier de l'Assemblée |
+| Projets déposés avant juin 2012 rattachés à un dossier de l'Assemblée |
+| Projets déposés à l'Assemblée de juin 2012 à juin 2017 restés sur le dossier du Sénat (dossier de la 14e non retrouvé, donc compté deux fois) |
 | Signataires dont le poste ne couvre pas la date de dépôt, ou projet hors de son gouvernement |
 | Projets déposés au Sénat comptés deux fois (dossier du Sénat et dossier AN) |
 | Projets dont le titre ratifie une ordonnance, classés comme textes ordinaires |
@@ -131,7 +133,7 @@ Code : `services/ingestion/src/checks/data-quality.ts`. Le contrôle réussit si
 | Déclarations HATVP dont le contenu reprend le nom du conjoint |
 | Liste des déclarations de la HATVP inchangée depuis plus de 30 jours |
 | Questions au Gouvernement de chambre, nature ou statut hors des valeurs prévues |
-| Questions datées avant juin 2017 (Assemblée), avant le 14 février 1978 (Sénat) ou plus de 14 jours dans le futur (date mal lue ; les chambres publient d'avance le prochain Journal officiel) |
+| Questions datées avant le début de leur législature (Assemblée : 20 juin 2012 pour la 14e, juin 2017 ensuite), avant le 14 février 1978 (Sénat) ou plus de 14 jours dans le futur (date mal lue ; les chambres publient d'avance le prochain Journal officiel) |
 | Questions répondues sans date de réponse, ou porteuses d'une réponse sans être répondues |
 | Questions dont la réponse est publiée avant la question (hors 34 réponses du Sénat d'avant 2017 publiées ainsi) |
 | Questions sans ministère attributaire |
@@ -140,8 +142,8 @@ Code : `services/ingestion/src/checks/data-quality.ts`. Le contrôle réussit si
 | Questions répondues plus de 31 jours après la fin du poste auquel elles sont rattachées |
 | Questions au ministre déduit du thème (`theme_date`) hors du Sénat d'avant le 21 juin 2017 |
 | Lots de questions (chambre, législature, nature) dont plus de 1 % n'ont pas de titre |
-| Chambres dont plus de 1 % des questions n'ont pas la fiche de leur auteur (hors Sénat avant le 21 juin 2017 : les sénateurs partis avant 1998 n'ont pas de fiche) |
-| Plus de 5 % des questions au Gouvernement de l'Assemblée sans leur échange en séance, la séance de la veille étant en base |
+| Chambres dont plus de 1 % des questions n'ont pas la fiche de leur auteur (hors Sénat avant le 21 juin 2017 et Assemblée de la 14e législature : les sénateurs partis avant 1998 et les députés de la 14e qui n'ont pas siégé depuis n'ont pas de fiche) |
+| Plus de 5 % des questions au Gouvernement de l'Assemblée (15e législature et suivantes) sans leur échange en séance, la séance de la veille étant en base |
 | Plus de 2 % des questions au Gouvernement du Sénat sans leur échange en séance, leur texte publié et la séance de la veille étant en base |
 | Chambres sans question écrite publiée depuis plus de 21 jours |
 | Jours où plus de 1 000 questions de l'Assemblée sont closes « fin de mandat » (une fin de législature non déclarée dans `FIN_LEGISLATURE_AN`) |
@@ -206,12 +208,15 @@ Code : `services/ingestion/src/checks/data-quality.ts`. Le contrôle réussit si
 | Présidences de l'Assemblée (depuis 2007) | 7 |
 | Présidences du Sénat (depuis 1959) | 10 |
 | Projets de loi du Gouvernement depuis juin 2017 | 780 |
-| Projets de loi déposés d'octobre 1977 à juin 2017 (DOSLEG) | 3 400 |
+| Projets de loi déposés d'octobre 1977 à juin 2017 (DOSLEG et dossiers de l'Assemblée de la 14e législature) | 3 400 |
+| Projets de loi sur un dossier de l'Assemblée de la 14e législature | 550 |
 | % des projets déposés du 2 juin 1997 au 20 juin 2017 avec au moins un ministre signataire | 95 |
 | Signataires de projets lus dans DOSLEG (projets déposés au Sénat depuis juin 2017) | 450 |
 | Recours au 49.3 depuis juin 2017 | 32 |
 | Motions de censure votées depuis juin 2017 | 56 |
 | Questions de l'Assemblée (15e législature et suivantes) | 96 000 |
+| Questions de l'Assemblée de la 14e législature (2012-2017) | 105 000 |
+| % des questions de l'Assemblée de la 14e législature rattachées à un poste ministériel | 99 |
 | Questions du Sénat depuis 1978 | 290 000 |
 
 **Une question caduque n'est pas une question sans réponse ordinaire.** L'Assemblée n'a pas de code « caduque » : les questions laissées sans réponse à la fin d'une législature y sont closes « fin de mandat » (`FM`) le dernier jour, plus de 10 000 d'un coup en 2022. Une question close `FM` à la date de fin de la législature ou après prend donc le statut `caduque`, comme au Sénat ; les autres restent `fin_mandat` (départ de leur auteur). Les dates de fin de législature sont figées dans le code (`FIN_LEGISLATURE_AN`), et l'invariant des « fin de mandat » en masse signale une législature qui s'achève sans y avoir été ajoutée. Le code brut reste dans `code_cloture`.

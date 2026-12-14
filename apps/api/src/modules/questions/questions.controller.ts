@@ -62,8 +62,9 @@ export const questionsRoutes: FastifyPluginAsync = async (fastify) => {
       tags: ['Questions'],
       summary: 'Une question au Gouvernement et sa réponse',
       description:
-        'Une question écrite, orale sans débat ou au Gouvernement, de l’Assemblée nationale (15e législature et ' +
-        'suivantes) ou du Sénat (depuis 1978 ; avant le 21 juin 2017, sans texte, à lire sur senat.fr par `urlSource`) : ' +
+        'Une question écrite, orale sans débat ou au Gouvernement, de l’Assemblée nationale (14e législature et ' +
+        'suivantes ; en 14e, sans texte, à lire sur le site de l’Assemblée par `urlSource`) ou du Sénat (depuis 1978 ; ' +
+        'avant le 21 juin 2017, sans texte, à lire sur senat.fr par `urlSource`) : ' +
         'texte, réponse publiée au Journal officiel, délai de ' +
         'réponse en jours (dates de JO), `dansLesDelais` (réponse au plus tard deux mois après la question), ' +
         'attributions successives aux ministères, poste ministériel qui a répondu (`poste` ; pour une question en ' +

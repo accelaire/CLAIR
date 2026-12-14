@@ -42,6 +42,15 @@ export interface PeriodeCouverture {
  */
 const DEBUT_15E = '2017-06-20';
 
+/**
+ * L'Assemblée de la 14e législature (G6, étape 4), chargée une fois depuis ses
+ * archives figées : à partir d'Ayrault II (19 juin 2012). La législature
+ * s'ouvre le 20 ; l'Assemblée ne publie rien avant le 22 (premier projet
+ * déposé) ni avant le 3 juillet (première question), mesuré le 14/12/2026.
+ * Ayrault I reste partiel : les questions et projets de la 13e manquent.
+ */
+const DEBUT_14E = '2012-06-19';
+
 export const COUVERTURES: Record<Indicateur, readonly PeriodeCouverture[]> = {
   composition: [
     {
@@ -78,10 +87,19 @@ export const COUVERTURES: Record<Indicateur, readonly PeriodeCouverture[]> = {
     {
       // Jospin (2 juin 1997) : les textes de dépôt nomment désormais les ministres.
       debut: '1997-06-02',
-      fin: '2017-06-19',
+      fin: '2012-06-18',
       etat: 'partielle',
       perimetre: 'projets déposés au Sénat, et projets de l’Assemblée transmis au Sénat',
       source: 'base DOSLEG du Sénat (data.senat.fr)',
+    },
+    {
+      // Les dossiers de la 14e législature de l'Assemblée (étape 4) : les
+      // projets restés à l'Assemblée y sont, avec leurs ministres.
+      debut: DEBUT_14E,
+      fin: '2017-06-19',
+      etat: 'complete',
+      perimetre: null,
+      source: 'dossiers législatifs de l’Assemblée nationale (14e législature) et base DOSLEG du Sénat',
     },
     {
       debut: DEBUT_15E,
@@ -113,10 +131,19 @@ export const COUVERTURES: Record<Indicateur, readonly PeriodeCouverture[]> = {
     },
     {
       debut: '2002-06-17',
-      fin: '2017-06-19',
+      fin: '2012-06-18',
       etat: 'partielle',
       perimetre: 'Sénat seul',
       source: 'base des questions du Sénat (data.senat.fr)',
+    },
+    {
+      // L'Assemblée de la 14e législature (étape 4), chargée une fois, sans
+      // texte comme le Sénat d'avant 2017.
+      debut: DEBUT_14E,
+      fin: '2017-06-19',
+      etat: 'complete',
+      perimetre: null,
+      source: 'questions de l’Assemblée nationale (14e législature) et base des questions du Sénat',
     },
     {
       debut: DEBUT_15E,

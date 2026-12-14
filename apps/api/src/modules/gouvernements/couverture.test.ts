@@ -32,11 +32,9 @@ describe('couverture', () => {
     expect(couverture('questions', [{ debut: '2017-06-20', fin: '2020-07-06' }], AUJOURDHUI)).toEqual({ etat: 'complete', perimetre: null });
   });
 
-  it('Philippe I, fini le 19 juin 2017 : textes partiels (DOSLEG), ni censure ni réponses en séance', () => {
-    expect(couverture('textes', [{ debut: '2017-05-17', fin: '2017-06-19' }], AUJOURDHUI)).toEqual({
-      etat: 'partielle',
-      perimetre: 'projets déposés au Sénat, et projets de l’Assemblée transmis au Sénat',
-    });
+  it('Philippe I, fini le 19 juin 2017 : textes et questions complets (14e législature), ni censure ni réponses en séance', () => {
+    expect(couverture('textes', [{ debut: '2017-05-17', fin: '2017-06-19' }], AUJOURDHUI)).toEqual({ etat: 'complete', perimetre: null });
+    expect(couverture('questions', [{ debut: '2017-05-17', fin: '2017-06-19' }], AUJOURDHUI)).toEqual({ etat: 'complete', perimetre: null });
     expect(couverture('censure', [{ debut: '2017-05-17', fin: '2017-06-19' }], AUJOURDHUI)).toEqual({ etat: 'aucune', perimetre: null });
     expect(couverture('reponsesSeance', [{ debut: '2017-05-17', fin: '2017-06-19' }], AUJOURDHUI).etat).toBe('aucune');
     expect(couvertureBilan('2017-05-17', '2017-06-19')).toBe('depuis_2017');
@@ -52,6 +50,18 @@ describe('couverture', () => {
     });
     // Jospin : à cheval sur le 2 juin 1997, les deux morceaux une seule fois.
     expect(couverture('textes', [{ debut: '1997-06-02', fin: '2002-05-06' }], AUJOURDHUI)).toEqual({ etat: 'partielle', perimetre: 'projets déposés au Sénat, et projets de l’Assemblée transmis au Sénat' });
+  });
+
+  it('la 14e législature de l’Assemblée rend complets les textes et les questions dès Ayrault II (G6, étape 4)', () => {
+    const ayrault2 = [{ debut: '2012-06-19', fin: '2014-03-31' }];
+    expect(couverture('textes', ayrault2, AUJOURDHUI)).toEqual({ etat: 'complete', perimetre: null });
+    expect(couverture('questions', ayrault2, AUJOURDHUI)).toEqual({ etat: 'complete', perimetre: null });
+    expect(couverture('censure', ayrault2, AUJOURDHUI).etat).toBe('aucune');
+    expect(couverture('reponsesSeance', ayrault2, AUJOURDHUI).etat).toBe('aucune');
+    // Ayrault I : l'Assemblée de la 13e manque.
+    const ayrault1 = [{ debut: '2012-05-16', fin: '2012-06-18' }];
+    expect(couverture('textes', ayrault1, AUJOURDHUI)).toEqual({ etat: 'partielle', perimetre: 'projets déposés au Sénat, et projets de l’Assemblée transmis au Sénat' });
+    expect(couverture('questions', ayrault1, AUJOURDHUI)).toEqual({ etat: 'partielle', perimetre: 'Sénat seul' });
   });
 
   it('un gouvernement d’avant 2017 a sa composition, l’application de ses lois et ses textes, pas sa censure', () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { depotsHistoriques, depotsSenat } from './dosleg-depots';
+import { depotsDeReference, depotsHistoriques, depotsSenat } from './dosleg-depots';
 import type { LigneDump } from './sens-client';
 
 const t = (o: Record<string, LigneDump[]>) => new Map(Object.entries(o));
@@ -64,5 +64,56 @@ describe('depotsHistoriques', () => {
 
   it('la nuit ne lit jamais un dépôt à l’Assemblée', () => {
     expect(depotsSenat(dump([], 'pjl', '2026-09-16 00:00:00', '4'), '2017-06-21')).toEqual([]);
+  });
+});
+
+describe('depotsDeReference : un dépôt par texte « déposé » qui suit un retrait', () => {
+  // La convention d'extradition avec le Cambodge, raccourcie : déposée à
+  // l'Assemblée, retirée, déposée au Sénat ; puis le texte adopté par le
+  // Sénat, « déposé » à l'Assemblée sans retrait (une transmission).
+  const textes = [
+    { texcod: '1', oritxtcod: '4', txtoritxtdat: '2016-09-28 00:00:00', texnum: '4065' },
+    { texcod: '2', oritxtcod: '24', txtoritxtdat: '2017-04-20 00:00:00', texnum: '' },
+    { texcod: '3', oritxtcod: '1', txtoritxtdat: '2017-04-27 00:00:00', texnum: '523' },
+    { texcod: '4', oritxtcod: '11', txtoritxtdat: '2017-06-01 00:00:00', texnum: '90' },
+    { texcod: '5', oritxtcod: '4', txtoritxtdat: '2017-06-02 00:00:00', texnum: '12' },
+    // Retrait et nouveau dépôt le même jour, puis un texte « déposé » qui suit
+    // sans retrait : le retrait du jour ne rouvre pas un dépôt.
+    { texcod: '6', oritxtcod: '24', txtoritxtdat: '2022-06-15 00:00:00', texnum: '' },
+    { texcod: '7', oritxtcod: '1', txtoritxtdat: '2022-06-15 00:00:00', texnum: '665' },
+    { texcod: '8', oritxtcod: '1', txtoritxtdat: '2022-07-16 00:00:00', texnum: '739' },
+  ];
+  const tables = t({
+    loi: [{ loicod: 'L1', typloicod: 'cvn', signet: 'pjl16-523', etaloicod: '01', loient: 'Cambodge', loitit: null, loiint: null }],
+    lecture: [{ lecidt: 'LE1', loicod: 'L1' }],
+    lecass: [{ lecassidt: 'LA1', lecidt: 'LE1' }],
+    texte: textes.map((x) => ({ ...x, lecassidt: 'LA1' })),
+    oritxt: [
+      { oritxtcod: '1', oriordre: '0', codass: 'S', oritxtado: 'N' },
+      { oritxtcod: '4', oriordre: '0', codass: 'A', oritxtado: 'N' },
+      { oritxtcod: '11', oriordre: '1', codass: 'S', oritxtado: 'O' },
+      { oritxtcod: '24', oriordre: '1', codass: 'I', oritxtado: 'N' },
+    ],
+    ecr: [],
+    auteur: [],
+  });
+
+  it('coupe au retrait, garde la transmission dans son dépôt, et lit les décisions par chambre', () => {
+    const depots = depotsDeReference(tables);
+    expect(depots.map((d) => [d.chambre, d.dateDepot, d.numeroTexte])).toEqual([
+      ['assemblee', '2016-09-28', 4065],
+      ['senat', '2017-04-27', 523],
+      ['senat', '2022-06-15', 665],
+    ]);
+    expect(depots[2]!.textes!.map((x) => x.numero)).toEqual([665, 739]);
+    expect(depots[1]!.textes).toEqual([
+      { chambre: 'senat', numero: 523, date: '2017-04-27' },
+      { chambre: 'assemblee', numero: 12, date: '2017-06-02' },
+    ]);
+    expect(depots[1]!.decisions).toEqual([{ chambre: 'senat', date: '2017-06-01' }]);
+  });
+
+  it('la nuit ne lit que les dépôts ouverts au Sénat', () => {
+    expect(depotsSenat(tables, '2016-01-01').map((d) => d.dateDepot)).toEqual(['2017-04-27', '2022-06-15']);
   });
 });

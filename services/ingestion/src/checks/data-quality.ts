@@ -1023,15 +1023,25 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
   // --- Bilan des gouvernements (SPEC-BILAN-MINISTRE.md, §9) ------------------
   projets_loi_manquants: {
     type: 'invariant',
-    label: 'Projets de loi déposés depuis juin 2017 absents du bilan',
+    label: 'Projets de loi absents du bilan (dossiers AN de la 14e législature, et depuis juin 2017)',
     min: 0,
     max: 0,
-    // Procédures qui ne sont que des projets : chacune doit avoir sa ligne.
+    // Procédures qui ne sont que des projets : chacune doit avoir sa ligne,
+    // sauf quand un autre dossier AN porte le même texte de dépôt (deux
+    // dossiers pour la convention avec le Niger déposée le 04/09/2019). La 14e
+    // (G6, étape 4) est chargée par `sync-projets-loi-historique`.
     query: `SELECT COUNT(*)::int AS value FROM dossiers_legislatifs d
-      WHERE d.uid LIKE 'DL%' AND d.legislature >= 15
+      WHERE d.uid LIKE 'DL%'
+        AND ((d.legislature >= 15 AND d.date_depot >= '2017-06-21') OR d.legislature = 14)
         AND d.procedure_code IN ('1', '3', '4', '6', '21', '33')
-        AND d.date_depot >= '2017-06-21'
-        AND NOT EXISTS (SELECT 1 FROM projets_loi p WHERE p.dossier_id = d.id)`,
+        AND NOT EXISTS (SELECT 1 FROM projets_loi p WHERE p.dossier_id = d.id)
+        AND NOT EXISTS (
+          SELECT 1 FROM dossiers_legislatifs d2 JOIN projets_loi p2 ON p2.dossier_id = d2.id
+          WHERE d2.uid LIKE 'DL%' AND d2.id <> d.id AND EXISTS (
+            SELECT 1
+            FROM jsonb_path_query(d.source_data, '$.**?(@.codeActe == "SN1-DEPOT" || @.codeActe == "AN1-DEPOT").texteAssocie') t1,
+                 jsonb_path_query(d2.source_data, '$.**?(@.codeActe == "SN1-DEPOT" || @.codeActe == "AN1-DEPOT").texteAssocie') t2
+            WHERE t1 = t2))`,
   },
   projets_loi_sans_signataire: {
     type: 'invariant',
@@ -1056,14 +1066,46 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
   },
   projets_loi_historiques_sur_dossier_an: {
     type: 'invariant',
-    label: 'Projets déposés avant juin 2017 rattachés à un dossier de l’Assemblée',
+    label: 'Projets déposés avant juin 2012 rattachés à un dossier de l’Assemblée',
     min: 0,
     max: 0,
-    // L'historique vient de DOSLEG seul : toujours le dossier du Sénat. Les
-    // dossiers AN de la 14e viendront avec leur archive (étape 4).
+    // Avant la 14e législature, l'historique vient de DOSLEG seul : toujours le
+    // dossier du Sénat. Les dossiers AN de la 14e (étape 4) commencent avec
+    // Ayrault II (premier dépôt le 22/06/2012).
     query: `SELECT COUNT(*)::int AS value FROM projets_loi p
       JOIN dossiers_legislatifs d ON d.id = p.dossier_id
-      WHERE p.date_depot < DATE '2017-06-21' AND d.uid NOT LIKE 'SENAT-%'`,
+      WHERE p.date_depot < DATE '2012-06-19' AND d.uid NOT LIKE 'SENAT-%'`,
+  },
+  projets_loi_meme_depot: {
+    type: 'invariant',
+    label: 'Projets de loi dont le texte de dépôt porte déjà un autre projet (deux dossiers de l’Assemblée pour un même dépôt)',
+    min: 0,
+    max: 0,
+    // Un dépôt, un projet (SPEC G6, §14) : le 14/12/2026, la convention avec le
+    // Niger déposée au Sénat le 04/09/2019 l'était deux fois, sur ses deux
+    // dossiers de l'Assemblée. Un texte retiré puis redéposé a un nouveau
+    // texte de dépôt : ce sont deux projets.
+    query: `SELECT COUNT(*)::int AS value FROM (
+      SELECT t #>> '{}' AS texte
+      FROM projets_loi p JOIN dossiers_legislatifs d ON d.id = p.dossier_id,
+        jsonb_path_query(d.source_data, '$.**?(@.codeActe == "SN1-DEPOT" || @.codeActe == "AN1-DEPOT").texteAssocie') t
+      WHERE d.uid LIKE 'DL%'
+      GROUP BY 1 HAVING COUNT(DISTINCT p.id) > 1) x`,
+  },
+  projets_loi_an_14_sur_dossier_senat: {
+    type: 'invariant',
+    label: 'Projets déposés à l’Assemblée de juin 2012 à juin 2017 restés sur le dossier du Sénat (dossier de la 14e non retrouvé)',
+    min: 0,
+    max: 0,
+    // L'archive de la 14e a le dossier de chaque projet déposé à l'Assemblée :
+    // un projet DOSLEG de cette période qui y reste est compté deux fois. Le
+    // 14/12/2026, 5 l'étaient avant le rapprochement par le texte de dépôt
+    // à l'Assemblée (`texteDepotAN`), dont la prorogation de l'état d'urgence
+    // de juillet 2016.
+    query: `SELECT COUNT(*)::int AS value FROM projets_loi p
+      JOIN dossiers_legislatifs d ON d.id = p.dossier_id
+      WHERE d.uid LIKE 'SENAT-%' AND p.chambre_depot = 'assemblee'
+        AND p.date_depot >= DATE '2012-06-19' AND p.date_depot < DATE '2017-06-21'`,
   },
   projets_loi_hors_poste: {
     type: 'invariant',
@@ -1198,7 +1240,7 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
   },
   questions_dates_hors_bornes: {
     type: 'invariant',
-    label: 'Questions datées avant leur source (AN : juin 2017, Sénat : 14/02/1978) ou plus de 14 jours dans le futur (date mal lue)',
+    label: 'Questions datées avant leur source (AN : début de leur législature, 14e ou suivantes ; Sénat : 14/02/1978) ou plus de 14 jours dans le futur (date mal lue)',
     min: 0,
     max: 0,
     // Les deux chambres publient d'avance ce qui paraîtra au prochain JO : le
@@ -1206,7 +1248,9 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
     // mardi 24 (AN). Au-delà de deux semaines, c'est une date mal lue. Le Sénat
     // remonte à la première question de son dump (G6, étape 2).
     query: `SELECT COUNT(*)::int AS value FROM questions
-      WHERE (chambre = 'assemblee' AND date_depot < DATE '2017-06-01')
+      WHERE (chambre = 'assemblee' AND (legislature IS NULL OR legislature < 14
+              OR (legislature = 14 AND date_depot < DATE '2012-06-20')
+              OR (legislature >= 15 AND date_depot < DATE '2017-06-01')))
          OR (chambre = 'senat' AND date_depot < DATE '1978-02-14')
          OR date_depot > CURRENT_DATE + 14
          OR date_reponse > CURRENT_DATE + 14 OR date_cloture > CURRENT_DATE + 14`,
@@ -1287,20 +1331,23 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
   },
   questions_sans_fiche: {
     type: 'invariant',
-    label: 'Chambres dont plus de 1 % des questions n’ont pas la fiche de leur auteur (hors Sénat avant 2017)',
+    label: 'Chambres dont plus de 1 % des questions n’ont pas la fiche de leur auteur (hors Sénat avant 2017 et AN 14e)',
     min: 0,
     max: 0,
     // Les sénateurs partis avant 1998 n'ont pas de fiche : 53,5 % seulement des
     // questions du Sénat d'avant 2017 ont la leur (13/12/2026), hors contrôle.
+    // De même les députés de la 14e qui n'ont pas siégé depuis : 37 % des
+    // questions de la 14e ont la fiche de leur auteur (14/12/2026).
     query: `SELECT COUNT(*)::int AS value FROM (
       SELECT chambre FROM questions
       WHERE NOT (chambre = 'senat' AND date_depot < DATE '2017-06-21')
+        AND NOT (chambre = 'assemblee' AND legislature < 15)
       GROUP BY chambre
       HAVING COUNT(*) FILTER (WHERE parlementaire_id IS NULL) > 0.01 * COUNT(*)) x`,
   },
   questions_qg_non_reliees: {
     type: 'invariant',
-    label: 'Plus de 5 % des QG de l’Assemblée sans leur échange en séance, la séance de la veille étant en base',
+    label: 'Plus de 5 % des QG de l’Assemblée (15e législature et suivantes) sans leur échange en séance, la séance de la veille étant en base',
     min: 0,
     max: 0,
     // Mesuré en prod le 29/11/2026 : 6,6 % avant la fenêtre de dates du JO
@@ -1309,7 +1356,7 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
     // séances absentes de l'open data (11 et 18 mars 2026 : 22 QG).
     query: `SELECT COUNT(*)::int AS value FROM (
       SELECT 1 FROM questions q
-      WHERE q.chambre = 'assemblee' AND q.nature = 'gouvernement'
+      WHERE q.chambre = 'assemblee' AND q.nature = 'gouvernement' AND q.legislature >= 15
         AND EXISTS (SELECT 1 FROM interventions i
                     WHERE i.chambre = 'assemblee' AND i.type = 'question'
                       AND i.date >= q.date_depot - 1 AND i.date < q.date_depot)
@@ -1385,9 +1432,27 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
   questions_assemblee_count: {
     type: 'threshold',
     label: 'Questions de l’Assemblée (15e législature et suivantes)',
-    // 96 315 le 22/11/2026 (15e : 52 232, 16e : 21 483, 17e : 22 600).
+    // 96 315 le 22/11/2026 (15e : 52 232, 16e : 21 483, 17e : 22 600). Sans
+    // la 14e : elle masquerait une panne de la nuit.
     min: 96_000,
-    query: `SELECT COUNT(*)::int AS value FROM questions WHERE chambre = 'assemblee'`,
+    query: `SELECT COUNT(*)::int AS value FROM questions WHERE chambre = 'assemblee' AND legislature >= 15`,
+  },
+  questions_assemblee_14_count: {
+    type: 'threshold',
+    label: 'Questions de l’Assemblée de la 14e législature (2012-2017)',
+    // 110 540 lisibles dans les archives figées (G6, étape 4), chargées une
+    // fois par `sync-questions-historique --an`.
+    min: 105_000,
+    query: `SELECT COUNT(*)::int AS value FROM questions WHERE chambre = 'assemblee' AND legislature = 14`,
+  },
+  questions_assemblee_14_avec_poste: {
+    type: 'threshold',
+    label: '% des questions de l’Assemblée de la 14e législature rattachées à un poste ministériel',
+    // Par le libellé du ministère et la date, comme la 15e : 99,9 % simulé le
+    // 14/12/2026.
+    min: 99,
+    query: `SELECT COALESCE(FLOOR(100.0 * COUNT(poste_id) / NULLIF(COUNT(*), 0)), 0)::int AS value
+      FROM questions WHERE chambre = 'assemblee' AND legislature = 14`,
   },
   questions_senat_count: {
     type: 'threshold',
@@ -2251,10 +2316,20 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
   },
   projets_loi_historiques_count: {
     type: 'threshold',
-    label: 'Projets de loi déposés d’octobre 1977 à juin 2017 (DOSLEG)',
+    label: 'Projets de loi déposés d’octobre 1977 à juin 2017 (DOSLEG et dossiers AN de la 14e)',
     min: 3_400,
-    // 3 640 le 14/12/2026, chargés une fois (`sync-projets-loi-historique`).
+    // 3 640 le 14/12/2026 avec DOSLEG seul, 3 751 avec la 14e, chargés une
+    // fois (`sync-projets-loi-historique`).
     query: `SELECT COUNT(*)::int AS value FROM projets_loi WHERE date_depot < DATE '2017-06-21'`,
+  },
+  projets_loi_an_14_count: {
+    type: 'threshold',
+    label: 'Projets de loi sur un dossier de l’Assemblée de la 14e législature',
+    // 572 le 14/12/2026 (G6, étape 4).
+    min: 550,
+    query: `SELECT COUNT(*)::int AS value FROM projets_loi p
+      JOIN dossiers_legislatifs d ON d.id = p.dossier_id
+      WHERE d.uid LIKE 'DL%' AND d.legislature = 14`,
   },
   projets_loi_signataires_senat: {
     type: 'threshold',

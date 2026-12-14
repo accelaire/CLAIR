@@ -28,8 +28,12 @@ import {
 
 const TAILLE_PAGE = 20;
 
-/** Avant ce jour, les questions du Sénat sont chargées sans leur texte (G6) : il se lit sur senat.fr. */
-const DEBUT_TEXTES_SENAT = '2017-06-21';
+/**
+ * Avant ce jour, les questions sont chargées sans leur texte (G6) : celles du
+ * Sénat depuis 1978, celles de la 14e législature de l'Assemblée. Il se lit
+ * sur le site de la chambre.
+ */
+const DEBUT_TEXTES = '2017-06-21';
 
 /** Ce que la ligne dit du sort de la question : la réponse et son délai, ou depuis quand elle attend. */
 function Sort({ q }: { q: QuestionListee }) {
@@ -91,15 +95,15 @@ function DetailQuestion({ uid }: { uid: string }) {
       )}
       {!q.texte && !q.reponse?.texte && (
         <p className="text-xs text-muted-foreground">
-          {q.chambre === 'senat' && q.dateDepot < DEBUT_TEXTES_SENAT ? (
-            // Questions du Sénat d'avant le 21/06/2017 : chargées sans leur texte (G6).
+          {q.dateDepot < DEBUT_TEXTES ? (
+            // Questions d'avant le 21/06/2017 : chargées sans leur texte (G6).
             <>
-              Le texte de cette question et de sa réponse se lit sur le site du Sénat
+              Le texte de cette question et de sa réponse se lit sur le site {q.chambre === 'senat' ? 'du Sénat' : 'de l’Assemblée nationale'}
               {q.urlSource && (
                 <>
                   {' : '}
                   <a href={q.urlSource} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
-                    senat.fr
+                    {q.chambre === 'senat' ? 'senat.fr' : 'assemblee-nationale.fr'}
                   </a>
                 </>
               )}

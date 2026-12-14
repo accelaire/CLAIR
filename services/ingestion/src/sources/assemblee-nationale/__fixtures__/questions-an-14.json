@@ -1,0 +1,246 @@
+{
+  "qe_fm_fin_legislature": {
+    "question": {
+      "uid": "QANR5L14QE75754",
+      "identifiant": {
+        "numero": "75754",
+        "regime": "5eme République",
+        "legislature": "14"
+      },
+      "type": "QE",
+      "indexationAN": {
+        "rubrique": "télécommunications",
+        "teteAnalyse": "Internet",
+        "analyses": {
+          "analyse": [
+            "territoires ruraux",
+            "Conseil national du numérique",
+            "propositions"
+          ]
+        }
+      },
+      "auteur": {
+        "identite": {
+          "acteurRef": "PA608826",
+          "mandatRef": "PM645556"
+        },
+        "groupe": {
+          "organeRef": "PO656006",
+          "abrege": "UMP",
+          "developpe": "Union pour un Mouvement Populaire"
+        }
+      },
+      "minInt": {
+        "abrege": "Économie, industrie et numérique",
+        "developpe": "Ministère de l'économie, de l'industrie et du numérique"
+      },
+      "minAttribs": {
+        "minAttrib": [
+          {
+            "denomination": {
+              "abrege": "Économie, industrie et numérique",
+              "developpe": "Ministère de l'économie, de l'industrie et du numérique"
+            }
+          },
+          {
+            "denomination": {
+              "abrege": "Finances et comptes publics",
+              "developpe": "Ministère des finances et des comptes publics"
+            }
+          },
+          {
+            "denomination": {
+              "abrege": "Économie, industrie et numérique",
+              "developpe": "Ministère de l'économie, de l'industrie et du numérique"
+            }
+          },
+          {
+            "denomination": {
+              "abrege": "Économie et finances",
+              "developpe": "Ministère de l'économie et des finances"
+            }
+          },
+          {
+            "denomination": {
+              "abrege": "Économie et finances",
+              "developpe": "Ministère de l'économie et des finances"
+            }
+          },
+          {
+            "denomination": {
+              "abrege": "Économie",
+              "developpe": "Ministère de l’économie"
+            }
+          }
+        ]
+      },
+      "textesQuestion": {
+        "texteQuestion": {
+          "infoJO": {
+            "typeJO": "JO_QUESTION",
+            "dateJO": "2015-03-10"
+          },
+          "texte": "Mme Virginie Duby-Muller appelle l'attention de M. le ministre de l'économie, de l'industrie et du numérique sur la contribution de l'Association des maires rur […]"
+        }
+      },
+      "textesReponse": null,
+      "cloture": {
+        "codeCloture": "FM",
+        "libelleCloture": "Fin de mandat",
+        "dateCloture": "2017-06-20",
+        "infoJO": {
+          "typeJO": null,
+          "dateJO": "2017-06-20",
+          "pageJO": null
+        }
+      },
+      "signalement": null,
+      "renouvellements": null
+    }
+  },
+  "qe_repondue": {
+    "question": {
+      "uid": "QANR5L14QE99317",
+      "identifiant": {
+        "numero": "99317",
+        "regime": "5eme République",
+        "legislature": "14"
+      },
+      "type": "QE",
+      "indexationAN": {
+        "rubrique": "santé",
+        "teteAnalyse": "remboursement",
+        "analyses": {
+          "analyse": [
+            "radiothérapie",
+            "coût"
+          ]
+        }
+      },
+      "auteur": {
+        "identite": {
+          "acteurRef": "PA2907",
+          "mandatRef": "PM645289"
+        },
+        "groupe": {
+          "organeRef": "PO707869",
+          "abrege": "LES-REP",
+          "developpe": "Les Républicains"
+        }
+      },
+      "minInt": {
+        "abrege": "Affaires sociales et santé",
+        "developpe": "Ministère des affaires sociales et de la santé"
+      },
+      "minAttribs": {
+        "minAttrib": [
+          {
+            "denomination": {
+              "abrege": "Affaires sociales et santé",
+              "developpe": "Ministère des affaires sociales et de la santé"
+            }
+          },
+          {
+            "denomination": {
+              "abrege": "Affaires sociales et santé",
+              "developpe": "Ministère des affaires sociales et de la santé"
+            }
+          }
+        ]
+      },
+      "textesQuestion": {
+        "texteQuestion": {
+          "infoJO": {
+            "typeJO": "JO_QUESTION",
+            "dateJO": "2016-09-27"
+          },
+          "texte": "M. Jean-Sébastien Vialatte attire l'attention de Mme la ministre des affaires sociales et de la santé sur l'accroissement des coûts liés au remboursement de cer […]"
+        }
+      },
+      "textesReponse": {
+        "texteReponse": {
+          "infoJO": {
+            "typeJO": "JO_QUESTION",
+            "dateJO": "2017-01-24"
+          },
+          "texte": "Il convient de souligner que l'accroissement des dépenses liées à l'activité de radiothérapie s'observe aussi bien dans le secteur public hospitalier que dans l […]"
+        }
+      },
+      "cloture": {
+        "codeCloture": "REP_PUB",
+        "libelleCloture": "Réponse publiée",
+        "dateCloture": "2017-01-24",
+        "infoJO": {
+          "typeJO": "JO_QUESTION",
+          "dateJO": "2017-01-24",
+          "pageJO": "515"
+        }
+      },
+      "signalement": null,
+      "renouvellements": null
+    }
+  },
+  "qg": {
+    "question": {
+      "uid": "QANR5L14QG2346",
+      "identifiant": {
+        "numero": "2346",
+        "regime": "5eme République",
+        "legislature": "14"
+      },
+      "type": "QG",
+      "indexationAN": {
+        "rubrique": "impôt sur le revenu",
+        "teteAnalyse": "quotient familial",
+        "analyses": {
+          "analyse": [
+            "demi-part supplémentaire",
+            "suppression"
+          ]
+        }
+      },
+      "auteur": {
+        "identite": {
+          "acteurRef": "PA815",
+          "mandatRef": "PM645544"
+        },
+        "groupe": {
+          "organeRef": "PO656022",
+          "abrege": "RRDP",
+          "developpe": "Radical, républicain, démocrate et progressiste"
+        }
+      },
+      "minInt": {
+        "abrege": "Finances et comptes publics",
+        "developpe": "Ministère des finances et des comptes publics"
+      },
+      "minAttribs": {
+        "minAttrib": {
+          "denomination": {
+            "abrege": "Finances et comptes publics",
+            "developpe": "Ministère des finances et des comptes publics"
+          }
+        }
+      },
+      "textesReponse": {
+        "texteReponse": {
+          "infoJO": {
+            "typeJO": "JO_DEBAT",
+            "dateJO": "2014-11-27"
+          },
+          "texte": "</p><p align=\"CENTER\"> SUPPRESSION DE LA DEMI-PART DES VEUVES <a name=PG1></a> </p><br><strong>M. le président. </strong>La parole est à M. Gérard Charasse, pou […]"
+        }
+      },
+      "cloture": {
+        "codeCloture": "REP_PUB",
+        "libelleCloture": "Réponse publiée",
+        "dateCloture": "2014-11-27",
+        "infoJO": {
+          "typeJO": "JO_DEBAT",
+          "dateJO": "2014-11-27",
+          "pageJO": "9214"
+        }
+      }
+    }
+  }
+}

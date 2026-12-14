@@ -600,13 +600,14 @@ export default function MethodologiePage() {
             <h3 className="font-semibold">Bilan</h3>
             <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
               <li>
-                <strong>Depuis juin 2017</strong> (gouvernement Philippe II) : tous les projets de loi, d&apos;après les dossiers
-                de l&apos;Assemblée nationale et la base DOSLEG du Sénat, avec leurs signataires.
+                <strong>Depuis juin 2012</strong> (gouvernement Ayrault II) : tous les projets de loi, d&apos;après les dossiers
+                de l&apos;Assemblée nationale et la base DOSLEG du Sénat, avec leurs signataires. Les dossiers de la XIVe
+                législature (2012-2017) viennent de son archive, chargée une fois.
               </li>
               <li>
-                <strong>D&apos;octobre 1977 à juin 2017</strong> : la base DOSLEG du Sénat seule, chargée une fois. Elle voit les
+                <strong>D&apos;octobre 1977 à juin 2012</strong> : la base DOSLEG du Sénat seule, chargée une fois. Elle voit les
                 projets déposés au Sénat et ceux de l&apos;Assemblée qui lui sont transmis, pas ceux restés à l&apos;Assemblée
-                (un projet sur cinq depuis 2017). Les chiffres sont donc marqués « partiels ». Les ministres auteurs du texte
+                (un projet sur cinq de 2012 à 2017). Les chiffres sont donc marqués « partiels ». Les ministres auteurs du texte
                 de dépôt sont rattachés à leur poste par leur nom et la date (99 % des 2 543 auteurs). Avant juin 1997, les
                 textes déposés à l&apos;Assemblée ne nomment aucun ministre : ces projets comptent pour le gouvernement, pas
                 pour une personne. Les 49.3, les motions de censure et les réponses en séance commencent en juin 2017 : avant,
@@ -639,9 +640,9 @@ export default function MethodologiePage() {
         </h2>
         <p className="mt-4 text-muted-foreground">
           Les questions écrites, les questions orales sans débat et les questions au Gouvernement posées en séance, publiées au
-          Journal officiel : à l&apos;Assemblée nationale depuis la XVe législature (juin 2017), au Sénat depuis février
-          1978. Leur texte et celui de la réponse viennent de l&apos;open data des deux chambres ; pour le Sénat avant le 21
-          juin 2017, CLAIR garde le titre, les dates, le sort et le ministère, et le texte se lit sur senat.fr.
+          Journal officiel : à l&apos;Assemblée nationale depuis la XIVe législature (juin 2012), au Sénat depuis février
+          1978. Leur texte et celui de la réponse viennent de l&apos;open data des deux chambres. Avant le 21 juin 2017,
+          CLAIR garde le titre, les dates, le sort et le ministère, et le texte se lit sur le site de la chambre.
         </p>
 
         <div className="mt-8 space-y-6">
@@ -693,12 +694,18 @@ export default function MethodologiePage() {
           </div>
 
           <div className="rounded-lg border p-6">
-            <h3 className="font-semibold">Avant juin 2017 : le Sénat seul</h3>
+            <h3 className="font-semibold">Avant juin 2017</h3>
             <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
               <li>
-                <strong>Chiffres partiels</strong> : avant la XVe législature, seules les questions du Sénat sont en base
-                (environ 233 000, de 1978 à 2017). Les chiffres d&apos;un gouvernement ou d&apos;un ministre de cette période
-                sont marqués « partiels ».
+                <strong>Chiffres partiels avant juin 2012</strong> : avant la XIVe législature, seules les questions du Sénat
+                sont en base (environ 233 000 de 1978 à 2017). Les chiffres d&apos;un gouvernement ou d&apos;un ministre de cette
+                période sont marqués « partiels ».
+              </li>
+              <li>
+                <strong>De juin 2012 à juin 2017</strong>, les deux chambres : les 110 000 questions de la XIVe législature
+                de l&apos;Assemblée sont rattachées au poste par le libellé du ministère et la date, comme depuis 2017. Celles
+                restées sans réponse à la fin de la législature, le 20 juin 2017, comptent pour le poste en fonction ce
+                jour-là, comme à chaque fin de législature.
               </li>
               <li>
                 <strong>De 2007 à 2017</strong>, le Sénat nomme le ministre qui a répondu. <strong>De 2002 à 2007</strong>, il
@@ -821,11 +828,10 @@ export default function MethodologiePage() {
               </li>
               <li>
                 <strong>Aujourd&apos;hui</strong> : la composition des gouvernements remonte à Debré (janvier 1959) ; les
-                projets de loi, à octobre 1977 (partiels jusqu&apos;en juin 2017) ; les 49.3, les motions de censure et les
+                projets de loi, à octobre 1977 (partiels jusqu&apos;en juin 2012) ; les 49.3, les motions de censure et les
                 réponses en séance, à Philippe II (20 juin 2017) ;
-                les questions, à février 1978 pour le Sénat seul et à juin 2017 pour les deux chambres ; l&apos;application
-                des lois, aux lois de juillet 2002. Un ministre en poste avant et après juin 2017 a donc des chiffres
-                partiels.
+                les questions, à février 1978 pour le Sénat seul et à juin 2012 pour les deux chambres ; l&apos;application
+                des lois, aux lois de juillet 2002. Un ministre en poste avant ces dates a donc des chiffres partiels.
               </li>
               <li>
                 <strong>Gouvernement en fonction</strong> : ses chiffres sont provisoires. Ses projets de loi sont encore en

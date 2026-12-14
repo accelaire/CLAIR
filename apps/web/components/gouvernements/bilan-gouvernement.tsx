@@ -132,7 +132,7 @@ export function BilanTextes({
 }: {
   bilan: BilanGouvernement;
   domaines: Domaine[];
-  /** Partielle avant juin 2017 : dite en tête, comme les questions */
+  /** Partielle avant juin 2012 : dite en tête, comme les questions */
   couverture?: CouvertureChiffres | null;
 }) {
   const { textes } = bilan;
