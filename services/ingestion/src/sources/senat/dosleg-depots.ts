@@ -42,6 +42,8 @@ const AUTEUR_MINISTRE = '4';
  * retrait par l'auteur, retrait par le Premier ministre.
  */
 const ORIGINES_RETRAIT = new Set(['10', '15', '24']);
+/** Retrait du texte lui-même (par son auteur, par le Premier ministre) : un texte « déposé » ensuite est un nouveau dépôt. */
+const ORIGINES_RETRAIT_TEXTE = new Set(['15', '24']);
 /** État « promulgué » d'une loi (`etaloi`). */
 const ETAT_PROMULGUE = '04';
 
@@ -75,6 +77,20 @@ export interface DepotSenat {
   adopteDefinitivement: boolean;
   /** Les ministres auteurs du texte de dépôt, dans l'ordre */
   ministres: AuteurMinistre[];
+  /**
+   * Les décisions de séance de chaque chambre (`oriordre = 1`, chambre lue
+   * dans `oritxt.codass`) : un texte que la chambre du premier dépôt a adopté
+   * ou rejeté est ensuite transmis à l'autre, qui n'en reçoit pas un nouveau
+   * dépôt. Absent : aucune.
+   */
+  decisions?: Array<{ chambre: 'senat' | 'assemblee'; date: string }>;
+  /**
+   * Les textes « déposé » de ce dépôt, le premier compris (numéro, chambre,
+   * jour) : DOSLEG emploie aussi ces codes pour une nouvelle lecture, une
+   * lettre rectificative ou un texte adopté transmis. Ils retrouvent le dépôt
+   * qu'un dossier AN cite. Absent : le seul premier texte.
+   */
+  textes?: Array<{ chambre: 'senat' | 'assemblee'; numero: number | null; date: string }>;
 }
 
 const t = (v: string | null | undefined): string => (v ?? '').trim();
@@ -111,6 +127,15 @@ export function depotsHistoriques(tables: ReadonlyMap<string, LigneDump[]>, debu
   return lireDepots(tables, { origines: [ORIGINE_DEPOT_SENAT, ORIGINE_DEPOT_AN], debut, avant });
 }
 
+/**
+ * Tous les dépôts de projets de DOSLEG, au Sénat ou à l'Assemblée, quelle que
+ * soit leur date (SPEC G6, §14) : la référence qui retrouve le dépôt que
+ * décrit un dossier AN, ou celui qu'il ne fait que transmettre.
+ */
+export function depotsDeReference(tables: ReadonlyMap<string, LigneDump[]>): DepotSenat[] {
+  return lireDepots(tables, { origines: [ORIGINE_DEPOT_SENAT, ORIGINE_DEPOT_AN], debut: '0000-01-01', avant: null });
+}
+
 function lireDepots(
   tables: ReadonlyMap<string, LigneDump[]>,
   periode: { origines: readonly string[]; debut: string; avant: string | null },
@@ -131,12 +156,32 @@ function lireDepots(
     const textesLoi = (lectures.get(t(loi.loicod)) ?? [])
       .flatMap((le) => lecass.get(t(le.lecidt)) ?? [])
       .flatMap((la) => textes.get(t(la.lecassidt)) ?? []);
-    const depot = textesLoi
-      .filter((x) => periode.origines.includes(t(x.oritxtcod)) && jour(x.txtoritxtdat))
-      .sort((a, b) => jour(a.txtoritxtdat)!.localeCompare(jour(b.txtoritxtdat)!) || Number(a.texcod) - Number(b.texcod))[0];
-    const dateDepot = depot ? jour(depot.txtoritxtdat) : null;
-    if (!depot || !dateDepot || dateDepot < periode.debut) continue;
-    if (periode.avant !== null && dateDepot >= periode.avant) continue;
+    // Les dépôts du projet : un texte « déposé » ouvre un nouveau dépôt quand
+    // le précédent a été retiré entre-temps (retrait par l'auteur ou par le
+    // Premier ministre). Sans retrait, c'est le même dépôt qui suit son cours :
+    // DOSLEG emploie aussi « déposé » pour une nouvelle lecture, une lettre
+    // rectificative ou le texte adopté transmis à l'autre chambre (loi de
+    // modernisation de l'économie, 2008). La convention d'extradition avec le
+    // Cambodge a ainsi quatre dépôts : Assemblée 2016, Sénat avril 2017,
+    // Assemblée octobre 2017, Sénat 2022, chacun après un retrait.
+    const textesDepot = textesLoi
+      .filter((x) => (t(x.oritxtcod) === ORIGINE_DEPOT_SENAT || t(x.oritxtcod) === ORIGINE_DEPOT_AN) && jour(x.txtoritxtdat))
+      .sort((a, b) => jour(a.txtoritxtdat)!.localeCompare(jour(b.txtoritxtdat)!) || Number(a.texcod) - Number(b.texcod));
+    if (textesDepot.length === 0) continue;
+    const retraits = textesLoi
+      .filter((x) => ORIGINES_RETRAIT_TEXTE.has(t(x.oritxtcod)))
+      .map((x) => jour(x.txtoritxtdat))
+      .filter((d): d is string => !!d);
+    const segments: LigneDump[][] = [];
+    for (const x of textesDepot) {
+      const courant = segments[segments.length - 1];
+      const debutCourant = courant ? jour(courant[0]!.txtoritxtdat)! : null;
+      const date = jour(x.txtoritxtdat)!;
+      // Le retrait du jour où commence le dépôt en cours est celui qui l'a
+      // ouvert (retrait et nouveau dépôt le même jour) : il ne compte plus.
+      if (!courant || retraits.some((r) => r > debutCourant! && r <= date)) segments.push([x]);
+      else courant.push(x);
+    }
 
     // Une décision de séance : `oriordre = 1` (adopté, modifié, rejeté…), à
     // distinguer des textes de commission (2) et des dépôts ou transmissions
@@ -144,31 +189,51 @@ function lireDepots(
     const seance = textesLoi.filter(
       (x) => t(origines.get(t(x.oritxtcod))?.oriordre) === '1' && !ORIGINES_RETRAIT.has(t(x.oritxtcod)),
     );
-    const ministres = (ecrits.get(t(depot.texcod)) ?? [])
-      .slice()
-      .sort((a, b) => Number(a.ecrnumtri) - Number(b.ecrnumtri))
-      .map((e) => auteurs.get(t(e.autcod)))
-      .filter((a): a is LigneDump => !!a && t(a.typautcod) === AUTEUR_MINISTRE)
-      .map((a, i) => ({ rang: i + 1, prenom: t(a.prenom), nom: t(a.nomuse), fonction: t(a.autfct) || null }));
+    const decisions = seance
+      .map((x) => ({ codass: t(origines.get(t(x.oritxtcod))?.codass), date: jour(x.txtoritxtdat) }))
+      .filter((x): x is { codass: 'S' | 'A'; date: string } => (x.codass === 'S' || x.codass === 'A') && !!x.date)
+      .map((x) => ({ chambre: x.codass === 'S' ? ('senat' as const) : ('assemblee' as const), date: x.date }));
+    for (const segment of segments) {
+      const depot = segment[0]!;
+      if (!periode.origines.includes(t(depot.oritxtcod))) continue;
+      const dateDepot = jour(depot.txtoritxtdat)!;
+      if (dateDepot < periode.debut) continue;
+      if (periode.avant !== null && dateDepot >= periode.avant) continue;
+      const ministres = (ecrits.get(t(depot.texcod)) ?? [])
+        .slice()
+        .sort((a, b) => Number(a.ecrnumtri) - Number(b.ecrnumtri))
+        .map((e) => auteurs.get(t(e.autcod)))
+        .filter((a): a is LigneDump => !!a && t(a.typautcod) === AUTEUR_MINISTRE)
+        .map((a, i) => ({ rang: i + 1, prenom: t(a.prenom), nom: t(a.nomuse), fonction: t(a.autfct) || null }));
 
-    depots.push({
-      signet,
-      chambre: t(depot.oritxtcod) === ORIGINE_DEPOT_AN ? 'assemblee' : 'senat',
-      typloicod,
-      titreLong: t(loi.loiint) || t(loi.loitit) || t(loi.loient),
-      dateDepot,
-      numeroTexte: /^\d+$/.test(t(depot.texnum)) ? Number(t(depot.texnum)) : null,
-      promulgue: t(loi.etaloicod) === ETAT_PROMULGUE,
-      examine: seance.length > 0,
-      adopteDefinitivement: seance.some((x) => t(origines.get(t(x.oritxtcod))?.oritxtado) === 'D'),
-      ministres,
-    });
+      depots.push({
+        signet,
+        chambre: t(depot.oritxtcod) === ORIGINE_DEPOT_AN ? 'assemblee' : 'senat',
+        typloicod,
+        titreLong: t(loi.loiint) || t(loi.loitit) || t(loi.loient),
+        dateDepot,
+        numeroTexte: /^\d+$/.test(t(depot.texnum)) ? Number(t(depot.texnum)) : null,
+        promulgue: t(loi.etaloicod) === ETAT_PROMULGUE,
+        examine: seance.length > 0,
+        adopteDefinitivement: seance.some((x) => t(origines.get(t(x.oritxtcod))?.oritxtado) === 'D'),
+        ministres,
+        decisions,
+        textes: segment.map((x) => ({
+          chambre: t(x.oritxtcod) === ORIGINE_DEPOT_AN ? ('assemblee' as const) : ('senat' as const),
+          numero: /^\d+$/.test(t(x.texnum)) ? Number(t(x.texnum)) : null,
+          date: jour(x.txtoritxtdat)!,
+        })),
+      });
+    }
   }
   return depots.sort((a, b) => a.dateDepot.localeCompare(b.dateDepot) || a.signet.localeCompare(b.signet));
 }
 
 /** Les projets déposés au Sénat depuis `depuis`, lus dans le dump du jour (ou `archive`). */
-export async function telechargerDepotsSenat(depuis: string, options: { archive?: string } = {}): Promise<DepotSenat[]> {
+export async function telechargerDepotsSenat(
+  depuis: string,
+  options: { archive?: string } = {},
+): Promise<{ depots: DepotSenat[]; reference: DepotSenat[] }> {
   const tables = await telechargerTablesDump(DUMP_DOSLEG, TABLES_DOSLEG_DEPOTS, options);
-  return depotsSenat(tables, depuis);
+  return { depots: depotsSenat(tables, depuis), reference: depotsDeReference(tables) };
 }

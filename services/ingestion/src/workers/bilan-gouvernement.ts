@@ -23,10 +23,16 @@
 // =============================================================================
 
 import { Prisma, PrismaClient } from '@prisma/client';
-import { PROCEDURES_PROJET } from '../sources/assemblee-nationale/dossiers-client';
+import {
+  DossiersLegislatifsClient,
+  PROCEDURES_PROJET,
+  type ANDossierParlementaire,
+} from '../sources/assemblee-nationale/dossiers-client';
+import { ARCHIVE_DOSSIERS_AN_14, lireDossiersAN14 } from '../sources/assemblee-nationale/dossiers-an-historiques';
 import {
   DUMP_DOSLEG,
   TABLES_DOSLEG_DEPOTS,
+  depotsDeReference,
   depotsHistoriques,
   telechargerDepotsSenat,
   type DepotSenat,
@@ -55,6 +61,12 @@ const DEPOTS_SENAT_MIN = 350;
 export const DEBUT_PROJETS_HISTORIQUES = '1977-10-01';
 /** 3 641 projets du 01/10/1977 au 20/06/2017 (mesuré le 14/12/2026) : au-dessous, le dump est tenu pour tronqué. */
 const PROJETS_HISTORIQUES_MIN = 3_400;
+/**
+ * Projets du Gouvernement dans l'archive des dossiers de la 14e législature
+ * (SPEC G6, §14) : 572 (mesuré le 14/12/2026). Au-dessous, l'archive est tenue
+ * pour tronquée.
+ */
+const PROJETS_AN_14_MIN = 550;
 
 export { PROCEDURES_PROJET };
 
@@ -201,6 +213,48 @@ export function texteDepotSenat(actes: readonly Acte[]): { numero: number; date:
   }
   return null;
 }
+
+/**
+ * Le texte de dépôt à l'Assemblée cité par l'acte `AN1-DEPOT` d'un dossier AN :
+ * son numéro (`PRJLANR5L14B1796` → 1796) et la date de l'acte. DOSLEG garde,
+ * pour un projet déposé à l'Assemblée puis transmis au Sénat, ce numéro et
+ * cette date (SPEC G6, §14) : ils retrouvent le dépôt quand l'archive de la
+ * 14e ne donne pas de lien vers le Sénat.
+ */
+export function texteDepotAN(actes: readonly Acte[]): { numero: number; date: string } | null {
+  for (const a of actes) {
+    if (a.code !== 'AN1-DEPOT' || !a.date) continue;
+    for (const ref of a.textesAssocies) {
+      const m = /^PRJLANR5L\d+B0*(\d+)$/.exec(ref);
+      if (m) return { numero: Number(m[1]), date: a.date };
+    }
+  }
+  return null;
+}
+
+/**
+ * Le stade d'un dépôt DOSLEG sans dossier AN : celui du projet pour son
+ * dernier dépôt ; pour un dépôt suivi d'un autre, examiné s'il a eu une
+ * décision de séance avant le dépôt suivant, déposé sinon.
+ */
+export function stadeDepotDosleg(depot: DepotSenat, suivant: DepotSenat | undefined): Stade {
+  if (!suivant) return depot.promulgue ? 'promulgue' : depot.adopteDefinitivement ? 'adopte' : depot.examine ? 'examine' : 'depose';
+  const avantLeSuivant = (depot.decisions ?? []).some((x) => x.date >= depot.dateDepot && x.date < suivant.dateDepot);
+  return avantLeSuivant ? 'examine' : 'depose';
+}
+
+/** Un dépôt DOSLEG : projet, chambre et jour. */
+export const cleDepot = (d: { signet: string; chambre: string; dateDepot: string }): string => `${d.signet}|${d.chambre}|${d.dateDepot}`;
+
+/**
+ * Écart toléré entre le jour d'un dépôt dans DOSLEG et celui de l'acte de
+ * dépôt du dossier AN, dans la même chambre : au-delà, le dossier décrit un
+ * autre dépôt, que DOSLEG ne connaît pas.
+ */
+const ECART_DEPOT_JOURS = 31;
+
+const joursEntre = (a: string, b: string): number =>
+  Math.abs(Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000;
 
 const ADOPTE = /adopt|voté par les deux assemblées/i;
 const DEFINITIF_CONFORME = /sans modification|termes identiques/i;
@@ -365,27 +419,76 @@ export interface Anomalies {
   sansDepot: string[];
   /** Signataires de postes de gouvernements différents de celui du dépôt */
   horsGouvernement: string[];
+  /**
+   * Dossiers AN écartés : un autre dossier AN, au dépôt plus ancien, porte le
+   * même dépôt DOSLEG (`DLR5L16N45914 → DLR5L15N45830`).
+   */
+  doublonsAN: string[];
 }
 
 /**
  * Les projets et engagements voulus. `dossiersSenat` associe un signet DOSLEG
- * au dossier `SENAT-<signet>` en base ; un dépôt au Sénat qu'aucun dossier AN
- * ne cite devient un projet sur ce dossier.
+ * au dossier `SENAT-<signet>` en base ; un dépôt de `depotsSenat` qu'aucun
+ * dossier AN ne cite devient un projet sur ce dossier.
+ *
+ * Un dépôt DOSLEG ne fait qu'un projet (SPEC G6, §14) : quand plusieurs
+ * dossiers AN le citent (l'Assemblée ouvre un nouveau dossier à la
+ * transmission d'un texte du Sénat, parfois dans la législature suivante),
+ * seul celui du dépôt le plus ancien le porte, et le projet prend la date et
+ * la chambre du premier dépôt, celles de DOSLEG quand le dossier AN ne voit
+ * que la transmission. Un
+ * projet hors de `periode` (la nuit : depuis le 21/06/2017) n'est pas rendu.
  */
 export function calculerProjets(entree: {
   dossiersAN: readonly DossierCandidat[];
+  /** Les dépôts qui font un projet quand aucun dossier AN ne les cite */
   depotsSenat: readonly DepotSenat[];
+  /** Tous les dépôts DOSLEG, pour retrouver celui d'un dossier AN et sa date ; `depotsSenat` par défaut */
+  depotsReference?: readonly DepotSenat[];
   dossiersSenat: ReadonlyMap<string, string>;
   postes: readonly PosteRef[];
   gouvernements: readonly GouvernementRef[];
-}): { projets: ProjetVoulu[]; engagements: EngagementVoulu[]; anomalies: Anomalies } {
+  /** Les projets rendus, par date de premier dépôt : depuis le 21/06/2017 par défaut (la nuit) ; avant pour l'historique */
+  periode?: { debut: string; avant: string | null };
+}): {
+  projets: ProjetVoulu[];
+  engagements: EngagementVoulu[];
+  anomalies: Anomalies;
+  signetsPris: ReadonlySet<string>;
+  /** Les dépôts DOSLEG (`cleDepot`) que décrit un dossier AN : ils ne font pas de projet sur le dossier du Sénat */
+  depotsDecrits: ReadonlySet<string>;
+} {
+  const periode = entree.periode ?? { debut: DEBUT_COUVERTURE, avant: null };
+  const dansLaPeriode = (jour: string) => jour >= periode.debut && (periode.avant === null || jour < periode.avant);
   const posteParUid = new Map(entree.postes.map((p) => [p.uid, p]));
   const parPersonne = postesParPersonne(entree.postes);
-  const depotParSignet = new Map(entree.depotsSenat.map((d) => [d.signet, d]));
-  const depotParTexte = new Map(
-    entree.depotsSenat.filter((d) => d.numeroTexte !== null).map((d) => [`${d.numeroTexte}|${d.dateDepot}`, d]),
-  );
-  const anomalies: Anomalies = { auteursSenatNonRattaches: [], sansDepot: [], horsGouvernement: [] };
+  const reference = entree.depotsReference ?? entree.depotsSenat;
+  // Les dépôts de chaque projet DOSLEG, du plus ancien au plus récent.
+  const depotsParSignet = new Map<string, DepotSenat[]>();
+  for (const d of reference) {
+    const l = depotsParSignet.get(d.signet);
+    if (l) l.push(d);
+    else depotsParSignet.set(d.signet, [d]);
+  }
+  for (const l of depotsParSignet.values()) l.sort((a, b) => a.dateDepot.localeCompare(b.dateDepot));
+  // La promulgation et l'adoption définitive de DOSLEG valent pour le projet
+  // entier : elles ne sont celles d'un dépôt que s'il est le dernier. Un dépôt
+  // retiré puis suivi d'un autre (convention avec le Cambodge : 2016, 2017,
+  // 2017, 2022, promulguée en 2025) a seulement été examiné, ou déposé.
+  const depotSuivant = (signet: string, jour: string): DepotSenat | undefined =>
+    (depotsParSignet.get(signet) ?? []).find((x) => x.dateDepot > jour);
+  // Un numéro de texte n'est unique que dans sa chambre et sa session : la
+  // chambre et la date le complètent.
+  const cleTexte = (chambre: string, numero: number, date: string) => `${chambre}|${numero}|${date}`;
+  // Chaque texte « déposé » retrouve son dépôt (le premier texte du dépôt, ou
+  // un suivant : nouvelle lecture, texte transmis).
+  const depotParTexte = new Map<string, DepotSenat>();
+  for (const d of reference) {
+    for (const x of d.textes ?? [{ chambre: d.chambre, numero: d.numeroTexte, date: d.dateDepot }]) {
+      if (x.numero !== null) depotParTexte.set(cleTexte(x.chambre, x.numero, x.date), d);
+    }
+  }
+  const anomalies: Anomalies = { auteursSenatNonRattaches: [], sansDepot: [], horsGouvernement: [], doublonsAN: [] };
 
   const ministresSenat = (depot: DepotSenat): Array<{ poste: PosteRef; source: SourceSignataire }> =>
     depot.ministres.flatMap((m) => {
@@ -412,7 +515,22 @@ export function calculerProjets(entree: {
   const projets: ProjetVoulu[] = [];
   const engagements: EngagementVoulu[] = [];
   const signetsPris = new Set<string>();
+  const depotsDecrits = new Set<string>();
 
+  // 1. Chaque dossier AN : son premier dépôt, et le dépôt DOSLEG qu'il décrit.
+  interface CandidatAN {
+    d: DossierCandidat;
+    postesAN: PosteRef[];
+    actes: Acte[];
+    /** Le projet DOSLEG (n'importe lequel de ses dépôts : titre, promulgation) */
+    loi: DepotSenat | undefined;
+    /** Le dépôt DOSLEG que décrit le dossier, ou qu'il ne fait que transmettre */
+    decrit: DepotSenat | undefined;
+    /** Le dépôt compté : celui de DOSLEG pour une transmission, sinon celui du dossier */
+    depot: { chambre: 'assemblee' | 'senat'; date: string };
+    transmission: boolean;
+  }
+  const candidats: CandidatAN[] = [];
   for (const d of entree.dossiersAN) {
     const postesAN = mandatsSignataires(d.sourceData)
       .map((m) => posteParUid.get(m))
@@ -440,29 +558,74 @@ export function calculerProjets(entree: {
       continue;
     }
 
-    const depot = depotDossierAN(actes);
-    if (!depot) {
+    const depotAN = depotDossierAN(actes);
+    if (!depotAN) {
       anomalies.sansDepot.push(d.uid);
       continue;
     }
-    if (depot.date < DEBUT_COUVERTURE) continue;
 
-    // Le lien de l'AN vers le Sénat (`senatChemin`) manque parfois (loi
-    // organique n° 2020-365) : le texte cité par l'acte de dépôt au Sénat
-    // retrouve alors le dépôt, sans quoi il deviendrait un second projet, sur
-    // le dossier du Sénat, et le projet de l'AN perdrait ses ministres.
+    // Le projet DOSLEG : par le lien de l'AN vers le Sénat (`senatChemin`), à
+    // défaut par un texte de dépôt cité (même numéro, même date) ; le lien
+    // manque parfois (loi organique n° 2020-365), ou il est faux (`ppl15-348`
+    // pour le projet `pjl15-348`, 14e), et il est alors traité comme absent.
+    const texteSenat = texteDepotSenat(actes);
+    const texteAN = texteDepotAN(actes);
+    const citeSenat = texteSenat ? depotParTexte.get(cleTexte('senat', texteSenat.numero, texteSenat.date)) : undefined;
+    const citeAN = texteAN ? depotParTexte.get(cleTexte('assemblee', texteAN.numero, texteAN.date)) : undefined;
     let signet = signetSenat(d.sourceData);
-    if (!signet) {
-      const texte = texteDepotSenat(actes);
-      signet = texte ? depotParTexte.get(`${texte.numero}|${texte.date}`)?.signet ?? null : null;
+    if (!signet || !depotsParSignet.has(signet)) signet = (citeSenat ?? citeAN)?.signet ?? signet;
+    const depotsLoi = signet ? depotsParSignet.get(signet) ?? [] : [];
+
+    // Le dépôt auquel appartient le dossier : celui de son premier acte, s'il
+    // cite un texte DOSLEG, sinon le dernier dépôt du projet ouvert à cette
+    // date (un projet retiré puis redéposé en a plusieurs). Le dossier décrit
+    // ce dépôt s'il en est le premier texte (même chambre, à un mois près) ;
+    // sinon il ne fait que le transmettre (texte du Sénat repris par
+    // l'Assemblée renouvelée, conventions de Fillon III retransmises par
+    // Ayrault II en juin 2012), et le projet est ce dépôt, à sa date, avec ses
+    // auteurs.
+    const citePremier = depotAN.chambre === 'senat' ? citeSenat : citeAN;
+    const decrit =
+      (citePremier && citePremier.signet === signet ? citePremier : undefined) ??
+      [...depotsLoi].reverse().find((x) => x.dateDepot <= depotAN.date) ??
+      depotsLoi.find((x) => joursEntre(x.dateDepot, depotAN.date) <= ECART_DEPOT_JOURS);
+    const transmission = !!decrit && !(decrit.chambre === depotAN.chambre && joursEntre(decrit.dateDepot, depotAN.date) <= ECART_DEPOT_JOURS);
+    const depot = transmission ? { chambre: decrit!.chambre, date: decrit!.dateDepot } : depotAN;
+    candidats.push({ d, postesAN, actes, loi: decrit ?? depotsLoi[0], decrit, depot, transmission });
+  }
+
+  // 2. Un dépôt DOSLEG, un projet : quand plusieurs dossiers AN décrivent le
+  // même dépôt (deux dossiers AN pour la convention avec le Niger déposée au
+  // Sénat le 04/09/2019), celui qui l'a reçu (pas une transmission), puis le
+  // plus complet (le plus d'actes), puis le premier par uid.
+  const porteur = new Map<string, CandidatAN>();
+  const avant = (a: CandidatAN, b: CandidatAN): boolean =>
+    a.transmission !== b.transmission ? !a.transmission : a.actes.length !== b.actes.length ? a.actes.length > b.actes.length : a.d.uid < b.d.uid;
+  for (const c of candidats) {
+    if (!c.decrit) continue;
+    signetsPris.add(c.decrit.signet);
+    depotsDecrits.add(cleDepot(c.decrit));
+    const p = porteur.get(cleDepot(c.decrit));
+    if (!p || avant(c, p)) porteur.set(cleDepot(c.decrit), c);
+  }
+
+  // 3. Les projets de la période.
+  for (const c of candidats) {
+    const { d, postesAN, actes, loi, decrit, depot, transmission } = c;
+    if (decrit && porteur.get(cleDepot(decrit)) !== c) {
+      anomalies.doublonsAN.push(`${d.uid} → ${porteur.get(cleDepot(decrit))!.d.uid}`);
+      continue;
     }
-    const depotSenat = signet ? depotParSignet.get(signet) : undefined;
-    if (signet) signetsPris.add(signet);
+    if (!dansLaPeriode(depot.date)) continue;
 
     // L'AN fait foi quand elle nomme un ministre ; sinon (projet déposé au
-    // Sénat, PM seul), les ministres auteurs du texte de dépôt au Sénat.
-    const signataires: Array<{ poste: PosteRef; source: SourceSignataire }> = postesAN.map((poste) => ({ poste, source: 'assemblee' }));
-    if (!postesAN.some((p) => p.rangProtocolaire !== 1) && depotSenat) signataires.push(...ministresSenat(depotSenat));
+    // Sénat, PM seul), les ministres auteurs du dépôt DOSLEG que décrit le
+    // dossier. Pour une transmission, les « initiateurs » de l'AN sont le
+    // gouvernement qui transmet : seuls comptent les auteurs du dépôt.
+    const signataires: Array<{ poste: PosteRef; source: SourceSignataire }> = transmission
+      ? []
+      : postesAN.map((poste) => ({ poste, source: 'assemblee' }));
+    if (!signataires.some((s) => s.poste.rangProtocolaire !== 1) && decrit) signataires.push(...ministresSenat(decrit));
     const voulus = rolesSignataires(signataires);
     const gouvernementId = gouvernementDuProjet(voulus, depot.date, d.uid);
     if (!gouvernementId) continue;
@@ -470,19 +633,26 @@ export function calculerProjets(entree: {
     projets.push({
       dossierId: d.id,
       gouvernementId,
-      nature: natureProjet({ procedureCode: d.procedureCode, titres: [depotSenat?.titreLong, d.titre, d.titreChemin] }),
+      nature: natureProjet({ procedureCode: d.procedureCode, titres: [loi?.titreLong, d.titre, d.titreChemin] }),
       chambreDepot: depot.chambre,
       dateDepot: depot.date,
-      stade: stadeDossierAN(actes, depotSenat?.promulgue ?? false),
+      stade: stadeDossierAN(actes, !!loi?.promulgue && !depotSuivant(loi.signet, decrit?.dateDepot ?? depot.date)),
       signataires: voulus,
     });
   }
 
   // Projets déposés au Sénat qu'aucun dossier AN ne cite : le dossier du Sénat.
-  // Pour l'historique (aucun dossier AN), aussi ceux déposés à l'Assemblée et
-  // transmis au Sénat : `chambre` dit où.
+  // Pour l'historique, aussi ceux déposés à l'Assemblée et transmis au Sénat
+  // (avant la 14e législature, aucun dossier AN) : `chambre` dit où.
+  // Un dossier du Sénat ne porte qu'un projet : pour un texte retiré puis
+  // redéposé sans dossier AN, son dernier dépôt, celui qui a pu aboutir.
+  const derniers = new Map<string, DepotSenat>();
   for (const depot of entree.depotsSenat) {
-    if (signetsPris.has(depot.signet)) continue;
+    if (depotsDecrits.has(cleDepot(depot))) continue;
+    const deja = derniers.get(depot.signet.toLowerCase());
+    if (!deja || depot.dateDepot > deja.dateDepot) derniers.set(depot.signet.toLowerCase(), depot);
+  }
+  for (const depot of derniers.values()) {
     const dossierId = entree.dossiersSenat.get(depot.signet.toLowerCase());
     if (!dossierId) continue;
     const voulus = rolesSignataires(ministresSenat(depot));
@@ -494,12 +664,12 @@ export function calculerProjets(entree: {
       nature: natureProjet({ typloicod: depot.typloicod, titres: [depot.titreLong] }),
       chambreDepot: depot.chambre,
       dateDepot: depot.dateDepot,
-      stade: depot.promulgue ? 'promulgue' : depot.adopteDefinitivement ? 'adopte' : depot.examine ? 'examine' : 'depose',
+      stade: stadeDepotDosleg(depot, depotSuivant(depot.signet, depot.dateDepot)),
       signataires: voulus,
     });
   }
 
-  return { projets, engagements, anomalies };
+  return { projets, engagements, anomalies, signetsPris, depotsDecrits };
 }
 
 export interface MotionVoulue {
@@ -717,7 +887,9 @@ async function dossiersDesTextes(refs: readonly string[]): Promise<Map<string, s
 }
 
 export async function syncBilanGouvernement(options: { archiveDosleg?: string } = {}): Promise<RapportBilan> {
-  const depotsSenat = await telechargerDepotsSenat(DEBUT_COUVERTURE, { archive: options.archiveDosleg });
+  const { depots: depotsSenat, reference: depotsReference } = await telechargerDepotsSenat(DEBUT_COUVERTURE, {
+    archive: options.archiveDosleg,
+  });
   if (depotsSenat.length < DEPOTS_SENAT_MIN) {
     throw new Error(`DOSLEG : ${depotsSenat.length} projets déposés au Sénat depuis ${DEBUT_COUVERTURE} (au moins ${DEPOTS_SENAT_MIN} attendus) : rien n'est écrit`);
   }
@@ -729,7 +901,7 @@ export async function syncBilanGouvernement(options: { archiveDosleg?: string } 
       .map((d) => [d.uid.slice('SENAT-'.length).toLowerCase(), d.id]),
   );
 
-  const { projets, engagements, anomalies } = calculerProjets({ dossiersAN, depotsSenat, dossiersSenat, postes, gouvernements });
+  const { projets, engagements, anomalies } = calculerProjets({ dossiersAN, depotsSenat, depotsReference, dossiersSenat, postes, gouvernements });
 
   const scrutins = await prisma.$queryRaw<Array<{ id: string; uid: string; date: string; titre: string }>>`
     SELECT id, regexp_replace(source_url, '^.*/', '') AS uid, to_char(date, 'YYYY-MM-DD') AS date, titre
@@ -768,6 +940,8 @@ export interface RapportProjetsHistoriques {
   depots: number;
   /** Dossiers `SENAT-<signet>` créés (ou à créer, en dry-run) */
   dossiersCrees: number;
+  /** Archive des dossiers AN de la 14e : projets candidats, dossiers créés, projets écrits sur un dossier AN */
+  dossiersAN: { candidats: number; crees: number; projets: number; sansProjet: string[] };
   projets: Compteurs;
   signataires: Compteurs;
   sansMinistre: number;
@@ -776,19 +950,47 @@ export interface RapportProjetsHistoriques {
 }
 
 /**
- * Charge une fois les projets de loi déposés avant le 21/06/2017 (G6, étape 3),
- * depuis le dump DOSLEG : déposés au Sénat, ou déposés à l'Assemblée et
- * transmis au Sénat. Crée les dossiers du Sénat qui manquent (jamais ne
- * modifie un dossier existant), puis écrit par différence sur le seul
- * périmètre historique. Jamais lancé la nuit.
+ * Dossiers AN qui peuvent être un projet : la règle de `chargerDossiersAN`
+ * (procédure de projet, ou un initiateur ministre), sans les engagements de
+ * responsabilité ni les déclarations (49.3 et motions : étape 5, D19).
  */
-export async function syncProjetsLoiHistoriques(options: { archive?: string; dryRun?: boolean } = {}): Promise<RapportProjetsHistoriques> {
+export function dossiersANDeProjet(
+  dossiers: readonly ANDossierParlementaire[],
+  postes: readonly PosteRef[],
+): ANDossierParlementaire[] {
+  const uids = new Set(postes.map((p) => p.uid));
+  return dossiers.filter((d) => {
+    const procedure = d.procedureParlementaire?.code ?? '';
+    if (procedure === PROCEDURE_ENGAGEMENT || procedure === PROCEDURE_DECLARATION) return false;
+    return PROCEDURES_PROJET.has(procedure) || mandatsSignataires(d).some((m) => uids.has(m));
+  });
+}
+
+/**
+ * Charge une fois les projets de loi déposés avant le 21/06/2017 (G6, étapes 3
+ * et 4), jamais la nuit :
+ * - depuis le dump DOSLEG, du 01/10/1977 : déposés au Sénat, ou déposés à
+ *   l'Assemblée et transmis au Sénat ;
+ * - depuis l'archive des dossiers de la 14e législature (2012-2017), comme la
+ *   nuit depuis la 15e : le dossier AN l'emporte sur celui du Sénat, et les
+ *   projets restés à l'Assemblée apparaissent.
+ * Crée les dossiers qui manquent (jamais ne modifie un dossier existant), puis
+ * écrit par différence sur le seul périmètre historique.
+ */
+export async function syncProjetsLoiHistoriques(
+  options: { archive?: string; archiveAN14?: string; dryRun?: boolean } = {},
+): Promise<RapportProjetsHistoriques> {
   const tables = await telechargerTablesDump(DUMP_DOSLEG, TABLES_DOSLEG_DEPOTS, { archive: options.archive });
   const depots = depotsHistoriques(tables, DEBUT_PROJETS_HISTORIQUES, DEBUT_COUVERTURE);
   if (depots.length < PROJETS_HISTORIQUES_MIN) {
     throw new Error(
       `DOSLEG : ${depots.length} projets déposés du ${DEBUT_PROJETS_HISTORIQUES} au ${DEBUT_COUVERTURE} (au moins ${PROJETS_HISTORIQUES_MIN} attendus) : rien n'est écrit`,
     );
+  }
+  const { postes, gouvernements } = await chargerPostes();
+  const brutsAN = dossiersANDeProjet(await lireDossiersAN14({ zip: options.archiveAN14 }), postes);
+  if (brutsAN.length < PROJETS_AN_14_MIN) {
+    throw new Error(`Dossiers AN de la 14e : ${brutsAN.length} projets (au moins ${PROJETS_AN_14_MIN} attendus) : rien n'est écrit`);
   }
 
   // Les dossiers du Sénat de ces projets : ceux qui manquent sont créés, avec
@@ -831,24 +1033,103 @@ export async function syncProjetsLoiHistoriques(options: { archive?: string; dry
           .map((d) => [d.uid.slice('SENAT-'.length).toLowerCase(), d.id]),
       );
 
-  const { postes, gouvernements } = await chargerPostes();
-  const { projets, anomalies } = calculerProjets({ dossiersAN: [], depotsSenat: depots, dossiersSenat, postes, gouvernements });
+  // Les dossiers AN de la 14e : même règle, avec la construction de la
+  // synchro des dossiers AN (état, dates, loi, liens, source).
+  const client = new DossiersLegislatifsClient(ARCHIVE_DOSSIERS_AN_14.legislature);
+  const uidsAN = brutsAN.map((d) => d.uid);
+  const existantsAN = new Map(
+    (await prisma.dossierLegislatif.findMany({ where: { uid: { in: uidsAN } }, select: { id: true, uid: true } })).map((d) => [d.uid, d.id]),
+  );
+  const dossiersANACreer = brutsAN
+    .filter((d) => !existantsAN.has(d.uid))
+    .map((d) => client.transformer(d))
+    .filter((d): d is NonNullable<typeof d> => !!d);
+  if (!options.dryRun && dossiersANACreer.length > 0) {
+    for (const lot of tranches(dossiersANACreer, 100)) {
+      await prisma.dossierLegislatif.createMany({
+        data: lot.map((d) => ({
+          uid: d.uid,
+          legislature: d.legislature,
+          titre: d.titre,
+          titreCourt: d.titreCourt,
+          procedureCode: d.procedureCode,
+          procedureLibelle: d.procedureLibelle,
+          urlAN: d.urlAN,
+          urlSenat: d.urlSenat,
+          etat: d.etat,
+          dateDepot: d.dateDepot,
+          dateAdoption: d.dateAdoption,
+          loiNumero: d.loiNumero,
+          loiTitre: d.loiTitre,
+          loiDateJO: d.loiDateJO,
+          urlLegifrance: d.urlLegifrance,
+          sourceData: d.sourceData as object,
+        })),
+        skipDuplicates: true,
+      });
+    }
+  }
+  const idsAN = options.dryRun
+    ? new Map([...existantsAN, ...dossiersANACreer.map((d): [string, string] => [d.uid, `a-creer:${d.uid}`])])
+    : new Map(
+        (await prisma.dossierLegislatif.findMany({ where: { uid: { in: uidsAN } }, select: { id: true, uid: true } })).map((d) => [d.uid, d.id]),
+      );
+  const dossiersAN: DossierCandidat[] = brutsAN
+    .filter((d) => idsAN.has(d.uid))
+    .map((d) => ({
+      id: idsAN.get(d.uid)!,
+      uid: d.uid,
+      procedureCode: d.procedureParlementaire?.code ?? null,
+      titre: d.titreDossier?.titre ?? `Dossier ${d.uid}`,
+      titreChemin: d.titreDossier?.titreChemin ?? null,
+      sourceData: d,
+    }));
+
+  const { projets, anomalies, depotsDecrits } = calculerProjets({
+    dossiersAN,
+    depotsSenat: depots,
+    depotsReference: depotsDeReference(tables),
+    dossiersSenat,
+    postes,
+    gouvernements,
+    periode: { debut: DEBUT_PROJETS_HISTORIQUES, avant: DEBUT_COUVERTURE },
+  });
   const pris = new Set(projets.map((p) => p.dossierId));
-  const sansGouvernement = depots.filter((d) => !pris.has(dossiersSenat.get(d.signet.toLowerCase()) ?? '')).map((d) => `${d.signet} (${d.dateDepot})`);
+  // Un dépôt qu'aucun dossier AN ne décrit fait un projet sur le dossier du
+  // Sénat (le dernier, pour un texte redéposé) : sinon, il n'a pas trouvé de
+  // gouvernement.
+  const sansGouvernement = [
+    ...new Map(
+      depots
+        .filter((d) => !depotsDecrits.has(cleDepot(d)) && !pris.has(dossiersSenat.get(d.signet.toLowerCase()) ?? ''))
+        .map((d) => [d.signet.toLowerCase(), d] as const),
+    ).values(),
+  ].map((d) => `${d.signet} (${d.dateDepot})`);
+  const sansProjet = dossiersAN.filter((d) => !pris.has(d.id)).map((d) => d.uid);
 
   const ecrit = await prisma.$transaction((tx) => ecrireProjets(tx, projets, 'historique', { dryRun: options.dryRun }), {
     timeout: 600_000,
     maxWait: 30_000,
   });
+  const idsDossiersAN = new Set(dossiersAN.map((d) => d.id));
   const rapport: RapportProjetsHistoriques = {
     depots: depots.length,
     dossiersCrees: dossiersACreer.length,
+    dossiersAN: {
+      candidats: brutsAN.length,
+      crees: dossiersANACreer.length,
+      projets: projets.filter((p) => idsDossiersAN.has(p.dossierId)).length,
+      sansProjet,
+    },
     ...ecrit,
     sansMinistre: projets.filter((p) => p.signataires.length === 0).length,
     sansGouvernement,
     anomalies,
   };
-  logger.info({ ...rapport, anomalies: undefined, sansGouvernement: sansGouvernement.length }, 'Projets de loi historiques');
+  logger.info(
+    { ...rapport, anomalies: undefined, sansGouvernement: sansGouvernement.length, dossiersAN: { ...rapport.dossiersAN, sansProjet: sansProjet.length } },
+    'Projets de loi historiques',
+  );
   return rapport;
 }
 
@@ -894,8 +1175,14 @@ async function ecrireProjets(
     select: { id: true, dossierId: true, gouvernementId: true, nature: true, chambreDepot: true, dateDepot: true, stade: true },
   });
   const dp = differencier(projetsExistants, projetsVoulus, { existant: (e) => e.dossierId, voulu: (p) => p.dossierId }, CHAMPS_PROJET);
+  // Les signataires d'un projet supprimé partent avec lui (cascade) : comptés
+  // ici, sinon le rapport réel en dirait moins que l'essai à blanc.
+  let supprimesAvecProjet = 0;
   if (!options.dryRun) {
-    for (const lot of tranches(dp.aSupprimer.map((e) => e.id), 500)) await tx.projetLoi.deleteMany({ where: { id: { in: lot } } });
+    for (const lot of tranches(dp.aSupprimer.map((e) => e.id), 500)) {
+      supprimesAvecProjet += await tx.projetLoiSignataire.count({ where: { projetId: { in: lot } } });
+      await tx.projetLoi.deleteMany({ where: { id: { in: lot } } });
+    }
     for (const { existant, voulu } of dp.aModifier) {
       const { dossierId: _cle, ...data } = voulu;
       await tx.projetLoi.update({ where: { id: existant.id }, data });
@@ -928,7 +1215,10 @@ async function ecrireProjets(
     for (const lot of tranches(ds.aCreer, 1000)) await tx.projetLoiSignataire.createMany({ data: lot });
   }
   const signataires = compte(ds);
-  return { projets: compte(dp), signataires: { ...signataires, crees: signataires.crees + aCreerSansProjet } };
+  return {
+    projets: compte(dp),
+    signataires: { ...signataires, crees: signataires.crees + aCreerSansProjet, supprimes: signataires.supprimes + supprimesAvecProjet },
+  };
 }
 
 async function ecrire(

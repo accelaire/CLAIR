@@ -5,6 +5,8 @@
 // Trois archives par législature, un JSON par question, régénérées chaque nuit
 // pour la législature en cours (Last-Modified entre 1 h 20 et 2 h 10 UTC) ;
 // celles de la 15e et de la 16e sont figées. Voir SPEC-QUESTIONS-GOUVERNEMENT.md.
+// La 14e (figée en avril 2018, chargée une fois : SPEC-HISTORIQUE-GOUVERNEMENTS.md
+// §14) publie un seul JSON par archive, lu en flux.
 //
 // Pièges de la source, tous mesurés le 22/11/2026 :
 // - la 15e publie ses dates en JJ/MM/AAAA, la 16e et la 17e en ISO ;
@@ -26,6 +28,7 @@ import * as path from 'path';
 import { promisify } from 'util';
 import { downloadWithRetry } from '../../utils/download';
 import { texteSource } from '../../utils/html-texte';
+import { objetsDuTableau } from '../../utils/json-flux';
 import { logger } from '../../utils/logger';
 import {
   dateJo,
@@ -49,6 +52,7 @@ export const PREMIERE_LEGISLATURE_QUESTIONS_AN = 15;
  * `questions_fin_mandat_en_masse` le rappelle.
  */
 export const FIN_LEGISLATURE_AN: Readonly<Record<number, string>> = {
+  14: '2017-06-20',
   15: '2022-06-21',
   16: '2024-06-09',
 };
@@ -61,9 +65,11 @@ export interface ArchiveQuestionsAN {
   url: string;
 }
 
-/** Les noms d'archive diffèrent selon la législature (`_XV` en 15e) : figés ici, jamais devinés. */
+/** Les noms d'archive diffèrent selon la législature (`_XIV`, `_XV`) : figés ici, jamais devinés. */
+const SUFFIXES_ARCHIVES: Readonly<Record<number, string>> = { 14: '_XIV', 15: '_XV' };
+
 export function archivesQuestionsAN(legislature: number): ArchiveQuestionsAN[] {
-  const suffixe = legislature === 15 ? '_XV' : '';
+  const suffixe = SUFFIXES_ARCHIVES[legislature] ?? '';
   const base = `https://data.assemblee-nationale.fr/static/openData/repository/${legislature}/questions`;
   return [
     { legislature, nature: 'ecrite', url: `${base}/questions_ecrites/Questions_ecrites${suffixe}.json.zip` },
@@ -233,10 +239,34 @@ export function parserQuestionAN(json: unknown): QuestionSource {
 // =============================================================================
 
 export interface LectureArchiveAN {
-  /** Fichiers JSON de l'archive */
+  /** Questions de l'archive : fichiers JSON, ou éléments du JSON unique de la 14e */
   fichiers: number;
   /** Questions écartées, avec la raison */
   illisibles: Array<{ fichier: string; raison: string }>;
+}
+
+/**
+ * Les questions brutes d'une archive extraite, au format `{ question: … }`.
+ * Depuis la 15e : un fichier par question dans `json/`. En 14e : un seul JSON
+ * (`{"questionsEcrites": {"question": [ … ]}}`), lu en flux.
+ */
+async function* questionsBrutes(extrait: string): AsyncGenerator<{ nom: string; lire: () => Promise<unknown> }> {
+  const dossier = path.join(extrait, 'json');
+  if (fs.existsSync(dossier)) {
+    const noms = (await fs.promises.readdir(dossier)).filter((n) => n.endsWith('.json')).sort();
+    for (const nom of noms) {
+      yield { nom, lire: async () => JSON.parse(await fs.promises.readFile(path.join(dossier, nom), 'utf-8')) };
+    }
+    return;
+  }
+  const uniques = (await fs.promises.readdir(extrait)).filter((n) => n.endsWith('.json'));
+  if (uniques.length !== 1) throw new Error(`archive sans dossier json/ ni JSON unique : ${uniques.length} fichiers .json`);
+  let rang = 0;
+  for await (const question of objetsDuTableau(fs.createReadStream(path.join(extrait, uniques[0]!)), 3)) {
+    rang++;
+    const uid = chaine(objet(question).uid) ?? `élément ${rang}`;
+    yield { nom: uid, lire: async () => ({ question }) };
+  }
 }
 
 /**
@@ -266,13 +296,13 @@ export async function lireArchiveQuestionsAN(
     await execFileAsync('unzip', ['-q', '-o', zip, '-d', extrait], { maxBuffer: 64 * 1024 * 1024 });
     if (!options.zip) await fs.promises.rm(zip, { force: true });
 
-    const dossier = path.join(extrait, 'json');
-    const noms = (await fs.promises.readdir(dossier)).filter((n) => n.endsWith('.json')).sort();
     const illisibles: LectureArchiveAN['illisibles'] = [];
+    let fichiers = 0;
     let lot: QuestionSource[] = [];
-    for (const nom of noms) {
+    for await (const { nom, lire } of questionsBrutes(extrait)) {
+      fichiers++;
       try {
-        const question = parserQuestionAN(JSON.parse(await fs.promises.readFile(path.join(dossier, nom), 'utf-8')));
+        const question = parserQuestionAN(await lire());
         if (question.legislature !== archive.legislature || question.nature !== archive.nature) {
           throw new QuestionIllisible(question.uid, `${question.nature} de la ${question.legislature}e dans l'archive ${archive.nature} de la ${archive.legislature}e`);
         }
@@ -286,7 +316,7 @@ export async function lireArchiveQuestionsAN(
       }
     }
     if (lot.length > 0) await traiter(lot);
-    return { fichiers: noms.length, illisibles };
+    return { fichiers, illisibles };
   } finally {
     await fs.promises.rm(racine, { recursive: true, force: true }).catch(() => {});
   }
