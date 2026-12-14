@@ -69,10 +69,10 @@ Les 96 relations entre tables, sans les colonnes. Les 12 tables sans clé étran
     gouvernements ||--o{ projets_loi : "gouvernement_id"
     projets_loi ||--o{ projets_loi_signataires : "projet_id"
     postes_ministeriels ||--o{ projets_loi_signataires : "poste_id"
-    dossiers_legislatifs ||--o| engagements_responsabilite : "dossier_id"
+    dossiers_legislatifs |o--o| engagements_responsabilite : "dossier_id"
     postes_ministeriels ||--o{ engagements_responsabilite : "poste_id"
     dossiers_legislatifs |o--o{ engagements_responsabilite : "dossier_texte_id"
-    scrutins ||--o| motions_censure : "scrutin_id"
+    scrutins |o--o| motions_censure : "scrutin_id"
     gouvernements ||--o{ motions_censure : "gouvernement_id"
     engagements_responsabilite |o--o{ motions_censure : "engagement_id"
     interventions ||--o| reponses_gouvernement : "intervention_id"
@@ -452,7 +452,9 @@ Les 96 relations entre tables, sans les colonnes. Les 12 tables sans clé étran
     }
     engagements_responsabilite {
         text id PK
-        text dossier_id FK, UK
+        text dossier_id FK, UK  "nullable"
+        text cle UK  "nullable"
+        text texte_titre  "nullable"
         text poste_id FK
         timestamp date
         text dossier_texte_id FK  "nullable"
@@ -461,7 +463,15 @@ Les 96 relations entre tables, sans les colonnes. Les 12 tables sans clé étran
     }
     motions_censure {
         text id PK
-        text scrutin_id FK, UK
+        text scrutin_id FK, UK  "nullable"
+        text cle UK  "nullable"
+        timestamp date  "nullable"
+        int pour  "nullable"
+        int majorite_requise  "nullable"
+        bool adoptee  "nullable"
+        timestamp date_depot  "nullable"
+        text objet  "nullable"
+        int nombre_signataires  "nullable"
         text gouvernement_id FK
         int alinea
         text engagement_id FK  "nullable"
@@ -480,10 +490,10 @@ Les 96 relations entre tables, sans les colonnes. Les 12 tables sans clé étran
     gouvernements ||--o{ projets_loi : "gouvernement_id"
     projets_loi ||--o{ projets_loi_signataires : "projet_id"
     postes_ministeriels ||--o{ projets_loi_signataires : "poste_id"
-    dossiers_legislatifs ||--o| engagements_responsabilite : "dossier_id"
+    dossiers_legislatifs |o--o| engagements_responsabilite : "dossier_id"
     postes_ministeriels ||--o{ engagements_responsabilite : "poste_id"
     dossiers_legislatifs |o--o{ engagements_responsabilite : "dossier_texte_id"
-    scrutins ||--o| motions_censure : "scrutin_id"
+    scrutins |o--o| motions_censure : "scrutin_id"
     gouvernements ||--o{ motions_censure : "gouvernement_id"
     engagements_responsabilite |o--o{ motions_censure : "engagement_id"
     interventions ||--o| reponses_gouvernement : "intervention_id"
