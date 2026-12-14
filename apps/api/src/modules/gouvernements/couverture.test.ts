@@ -32,18 +32,37 @@ describe('couverture', () => {
     expect(couverture('questions', [{ debut: '2017-06-20', fin: '2020-07-06' }], AUJOURDHUI)).toEqual({ etat: 'complete', perimetre: null });
   });
 
-  it('Philippe I, fini le 19 juin 2017, n’a aucune donnée de bilan : pas de données, et non zéro', () => {
-    expect(couverture('textes', [{ debut: '2017-05-17', fin: '2017-06-19' }], AUJOURDHUI)).toEqual({ etat: 'aucune', perimetre: null });
-    expect(couvertureBilan('2017-05-17', '2017-06-19')).toBe('avant_2017');
+  it('Philippe I, fini le 19 juin 2017 : textes partiels (DOSLEG), ni censure ni réponses en séance', () => {
+    expect(couverture('textes', [{ debut: '2017-05-17', fin: '2017-06-19' }], AUJOURDHUI)).toEqual({
+      etat: 'partielle',
+      perimetre: 'projets déposés au Sénat, et projets de l’Assemblée transmis au Sénat',
+    });
+    expect(couverture('censure', [{ debut: '2017-05-17', fin: '2017-06-19' }], AUJOURDHUI)).toEqual({ etat: 'aucune', perimetre: null });
+    expect(couverture('reponsesSeance', [{ debut: '2017-05-17', fin: '2017-06-19' }], AUJOURDHUI).etat).toBe('aucune');
+    expect(couvertureBilan('2017-05-17', '2017-06-19')).toBe('depuis_2017');
   });
 
-  it('un gouvernement d’avant 2017 a sa composition et l’application de ses lois, pas son bilan', () => {
+  it('avant octobre 1977, aucun texte ; avant 1997, les ministres des seuls projets déposés au Sénat (G6, étape 3)', () => {
+    expect(couvertureBilan('1959-01-08', '1962-04-14')).toBe('avant_2017');
+    expect(couverture('textes', [{ debut: '1974-05-28', fin: '1976-08-25' }], AUJOURDHUI)).toEqual({ etat: 'aucune', perimetre: null });
+    // Barre II : commencé avant octobre 1977, on dit depuis quand on sait.
+    expect(couverture('textes', [{ debut: '1977-03-30', fin: '1978-03-31' }], AUJOURDHUI)).toEqual({
+      etat: 'partielle',
+      perimetre: 'projets déposés au Sénat, et projets de l’Assemblée transmis au Sénat ; ministres nommés pour les seuls projets déposés au Sénat ; depuis le 1er octobre 1977',
+    });
+    // Jospin : à cheval sur le 2 juin 1997, les deux morceaux une seule fois.
+    expect(couverture('textes', [{ debut: '1997-06-02', fin: '2002-05-06' }], AUJOURDHUI)).toEqual({ etat: 'partielle', perimetre: 'projets déposés au Sénat, et projets de l’Assemblée transmis au Sénat' });
+  });
+
+  it('un gouvernement d’avant 2017 a sa composition, l’application de ses lois et ses textes, pas sa censure', () => {
     const fillon2 = [{ debut: '2007-06-18', fin: '2010-11-13' }];
     expect(couverture('composition', fillon2, AUJOURDHUI).etat).toBe('complete');
     expect(couverture('application', fillon2, AUJOURDHUI).etat).toBe('complete');
     // Questions : le Sénat seul avant juin 2017 (G6, étape 2).
     expect(couverture('questions', fillon2, AUJOURDHUI)).toEqual({ etat: 'partielle', perimetre: 'Sénat seul' });
-    expect(couvertureBilan('2007-06-18', '2010-11-13')).toBe('avant_2017');
+    expect(couverture('textes', fillon2, AUJOURDHUI)).toEqual({ etat: 'partielle', perimetre: 'projets déposés au Sénat, et projets de l’Assemblée transmis au Sénat' });
+    expect(couverture('censure', fillon2, AUJOURDHUI).etat).toBe('aucune');
+    expect(couvertureBilan('2007-06-18', '2010-11-13')).toBe('depuis_2017');
   });
 
   it('avant 1978, aucune question ; de 1978 à 2002, le ministre est déduit, et la bulle le dit', () => {
@@ -75,7 +94,7 @@ describe('couverture', () => {
     // Le Sénat seul jusqu'en juin 2017, puis les deux chambres.
     expect(couverture('questions', leDrian, AUJOURDHUI)).toEqual({ etat: 'partielle', perimetre: 'Sénat seul' });
     const avant1978 = [{ debut: '1976-08-27', fin: '1981-05-13' }, { debut: '2017-06-21', fin: '2018-01-01' }];
-    expect(couverture('textes', avant1978, AUJOURDHUI)).toEqual({ etat: 'partielle', perimetre: 'depuis le 20 juin 2017' });
+    expect(couverture('censure', avant1978, AUJOURDHUI)).toEqual({ etat: 'partielle', perimetre: 'depuis le 20 juin 2017' });
   });
 
   it('un gouvernement en fonction est jugé jusqu’au jour du calcul', () => {
@@ -123,7 +142,8 @@ describe('jours d’exercice', () => {
 
   it('ne garde, pour un rapport au mois, que les jours couverts par l’indicateur', () => {
     const leDrian = [{ debut: '2012-05-16', fin: '2022-05-20' }];
-    expect(joursCouverts('textes', leDrian, AUJOURDHUI)).toBe(joursExercice([{ debut: '2017-06-20', fin: '2022-05-20' }], AUJOURDHUI));
+    expect(joursCouverts('censure', leDrian, AUJOURDHUI)).toBe(joursExercice([{ debut: '2017-06-20', fin: '2022-05-20' }], AUJOURDHUI));
+    expect(joursCouverts('textes', leDrian, AUJOURDHUI)).toBe(joursExercice(leDrian, AUJOURDHUI));
     expect(joursCouverts('composition', leDrian, AUJOURDHUI)).toBe(joursExercice(leDrian, AUJOURDHUI));
     const barre = [{ debut: '1976-08-27', fin: '1981-05-13' }];
     expect(joursCouverts('questions', barre, AUJOURDHUI)).toBe(joursExercice([{ debut: '1978-02-14', fin: '1981-05-13' }], AUJOURDHUI));

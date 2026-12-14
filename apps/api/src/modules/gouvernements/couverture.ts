@@ -64,6 +64,26 @@ export const COUVERTURES: Record<Indicateur, readonly PeriodeCouverture[]> = {
   ],
   textes: [
     {
+      // DOSLEG (G6, étape 3), chargé une fois : le Sénat voit les projets
+      // déposés chez lui et ceux de l'Assemblée qui lui sont transmis, pas ceux
+      // restés à l'Assemblée. Avant 1997, les textes de dépôt à l'Assemblée ne
+      // nomment aucun ministre : les projets comptent pour le gouvernement, pas
+      // pour une personne.
+      debut: '1977-10-01',
+      fin: '1997-06-01',
+      etat: 'partielle',
+      perimetre: 'projets déposés au Sénat, et projets de l’Assemblée transmis au Sénat ; ministres nommés pour les seuls projets déposés au Sénat',
+      source: 'base DOSLEG du Sénat (data.senat.fr)',
+    },
+    {
+      // Jospin (2 juin 1997) : les textes de dépôt nomment désormais les ministres.
+      debut: '1997-06-02',
+      fin: '2017-06-19',
+      etat: 'partielle',
+      perimetre: 'projets déposés au Sénat, et projets de l’Assemblée transmis au Sénat',
+      source: 'base DOSLEG du Sénat (data.senat.fr)',
+    },
+    {
       debut: DEBUT_15E,
       fin: null,
       etat: 'complete',

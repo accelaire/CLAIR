@@ -66,6 +66,7 @@ export interface MockPrismaClient {
   reunion: MockPrismaModel;
   auditionGouvernement: MockPrismaModel;
   projetLoi: MockPrismaModel;
+  projetLoiSignataire: MockPrismaModel;
   engagementResponsabilite: MockPrismaModel;
   motionCensure: MockPrismaModel;
   $connect: Mock;
@@ -111,6 +112,7 @@ export function createMockPrismaClient(): MockPrismaClient {
     reunion: { ...createMockModel(), findMany: vi.fn(async () => []) },
     auditionGouvernement: { ...createMockModel(), findMany: vi.fn(async () => []) },
     projetLoi: { ...createMockModel(), findMany: vi.fn(async () => []) },
+    projetLoiSignataire: { ...createMockModel(), findMany: vi.fn(async () => []) },
     engagementResponsabilite: { ...createMockModel(), findMany: vi.fn(async () => []) },
     motionCensure: { ...createMockModel(), findMany: vi.fn(async () => []) },
     $connect: vi.fn(),

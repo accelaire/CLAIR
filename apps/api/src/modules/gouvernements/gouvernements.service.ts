@@ -373,8 +373,10 @@ export class GouvernementsService {
 
     const couverture = couvertureBilan(gouvernement.dateDebut, gouvernement.dateFin);
     // Le bilan réunit les textes et la censure : chacun se lit avec sa couverture (`couvertures`).
-    const avecBilan = (['textes', 'censure'] as const).some((ind) => aDesDonnees(ind, gouvernement.dateDebut, gouvernement.dateFin));
-    const bilan = avecBilan ? await this.bilan.duGouvernement(id) : null;
+    const avecCensure = aDesDonnees('censure', gouvernement.dateDebut, gouvernement.dateFin);
+    const avecBilan = avecCensure || aDesDonnees('textes', gouvernement.dateDebut, gouvernement.dateFin);
+    // Avant juin 2017, les textes seuls : 49.3 et motions null (D17.7).
+    const bilan = avecBilan ? await this.bilan.duGouvernement(id, { censure: avecCensure }) : null;
 
     const voisin = (g: (typeof gouvernements)[number] | undefined) => (g ? { slug: g.slug, nom: g.nom } : null);
     const result = {

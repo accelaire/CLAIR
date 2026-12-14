@@ -1,7 +1,8 @@
 import { Prisma, PrismaClient } from '@prisma/client';
 import { photoMembre, selectionPhotoMembre } from './photo-membre';
 import { statutLoi } from '../application-lois/application-lois.service';
-import { aDesDonnees } from './couverture';
+import { aDesDonnees, couverture, type Couverture } from './couverture';
+import { jourAParis } from '../../utils/jour-paris';
 
 // =============================================================================
 // Bilan des gouvernements (SPEC-BILAN-MINISTRE.md) : projets de loi et leurs
@@ -13,7 +14,7 @@ import { aDesDonnees } from './couverture';
 export const SOURCE_BILAN = {
   nom:
     'open data de l’Assemblée nationale (dossiers législatifs, scrutins, comptes rendus) et du Sénat ' +
-    '(base DOSLEG pour les ministres des projets déposés au Sénat, comptes rendus)',
+    '(base DOSLEG pour les ministres des projets déposés au Sénat, et pour les projets d’octobre 1977 à juin 2017, comptes rendus)',
   url: 'https://data.assemblee-nationale.fr/travaux-parlementaires/dossiers-legislatifs',
 } as const;
 
@@ -166,8 +167,11 @@ function bilanVide() {
       chefDeFile: ReturnType<typeof compterProjets>;
       cosignataire: number;
       liste: Array<{ role: string } & ReturnType<typeof projet>> | undefined;
+      /** Couverture des textes sur les jours du poste : partielle avant juin 2017 (couverture.ts) */
+      couverture: Couverture;
     },
-    reponses: { assemblee: 0, senat: 0 },
+    /** null hors de la couverture des réponses en séance (avant juin 2017) : jamais 0 faute de données */
+    reponses: null as null | { assemblee: number; senat: number },
     premierMinistre: null as null | {
       engagements: number;
       motions: number;
@@ -200,8 +204,12 @@ export class BilanGouvernements {
       ORDER BY s.date, s.numero`;
   }
 
-  /** Le bilan d'un gouvernement, pour sa page. */
-  async duGouvernement(gouvernementId: string) {
+  /**
+   * Le bilan d'un gouvernement, pour sa page. `censure` : ses jours ont des
+   * données de 49.3 et de censure ; sinon `engagements` et `motions` sont null
+   * (avant juin 2017, les textes seuls), jamais vides faute de données.
+   */
+  async duGouvernement(gouvernementId: string, couverts: { censure: boolean } = { censure: true }) {
     const [projets, engagements, motions] = await Promise.all([
       this.prisma.projetLoi.findMany({
         where: { gouvernementId },
@@ -209,8 +217,11 @@ export class BilanGouvernements {
         select: {
           ...selectionProjet,
           signataires: {
-            where: { role: 'chef_de_file' },
-            select: { poste: { select: { uid: true, intitule: true, intituleCourt: true, domaine: true, membre: { select: selectionPersonne } } } },
+            orderBy: [{ rang: 'asc' }, { id: 'asc' }],
+            select: {
+              role: true,
+              poste: { select: { uid: true, intitule: true, intituleCourt: true, domaine: true, membre: { select: selectionPersonne } } },
+            },
           },
         },
       }),
@@ -230,28 +241,35 @@ export class BilanGouvernements {
       textes: {
         ...compterProjets(projets),
         liste: projets.map((p) => {
-          const chef = p.signataires[0]?.poste;
+          const chef = p.signataires.find((s) => s.role === 'chef_de_file')?.poste;
           return {
             ...projet(p),
             chefDeFile: chef
               ? { posteUid: chef.uid, intitule: chef.intitule, intituleCourt: chef.intituleCourt, domaine: chef.domaine, membre: personne(chef.membre) }
               : null,
+            // Faux pour un projet d'avant 1997 dont la source ne nomme aucun
+            // ministre (G6, étape 3) : ni chef de file ni « Premier ministre seul ».
+            signatairesConnus: p.signataires.length > 0,
           };
         }),
       },
-      engagements: engagements.map((e) => ({
-        date: jour(e.date),
-        dossier: e.dossier,
-        texte: e.dossierTexte,
-        motions: motions.filter((m) => m.engagementDossierUid === e.dossier.uid).map(motion),
-      })),
-      motions: {
-        total: motions.length,
-        alinea2: motions.filter((m) => m.alinea === 2).length,
-        alinea3: motions.filter((m) => m.alinea === 3).length,
-        adoptees: motions.filter((m) => m.sort === 'adopte').length,
-        liste: motions.map(motion),
-      },
+      engagements: couverts.censure
+        ? engagements.map((e) => ({
+            date: jour(e.date),
+            dossier: e.dossier,
+            texte: e.dossierTexte,
+            motions: motions.filter((m) => m.engagementDossierUid === e.dossier.uid).map(motion),
+          }))
+        : null,
+      motions: couverts.censure
+        ? {
+            total: motions.length,
+            alinea2: motions.filter((m) => m.alinea === 2).length,
+            alinea3: motions.filter((m) => m.alinea === 3).length,
+            adoptees: motions.filter((m) => m.sort === 'adopte').length,
+            liste: motions.map(motion),
+          }
+        : null,
     };
   }
 
@@ -393,25 +411,34 @@ export class BilanGouvernements {
     );
 
     const resultat = new Map<string, BilanPoste>();
+    const aujourdhui = jourAParis(new Date());
     for (const p of postes) {
-      // Rien à compter sur un poste sans aucune donnée de bilan : null, et non zéro.
+      // Rien à compter sur un poste sans aucune donnée de bilan : null, et non
+      // zéro. Indicateur par indicateur : un poste de 1990 a des textes
+      // (DOSLEG), mais ni réponses en séance ni censure.
       const debut = jour(p.dateDebut);
       const fin = p.dateFin ? jour(p.dateFin) : null;
-      if (!(['textes', 'reponsesSeance', 'censure'] as const).some((ind) => aDesDonnees(ind, debut, fin))) continue;
+      const couvre = (ind: 'textes' | 'reponsesSeance' | 'censure') => aDesDonnees(ind, debut, fin, aujourdhui);
+      if (!couvre('textes') && !couvre('reponsesSeance') && !couvre('censure')) continue;
       const signes = signatures.filter((s) => s.posteId === p.id);
       const chef = signes.filter((s) => s.role === 'chef_de_file');
       const rep = reponses.filter((r) => r.posteId === p.id);
       const bilan = bilanVide();
-      bilan.textes = {
-        chefDeFile: compterProjets(chef.map((s) => s.projet)),
-        cosignataire: signes.length - chef.length,
-        liste: details ? signes.map((s) => ({ role: s.role, ...projet(s.projet) })) : undefined,
-      };
-      bilan.reponses = {
-        assemblee: rep.find((r) => r.chambre === 'assemblee')?.n ?? 0,
-        senat: rep.find((r) => r.chambre === 'senat')?.n ?? 0,
-      };
-      if (p.rangProtocolaire === 1) {
+      if (couvre('textes')) {
+        bilan.textes = {
+          chefDeFile: compterProjets(chef.map((s) => s.projet)),
+          cosignataire: signes.length - chef.length,
+          liste: details ? signes.map((s) => ({ role: s.role, ...projet(s.projet) })) : undefined,
+          couverture: couverture('textes', [{ debut, fin }], aujourdhui),
+        };
+      }
+      if (couvre('reponsesSeance')) {
+        bilan.reponses = {
+          assemblee: rep.find((r) => r.chambre === 'assemblee')?.n ?? 0,
+          senat: rep.find((r) => r.chambre === 'senat')?.n ?? 0,
+        };
+      }
+      if (p.rangProtocolaire === 1 && couvre('censure')) {
         const eng = engagements.filter((e) => e.posteId === p.id);
         const mot = motionsPM.get(p.id) ?? [];
         bilan.premierMinistre = {
