@@ -183,7 +183,7 @@ export default async function GouvernementPage({ params }: { params: { slug: str
   const totalQuestions = questions?.data.total ? totalRecues(questions.data.total) : 0;
   const pm = g.premierMinistre;
   const bilan = g.bilan ?? null;
-  // Avant juin 2017 : les projets de loi (DOSLEG, partiels), sans 49.3 ni censure (null, et non zéro).
+  // Avant juin 2017 : les projets de loi (partiels avant juin 2012), sans 49.3 ni censure (null, et non zéro).
   const censure = bilan?.engagements && bilan.motions ? { engagements: bilan.engagements, motions: bilan.motions } : null;
   const couvertureTextes = g.couvertures?.textes ?? null;
   // Depuis 2002, avant juin 2017 compris : la première donnée qui remonte au-delà du bilan.
