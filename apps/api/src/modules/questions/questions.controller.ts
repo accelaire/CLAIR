@@ -46,12 +46,9 @@ export const questionsRoutes: FastifyPluginAsync = async (fastify) => {
       },
     },
     handler: async (request) => {
-      // safeParse et un 400 explicite : une ZodError levée ici n'atteint pas le
-      // gestionnaire d'erreurs (posé après l'enregistrement des routes) et
-      // sortait en 500.
-      const lu = questionsRecuesQuerySchema.safeParse(request.query);
-      if (!lu.success) throw new ApiError(400, lu.error.issues.map((i) => i.message).join(' ; '));
-      const questions = await service.recues(lu.data);
+      // Une ZodError levée ici est traitée par errorHandler (400 VALIDATION_ERROR).
+      const query = questionsRecuesQuerySchema.parse(request.query);
+      const questions = await service.recues(query);
       if (!questions) throw new ApiError(404, 'Membre du Gouvernement, gouvernement ou poste non trouvé');
       return questions;
     },
