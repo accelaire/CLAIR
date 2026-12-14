@@ -203,9 +203,9 @@ describe('motions', () => {
     const g = [{ id: 'g', dateDebut: '2025-10-12', dateFin: null }];
     const { motions } = calculerMotions(
       [
-        { id: 's1', uid: 'VTANR5L17V5284', date: '2026-02-02', titre: 'motion de censure … article 49, alinéa 3, …' },
-        { id: 's2', uid: 'VTANR5L17V5300', date: '2026-02-02', titre: 'motion de censure … article 49, alinéa 3, …' },
-        { id: 's3', uid: 'VTANR5L17V5301', date: '2026-02-02', titre: 'motion de censure … article 49, alinéa 2, …' },
+        { id: 's1', uid: 'VTANR5L17V5284', date: '2026-02-02', titre: 'motion de censure … article 49, alinéa 3, …', pour: 269, majoriteRequise: 288, sort: 'rejete' },
+        { id: 's2', uid: 'VTANR5L17V5300', date: '2026-02-02', titre: 'motion de censure … article 49, alinéa 3, …', pour: 142, majoriteRequise: 288, sort: 'rejete' },
+        { id: 's3', uid: 'VTANR5L17V5301', date: '2026-02-02', titre: 'motion de censure … article 49, alinéa 2, …', pour: 331, majoriteRequise: 288, sort: 'adopte' },
       ],
       [
         { dossierId: 'e1', posteId: 'pm', date: '2026-01-30', texteRef: null, voteRefs: ['VTANR5L17V5284'], datesSeance: [] },
@@ -215,6 +215,10 @@ describe('motions', () => {
     );
     expect(motions.map((m) => [m.scrutinId, m.alinea, m.engagementDossierId])).toEqual([
       ['s1', 3, 'e1'], ['s2', 3, 'e2'], ['s3', 2, null],
+    ]);
+    // Voix, majorité, sort et jour recopiés du scrutin (D19.2)
+    expect(motions.map((m) => [m.date, m.pour, m.majoriteRequise, m.adoptee])).toEqual([
+      ['2026-02-02', 269, 288, false], ['2026-02-02', 142, 288, false], ['2026-02-02', 331, 288, true],
     ]);
   });
 });

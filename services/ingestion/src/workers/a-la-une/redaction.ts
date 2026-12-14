@@ -267,7 +267,7 @@ export async function lireFaits(prisma: PrismaClient, sujet: { id: string; intit
   const motions = idsMotions.length
     ? await prisma.motionCensure.findMany({ where: { id: { in: idsMotions } }, select: { scrutinId: true } })
     : [];
-  const idsMotionScrutin = new Set(motions.map((m) => m.scrutinId));
+  const idsMotionScrutin = new Set(motions.flatMap((m) => (m.scrutinId ? [m.scrutinId] : [])));
   const ids = [...new Set([...idsVotes, ...idsMotionScrutin])];
   const scrutins = ids.length
     ? await prisma.scrutin.findMany({

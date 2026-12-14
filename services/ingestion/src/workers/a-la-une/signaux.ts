@@ -147,18 +147,20 @@ export async function signauxDuParlement(
       engagement: { select: { dossierTexte: { select: { uid: true } } } },
     },
   });
-  for (const m of motions) {
+  for (const { scrutin, ...m } of motions) {
+    // Le filtre sur la date du scrutin écarte les motions d'avant 2017, qui n'en ont pas.
+    if (!scrutin) continue;
     let ancre = m.engagement?.dossierTexte ? texteDe(m.engagement.dossierTexte.uid) : undefined;
     if (!ancre && m.alinea === 2) {
-      ancre = `scrutin:${m.scrutin.id}`;
-      ancresScrutin.push({ cle: ancre, intitule: m.scrutin.titre, scrutinId: m.scrutin.id });
+      ancre = `scrutin:${scrutin.id}`;
+      ancresScrutin.push({ cle: ancre, intitule: scrutin.titre, scrutinId: scrutin.id });
     }
     if (!ancre) continue;
     signaux.push({
       famille: 'evenement',
       cle: `censure:${m.id}`,
-      date: new Date(m.scrutin.date.getTime() + MIDI),
-      libelle: m.scrutin.titre,
+      date: new Date(scrutin.date.getTime() + MIDI),
+      libelle: scrutin.titre,
       poids: POIDS.motionCensure,
       ancre,
     });

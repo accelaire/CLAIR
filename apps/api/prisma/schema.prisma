@@ -562,9 +562,16 @@ model ProjetLoiSignataire {
 /// Un recours à l'article 49, alinéa 3 : un dossier « Engagement de la
 /// responsabilité gouvernementale » de l'Assemblée.
 model EngagementResponsabilite {
-  id        String            @id @default(uuid())
-  dossierId String            @unique @map("dossier_id")
-  dossier   DossierLegislatif @relation("EngagementResponsabilite", fields: [dossierId], references: [id], onDelete: Cascade)
+  id        String             @id @default(uuid())
+  /// Recours depuis juin 2017 (nuit) : le dossier AN « Engagement de la responsabilité ».
+  /// Null pour un recours historique (G6, étape 5), qui a une `cle`.
+  dossierId String?            @unique @map("dossier_id")
+  dossier   DossierLegislatif? @relation("EngagementResponsabilite", fields: [dossierId], references: [id], onDelete: Cascade)
+  /// Recours d'avant juin 2017, lu dans la liste de l'Assemblée (`AN-49-3-1959-11-25-1`).
+  /// Exactement un de `dossierId` et `cle` est rempli.
+  cle       String?            @unique
+  /// Texte et lecture tels que publiés par la liste de l'Assemblée (recours historiques)
+  texteTitre String?           @map("texte_titre")
   posteId   String            @map("poste_id") // le Premier ministre
   poste     PosteMinisteriel  @relation(fields: [posteId], references: [id], onDelete: Cascade)
   date      DateTime          @db.Date // acte « …-DGVT »
@@ -586,8 +593,22 @@ model EngagementResponsabilite {
 /// Une motion de censure mise aux voix à l'Assemblée.
 model MotionCensure {
   id                String                    @id @default(uuid())
-  scrutinId         String                    @unique @map("scrutin_id")
-  scrutin           Scrutin                   @relation(fields: [scrutinId], references: [id], onDelete: Cascade)
+  /// Motion depuis juin 2017 (nuit) : son scrutin. Null pour une motion historique
+  /// (G6, étape 5), qui a une `cle`. Exactement un des deux est rempli.
+  scrutinId         String?                   @unique @map("scrutin_id")
+  scrutin           Scrutin?                  @relation(fields: [scrutinId], references: [id], onDelete: Cascade)
+  cle               String?                   @unique
+  /// Jour du vote, voix pour, majorité requise et sort : copiés du scrutin par la
+  /// nuit, lus dans la liste de l'Assemblée pour l'historique. Toujours remplis
+  /// (contrôle de qualité) ; nullables pour que la migration précède le code.
+  date              DateTime?                 @db.Date
+  pour              Int?
+  majoriteRequise   Int?                      @map("majorite_requise")
+  adoptee           Boolean?
+  /// Historique seulement : dépôt, objet (motion spontanée), nombre de signataires
+  dateDepot         DateTime?                 @map("date_depot") @db.Date
+  objet             String?
+  nombreSignataires Int?                      @map("nombre_signataires")
   /// Le gouvernement en fonction le jour du scrutin
   gouvernementId    String                    @map("gouvernement_id")
   gouvernement      Gouvernement              @relation(fields: [gouvernementId], references: [id], onDelete: Cascade)
