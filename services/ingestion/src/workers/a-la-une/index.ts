@@ -2,7 +2,8 @@
 // À la une au Parlement (U2, #172) : un passage du calcul
 // =============================================================================
 //
-// Lot 0, mode fantôme : rien n'est servi par l'API. Chaque passage
+// Les sujets à la une sont servis par `GET /a-la-une` (apps/api, module
+// a-la-une) et affichés sur l'accueil. Chaque passage
 // (`sync-intraday`, fin du batch de nuit, ou la commande `a-la-une`) :
 //
 // 1. lit les textes de CLAIR (dossiers regroupés par sujet ou signet Sénat,
@@ -15,7 +16,7 @@
 // 4. calcule la chaleur de chaque sujet sur les signaux de la fenêtre, et
 //    décide de son état (`regles.ts`) ;
 // 5. écrit les sujets, leurs entités, les signaux et l'instantané du passage
-//    (`une_passages.classement`), de quoi évaluer le mode fantôme ;
+//    (`une_passages.classement`), de quoi suivre le classement ;
 // 6. fait écrire un titre et un chapô aux sujets à la une, sur les seuls faits
 //    de la base, contrôlés avant d'être gardés (`redaction.ts`).
 //
