@@ -600,8 +600,17 @@ export default function MethodologiePage() {
             <h3 className="font-semibold">Bilan</h3>
             <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
               <li>
-                <strong>Depuis juin 2017</strong> (gouvernement Philippe II) : les signataires des projets de loi ne sont pas
-                connus avant. Les postes plus anciens n&apos;ont pas de bilan.
+                <strong>Depuis juin 2017</strong> (gouvernement Philippe II) : tous les projets de loi, d&apos;après les dossiers
+                de l&apos;Assemblée nationale et la base DOSLEG du Sénat, avec leurs signataires.
+              </li>
+              <li>
+                <strong>D&apos;octobre 1977 à juin 2017</strong> : la base DOSLEG du Sénat seule, chargée une fois. Elle voit les
+                projets déposés au Sénat et ceux de l&apos;Assemblée qui lui sont transmis, pas ceux restés à l&apos;Assemblée
+                (un projet sur cinq depuis 2017). Les chiffres sont donc marqués « partiels ». Les ministres auteurs du texte
+                de dépôt sont rattachés à leur poste par leur nom et la date (99 % des 2 543 auteurs). Avant juin 1997, les
+                textes déposés à l&apos;Assemblée ne nomment aucun ministre : ces projets comptent pour le gouvernement, pas
+                pour une personne. Les 49.3, les motions de censure et les réponses en séance commencent en juin 2017 : avant,
+                « pas de données ».
               </li>
               <li>
                 <strong>Projets de loi</strong> : un projet est rattaché au poste de chacun de ses signataires ; son stade
@@ -812,7 +821,8 @@ export default function MethodologiePage() {
               </li>
               <li>
                 <strong>Aujourd&apos;hui</strong> : la composition des gouvernements remonte à Debré (janvier 1959) ; les
-                projets de loi, les 49.3, les motions de censure et les réponses en séance, à Philippe II (20 juin 2017) ;
+                projets de loi, à octobre 1977 (partiels jusqu&apos;en juin 2017) ; les 49.3, les motions de censure et les
+                réponses en séance, à Philippe II (20 juin 2017) ;
                 les questions, à février 1978 pour le Sénat seul et à juin 2017 pour les deux chambres ; l&apos;application
                 des lois, aux lois de juillet 2002. Un ministre en poste avant et après juin 2017 a donc des chiffres
                 partiels.

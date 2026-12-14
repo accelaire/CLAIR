@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   creditPhoto,
   cumulerBilans,
+  cumulerCouvertures,
   rattachementDuMembre,
   fonctionEnCours,
   fonctionsDuMembre,
@@ -134,6 +135,25 @@ describe('cumulerBilans', () => {
     expect(somme.premierMinistre?.listeMotions).toBeUndefined();
     expect(somme.textes).toBeNull();
     expect(somme.reponses).toEqual({ assemblee: 2, senat: 0 });
+  });
+});
+
+describe('cumulerBilans avant juin 2017 (G6, étape 3)', () => {
+  it('garde null les réponses en séance d’un poste ancien, et ne les change pas en zéro', () => {
+    const ancien: BilanPoste = { textes: null, reponses: null, premierMinistre: null };
+    const recent: BilanPoste = { textes: null, reponses: { assemblee: 4, senat: 1 }, premierMinistre: null };
+    expect(cumulerBilans([ancien, ancien])!.reponses).toBeNull();
+    expect(cumulerBilans([ancien, recent])!.reponses).toEqual({ assemblee: 4, senat: 1 });
+  });
+
+  it('une couverture partielle l’emporte, chaque morceau de périmètre une fois', () => {
+    const complete = { etat: 'complete' as const, perimetre: null };
+    const avant1997 = { etat: 'partielle' as const, perimetre: 'projets déposés au Sénat ; ministres nommés pour les seuls projets déposés au Sénat' };
+    const apres1997 = { etat: 'partielle' as const, perimetre: 'projets déposés au Sénat' };
+    expect(cumulerCouvertures(complete, complete)).toEqual(complete);
+    expect(cumulerCouvertures(apres1997, complete)).toEqual(apres1997);
+    expect(cumulerCouvertures(avant1997, apres1997)).toEqual(avant1997);
+    expect(cumulerCouvertures(undefined, apres1997)).toEqual(apres1997);
   });
 });
 

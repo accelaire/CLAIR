@@ -291,6 +291,8 @@ function cartesParlement({
 }
 
 const DEPUIS_2017 = 'Données depuis juin 2017 : rien avant la XVe législature.';
+/** Les projets de loi : DOSLEG avant juin 2017 (G6, étape 3), partiels ; la couverture du poste le dit. */
+const TEXTES_DEPUIS_1977 = 'Données depuis octobre 1977, complètes depuis juin 2017.';
 
 /**
  * Les cartes du bilan au Gouvernement, sommé sur tous les postes. Comme côté
@@ -300,7 +302,7 @@ const DEPUIS_2017 = 'Données depuis juin 2017 : rien avant la XVe législature.
  */
 function cartesGouvernement(bilan: BilanPoste): ReactNode[] {
   const cartes: ReactNode[] = [];
-  const reponses = bilan.reponses.assemblee + bilan.reponses.senat;
+  const reponses = bilan.reponses ? bilan.reponses.assemblee + bilan.reponses.senat : 0;
   if (bilan.textes && bilan.textes.chefDeFile.portes > 0) {
     const c = bilan.textes.chefDeFile;
     cartes.push(
@@ -310,7 +312,11 @@ function cartesGouvernement(bilan: BilanPoste): ReactNode[] {
         value={c.portes}
         subtitle={`dont ${nombre(c.parStadePortes.promulgue, 'promulgué')}`}
         icon={FileText}
-        tooltip={`Projets de loi déposés comme ministre chef de file, hors ratifications d’ordonnances et conventions internationales. ${DEPUIS_2017}`}
+        tooltip={`Projets de loi déposés comme ministre chef de file, hors ratifications d’ordonnances et conventions internationales. ${
+          bilan.textes.couverture?.etat === 'partielle'
+            ? `Chiffres partiels : ${bilan.textes.couverture.perimetre ?? 'une partie de la période seulement'}.`
+            : TEXTES_DEPUIS_1977
+        }`}
       />,
     );
   }

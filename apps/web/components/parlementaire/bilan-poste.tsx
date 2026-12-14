@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { fetcher } from '@/lib/api';
-import { DetailBilan, resumeBilanPoste } from '@/components/gouvernements/parcours';
+import { DetailBilan, LigneResumeBilan, resumeBilanPoste } from '@/components/gouvernements/parcours';
 import { cumulerBilans, type BilanPoste, type EntreeGouvernementale } from '@/lib/gouvernements';
 import { cumulerStatsQuestions, totalRecues } from '@/lib/questions';
 import { LigneQuestionsPoste } from '@/components/questions/questions-postes';
@@ -40,7 +40,7 @@ export function BilanPosteLigne({ entree }: { entree: EntreeGouvernementale }) {
 
   return (
     <div className="mt-1 text-sm text-muted-foreground">
-      {morceaux.length > 0 && <p>{morceaux.join(' · ')}</p>}
+      {entree.bilan && <LigneResumeBilan bilan={entree.bilan} morceaux={morceaux} />}
       <LigneQuestionsPoste stats={questions} termine={entree.dateFin !== null} />
       {membreSlug && morceaux.length > 0 && (
         <button

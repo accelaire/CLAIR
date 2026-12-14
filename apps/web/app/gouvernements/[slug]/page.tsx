@@ -8,6 +8,7 @@ import { BreadcrumbJsonLd } from '@/components/seo/JsonLd';
 import { Portrait } from '@/components/gouvernements/portrait';
 import { CompositionGouvernement } from '@/components/gouvernements/composition-gouvernement';
 import { BilanCensure, BilanTextes } from '@/components/gouvernements/bilan-gouvernement';
+import { MarqueChiffresPartiels } from '@/components/ui/marque-chiffres-partiels';
 import { Onglets, type Onglet } from '@/components/gouvernements/onglets';
 import { QuestionsGouvernement } from '@/components/questions/questions-gouvernement';
 import { totalRecues, type QuestionsDuGouvernement } from '@/lib/questions';
@@ -79,7 +80,9 @@ export async function generateMetadata({ params }: { params: { slug: string } })
     `Le gouvernement ${g.nom}${g.premierMinistre ? `, dirigé par ${nomComplet(g.premierMinistre)}` : ''}, ${periode} : ` +
     `${g.nbMembres} membres, leurs portefeuilles par domaine, les remaniements` +
     (g.bilan
-      ? `, ${g.bilan.textes.portes} projets de loi portés, ${g.bilan.engagements.length} recours au 49.3 et ${g.bilan.motions.total} motions de censure`
+      ? g.bilan.engagements && g.bilan.motions
+        ? `, ${g.bilan.textes.portes} projets de loi portés, ${g.bilan.engagements.length} recours au 49.3 et ${g.bilan.motions.total} motions de censure`
+        : `, ${g.bilan.textes.portes} projets de loi portés connus`
       : '') +
     `, d'après l'open data de l'Assemblée nationale.`;
   const url = `${BASE_URL}/gouvernements/${g.slug}`;
@@ -180,6 +183,9 @@ export default async function GouvernementPage({ params }: { params: { slug: str
   const totalQuestions = questions?.data.total ? totalRecues(questions.data.total) : 0;
   const pm = g.premierMinistre;
   const bilan = g.bilan ?? null;
+  // Avant juin 2017 : les projets de loi (DOSLEG, partiels), sans 49.3 ni censure (null, et non zéro).
+  const censure = bilan?.engagements && bilan.motions ? { engagements: bilan.engagements, motions: bilan.motions } : null;
+  const couvertureTextes = g.couvertures?.textes ?? null;
   // Depuis 2002, avant juin 2017 compris : la première donnée qui remonte au-delà du bilan.
   const app = application && application.data.application.lois > 0 ? application.data.application : null;
 
@@ -191,7 +197,8 @@ export default async function GouvernementPage({ params }: { params: { slug: str
   const domaines = reponse.domaines ?? [];
 
   // Le bilan est sur le même plan que la composition : un onglet chacun. Avant
-  // juin 2017, pas d'onglet : la colonne de faits dit qu'il n'y a pas de données.
+  // octobre 1977, pas d'onglet : la colonne de faits dit qu'il n'y a pas de
+  // données ; avant juin 2017, les textes sans l'onglet de la censure.
   const onglets: Onglet[] = [
     {
       cle: 'composition',
@@ -205,7 +212,14 @@ export default async function GouvernementPage({ params }: { params: { slug: str
       ),
     },
     ...(bilan
-      ? [{ cle: 'textes', libelle: 'Textes portés', compte: bilan.textes.portes, contenu: <BilanTextes bilan={bilan} domaines={domaines} /> }]
+      ? [
+          {
+            cle: 'textes',
+            libelle: 'Textes portés',
+            compte: bilan.textes.portes,
+            contenu: <BilanTextes bilan={bilan} domaines={domaines} couverture={couvertureTextes} />,
+          },
+        ]
       : []),
     // Après les textes portés : ce qu'il est advenu des lois une fois promulguées.
     // Depuis 2002, avant le bilan. Pas fondu dans les textes portés : ce sont les
@@ -214,12 +228,12 @@ export default async function GouvernementPage({ params }: { params: { slug: str
     ...(application && app
       ? [{ cle: 'application', libelle: 'Application des lois', compte: app.lois, contenu: <ApplicationGouvernement reponse={application} /> }]
       : []),
-    ...(bilan
+    ...(bilan && censure
       ? [
           {
             cle: 'censure',
             libelle: '49.3 et censure',
-            compte: `${bilan.engagements.length} · ${bilan.motions.total}`,
+            compte: `${censure.engagements.length} · ${censure.motions.total}`,
             contenu: <BilanCensure bilan={bilan} />,
           },
         ]
@@ -309,26 +323,35 @@ export default async function GouvernementPage({ params }: { params: { slug: str
                     <a href="#textes" className="hover:text-primary hover:underline">
                       {bilan.textes.portes}
                     </a>
+                    {couvertureTextes?.etat === 'partielle' && (
+                      <span className="ml-1">
+                        <MarqueChiffresPartiels couverture={couvertureTextes} methodologie="/methodologie#gouvernements" />
+                      </span>
+                    )}
                   </Fait>
                   <Fait libelle="dont promulgués">{bilan.textes.parStadePortes.promulgue}</Fait>
                   {bilan.textes.total > bilan.textes.portes && (
                     <Fait libelle="Ratifications et conventions">{bilan.textes.total - bilan.textes.portes}</Fait>
                   )}
-                  <Fait libelle="Recours au 49.3">
-                    <a href="#censure" className="hover:text-primary hover:underline">
-                      {bilan.engagements.length}
-                    </a>
-                  </Fait>
-                  <Fait libelle="Motions de censure">
-                    <a href="#censure" className="hover:text-primary hover:underline">
-                      {bilan.motions.total}
-                    </a>
-                    {bilan.motions.adoptees > 0 && (
-                      <span className="ml-1 text-red-700 dark:text-red-400">
-                        ({nombre(bilan.motions.adoptees, 'adoptée')})
-                      </span>
-                    )}
-                  </Fait>
+                  {censure && (
+                    <>
+                      <Fait libelle="Recours au 49.3">
+                        <a href="#censure" className="hover:text-primary hover:underline">
+                          {censure.engagements.length}
+                        </a>
+                      </Fait>
+                      <Fait libelle="Motions de censure">
+                        <a href="#censure" className="hover:text-primary hover:underline">
+                          {censure.motions.total}
+                        </a>
+                        {censure.motions.adoptees > 0 && (
+                          <span className="ml-1 text-red-700 dark:text-red-400">
+                            ({nombre(censure.motions.adoptees, 'adoptée')})
+                          </span>
+                        )}
+                      </Fait>
+                    </>
+                  )}
                   {totalQuestions > 0 && (
                     <Fait libelle="Questions reçues">
                       <a href="#questions" className="hover:text-primary hover:underline">
@@ -358,6 +381,9 @@ export default async function GouvernementPage({ params }: { params: { slug: str
             )}
             {g.couverture === 'avant_2017' && (
               <p className="mt-4 text-xs text-muted-foreground">Pas de données de bilan pour ce gouvernement.</p>
+            )}
+            {bilan && !censure && (
+              <p className="mt-4 text-xs text-muted-foreground">49.3 et motions de censure : pas de données pour ce gouvernement.</p>
             )}
           </div>
 

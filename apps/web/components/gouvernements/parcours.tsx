@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { Motion } from './bilan-gouvernement';
 import { LigneQuestionsPoste } from '@/components/questions/questions-postes';
+import { MarqueChiffresPartiels } from '@/components/ui/marque-chiffres-partiels';
 import { totalRecues, type StatsQuestions } from '@/lib/questions';
 import {
   LIBELLES_STADE,
@@ -44,13 +45,33 @@ export function resumeBilanPoste(b: BilanPoste): string[] {
     if (aPart > 0) morceaux.push(nombre(aPart, 'ratification ou convention', 'ratifications ou conventions'));
     if (b.textes.cosignataire > 0) morceaux.push(nombre(b.textes.cosignataire, 'texte cosigné', 'textes cosignés'));
   }
-  const reponses = b.reponses.assemblee + b.reponses.senat;
+  const reponses = b.reponses ? b.reponses.assemblee + b.reponses.senat : 0;
   if (reponses > 0) morceaux.push(nombre(reponses, 'réponse en séance', 'réponses en séance'));
   if (b.premierMinistre) {
     morceaux.push(nombre(b.premierMinistre.engagements, 'recours au 49.3', 'recours au 49.3'));
     morceaux.push(nombre(b.premierMinistre.motions, 'motion de censure', 'motions de censure'));
   }
   return morceaux;
+}
+
+/**
+ * La ligne de résumé, et « Chiffres partiels » quand les textes du poste ne
+ * sont connus qu'en partie (avant juin 2017, DOSLEG).
+ */
+export function LigneResumeBilan({ bilan, morceaux }: { bilan: BilanPoste; morceaux: string[] }) {
+  if (morceaux.length === 0) return null;
+  // Un <div> : la bulle de la marque rend un <div>, interdit dans un <p>.
+  return (
+    <div>
+      {morceaux.join(' · ')}
+      {bilan.textes?.couverture?.etat === 'partielle' && (
+        <>
+          {' '}
+          <MarqueChiffresPartiels couverture={bilan.textes.couverture} methodologie="/methodologie#gouvernements" />
+        </>
+      )}
+    </div>
+  );
 }
 
 /** Un lien vers un gouvernement, du style du lien du groupe dans le bloc Mandats d'une fiche. */
@@ -198,7 +219,7 @@ export function BilanEntreeDeplie({
   const f = entree.postes[0]!;
   if (!entree.bilan) {
     return f.type === 'poste_ministeriel' ? (
-      <p className="mt-1 text-sm text-muted-foreground">Pas de données de bilan avant juin 2017.</p>
+      <p className="mt-1 text-sm text-muted-foreground">Pas de données de bilan avant octobre 1977.</p>
     ) : null;
   }
   const morceaux = resumeBilanPoste(entree.bilan);
@@ -209,7 +230,7 @@ export function BilanEntreeDeplie({
   if (morceaux.length === 0 && listes === 0 && totalRecues(questions) === 0) return null;
   return (
     <div className="mt-1 text-sm text-muted-foreground">
-      {morceaux.length > 0 && <p>{morceaux.join(' · ')}</p>}
+      <LigneResumeBilan bilan={entree.bilan} morceaux={morceaux} />
       <LigneQuestionsPoste stats={questions} termine={entree.dateFin !== null} />
       {listes > 0 && (
         <details className="group">
