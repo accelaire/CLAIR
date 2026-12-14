@@ -1166,12 +1166,70 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
   },
   engagements_sans_texte: {
     type: 'invariant',
-    label: 'Recours au 49.3 sans le dossier du texte visé',
+    label: 'Recours au 49.3 depuis juin 2017 sans le dossier du texte visé',
     min: 0,
     max: 0,
     // 32 sur 32 le 11/11/2026, la réforme des retraites comprise (sa référence
-    // diffère d'un suffixe de document entre les deux dossiers).
-    query: `SELECT COUNT(*)::int AS value FROM engagements_responsabilite WHERE dossier_texte_id IS NULL`,
+    // diffère d'un suffixe de document entre les deux dossiers). Les recours
+    // de la nuit ; avant 2012, la liste de l'Assemblée ne donne que le titre.
+    query: `SELECT COUNT(*)::int AS value FROM engagements_responsabilite WHERE dossier_texte_id IS NULL AND dossier_id IS NOT NULL`,
+  },
+  engagements_valls_sans_texte: {
+    type: 'invariant',
+    label: 'Recours au 49.3 de 2012 à 2017 sans le dossier de la 14e législature du texte visé',
+    min: 0,
+    max: 0,
+    // Les 6 recours de Valls (loi Macron, loi Travail), reliés par l'archive de
+    // la 14e (`sync-censure-historique --archive-an14`, G6 D19.4).
+    query: `SELECT COUNT(*)::int AS value FROM engagements_responsabilite
+      WHERE cle IS NOT NULL AND date >= DATE '2012-06-19' AND dossier_texte_id IS NULL`,
+  },
+  censure_ecrivains_disjoints: {
+    type: 'invariant',
+    label: 'Recours et motions qui ne sont ni de la nuit (dossier ou scrutin, depuis le 20/06/2017) ni de l’historique (clé, avant)',
+    min: 0,
+    max: 0,
+    // Deux écrivains disjoints (G6, D19.3) : la nuit écrit les lignes qui ont
+    // un dossier AN ou un scrutin, `sync-censure-historique` celles qui ont une clé.
+    query: `SELECT ((
+        SELECT COUNT(*) FROM engagements_responsabilite
+        WHERE (dossier_id IS NULL) = (cle IS NULL)
+           OR (cle IS NOT NULL AND date > DATE '2017-06-19')
+           OR (dossier_id IS NOT NULL AND date < DATE '2017-06-20')
+      ) + (
+        SELECT COUNT(*) FROM motions_censure
+        WHERE (scrutin_id IS NULL) = (cle IS NULL)
+           OR (cle IS NOT NULL AND date > DATE '2017-06-19')
+           OR (scrutin_id IS NOT NULL AND date < DATE '2017-06-20')
+      ))::int AS value`,
+  },
+  motions_sans_jour_ni_voix: {
+    type: 'invariant',
+    label: 'Motions de censure sans jour de vote, voix pour ou sort',
+    min: 0,
+    max: 0,
+    // Recopiés du scrutin par la nuit, lus dans la liste de l'Assemblée avant
+    // 2017 : l'API ne lit plus le scrutin (G6, D19.2).
+    query: `SELECT COUNT(*)::int AS value FROM motions_censure WHERE date IS NULL OR pour IS NULL OR adoptee IS NULL`,
+  },
+  motions_historiques_49_3_sans_recours: {
+    type: 'invariant',
+    label: 'Motions d’avant juin 2017 en réponse à un 49.3 sans leur recours',
+    min: 0,
+    max: 0,
+    query: `SELECT COUNT(*)::int AS value FROM motions_censure WHERE cle IS NOT NULL AND alinea = 3 AND engagement_id IS NULL`,
+  },
+  motions_adoptees_avant_2017: {
+    type: 'invariant',
+    label: 'Motions de censure adoptées avant juin 2017 autres que celle du 4 octobre 1962 (Pompidou), ou celle-ci absente',
+    min: 0,
+    max: 0,
+    // Une seule motion adoptée de 1959 à 2017 ; une autre trahirait une
+    // inversion des voix et de la majorité requise à la lecture de la liste.
+    query: `SELECT (
+        (SELECT COUNT(*) FROM motions_censure WHERE adoptee AND date < DATE '2017-06-20' AND date <> DATE '1962-10-04')
+        + CASE WHEN EXISTS (SELECT 1 FROM motions_censure WHERE adoptee AND date = DATE '1962-10-04') THEN 0 ELSE 1 END
+      )::int AS value`,
   },
   motions_censure_manquantes: {
     type: 'invariant',
@@ -2345,13 +2403,25 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
     type: 'threshold',
     label: 'Recours au 49.3 depuis juin 2017',
     min: 32,
-    query: `SELECT COUNT(*)::int AS value FROM engagements_responsabilite`,
+    query: `SELECT COUNT(*)::int AS value FROM engagements_responsabilite WHERE dossier_id IS NOT NULL`,
+  },
+  engagements_historiques_count: {
+    type: 'threshold',
+    label: 'Recours au 49.3 de 1959 à juin 2017 (liste de l’Assemblée nationale)',
+    min: 88,
+    query: `SELECT COUNT(*)::int AS value FROM engagements_responsabilite WHERE cle IS NOT NULL`,
   },
   motions_censure_count: {
     type: 'threshold',
     label: 'Motions de censure votées depuis juin 2017',
     min: 56,
-    query: `SELECT COUNT(*)::int AS value FROM motions_censure`,
+    query: `SELECT COUNT(*)::int AS value FROM motions_censure WHERE scrutin_id IS NOT NULL`,
+  },
+  motions_historiques_count: {
+    type: 'threshold',
+    label: 'Motions de censure votées de 1959 à juin 2017 (liste de l’Assemblée nationale)',
+    min: 106,
+    query: `SELECT COUNT(*)::int AS value FROM motions_censure WHERE cle IS NOT NULL`,
   },
   presidences_assemblee_count: {
     type: 'threshold',

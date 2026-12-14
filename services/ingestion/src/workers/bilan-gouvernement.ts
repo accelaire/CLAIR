@@ -72,7 +72,7 @@ export { PROCEDURES_PROJET };
 
 /** Procédures AN qui ne sont pas des projets : déclaration du Gouvernement, engagement de responsabilité. */
 const PROCEDURE_DECLARATION = '11';
-const PROCEDURE_ENGAGEMENT = '13';
+export const PROCEDURE_ENGAGEMENT = '13';
 
 export type Stade = 'promulgue' | 'adopte' | 'examine' | 'depose';
 export type Nature = 'ordinaire' | 'ratification_ordonnance' | 'convention' | 'finances' | 'constitutionnelle' | 'organique';
@@ -679,6 +679,22 @@ export interface MotionVoulue {
   /** dossier de l'engagement, résolu en ligne d'engagement à l'écriture */
   engagementDossierId: string | null;
   premierSignataire: string | null;
+  /** Recopiés du scrutin (G6, D19.2) : l'API les lit sur la motion, pour la nuit comme pour l'historique. */
+  date: string;
+  pour: number | null;
+  majoriteRequise: number | null;
+  adoptee: boolean;
+}
+
+/** Scrutin d'une motion de censure, tel que la nuit le lit. */
+export interface ScrutinMotion {
+  id: string;
+  uid: string;
+  date: string;
+  titre: string;
+  pour: number | null;
+  majoriteRequise: number | null;
+  sort: string | null;
 }
 
 /** Délai maximal entre un 49.3 et le vote des motions qui y répondent (48 h après leur dépôt, en pratique 2 à 5 jours). */
@@ -727,7 +743,7 @@ export function engagementsDesMotions(
 }
 
 export function calculerMotions(
-  scrutins: ReadonlyArray<{ id: string; uid: string; date: string; titre: string }>,
+  scrutins: readonly ScrutinMotion[],
   engagements: readonly EngagementVoulu[],
   gouvernements: readonly GouvernementRef[],
 ): { motions: MotionVoulue[]; sansGouvernement: string[]; sansAlinea: string[] } {
@@ -755,6 +771,10 @@ export function calculerMotions(
       alinea,
       engagementDossierId: alinea === 3 ? engagementParVote.get(s.uid) ?? null : null,
       premierSignataire: premierSignataireMotion(s.titre),
+      date: s.date,
+      pour: s.pour,
+      majoriteRequise: s.majoriteRequise,
+      adoptee: s.sort === 'adopte',
     });
   }
   return { motions, sansGouvernement, sansAlinea };
@@ -826,7 +846,7 @@ interface Compteurs {
 
 const jour = (s: string): Date => new Date(`${s}T00:00:00Z`);
 
-async function chargerPostes(): Promise<{ postes: PosteRef[]; gouvernements: GouvernementRef[] }> {
+export async function chargerPostes(): Promise<{ postes: PosteRef[]; gouvernements: GouvernementRef[] }> {
   const postes = await prisma.$queryRaw<PosteRef[]>`
     SELECT p.id, p.uid, p.gouvernement_id AS "gouvernementId", p.rang_protocolaire AS "rangProtocolaire",
            m.prenom, m.nom, to_char(p.date_debut, 'YYYY-MM-DD') AS "dateDebut", to_char(p.date_fin, 'YYYY-MM-DD') AS "dateFin"
@@ -864,8 +884,11 @@ async function chargerDossiersAN(): Promise<DossierCandidat[]> {
  */
 export const refTexte = (ref: string): string => ref.replace(/-N\d+$/, '');
 
-/** Le dossier (hors engagements) qui cite chaque texte visé par un 49.3, à suffixe près. */
-async function dossiersDesTextes(refs: readonly string[]): Promise<Map<string, string>> {
+/**
+ * Le dossier (hors engagements) qui cite chaque texte visé par un 49.3, à suffixe près.
+ * `legislatureMin` : 15 pour la nuit ; 14 pour les recours de Valls (G6, D19.4).
+ */
+export async function dossiersDesTextes(refs: readonly string[], legislatureMin = 15): Promise<Map<string, string>> {
   if (refs.length === 0) return new Map();
   const lignes = await prisma.$queryRaw<Array<{ ref: string; dossierId: string }>>`
     SELECT DISTINCT regexp_replace(r.ref, '-N[0-9]+$', '') AS ref, d.id AS "dossierId"
@@ -877,7 +900,7 @@ async function dossiersDesTextes(refs: readonly string[]): Promise<Map<string, s
       SELECT CASE jsonb_typeof(e) WHEN 'string' THEN e #>> '{}' ELSE e->>'refTexteAssocie' END
       FROM jsonb_array_elements(CASE jsonb_typeof(t) WHEN 'array' THEN t ELSE '[]'::jsonb END) e
     ) r
-    WHERE d.uid LIKE 'DL%' AND d.legislature >= 15
+    WHERE d.uid LIKE 'DL%' AND d.legislature >= ${legislatureMin}
       AND d.procedure_code IS DISTINCT FROM ${PROCEDURE_ENGAGEMENT}
       AND regexp_replace(r.ref, '-N[0-9]+$', '') = ANY(${[...new Set(refs.map(refTexte))]}::text[])`;
   // Un texte cité par deux dossiers n'est rattaché à aucun.
@@ -903,8 +926,10 @@ export async function syncBilanGouvernement(options: { archiveDosleg?: string } 
 
   const { projets, engagements, anomalies } = calculerProjets({ dossiersAN, depotsSenat, depotsReference, dossiersSenat, postes, gouvernements });
 
-  const scrutins = await prisma.$queryRaw<Array<{ id: string; uid: string; date: string; titre: string }>>`
-    SELECT id, regexp_replace(source_url, '^.*/', '') AS uid, to_char(date, 'YYYY-MM-DD') AS date, titre
+  const scrutins = await prisma.$queryRaw<ScrutinMotion[]>`
+    SELECT id, regexp_replace(source_url, '^.*/', '') AS uid, to_char(date, 'YYYY-MM-DD') AS date, titre,
+           nombre_pour AS pour, sort,
+           NULLIF(source_data->'syntheseVote'->>'nbrSuffragesRequis', '')::int AS "majoriteRequise"
     FROM scrutins
     WHERE chambre = 'assemblee' AND titre ~* 'motion de censure' AND date >= ${jour(DEBUT_COUVERTURE)}`;
   const { motions, sansGouvernement, sansAlinea } = calculerMotions(scrutins, engagements, gouvernements);
@@ -1240,9 +1265,12 @@ async function ecrire(
     dossierId: e.dossierId, posteId: e.posteId, date: jour(e.date),
     dossierTexteId: (e.texteRef && v.textes.get(refTexte(e.texteRef))) || null,
   }));
-  const engagementsExistants = await tx.engagementResponsabilite.findMany({
+  // Périmètre de la nuit (D19.3) : les recours qui ont un dossier AN. Les
+  // recours historiques (sans dossier, avec une `cle`) ne sont ni lus ni supprimés.
+  const engagementsExistants = (await tx.engagementResponsabilite.findMany({
+    where: { dossierId: { not: null } },
     select: { id: true, dossierId: true, posteId: true, date: true, dossierTexteId: true },
-  });
+  })).map((e) => ({ ...e, dossierId: e.dossierId as string }));
   const de = differencier(engagementsExistants, engagementsVoulus, { existant: (e) => e.dossierId, voulu: (e) => e.dossierId }, CHAMPS_ENGAGEMENT);
   if (de.aSupprimer.length > 0) await tx.engagementResponsabilite.deleteMany({ where: { id: { in: de.aSupprimer.map((e) => e.id) } } });
   for (const { existant, voulu } of de.aModifier) {
@@ -1253,17 +1281,24 @@ async function ecrire(
 
   // --- Motions ---------------------------------------------------------------
   const idEngagement = new Map(
-    (await tx.engagementResponsabilite.findMany({ select: { id: true, dossierId: true } })).map((e) => [e.dossierId, e.id]),
+    (await tx.engagementResponsabilite.findMany({ where: { dossierId: { not: null } }, select: { id: true, dossierId: true } }))
+      .map((e) => [e.dossierId as string, e.id]),
   );
-  const CHAMPS_MOTION = ['gouvernementId', 'alinea', 'engagementId', 'premierSignataire'] as const;
+  const CHAMPS_MOTION = ['gouvernementId', 'alinea', 'engagementId', 'premierSignataire', 'date', 'pour', 'majoriteRequise', 'adoptee'] as const;
   const motionsVoulues = v.motions.map((m) => ({
     scrutinId: m.scrutinId, gouvernementId: m.gouvernementId, alinea: m.alinea,
     engagementId: m.engagementDossierId ? idEngagement.get(m.engagementDossierId) ?? null : null,
     premierSignataire: m.premierSignataire,
+    date: jour(m.date), pour: m.pour, majoriteRequise: m.majoriteRequise, adoptee: m.adoptee,
   }));
-  const motionsExistantes = await tx.motionCensure.findMany({
-    select: { id: true, scrutinId: true, gouvernementId: true, alinea: true, engagementId: true, premierSignataire: true },
-  });
+  // Périmètre de la nuit (D19.3) : les motions qui ont un scrutin.
+  const motionsExistantes = (await tx.motionCensure.findMany({
+    where: { scrutinId: { not: null } },
+    select: {
+      id: true, scrutinId: true, gouvernementId: true, alinea: true, engagementId: true, premierSignataire: true,
+      date: true, pour: true, majoriteRequise: true, adoptee: true,
+    },
+  })).map((m) => ({ ...m, scrutinId: m.scrutinId as string }));
   const dm = differencier(motionsExistantes, motionsVoulues, { existant: (e) => e.scrutinId, voulu: (m) => m.scrutinId }, CHAMPS_MOTION);
   if (dm.aSupprimer.length > 0) await tx.motionCensure.deleteMany({ where: { id: { in: dm.aSupprimer.map((e) => e.id) } } });
   for (const { existant, voulu } of dm.aModifier) {

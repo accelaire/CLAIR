@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { Motion } from './bilan-gouvernement';
+import { Motion, TexteEngagement, cleMotion } from './bilan-gouvernement';
 import { LigneQuestionsPoste } from '@/components/questions/questions-postes';
 import { MarqueChiffresPartiels } from '@/components/ui/marque-chiffres-partiels';
 import { totalRecues, type StatsQuestions } from '@/lib/questions';
@@ -132,12 +132,9 @@ export function DetailBilan({ bilan }: { bilan: BilanPoste }) {
         <div className="mb-2">
           <p className="text-xs font-semibold">Recours au 49.3</p>
           <ul className="text-sm">
-            {engagements.map((e) => (
-              <li key={`${e.date}-${e.dossier.uid}`} className="py-0.5">
-                {dateLongue(e.date)} ·{' '}
-                <Link href={`/dossiers/${(e.texte ?? e.dossier).uid}`} className="hover:text-primary hover:underline">
-                  {(e.texte ?? e.dossier).titre}
-                </Link>
+            {engagements.map((e, i) => (
+              <li key={`${e.date}-${e.dossier?.uid ?? i}`} className="py-0.5">
+                {dateLongue(e.date)} · <TexteEngagement e={e} className="hover:text-primary hover:underline" />
               </li>
             ))}
           </ul>
@@ -147,8 +144,8 @@ export function DetailBilan({ bilan }: { bilan: BilanPoste }) {
         <div className="mb-2">
           <p className="text-xs font-semibold">Motions de censure contre son gouvernement</p>
           <ul className="space-y-0.5">
-            {motions.map((m) => (
-              <Motion key={`${m.scrutin.session}-${m.scrutin.numero}`} m={m} />
+            {motions.map((m, i) => (
+              <Motion key={cleMotion(m, i)} m={m} />
             ))}
           </ul>
         </div>

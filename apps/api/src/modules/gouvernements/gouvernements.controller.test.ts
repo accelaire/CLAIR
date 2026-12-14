@@ -69,9 +69,10 @@ describe('Comparateur des gouvernements : routes', () => {
     const [barnier, fillon] = body.data;
     expect(barnier.textes.couverture.etat).toBe('complete');
     expect(barnier.textes.valeurs.portes).toBe(0);
-    // Avant juin 2017 : les textes de DOSLEG, partiels (G6, étape 3) ; pas de censure, et non zéro.
+    // Avant juin 2017 : les textes de DOSLEG, partiels (G6, étape 3) ; la censure depuis 1959 (étape 5).
     expect(fillon.textes.couverture).toEqual({ etat: 'partielle', perimetre: 'projets déposés au Sénat, et projets de l’Assemblée transmis au Sénat' });
-    expect(fillon.censure).toEqual({ couverture: { etat: 'aucune', perimetre: null }, valeurs: null });
+    expect(fillon.censure.couverture).toEqual({ etat: 'complete', perimetre: null });
+    expect(fillon.censure.valeurs).not.toBeNull();
     // Questions : le Sénat seul avant juin 2017 (G6, étape 2), partielles.
     expect(fillon.questions.couverture).toEqual({ etat: 'partielle', perimetre: 'Sénat seul' });
     expect(fillon.composition.couverture.etat).toBe('complete');

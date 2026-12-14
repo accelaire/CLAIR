@@ -32,10 +32,10 @@ describe('couverture', () => {
     expect(couverture('questions', [{ debut: '2017-06-20', fin: '2020-07-06' }], AUJOURDHUI)).toEqual({ etat: 'complete', perimetre: null });
   });
 
-  it('Philippe I, fini le 19 juin 2017 : textes et questions complets (14e législature), ni censure ni réponses en séance', () => {
+  it('Philippe I, fini le 19 juin 2017 : textes, questions et censure complets, pas de réponses en séance', () => {
     expect(couverture('textes', [{ debut: '2017-05-17', fin: '2017-06-19' }], AUJOURDHUI)).toEqual({ etat: 'complete', perimetre: null });
     expect(couverture('questions', [{ debut: '2017-05-17', fin: '2017-06-19' }], AUJOURDHUI)).toEqual({ etat: 'complete', perimetre: null });
-    expect(couverture('censure', [{ debut: '2017-05-17', fin: '2017-06-19' }], AUJOURDHUI)).toEqual({ etat: 'aucune', perimetre: null });
+    expect(couverture('censure', [{ debut: '2017-05-17', fin: '2017-06-19' }], AUJOURDHUI)).toEqual({ etat: 'complete', perimetre: null });
     expect(couverture('reponsesSeance', [{ debut: '2017-05-17', fin: '2017-06-19' }], AUJOURDHUI).etat).toBe('aucune');
     expect(couvertureBilan('2017-05-17', '2017-06-19')).toBe('depuis_2017');
   });
@@ -56,7 +56,7 @@ describe('couverture', () => {
     const ayrault2 = [{ debut: '2012-06-19', fin: '2014-03-31' }];
     expect(couverture('textes', ayrault2, AUJOURDHUI)).toEqual({ etat: 'complete', perimetre: null });
     expect(couverture('questions', ayrault2, AUJOURDHUI)).toEqual({ etat: 'complete', perimetre: null });
-    expect(couverture('censure', ayrault2, AUJOURDHUI).etat).toBe('aucune');
+    expect(couverture('censure', ayrault2, AUJOURDHUI).etat).toBe('complete');
     expect(couverture('reponsesSeance', ayrault2, AUJOURDHUI).etat).toBe('aucune');
     // Ayrault I : l'Assemblée de la 13e manque.
     const ayrault1 = [{ debut: '2012-05-16', fin: '2012-06-18' }];
@@ -64,14 +64,14 @@ describe('couverture', () => {
     expect(couverture('questions', ayrault1, AUJOURDHUI)).toEqual({ etat: 'partielle', perimetre: 'Sénat seul' });
   });
 
-  it('un gouvernement d’avant 2017 a sa composition, l’application de ses lois et ses textes, pas sa censure', () => {
+  it('un gouvernement d’avant 2017 a sa composition, l’application de ses lois, ses textes et sa censure (G6, étape 5)', () => {
     const fillon2 = [{ debut: '2007-06-18', fin: '2010-11-13' }];
     expect(couverture('composition', fillon2, AUJOURDHUI).etat).toBe('complete');
     expect(couverture('application', fillon2, AUJOURDHUI).etat).toBe('complete');
     // Questions : le Sénat seul avant juin 2017 (G6, étape 2).
     expect(couverture('questions', fillon2, AUJOURDHUI)).toEqual({ etat: 'partielle', perimetre: 'Sénat seul' });
     expect(couverture('textes', fillon2, AUJOURDHUI)).toEqual({ etat: 'partielle', perimetre: 'projets déposés au Sénat, et projets de l’Assemblée transmis au Sénat' });
-    expect(couverture('censure', fillon2, AUJOURDHUI).etat).toBe('aucune');
+    expect(couverture('censure', fillon2, AUJOURDHUI).etat).toBe('complete');
     expect(couvertureBilan('2007-06-18', '2010-11-13')).toBe('depuis_2017');
   });
 
@@ -104,7 +104,9 @@ describe('couverture', () => {
     // Le Sénat seul jusqu'en juin 2017, puis les deux chambres.
     expect(couverture('questions', leDrian, AUJOURDHUI)).toEqual({ etat: 'partielle', perimetre: 'Sénat seul' });
     const avant1978 = [{ debut: '1976-08-27', fin: '1981-05-13' }, { debut: '2017-06-21', fin: '2018-01-01' }];
-    expect(couverture('censure', avant1978, AUJOURDHUI)).toEqual({ etat: 'partielle', perimetre: 'depuis le 20 juin 2017' });
+    expect(couverture('censure', avant1978, AUJOURDHUI)).toEqual({ etat: 'complete', perimetre: null });
+    // Avant Debré, rien : la couverture de la censure commence le 8 janvier 1959.
+    expect(couverture('censure', [{ debut: '1958-06-01', fin: '1959-01-07' }], AUJOURDHUI).etat).toBe('aucune');
   });
 
   it('un gouvernement en fonction est jugé jusqu’au jour du calcul', () => {
@@ -152,7 +154,8 @@ describe('jours d’exercice', () => {
 
   it('ne garde, pour un rapport au mois, que les jours couverts par l’indicateur', () => {
     const leDrian = [{ debut: '2012-05-16', fin: '2022-05-20' }];
-    expect(joursCouverts('censure', leDrian, AUJOURDHUI)).toBe(joursExercice([{ debut: '2017-06-20', fin: '2022-05-20' }], AUJOURDHUI));
+    expect(joursCouverts('censure', leDrian, AUJOURDHUI)).toBe(joursExercice(leDrian, AUJOURDHUI));
+    expect(joursCouverts('reponsesSeance', leDrian, AUJOURDHUI)).toBe(joursExercice([{ debut: '2017-06-20', fin: '2022-05-20' }], AUJOURDHUI));
     expect(joursCouverts('textes', leDrian, AUJOURDHUI)).toBe(joursExercice(leDrian, AUJOURDHUI));
     expect(joursCouverts('composition', leDrian, AUJOURDHUI)).toBe(joursExercice(leDrian, AUJOURDHUI));
     const barre = [{ debut: '1976-08-27', fin: '1981-05-13' }];

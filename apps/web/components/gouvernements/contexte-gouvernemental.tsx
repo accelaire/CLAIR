@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Gavel, Landmark } from 'lucide-react';
-import { Motion, Nom, Stade } from './bilan-gouvernement';
+import { Motion, Nom, Stade, TexteEngagement, cleMotion } from './bilan-gouvernement';
 import {
   dateLongue,
   libellePoste,
@@ -109,21 +109,19 @@ export function ContexteGouvernementalBandeau({
                 : 'Recours à l’article 49, alinéa 3'}
             </p>
             <ol className="mt-2 space-y-3">
-              {contexte.engagements.map((e) => {
-                const surCeDossier = dossierUid === e.dossier.uid;
+              {contexte.engagements.map((e, i) => {
+                // Un recours d'avant 2017 n'a pas de dossier : il n'apparaît que sur celui de son texte.
+                const surCeDossier = e.dossier ? dossierUid === e.dossier.uid : true;
                 return (
-                  <li key={e.dossier.uid} className="text-sm">
+                  <li key={e.dossier?.uid ?? `${e.date}-${i}`} className="text-sm">
                     <p>
                       <span className="font-medium">{dateLongue(e.date)}</span> :{' '}
                       {nomComplet(e.premierMinistre)} engage la responsabilité du <LienGouvernement g={e.gouvernement} ancre="censure" />{' '}
                       {surCeDossier && e.texte ? (
                         <>
-                          sur{' '}
-                          <Link href={`/dossiers/${e.texte.uid}`} className="text-primary hover:underline">
-                            {e.texte.titre}
-                          </Link>
+                          sur <TexteEngagement e={e} className="text-primary hover:underline" />
                         </>
-                      ) : (
+                      ) : e.dossier && (
                         <>
                           (
                           <Link href={`/dossiers/${e.dossier.uid}`} className="hover:underline">
@@ -136,8 +134,8 @@ export function ContexteGouvernementalBandeau({
                     </p>
                     {e.motions.length > 0 ? (
                       <ul className="mt-1 space-y-1">
-                        {e.motions.map((m) => (
-                          <Motion key={`${m.scrutin.session}-${m.scrutin.numero}`} m={m} />
+                        {e.motions.map((m, i) => (
+                          <Motion key={cleMotion(m, i)} m={m} />
                         ))}
                       </ul>
                     ) : (
@@ -196,7 +194,7 @@ export function MotionCensureBandeau({ motion }: { motion: MotionDuScrutin | nul
           </p>
           <p className="mt-1">
             {motion.premierSignataire && <>Déposée par {motion.premierSignataire}. </>}
-            {motion.pour.toLocaleString('fr-FR')} voix pour
+            {motion.pour !== null ? <>{motion.pour.toLocaleString('fr-FR')} voix pour</> : 'voix non publiées'}
             {motion.majoriteRequise !== null && (
               <>, {motion.majoriteRequise.toLocaleString('fr-FR')} requises (majorité absolue des membres de l&apos;Assemblée)</>
             )}{' '}

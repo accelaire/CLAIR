@@ -10,6 +10,7 @@ import {
   type BilanGouvernement,
   type CouvertureChiffres,
   type Domaine,
+  type Engagement,
   type MotionCensure,
   type PersonneGouvernement,
   type ProjetLoi,
@@ -93,6 +94,22 @@ function LigneProjet({ p, chefDeFile }: { p: ProjetLoi; chefDeFile?: PersonneGou
   );
 }
 
+/** Clé React d'une motion : son scrutin, sinon (avant juin 2017) son jour et son rang. */
+export const cleMotion = (m: MotionCensure, i: number) => (m.scrutin ? `${m.scrutin.session}-${m.scrutin.numero}` : `${m.date}-${i}`);
+
+/** Le texte visé par un recours : un lien vers son dossier, ou, avant 2012, son titre tel que publié par l'Assemblée. */
+export function TexteEngagement({ e, className }: { e: Engagement; className?: string }) {
+  const t = e.texte ?? e.dossier;
+  if (!t) return null;
+  return t.uid ? (
+    <Link href={`/dossiers/${t.uid}`} className={className}>
+      {t.titre}
+    </Link>
+  ) : (
+    <span>{t.titre}</span>
+  );
+}
+
 export function Motion({ m }: { m: MotionCensure }) {
   const contenu = (
     <>
@@ -100,13 +117,18 @@ export function Motion({ m }: { m: MotionCensure }) {
         {m.premierSignataire ? `Motion de ${m.premierSignataire}` : 'Motion de censure'}
       </span>
       {' : '}
-      {m.pour.toLocaleString('fr-FR')} voix pour
+      {m.pour !== null ? <>{m.pour.toLocaleString('fr-FR')} voix pour</> : 'voix non publiées'}
       {m.majoriteRequise !== null && <>, {m.majoriteRequise.toLocaleString('fr-FR')} requises</>},{' '}
       {m.adoptee ? <strong>adoptée, le gouvernement est renversé</strong> : 'rejetée'}
       {' · '}
-      <Link href={scrutinHref(m.scrutin)} className="underline hover:text-foreground">
-        scrutin du {dateLongue(m.date)}
-      </Link>
+      {/* Avant juin 2017, CLAIR n'a pas le scrutin : le jour du vote, sans lien. */}
+      {m.scrutin ? (
+        <Link href={scrutinHref(m.scrutin)} className="underline hover:text-foreground">
+          scrutin du {dateLongue(m.date)}
+        </Link>
+      ) : (
+        <>vote du {dateLongue(m.date)}</>
+      )}
     </>
   );
   return m.adoptee ? (
@@ -118,7 +140,7 @@ export function Motion({ m }: { m: MotionCensure }) {
 
 /** Les textes portés comptés en tête, hors ratifications d'ordonnances et conventions. */
 export const textesPortes = (b: BilanGouvernement) =>
-  b.textes.liste.filter((p) => p.nature !== 'ratification_ordonnance' && p.nature !== 'convention');
+  (b.textes?.liste ?? []).filter((p) => p.nature !== 'ratification_ordonnance' && p.nature !== 'convention');
 
 /**
  * Projets de loi d'un gouvernement (SPEC-BILAN-MINISTRE.md, §2) : les textes
@@ -136,6 +158,8 @@ export function BilanTextes({
   couverture?: CouvertureChiffres | null;
 }) {
   const { textes } = bilan;
+  // Avant octobre 1977 : pas de données de projets de loi ; la page ne montre pas l'onglet.
+  if (!textes) return null;
   const portes = textesPortes(bilan);
   const aPart = textes.liste.filter((p) => p.nature === 'ratification_ordonnance' || p.nature === 'convention');
   const s = textes.parStadePortes;
@@ -247,7 +271,7 @@ export function BilanCensure({ bilan }: { bilan: BilanGouvernement }) {
   // Avant juin 2017 : pas de données (et non « aucun recours ») ; la page ne montre pas l'onglet.
   if (!engagements || !motions) return null;
   const motionsSpontanees = motions.liste.filter((m) => m.alinea === 2);
-  const motions493SansEngagement = motions.liste.filter((m) => m.alinea === 3 && !m.engagementDossierUid);
+  const motions493SansEngagement = motions.liste.filter((m) => m.alinea === 3 && !m.engagementIdentifie);
   // Les motions sans engagement identifié votées dans les 10 jours d'un 49.3.
   const sansEngagementApres = (jour: string) => {
     const fin = new Date(`${jour}T12:00:00Z`);
@@ -268,19 +292,17 @@ export function BilanCensure({ bilan }: { bilan: BilanGouvernement }) {
             Recours à l&apos;article 49, alinéa 3 ({engagements.length})
           </h3>
           <ol className="relative space-y-4 border-l-2 border-muted pl-6">
-            {engagements.map((e) => (
-              <li key={e.dossier.uid} className="relative">
+            {engagements.map((e, i) => (
+              <li key={e.dossier?.uid ?? `${e.date}-${i}`} className="relative">
                 <span className="absolute -left-[1.85rem] top-1.5 h-3 w-3 rounded-full bg-primary ring-2 ring-background" />
                 <p className="text-sm">
                   <span className="font-medium">{dateLongue(e.date)}</span> · 49.3 sur{' '}
-                  <Link href={`/dossiers/${(e.texte ?? e.dossier).uid}`} className="text-primary hover:underline">
-                    {(e.texte ?? e.dossier).titre}
-                  </Link>
+                  <TexteEngagement e={e} className="text-primary hover:underline" />
                 </p>
                 {e.motions.length > 0 ? (
                   <ul className="mt-1 space-y-1">
-                    {e.motions.map((m) => (
-                      <Motion key={`${m.scrutin.session}-${m.scrutin.numero}`} m={m} />
+                    {e.motions.map((m, i) => (
+                      <Motion key={cleMotion(m, i)} m={m} />
                     ))}
                   </ul>
                 ) : (
@@ -303,8 +325,8 @@ export function BilanCensure({ bilan }: { bilan: BilanGouvernement }) {
             Deux engagements votés le même jour : la source ne dit pas auquel chaque motion répond.
           </p>
           <ul className="mt-1 space-y-1">
-            {motions493SansEngagement.map((m) => (
-              <Motion key={`${m.scrutin.session}-${m.scrutin.numero}`} m={m} />
+            {motions493SansEngagement.map((m, i) => (
+              <Motion key={cleMotion(m, i)} m={m} />
             ))}
           </ul>
         </section>
@@ -316,8 +338,8 @@ export function BilanCensure({ bilan }: { bilan: BilanGouvernement }) {
             Motions de censure spontanées (article 49, alinéa 2) ({motionsSpontanees.length})
           </h3>
           <ul className="mt-1 space-y-1">
-            {motionsSpontanees.map((m) => (
-              <Motion key={`${m.scrutin.session}-${m.scrutin.numero}`} m={m} />
+            {motionsSpontanees.map((m, i) => (
+              <Motion key={cleMotion(m, i)} m={m} />
             ))}
           </ul>
         </section>

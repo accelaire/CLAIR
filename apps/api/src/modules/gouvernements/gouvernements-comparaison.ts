@@ -181,8 +181,8 @@ export class ComparaisonRequetes {
         (SELECT COUNT(*)::int FROM engagements_responsabilite e JOIN postes_ministeriels p ON p.id = e.poste_id
           WHERE p.gouvernement_id = g.id) AS engagements,
         (SELECT COUNT(*)::int FROM motions_censure m WHERE m.gouvernement_id = g.id) AS motions,
-        (SELECT COUNT(*)::int FROM motions_censure m JOIN scrutins s ON s.id = m.scrutin_id
-          WHERE m.gouvernement_id = g.id AND s.sort = 'adopte') AS "motionsAdoptees"
+        (SELECT COUNT(*)::int FROM motions_censure m
+          WHERE m.gouvernement_id = g.id AND m.adoptee) AS "motionsAdoptees"
       FROM gouvernements g
       WHERE g.id = ANY(${ids}::text[])`;
     return new Map(lignes.map(({ gouvernementId, ...l }) => [gouvernementId, l]));

@@ -61,6 +61,7 @@ import { completerPhotosSenateurs, type ResultatPhotosSenat } from './workers/ph
 import { corrigerOrateursAN } from './workers/orateurs-an.js';
 import { syncSenatFonctions } from './workers/senat-fonctions.js';
 import { syncBilanGouvernement, syncProjetsLoiHistoriques } from './workers/bilan-gouvernement.js';
+import { syncCensureHistorique } from './workers/censure-historique.js';
 import { syncGouvernements } from './workers/gouvernements.js';
 import { libererArchivesAMO30 } from './sources/assemblee-nationale/amo30-archive.js';
 import { SENAT_SESSION_MIN } from './workers/mandats.js';
@@ -1074,6 +1075,31 @@ program
       process.exit(0);
     } catch (error) {
       logger.error({ error: errorMessage(error) }, 'sync-projets-loi-historique failed');
+      process.exit(1);
+    }
+  });
+
+program
+  .command('sync-censure-historique')
+  .description(
+    'Recours au 49.3 et motions de censure de janvier 1959 au 19/06/2017 (G6, étape 5), lus dans les fichiers du dépôt ' +
+      '(listes de l’Assemblée nationale, src/sources/censure-historique) : écrit par différence les seules lignes historiques (clé), ' +
+      'jamais celles de la nuit (dossier ou scrutin). Jamais la nuit ; à relancer après une correction des fichiers ou un rechargement de la composition historique',
+  )
+  .option('--archive-an14 <chemin>', 'Lire Dossiers_Legislatifs_XIV.json.zip (archive figée de la 14e) pour relier les recours de Valls au dossier de leur texte')
+  .option('--dry-run', 'Compter sans écrire')
+  .action(async (options) => {
+    try {
+      const r = await syncCensureHistorique({ archiveAN14: options.archiveAn14, dryRun: !!options.dryRun });
+      console.log(`\n🏛️  49.3 et motions de censure historiques${options.dryRun ? ' (dry-run)' : ''} :`);
+      for (const table of ['engagements', 'motions'] as const) {
+        const c = r[table];
+        console.log(`   ${table.padEnd(12)}: ${c.lus} lus, ${c.crees} créés, ${c.modifies} modifiés, ${c.supprimes} supprimés, ${c.inchanges} inchangés`);
+      }
+      console.log(`   recours de Valls reliés à leur texte : ${r.textesValls}${options.archiveAn14 ? '' : ' (sans --archive-an14)'}`);
+      process.exit(0);
+    } catch (error) {
+      logger.error({ error: errorMessage(error) }, 'sync-censure-historique failed');
       process.exit(1);
     }
   });
