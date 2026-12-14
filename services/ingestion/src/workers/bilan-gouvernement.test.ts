@@ -272,7 +272,7 @@ describe('calculerProjets', () => {
   const ministre = poste({ id: 'min', uid: 'PM2', prenom: 'Bruno', nom: 'Le Maire', dateDebut: '2022-05-20' });
   const gouvernements = [{ id: 'g1', dateDebut: '2022-05-16', dateFin: null }];
   const depot = (signet: string, extra: Partial<DepotSenat> = {}): DepotSenat => ({
-    signet, typloicod: 'pjl', titreLong: 'Projet de loi relatif à X', dateDepot: '2022-06-15', numeroTexte: null,
+    signet, chambre: 'senat', typloicod: 'pjl', titreLong: 'Projet de loi relatif à X', dateDepot: '2022-06-15', numeroTexte: null,
     promulgue: false, examine: false, adopteDefinitivement: false,
     ministres: [{ rang: 1, prenom: 'Bruno', nom: 'LE MAIRE', fonction: 'ministre de l’économie' }], ...extra,
   });
@@ -326,6 +326,33 @@ describe('calculerProjets', () => {
       gouvernements,
     });
     expect(projets[0]).toMatchObject({ dossierId: 'senat-701', nature: 'ratification_ordonnance', chambreDepot: 'senat' });
+  });
+
+  it('historique : un dépôt à l’Assemblée transmis au Sénat garde sa chambre ; sans ministre nommé, le gouvernement du jour', () => {
+    const { projets } = calculerProjets({
+      dossiersAN: [],
+      depotsSenat: [depot('pjl21-702', { chambre: 'assemblee', ministres: [] }), depot('Polynesie', { typloicod: 'pjlc' })],
+      dossiersSenat: new Map([['pjl21-702', 'senat-702'], ['polynesie', 'senat-polynesie']]),
+      postes: [pm, ministre],
+      gouvernements,
+    });
+    expect(projets.map((p) => [p.dossierId, p.chambreDepot, p.gouvernementId, p.signataires.length, p.nature])).toEqual([
+      ['senat-702', 'assemblee', 'g1', 0, 'ordinaire'],
+      ['senat-polynesie', 'senat', 'g1', 1, 'constitutionnelle'],
+    ]);
+  });
+
+  it('rattache un auteur DOSLEG par son nom composé (« Bachelot-Narquin », « Bachelot » dans la composition)', () => {
+    const bachelot = poste({ id: 'rb', uid: 'P-RB', prenom: 'Roselyne', nom: 'Bachelot', dateDebut: '2022-05-20' });
+    const { projets, anomalies } = calculerProjets({
+      dossiersAN: [],
+      depotsSenat: [depot('pjl21-703', { ministres: [{ rang: 1, prenom: 'Roselyne', nom: 'BACHELOT-NARQUIN', fonction: null }] })],
+      dossiersSenat: new Map([['pjl21-703', 'senat-703']]),
+      postes: [pm, bachelot],
+      gouvernements,
+    });
+    expect(projets[0]!.signataires.map((s) => [s.posteId, s.role])).toEqual([['rb', 'chef_de_file']]);
+    expect(anomalies.auteursSenatNonRattaches).toEqual([]);
   });
 
   it('ignore une proposition (aucun signataire ministre) et un dépôt d’avant juin 2017', () => {

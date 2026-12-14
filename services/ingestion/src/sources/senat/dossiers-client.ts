@@ -14,7 +14,7 @@ import { logger } from '../../utils/logger';
 // TYPES
 // =============================================================================
 
-interface DoslegLoi {
+export interface DoslegLoi {
   loicod: string;           // Ex: "150" (ID interne)
   signet: string | null;    // Ex: "pjl99-342" (ref pour le lien - IMPORTANT!)
   typloicod: string;        // Ex: "PPL " (proposition de loi)
@@ -130,6 +130,54 @@ function mapProcedure(typloicod: string | null): { code: string | null; libelle:
   return {
     code,
     libelle: mapping[code] || null,
+  };
+}
+
+/**
+ * Le dossier `SENAT-<signet>` d'une loi DOSLEG : seule construction, pour la
+ * synchro des dossiers et pour le chargement des projets de loi historiques
+ * (G6, étape 3), qui crée les dossiers qu'elle ne trouve pas.
+ */
+export function dossierSenatDeLoi(loi: DoslegLoi): TransformedDossierSenat | null {
+  // Use signet as the ref (e.g., "pjl24-661") - skip if no signet
+  if (!loi.signet) return null;
+  const ref = loi.signet.trim().toLowerCase();
+
+  const procedure = mapProcedure(loi.typloicod);
+  const titre = loi.loitit || loi.loiint || loi.loient || ref;
+
+  return {
+    uid: `SENAT-${ref}`,
+    ref,
+    titre: titre.substring(0, 1000),
+    titreCourt: loi.loient?.substring(0, 255) || null,
+    procedureCode: procedure.code,
+    procedureLibelle: procedure.libelle,
+    urlSenat: `https://www.senat.fr/dossier-legislatif/${ref}.html`,
+    urlAN: loi.urlAN,
+    etat: mapEtat(loi.etaloicod),
+    loiNumero: loi.numero,
+    loiDateJO: loi.loidatjo,
+    urgence: loi.urgence === 'OUI',
+  };
+}
+
+/** Une ligne `loi` du dump lue par colonnes nommées (`telechargerTablesDump`). */
+export function loiDeLigneDump(l: Readonly<Record<string, string | null>>): DoslegLoi {
+  return {
+    loicod: cleanString(l.loicod) ?? '',
+    signet: cleanString(l.signet),
+    typloicod: cleanString(l.typloicod) || '',
+    etaloicod: cleanString(l.etaloicod),
+    numero: cleanString(l.numero),
+    loient: cleanString(l.loient),
+    loitit: cleanString(l.loitit),
+    loiint: cleanString(l.loiint),
+    urgence: cleanString(l.urgence),
+    urlJo: cleanString(l.url_jo),
+    loidatjo: parseDate(l.loidatjo),
+    dateLoi: parseDate(l.date_loi),
+    urlAN: cleanString(l.url_an),
   };
 }
 
@@ -280,27 +328,8 @@ export class SenatDossiersClient {
       const dossiers: TransformedDossierSenat[] = [];
 
       for (const loi of lois.values()) {
-        // Use signet as the ref (e.g., "pjl24-661") - skip if no signet
-        if (!loi.signet) continue;
-        const ref = loi.signet.trim().toLowerCase();
-
-        const procedure = mapProcedure(loi.typloicod);
-        const titre = loi.loitit || loi.loiint || loi.loient || ref;
-
-        dossiers.push({
-          uid: `SENAT-${ref}`,
-          ref,
-          titre: titre.substring(0, 1000),
-          titreCourt: loi.loient?.substring(0, 255) || null,
-          procedureCode: procedure.code,
-          procedureLibelle: procedure.libelle,
-          urlSenat: `https://www.senat.fr/dossier-legislatif/${ref}.html`,
-          urlAN: loi.urlAN,
-          etat: mapEtat(loi.etaloicod),
-          loiNumero: loi.numero,
-          loiDateJO: loi.loidatjo,
-          urgence: loi.urgence === 'OUI',
-        });
+        const dossier = dossierSenatDeLoi(loi);
+        if (dossier) dossiers.push(dossier);
       }
 
       // Sort by ref (most recent first based on year in ref)
