@@ -628,8 +628,8 @@ function createParlementairesRoutes(forcedChambre?: Chambre): FastifyPluginAsync
         tags: [chambreLabel, 'Questions'],
         summary: `Questions au Gouvernement d'un ${chambreLabel.toLowerCase().slice(0, -1)}`,
         description:
-          'Ses questions écrites, orales sans débat et au Gouvernement (Assemblée : 15e législature et suivantes ; ' +
-          'Sénat : depuis le 21 juin 2017), de la plus récente à la plus ancienne : statut, ministère, délai de ' +
+          'Ses questions écrites, orales sans débat et au Gouvernement (Assemblée : 14e législature et suivantes ; ' +
+          'Sénat : depuis 1978), de la plus récente à la plus ancienne : statut, ministère, délai de ' +
           'réponse en jours (dates de JO) et `dansLesDelais` (réponse au plus tard deux mois après la question). ' +
           'Ni le texte ni la réponse : `/questions/:uid` les donne. `parNature` compte toutes ses questions, sans ' +
           'les filtres.',

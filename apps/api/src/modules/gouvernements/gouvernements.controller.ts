@@ -19,7 +19,8 @@ const DEFINITIONS_QUESTIONS =
   'délais des répondues (dates de JO). `reponduesDansLesDelais` : au plus tard deux mois après la question. ' +
   '`signalement` (Assemblée) : questions signalées, réponse attendue sous dix jours. `dateCalcul` : le jour qui fait ' +
   'passer une question en attente hors délai. Les questions au Gouvernement, posées et répondues en séance, ne sont ' +
-  'que comptées. Avant juin 2017, le Sénat seul (depuis 1978, sans texte). Avant le 17 juin 2002, le Sénat ne ' +
+  'que comptées. Avant juin 2017, sans texte : le Sénat depuis 1978, et l’Assemblée depuis juin 2012 (14e législature) ; ' +
+  'avant le 19 juin 2012, le Sénat seul. Avant le 17 juin 2002, le Sénat ne ' +
   'nomme pas le ministre qui répond : CLAIR le déduit du thème de la réponse et de la composition du gouvernement à ' +
   'sa date (`liaison` = `theme_date`). `deduites` : ces questions, comptées pour un gouvernement et un domaine ' +
   '(`comptees` = true), tenues à part, hors des chiffres, pour une personne (`comptees` = false).';
@@ -149,7 +150,7 @@ export const gouvernementsRoutes: FastifyPluginAsync = async (fastify) => {
         'Une personne qui a occupé au moins un poste ministériel depuis 1959, qu’elle ait une fiche parlementaire ou non : ' +
         'sa date de naissance, ses présidences de la République (`presidences`), ses postes, et pour chaque poste son bilan : ' +
         'les projets de loi signés (`textes` : chef de file ou cosignataire, avec leur stade, depuis octobre 1977, et la ' +
-        '`couverture` des textes sur les jours du poste, partielle avant juin 2017), le nombre de réponses en séance par ' +
+        '`couverture` des textes sur les jours du poste, partielle avant juin 2012), le nombre de réponses en séance par ' +
         'chambre (`reponses`, depuis juin 2017) et, pour un Premier ministre, ses recours au 49.3 et les motions de censure ' +
         'votées contre son gouvernement (`premierMinistre`, depuis juin 2017). Chaque bloc vaut null hors de sa couverture ' +
         '(pas de données, et non zéro) ; `bilan` vaut null pour un poste fini avant octobre 1977.',
@@ -327,7 +328,7 @@ export const gouvernementsRoutes: FastifyPluginAsync = async (fastify) => {
         'Les postes ministériels dans l’ordre protocolaire, avec les dates de chaque titulaire (remaniements compris) ' +
         'avec le slug de membre de chaque titulaire et le lien vers sa fiche parlementaire quand il en a une. `bilan` : les projets de ' +
         'loi déposés, leur nature et leur stade (promulgué, adopté, examiné, déposé sans examen), depuis octobre 1977 ' +
-        '(partiels avant juin 2017, voir `couvertures.textes`), puis les recours au 49.3 (`engagements`) et les motions ' +
+        '(partiels avant juin 2012, voir `couvertures.textes`), puis les recours au 49.3 (`engagements`) et les motions ' +
         'de censure (`motions`), null avant juin 2017. Pour un gouvernement sans données de bilan (avant octobre 1977), ' +
         '`bilan` vaut null et `couverture` « avant_2017 » (nom gardé : « sans données de bilan ») : pas de données, et non ' +
         'zéro. ' + DEFINITION_COUVERTURES,

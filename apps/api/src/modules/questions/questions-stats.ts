@@ -39,7 +39,7 @@ import { jourAParis } from '../../utils/jour-paris';
 export const SOURCE_QUESTIONS = {
   nom:
     'open data de l’Assemblée nationale (questions écrites, orales sans débat et au Gouvernement, ' +
-    '15e législature et suivantes) et du Sénat (base des questions, depuis 1978)',
+    '14e législature et suivantes) et du Sénat (base des questions, depuis 1978)',
   url: 'https://data.assemblee-nationale.fr/travaux-parlementaires/questions',
 } as const;
 

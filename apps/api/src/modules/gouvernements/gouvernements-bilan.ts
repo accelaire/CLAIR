@@ -14,7 +14,8 @@ import { jourAParis } from '../../utils/jour-paris';
 export const SOURCE_BILAN = {
   nom:
     'open data de l’Assemblée nationale (dossiers législatifs, scrutins, comptes rendus) et du Sénat ' +
-    '(base DOSLEG pour les ministres des projets déposés au Sénat, et pour les projets d’octobre 1977 à juin 2017, comptes rendus)',
+    '(base DOSLEG pour les ministres des projets déposés au Sénat, et pour les projets d’octobre 1977 à juin 2012, comptes rendus) ; ' +
+    'dossiers de la 14e législature de l’Assemblée pour les projets de juin 2012 à juin 2017',
   url: 'https://data.assemblee-nationale.fr/travaux-parlementaires/dossiers-legislatifs',
 } as const;
 
@@ -167,7 +168,7 @@ function bilanVide() {
       chefDeFile: ReturnType<typeof compterProjets>;
       cosignataire: number;
       liste: Array<{ role: string } & ReturnType<typeof projet>> | undefined;
-      /** Couverture des textes sur les jours du poste : partielle avant juin 2017 (couverture.ts) */
+      /** Couverture des textes sur les jours du poste : partielle avant juin 2012 (couverture.ts) */
       couverture: Couverture;
     },
     /** null hors de la couverture des réponses en séance (avant juin 2017) : jamais 0 faute de données */
