@@ -111,6 +111,15 @@ export const COUVERTURES: Record<Indicateur, readonly PeriodeCouverture[]> = {
   ],
   censure: [
     {
+      // 49.3 et motions de 1959 à juin 2017 (G6, étape 5) : listes publiées par
+      // l'Assemblée, chargées une fois (sources/censure-historique).
+      debut: '1959-01-08',
+      fin: '2017-06-19',
+      etat: 'complete',
+      perimetre: null,
+      source: 'listes des engagements de responsabilité et des motions de censure de l’Assemblée nationale',
+    },
+    {
       debut: DEBUT_15E,
       fin: null,
       etat: 'complete',

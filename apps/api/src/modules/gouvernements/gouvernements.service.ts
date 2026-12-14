@@ -374,9 +374,9 @@ export class GouvernementsService {
     const couverture = couvertureBilan(gouvernement.dateDebut, gouvernement.dateFin);
     // Le bilan réunit les textes et la censure : chacun se lit avec sa couverture (`couvertures`).
     const avecCensure = aDesDonnees('censure', gouvernement.dateDebut, gouvernement.dateFin);
-    const avecBilan = avecCensure || aDesDonnees('textes', gouvernement.dateDebut, gouvernement.dateFin);
-    // Avant juin 2017, les textes seuls : 49.3 et motions null (D17.7).
-    const bilan = avecBilan ? await this.bilan.duGouvernement(id, { censure: avecCensure }) : null;
+    const avecTextes = aDesDonnees('textes', gouvernement.dateDebut, gouvernement.dateFin);
+    // Chacun null hors de sa couverture (D17.7) : avant octobre 1977, la censure seule (étape 5).
+    const bilan = avecCensure || avecTextes ? await this.bilan.duGouvernement(id, { censure: avecCensure, textes: avecTextes }) : null;
 
     const voisin = (g: (typeof gouvernements)[number] | undefined) => (g ? { slug: g.slug, nom: g.nom } : null);
     const result = {
@@ -809,7 +809,8 @@ export class GouvernementsService {
       chambre === 'senat'
         ? Promise.resolve([])
         : this.prisma.engagementResponsabilite.findMany({
-          where: { date: dansLaPeriode },
+          // Les recours de la nuit seulement : l'agenda d'avant 2017 est le ticket #179.
+          where: { date: dansLaPeriode, dossierId: { not: null } },
           select: {
             id: true, date: true,
             poste: { select: { gouvernementId: true } },
@@ -847,7 +848,9 @@ export class GouvernementsService {
         id: `engagement:${e.id}`, type: 'engagement' as const, date: jour(e.date), chambre: 'assemblee',
         gouvernement: gouv(e.poste.gouvernementId), dossier: e.dossierTexte ?? e.dossier,
       })),
+      // Le filtre sur le scrutin écarte les motions d'avant 2017, qui n'en ont pas (#179).
       ...motions
+        .flatMap((m) => (m.scrutin ? [{ ...m, scrutin: m.scrutin }] : []))
         .filter((m) => jourAParis(m.scrutin.date) >= du && jourAParis(m.scrutin.date) <= au)
         .map((m) => ({
           id: `motion:${m.id}`, type: 'motion' as const, date: jourAParis(m.scrutin.date), chambre: 'assemblee',

@@ -129,17 +129,23 @@ function applicationDuProjet(
   return { statut: statutLoi(l), mesuresAttendues: l.mesuresAttendues, mesuresAppliquees: l.mesuresAppliquees };
 }
 
+/**
+ * Une motion telle que lue. Jour, voix, majorité et sort sont ceux de la
+ * motion (recopiés du scrutin par la nuit, lus dans la liste de l'Assemblée
+ * pour l'historique, G6 D19.2) ; une motion d'avant juin 2017 n'a pas de scrutin.
+ */
 export interface MotionLue {
-  scrutinId: string;
-  numero: number;
-  chambre: string;
-  session: string;
+  scrutinId: string | null;
+  numero: number | null;
+  chambre: string | null;
+  session: string | null;
   date: Date;
-  sort: string;
-  nombrePour: number;
-  majoriteRequise: string | null;
+  adoptee: boolean | null;
+  nombrePour: number | null;
+  majoriteRequise: number | null;
   alinea: number;
   premierSignataire: string | null;
+  engagementId: string | null;
   engagementDossierUid: string | null;
   gouvernementId: string;
   engagementDate: Date | null;
@@ -148,18 +154,26 @@ export interface MotionLue {
 }
 
 function motion(m: MotionLue) {
-  const requis = m.majoriteRequise ? Number.parseInt(m.majoriteRequise, 10) : NaN;
   return {
     date: jour(m.date),
     alinea: m.alinea,
     premierSignataire: m.premierSignataire,
     pour: m.nombrePour,
-    // Majorité absolue des membres composant l'Assemblée, telle que publiée avec le scrutin.
-    majoriteRequise: Number.isFinite(requis) ? requis : null,
-    adoptee: m.sort === 'adopte',
-    scrutin: { numero: m.numero, chambre: m.chambre, session: m.session },
+    // Majorité absolue des membres composant l'Assemblée, telle que publiée avec le scrutin
+    // (ou par la liste des motions de l'Assemblée, avant juin 2017).
+    majoriteRequise: m.majoriteRequise,
+    adoptee: m.adoptee === true,
+    // Avant juin 2017, CLAIR n'a pas le scrutin : null, et pas de lien.
+    scrutin: m.scrutinId && m.numero !== null && m.chambre && m.session ? { numero: m.numero, chambre: m.chambre, session: m.session } : null,
     engagementDossierUid: m.engagementDossierUid,
+    // Reliée à un recours au 49.3 : par son dossier depuis 2017, par la liste de l'Assemblée avant.
+    engagementIdentifie: m.engagementId !== null,
   };
+}
+
+/** Le texte visé par un recours : son dossier, sinon (avant 2012) son titre tel que publié par l'Assemblée. */
+function texteEngagement(e: { dossierTexte: { uid: string; titre: string } | null; texteTitre: string | null }) {
+  return e.dossierTexte ?? (e.texteTitre ? { uid: null, titre: e.texteTitre } : null);
 }
 
 function bilanVide() {
@@ -177,7 +191,8 @@ function bilanVide() {
       engagements: number;
       motions: number;
       motionsAdoptees: number;
-      listeEngagements: Array<{ date: string; dossier: { uid: string; titre: string }; texte: { uid: string; titre: string } | null }> | undefined;
+      /** Recours d'avant juin 2017 : ni dossier, et un texte sans uid (son titre publié). */
+      listeEngagements: Array<{ date: string; dossier: { uid: string; titre: string } | null; texte: { uid: string | null; titre: string } | null }> | undefined;
       listeMotions: Array<ReturnType<typeof motion>> | undefined;
     },
   };
@@ -190,27 +205,28 @@ export class BilanGouvernements {
 
   private motions(where: Prisma.Sql) {
     return this.prisma.$queryRaw<MotionLue[]>`
-      SELECT m.scrutin_id AS "scrutinId", s.numero, s.chambre, s.session, s.date, s.sort,
-             s.nombre_pour AS "nombrePour",
-             s.source_data->'syntheseVote'->>'nbrSuffragesRequis' AS "majoriteRequise",
-             m.alinea, m.premier_signataire AS "premierSignataire", ed.uid AS "engagementDossierUid",
+      SELECT m.scrutin_id AS "scrutinId", s.numero, s.chambre, s.session, m.date, m.adoptee,
+             m.pour AS "nombrePour", m.majorite_requise AS "majoriteRequise",
+             m.alinea, m.premier_signataire AS "premierSignataire",
+             m.engagement_id AS "engagementId", ed.uid AS "engagementDossierUid",
              m.gouvernement_id AS "gouvernementId", e.date AS "engagementDate",
              et.uid AS "texteUid", et.titre AS "texteTitre"
       FROM motions_censure m
-      JOIN scrutins s ON s.id = m.scrutin_id
+      LEFT JOIN scrutins s ON s.id = m.scrutin_id
       LEFT JOIN engagements_responsabilite e ON e.id = m.engagement_id
       LEFT JOIN dossiers_legislatifs ed ON ed.id = e.dossier_id
       LEFT JOIN dossiers_legislatifs et ON et.id = e.dossier_texte_id
       WHERE ${where}
-      ORDER BY s.date, s.numero`;
+      ORDER BY m.date, s.numero, m.cle`;
   }
 
   /**
    * Le bilan d'un gouvernement, pour sa page. `censure` : ses jours ont des
-   * données de 49.3 et de censure ; sinon `engagements` et `motions` sont null
-   * (avant juin 2017, les textes seuls), jamais vides faute de données.
+   * données de 49.3 et de censure ; sinon `engagements` et `motions` sont null.
+   * `textes` : ses jours ont des projets de loi (depuis octobre 1977) ; sinon
+   * `textes` est null (Debré à Chirac I : la censure seule). Jamais vides faute de données.
    */
-  async duGouvernement(gouvernementId: string, couverts: { censure: boolean } = { censure: true }) {
+  async duGouvernement(gouvernementId: string, couverts: { censure: boolean; textes: boolean } = { censure: true, textes: true }) {
     const [projets, engagements, motions] = await Promise.all([
       this.prisma.projetLoi.findMany({
         where: { gouvernementId },
@@ -228,9 +244,11 @@ export class BilanGouvernements {
       }),
       this.prisma.engagementResponsabilite.findMany({
         where: { poste: { gouvernementId } },
-        orderBy: [{ date: 'asc' }, { id: 'asc' }],
+        orderBy: [{ date: 'asc' }, { cle: 'asc' }, { id: 'asc' }],
         select: {
+          id: true,
           date: true,
+          texteTitre: true,
           dossier: { select: { uid: true, titre: true } },
           dossierTexte: { select: { uid: true, titre: true } },
         },
@@ -239,7 +257,7 @@ export class BilanGouvernements {
     ]);
 
     return {
-      textes: {
+      textes: !couverts.textes ? null : {
         ...compterProjets(projets),
         liste: projets.map((p) => {
           const chef = p.signataires.find((s) => s.role === 'chef_de_file')?.poste;
@@ -258,8 +276,8 @@ export class BilanGouvernements {
         ? engagements.map((e) => ({
             date: jour(e.date),
             dossier: e.dossier,
-            texte: e.dossierTexte,
-            motions: motions.filter((m) => m.engagementDossierUid === e.dossier.uid).map(motion),
+            texte: texteEngagement(e),
+            motions: motions.filter((m) => m.engagementId === e.id).map(motion),
           }))
         : null,
       motions: couverts.censure
@@ -267,7 +285,7 @@ export class BilanGouvernements {
             total: motions.length,
             alinea2: motions.filter((m) => m.alinea === 2).length,
             alinea3: motions.filter((m) => m.alinea === 3).length,
-            adoptees: motions.filter((m) => m.sort === 'adopte').length,
+            adoptees: motions.filter((m) => m.adoptee === true).length,
             liste: motions.map(motion),
           }
         : null,
@@ -304,10 +322,11 @@ export class BilanGouvernements {
       }),
       this.prisma.engagementResponsabilite.findMany({
         where: { OR: [{ dossierTexteId: { in: ids } }, { dossierId: { in: ids } }] },
-        orderBy: [{ date: 'asc' }, { id: 'asc' }],
+        orderBy: [{ date: 'asc' }, { cle: 'asc' }, { id: 'asc' }],
         select: {
           id: true,
           date: true,
+          texteTitre: true,
           dossier: { select: { uid: true, titre: true } },
           dossierTexte: { select: { uid: true, titre: true } },
           poste: { select: { gouvernementId: true, membre: { select: selectionPersonne } } },
@@ -332,10 +351,10 @@ export class BilanGouvernements {
       engagements: engagements.map((e) => ({
         date: jour(e.date),
         dossier: e.dossier,
-        texte: e.dossierTexte,
+        texte: texteEngagement(e),
         gouvernementId: e.poste.gouvernementId,
         premierMinistre: personne(e.poste.membre),
-        motions: motions.filter((m) => m.engagementDossierUid === e.dossier.uid).map(motion),
+        motions: motions.filter((m) => m.engagementId === e.id).map(motion),
       })),
     };
   }
@@ -394,8 +413,11 @@ export class BilanGouvernements {
         GROUP BY 1, 2`,
       this.prisma.engagementResponsabilite.findMany({
         where: { posteId: { in: ids } },
-        orderBy: [{ date: 'asc' }, { id: 'asc' }],
-        select: { posteId: true, date: true, dossier: { select: { uid: true, titre: true } }, dossierTexte: { select: { uid: true, titre: true } } },
+        orderBy: [{ date: 'asc' }, { cle: 'asc' }, { id: 'asc' }],
+        select: {
+          posteId: true, date: true, texteTitre: true,
+          dossier: { select: { uid: true, titre: true } }, dossierTexte: { select: { uid: true, titre: true } },
+        },
       }),
     ]);
 
@@ -406,7 +428,7 @@ export class BilanGouvernements {
         const fin = p.dateFin ?? new Date('9999-12-31T00:00:00Z');
         motionsPM.set(
           p.id,
-          await this.motions(Prisma.sql`m.gouvernement_id = ${p.gouvernementId} AND s.date::date BETWEEN ${p.dateDebut} AND ${fin}`),
+          await this.motions(Prisma.sql`m.gouvernement_id = ${p.gouvernementId} AND m.date BETWEEN ${p.dateDebut} AND ${fin}`),
         );
       }),
     );
@@ -445,9 +467,9 @@ export class BilanGouvernements {
         bilan.premierMinistre = {
           engagements: eng.length,
           motions: mot.length,
-          motionsAdoptees: mot.filter((m) => m.sort === 'adopte').length,
+          motionsAdoptees: mot.filter((m) => m.adoptee === true).length,
           listeEngagements: details
-            ? eng.map((e) => ({ date: jour(e.date), dossier: e.dossier, texte: e.dossierTexte }))
+            ? eng.map((e) => ({ date: jour(e.date), dossier: e.dossier, texte: texteEngagement(e) }))
             : undefined,
           listeMotions: details ? mot.map(motion) : undefined,
         };
