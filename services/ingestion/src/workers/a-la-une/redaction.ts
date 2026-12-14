@@ -152,7 +152,22 @@ function ligneGroupe(g: GroupeAuVote): string {
 }
 
 /** Une étape de navette, sans tiret cadratin (le modèle le recopierait). */
-const etapeSansTiret = (e: string) => e.replace(/\s+—\s+/g, ', ');
+/**
+ * Une étape de la navette, datée comme le reste des faits : `parcoursDossier`
+ * écrit « 04/11/2026 — … », le modèle écrit « le 4 novembre », et le contrôle
+ * des nombres ne trouverait ni 4 ni 9 dans les faits.
+ */
+const etapeNavette = (e: string) =>
+  e
+    .replace(/^(\d{2})\/(\d{2})\/(\d{4})/, (_, j, m, a) => jourFr(new Date(`${a}-${m}-${j}T12:00:00Z`)))
+    .replace(/\s+—\s+/g, ', ');
+
+/**
+ * Le titre d'un dossier du Sénat (DOSLEG `loitit`) ne porte pas sa nature :
+ * « pour 2027 » est le « Projet de loi de finances pour 2027 ».
+ */
+const titreDuTexte = (t: { titre: string; procedure: string | null }) =>
+  /^\p{Ll}/u.test(t.titre) && t.procedure ? `${t.procedure} ${t.titre}` : t.titre;
 
 /** Le 49.3 nommé comme tout le monde le nomme, pour que le contrôle des nombres l'accepte. */
 const avec49_3 = (libelle: string) => (/article 49,? alinéa 3/i.test(libelle) && !libelle.includes('49.3') ? `${libelle} (49.3)` : libelle);
@@ -172,7 +187,7 @@ export function composerFaits(d: DonneesFaits): Faits {
     lignes.push('', 'TEXTES');
     // Un même texte a souvent deux dossiers (Assemblée et Sénat) : une ligne.
     const vus = new Set<string>();
-    for (const t of d.textes.filter((x) => (vus.has(x.titre) ? false : (vus.add(x.titre), true)))) {
+    for (const t of d.textes.map((x) => ({ ...x, titre: titreDuTexte(x) })).filter((x) => (vus.has(x.titre) ? false : (vus.add(x.titre), true)))) {
       const etapes = [
         t.procedure,
         t.etat ? (ETATS[t.etat] ?? t.etat) : null,
@@ -181,7 +196,7 @@ export function composerFaits(d: DonneesFaits): Faits {
         t.loi ? `loi n° ${t.loi.numero}${t.loi.dateJO ? ` publiée au Journal officiel le ${jourFr(t.loi.dateJO)}` : ''}` : null,
       ].filter(Boolean);
       lignes.push(`- ${t.titre}${etapes.length ? ` (${etapes.join(' ; ')})` : ''}`);
-      for (const e of t.navette) lignes.push(`  Navette : ${etapeSansTiret(e)}`);
+      for (const e of t.navette) lignes.push(`  Navette : ${etapeNavette(e)}`);
     }
   }
 

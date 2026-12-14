@@ -11,8 +11,10 @@ const donnees: DonneesFaits = {
       depot: new Date('2026-10-01T10:00:00Z'),
       adoption: null,
       loi: null,
-      navette: ['3 décembre 2026 — Commission mixte paritaire : désaccord'],
+      navette: ['03/12/2026 — Commission mixte paritaire : désaccord'],
     },
+    // Le même texte au Sénat : titre DOSLEG sans sa nature.
+    { titre: 'pour 2027', procedure: 'Projet de loi de finances', etat: 'en_cours', depot: null, adoption: null, loi: null, navette: [] },
   ],
   votes: [
     {
@@ -68,6 +70,8 @@ describe('composerFaits', () => {
     expect(faits.texte).toContain('Navette : 3 décembre 2026, Commission mixte paritaire : désaccord');
     expect(faits.texte).toContain('- Projet de loi de finances pour 2027 (Projet de loi de finances ; en cours d\'examen ; déposé le 1er octobre 2026)');
     expect(faits.texte).not.toContain('—');
+    expect(faits.texte).not.toMatch(/^- pour 2027/m);
+    expect(faits.texte.match(/^- Projet de loi de finances pour 2027/gm)).toHaveLength(1);
     expect(faits.texte).toContain('rejeté, 251 voix pour');
     expect(faits.texte).toContain('adopté par 289 voix pour, 270 contre, 1 abstention');
     expect(faits.texte).toContain('LFI-NFP (La France insoumise - Nouveau Front Populaire) : 71 pour');
