@@ -190,7 +190,7 @@ export default function MentionsLegalesPage() {
                   >
                     Direction de l&apos;Information Légale et Administrative (DILA)
                   </a>{' '}
-                  (Licence Ouverte / Open Licence)
+                  : comptes rendus des débats et base LEGI (Licence Ouverte / Open Licence)
                 </li>
                 <li>
                   <a
@@ -253,6 +253,27 @@ export default function MentionsLegalesPage() {
               <p>
                 <strong className="text-foreground">Conception et développement :</strong>{' '}
                 Équipe CLAIR et contributeurs open source
+              </p>
+              <p>
+                <strong className="text-foreground">Repérage des références au droit :</strong>{' '}
+                <a
+                  href="https://git.tricoteuses.fr/logiciels/tricoteuses-juridique/src/branch/main/packages/tisseuse"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary hover:underline"
+                >
+                  Tisseuse
+                </a>
+                , de{' '}
+                <a
+                  href="https://www.tricoteuses.fr/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary hover:underline"
+                >
+                  Tricoteuses
+                </a>{' '}
+                (AGPL-3.0)
               </p>
               <p>
                 <strong className="text-foreground">Icônes :</strong>{' '}
