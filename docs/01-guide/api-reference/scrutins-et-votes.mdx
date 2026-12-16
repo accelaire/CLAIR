@@ -9,10 +9,10 @@ description: Scrutins publics de l'Assemblée et du Sénat, votes nominatifs (po
 
 | Méthode | Route | Description |
 | :--- | :--- | :--- |
-| `GET` | `/api/v1/scrutins` | Liste paginée des scrutins des deux chambres, filtrable |
+| `GET` | `/api/v1/scrutins` | Liste paginée des scrutins des deux chambres et du Congrès, filtrable |
 | `GET` | `/api/v1/scrutins/importants` | Scrutins récents les plus importants |
 | `GET` | `/api/v1/scrutins/tags` | Tags thématiques des scrutins |
-| `GET` | `/api/v1/scrutins/annees`, `/periodes` | Années et périodes couvertes |
+| `GET` | `/api/v1/scrutins/annees`, `/periodes` | Années et périodes couvertes (`/periodes` : législatures de l'Assemblée et sessions du Sénat ; avec `chambre=congres`, une liste vide) |
 | `GET` | `/api/v1/scrutins/:numero` | Détail d'un scrutin, avec ses votes. Pour une motion de censure, `motionCensure` donne le gouvernement visé (celui en fonction le jour du vote), l'alinéa, le premier signataire, les voix pour et la majorité requise, et le 49.3 auquel elle répond avec son texte ; `null` pour les autres scrutins. `renvoisTitre` : les articles et textes de loi cités dans le titre ; `renvoisResume` : ceux du résumé IA (voir plus bas) |
 | `GET` | `/api/v1/scrutins/:numero/votes` | Votes nominatifs, filtrables par `position` et `groupe` |
 | `GET` | `/api/v1/scrutins/:numero/interventions` | Prises de parole qui ont précédé le vote |
@@ -23,7 +23,7 @@ Toutes les routes, avec leurs schémas de réponse : [explorateur de l'API](/api
 
 ## 🔎 Identifier un scrutin
 
-`numero` n'identifie un scrutin qu'avec sa chambre et sa session : au Sénat, la numérotation repart à chaque session. Les routes `/:numero` acceptent donc `chambre` (`assemblee` par défaut, ou `senat`) et `session` (la législature à l'Assemblée, par exemple `17` ; l'année de session au Sénat, par exemple `2024`). Sans `session`, c'est le scrutin le plus récent portant ce numéro qui est renvoyé.
+`numero` n'identifie un scrutin qu'avec sa chambre et sa session : au Sénat, la numérotation repart à chaque session, et les votes du Congrès ont leur propre numérotation. Les routes `/:numero` acceptent donc `chambre` (`assemblee` par défaut, `senat` ou `congres`) et `session` (la législature à l'Assemblée et au Congrès, par exemple `17` ; l'année de session au Sénat, par exemple `2024`). Sans `session`, c'est le scrutin le plus récent portant ce numéro qui est renvoyé. Un vote du Congrès a `sourceUrl: null` : l'adresse publiée par l'archive de l'Assemblée ne mène à aucune page.
 
 ---
 
@@ -32,7 +32,7 @@ Toutes les routes, avec leurs schémas de réponse : [explorateur de l'API](/api
 | Paramètre | Valeurs |
 | :--- | :--- |
 | `page`, `limit` | Pagination (`limit` jusqu'à 100, 20 par défaut) |
-| `chambre` | `assemblee` ou `senat` |
+| `chambre` | `assemblee`, `senat` ou `congres` (sans ce filtre, la liste contient les deux chambres et le Congrès) |
 | `type` | Mode de scrutin : `solennel`, `ordinaire`, `motion`. Au Sénat, `solennel` regroupe les votes personnels (scrutins solennels et à la tribune), reconnus à leurs délégations à partir de la session 2014-2015 |
 | `nature` | Ce sur quoi porte le vote : `ensemble`, `article`, `amendement`, `credits`, `motion`, `declaration`, `autre` |
 | `sort` | Résultat : `adopte` ou `rejete` |
