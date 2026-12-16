@@ -6,6 +6,7 @@ import { isScrutinAdopte, scrutinSortLabel } from '@/lib/scrutin-sort';
 import { OG_CARD_VERSION } from '@/lib/og-version';
 import PageClient from './PageClient';
 import type { ScrutinDetail } from './PageClient';
+import { libelleChambreScrutin } from '@/lib/chambre-scrutin';
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://clair.vote';
 
@@ -51,8 +52,7 @@ export async function generateMetadata({
   const data = response?.data;
   if (!data) return {};
 
-  const chambreLabel =
-    data.chambre === 'senat' ? 'Sénat' : 'Assemblée nationale';
+  const chambreLabel = libelleChambreScrutin(data.chambre);
   const title = `Scrutin n\u00b0${data.numero} — ${data.titre}`;
   const resultLabel = scrutinSortLabel(data.sort);
   const description = `${chambreLabel} — ${resultLabel} (${data.nombrePour} pour, ${data.nombreContre} contre, ${data.nombreAbstention} abstentions). ${data.titre}`;

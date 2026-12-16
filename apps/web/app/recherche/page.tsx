@@ -18,6 +18,7 @@ import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
 import { legislatureLabel, mandatureLabel } from '@/lib/periodes';
 import { creditPhoto, libellePoste, moisAnnee, photoDe, type PersonneGouvernement, type PhotoCommons } from '@/lib/gouvernements';
 import { COULEUR_ETAPE, LIBELLE_CHAMBRE, cheminPetition, dateLongue, libelleEtape, signaturesEnClair, type ChambrePetition, type TypeEtapePetition } from '@/lib/petitions';
+import { libelleChambreScrutin, type ChambreScrutin } from '@/lib/chambre-scrutin';
 
 // La recherche présente des personnes, pas des tables : un parlementaire et
 // le membre du Gouvernement qu'il a été font un seul résultat, anciens compris
@@ -100,7 +101,7 @@ interface Scrutin {
   _type: 'scrutin';
   id: string;
   numero: number;
-  chambre: 'assemblee' | 'senat';
+  chambre: ChambreScrutin;
   session: string | null;
   date: string;
   titre: string;
@@ -351,7 +352,7 @@ function carteDe(r: Resultat): Carte {
         detail: [
           `Scrutin n° ${r.numero}`,
           new Date(r.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }),
-          chambreLibelle(r.chambre),
+          libelleChambreScrutin(r.chambre),
         ].join(' · '),
         icone,
         teinte,

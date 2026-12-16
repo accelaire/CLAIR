@@ -24,6 +24,7 @@ import { PetitionsVisant } from '@/components/petitions/PetitionsVisant';
 import type { PetitionVisant } from '@/lib/petitions';
 import type { RenvoiDroit } from '@/lib/texte-amendement';
 import { TexteAmendement } from '@/components/TexteAmendement';
+import { classeBadgeChambreScrutin, libelleChambreScrutin } from '@/lib/chambre-scrutin';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -829,8 +830,8 @@ function ScrutinsPanel({ slug, totalScrutins }: { slug: string; totalScrutins: n
                 >
                   <div className="flex items-center gap-2 mb-1">
                     <span className="text-xs text-muted-foreground">{formatDateShort(scrutin.date)}</span>
-                    <span className={`px-1.5 py-0.5 text-[10px] font-medium rounded ${scrutin.chambre === 'senat' ? 'badge-senat' : 'badge-assemblee'}`}>
-                      {scrutin.chambre === 'senat' ? 'Sénat' : 'Assemblée Nationale'}
+                    <span className={`px-1.5 py-0.5 text-[10px] font-medium rounded ${classeBadgeChambreScrutin(scrutin.chambre)}`}>
+                      {libelleChambreScrutin(scrutin.chambre)}
                     </span>
                     <span className={`ml-auto px-1.5 py-0.5 rounded text-[10px] font-medium ${
                       scrutin.sort === 'adopte' ? 'badge-adopte' : 'badge-rejete'

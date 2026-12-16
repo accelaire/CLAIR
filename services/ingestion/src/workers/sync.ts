@@ -4,6 +4,7 @@
 // =============================================================================
 
 import { empreinte } from '../utils/empreinte';
+import { lireRefScrutinAN } from '../utils/chambre-scrutin';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import pLimit from 'p-limit';
@@ -1625,10 +1626,12 @@ export async function syncScrutins(
   const floor = windowFloor(options.sinceMonths);
   let scrutinsSkippedOld = 0;
 
-  const chambre = 'assemblee';
   // Pour l'AN, la session est la législature : elle fait partie de la clé unique
   // (numero, chambre, session), ce qui isole les scrutins de chaque législature.
+  // La chambre se lit scrutin par scrutin : l'archive publie aussi les votes du
+  // Congrès (`VTCG…`), numérotés à part (cf. chambreScrutinAN).
   const session = String(legislature);
+  const cle = (chambre: string, numero: number) => `${chambre}:${numero}`;
 
   // Les scrutins déjà en base, avec l'empreinte de leur dernière écriture.
   // L'AN republie chaque nuit toute la législature : sans cette comparaison, la
@@ -1636,14 +1639,15 @@ export async function syncScrutins(
   // poignée de scrutins nouveaux ou rectifiés.
   const connus = new Map(
     (await prisma.scrutin.findMany({
-      where: { chambre, session },
-      select: { numero: true, id: true, sourceHash: true },
-    })).map((s) => [s.numero, s]),
+      where: { chambre: { in: ['assemblee', 'congres'] }, session },
+      select: { numero: true, chambre: true, id: true, sourceHash: true },
+    })).map((s) => [cle(s.chambre, s.numero), s]),
   );
 
   for (const [rang, data] of scrutinsData.entries()) {
     try {
       const { scrutin, votes } = data;
+      const chambre = scrutin.chambre;
 
       // Hors fenêtre : on ne réécrit pas les votes d'un scrutin clos.
       if (floor && scrutin.date && new Date(scrutin.date) < floor) {
@@ -1704,7 +1708,7 @@ export async function syncScrutins(
       // L'empreinte couvre ce qu'on ÉCRIT : un député nouvellement connu
       // rattache un vote de plus, et le scrutin doit alors être réécrit.
       const sourceHash = empreinte({ scrutinData, votes: votesRattaches });
-      const existing = connus.get(scrutin.numero);
+      const existing = connus.get(cle(chambre, scrutin.numero));
       if (existing && existing.sourceHash === sourceHash) {
         scrutinsInchanges++;
         continue;
@@ -1725,7 +1729,7 @@ export async function syncScrutins(
       } else {
         const created = await prisma.scrutin.create({ data: scrutinData });
         scrutinId = created.id;
-        connus.set(scrutin.numero, { numero: scrutin.numero, id: created.id, sourceHash: null });
+        connus.set(cle(chambre, scrutin.numero), { numero: scrutin.numero, chambre, id: created.id, sourceHash: null });
         scrutinsCreated++;
       }
 
@@ -6095,19 +6099,19 @@ export async function syncDossiers(
       const procedureSansVote = (PROCEDURES_SANS_VOTE as readonly string[]).includes(dossier.procedureCode ?? '');
       if (linkScrutins && !procedureSansVote && dossier.voteRefs.length > 0) {
         for (const voteRef of dossier.voteRefs) {
-          // voteRef format: VTANR5L17V451 -> législature 17, numero 451.
+          // voteRef format: VTANR5L17V451 -> législature 17, numero 451 ; VTCG… pour
+          // un vote du Congrès, numéroté à part.
           // Les deux sont nécessaires : les numéros de scrutin repartent de 1 à
           // chaque législature, matcher sur le seul numéro rattache le scrutin
           // n° 451 de TOUTES les législatures au dossier.
-          const match = voteRef.match(/VTANR5L(\d+)V(\d+)/);
-          if (match && match[1] && match[2]) {
-            const voteLegislature = match[1];
-            const numero = parseInt(match[2], 10);
+          const ref = lireRefScrutinAN(voteRef);
+          if (ref) {
+            const numero = ref.numero;
             const result = await prisma.scrutin.updateMany({
               where: {
                 numero,
-                chambre: 'assemblee',
-                session: voteLegislature,
+                chambre: ref.chambre,
+                session: String(ref.legislature),
                 dossierId: null, // Only update if not already linked
               },
               data: { dossierId },
@@ -6472,11 +6476,38 @@ export async function relinkScrutinsParVoteRefs(): Promise<{ relinked: number }>
     UPDATE scrutins s
     SET dossier_id = u.dossier_id
     FROM uniques u
-    WHERE s.chambre = 'assemblee'
+    WHERE s.chambre IN ('assemblee', 'congres')
       AND ${UID_SCRUTIN_AN} = u.uid
       AND s.dossier_id IS DISTINCT FROM u.dossier_id
   `;
   if (relinked > 0) logger.warn({ relinked }, 'Scrutins AN rattachés au dossier qui les référence');
+
+  // Votes du Congrès : le dossier ne les cite pas (`voteRefs` vide sur sa
+  // décision `CG…-DEBATS-DEC`), mais cette décision nomme la séance du Congrès
+  // (`reunionRef`), la même que le scrutin (`seance_ref`). Rattachement quand un
+  // seul dossier porte cette décision. Vote du 04/03/2024 : dossier de la
+  // révision constitutionnelle sur l'IVG (DLR5L16N49095).
+  const congres = await prisma.$executeRaw`
+    WITH candidats AS (
+      SELECT s.id AS scrutin_id, d.id AS dossier_id
+      FROM scrutins s
+      JOIN dossiers_legislatifs d
+        ON d.uid LIKE 'DL%' AND d.source_data IS NOT NULL
+       AND jsonb_path_exists(
+             d.source_data,
+             'lax $.**.acteLegislatif ? (@.codeActe like_regex "^CG[0-9]*-DEBATS-DEC$" && @.reunionRef == $r)',
+             jsonb_build_object('r', s.seance_ref))
+      WHERE s.chambre = 'congres' AND s.seance_ref IS NOT NULL
+    ),
+    uniques AS (
+      SELECT scrutin_id, min(dossier_id) AS dossier_id FROM candidats
+      GROUP BY scrutin_id HAVING count(DISTINCT dossier_id) = 1
+    )
+    UPDATE scrutins s SET dossier_id = u.dossier_id
+    FROM uniques u
+    WHERE s.id = u.scrutin_id AND s.dossier_id IS DISTINCT FROM u.dossier_id
+  `;
+  if (congres > 0) logger.info({ congres }, 'Votes du Congrès rattachés au dossier de leur séance');
 
   // Motions de censure dont le dossier ne publie pas de références : par les
   // auteurs, si l'appariement est unique des deux côtés (utils/motions-censure).
@@ -6499,7 +6530,7 @@ export async function relinkScrutinsParVoteRefs(): Promise<{ relinked: number }>
     UPDATE scrutins s SET dossier_id = u.dossier_id FROM uniques u WHERE s.id = u.scrutin_id
   `;
   if (motions > 0) logger.info({ motions }, 'Motions de censure rattachées par leurs auteurs');
-  return { relinked: relinked + motions };
+  return { relinked: relinked + congres + motions };
 }
 
 /** Le dossier d'alias `alias` peut porter des scrutins, quel que soit le scrutin. */

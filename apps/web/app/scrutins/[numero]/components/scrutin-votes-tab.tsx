@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { CheckCircle, XCircle, MinusCircle, Users } from 'lucide-react';
+import { votantsChambreScrutin } from '@/lib/chambre-scrutin';
 
 interface Vote {
   id: string;
@@ -59,7 +60,7 @@ export function ScrutinVotesTab({
   const contrePct = totalExprime > 0 ? (nombreContre / totalExprime) * 100 : 0;
   const abstPct = totalExprime > 0 ? (nombreAbstention / totalExprime) * 100 : 0;
 
-  const parlementaireLabel = chambre === 'senat' ? 'sénateurs' : 'députés';
+  const parlementaireLabel = votantsChambreScrutin(chambre);
 
   const getParlementaireRoute = (parlementaire: Vote['parlementaire']) => {
     return parlementaire.chambre === 'senat'

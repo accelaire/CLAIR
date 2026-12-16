@@ -172,11 +172,36 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
     // Seul cas en base au 2026-10-07 : VTCGR5L16V1, révision constitutionnelle
     // sur l'IVG du 4 mars 2024 (780 pour, 72 contre), ramené par le backfill de
     // la 16e. Il cassait l'invariant depuis le 23/09 et on le redécouvrait à
-    // chaque contrôle. L'exclusion tient au préfixe d'uid `VTCG` (CG = Congrès,
-    // AN = Assemblée) : elle ne peut pas masquer un scrutin de l'AN ni du Sénat.
+    // chaque contrôle. Depuis le 16/12/2026, les votes du Congrès ont leur
+    // propre chambre (`congres`) : l'exclusion ne peut pas masquer un scrutin de
+    // l'AN ni du Sénat, et `scrutins_congres_hors_de_leur_chambre` garantit que
+    // seul un uid `VTCG…` y entre.
     query: `SELECT COUNT(*)::int AS value FROM scrutins s
       WHERE NOT EXISTS (SELECT 1 FROM votes v WHERE v.scrutin_id = s.id)
-        AND s.source_url NOT LIKE '%/scrutins/VTCG%'`,
+        AND s.chambre <> 'congres'`,
+  },
+  scrutins_congres_hors_de_leur_chambre: {
+    type: 'invariant',
+    label: 'Votes du Congrès (uid VTCG) hors de la chambre « congres », ou autre scrutin dans cette chambre',
+    min: 0,
+    max: 0,
+    // L'archive des scrutins de l'AN publie les votes du Congrès avec leur propre
+    // numérotation. Rangé sous `assemblee`, le vote du 04/03/2024 (VTCGR5L16V1,
+    // n° 1) avait la clé unique du scrutin n° 1 de l'AN en 16e et l'écrasait :
+    // une motion de censure de juillet 2022 avait disparu, votes compris.
+    query: `SELECT COUNT(*)::int AS value FROM scrutins s
+      WHERE (s.source_url LIKE '%/scrutins/VTCG%') <> (s.chambre = 'congres')`,
+  },
+  scrutins_congres_sans_dossier: {
+    type: 'invariant',
+    label: 'Votes du Congrès sans dossier (rattachés par la séance de la décision du Congrès)',
+    min: 0,
+    max: 0,
+    // Le dossier ne cite pas le vote du Congrès dans ses `voteRefs` : sans le
+    // rattachement par la séance (`relinkScrutinsParVoteRefs`), le vote final
+    // d'une révision constitutionnelle n'apparaissait pas sur son dossier.
+    query: `SELECT COUNT(*)::int AS value FROM scrutins s
+      WHERE s.chambre = 'congres' AND s.dossier_id IS NULL`,
   },
   duplicate_scrutins: {
     type: 'invariant',

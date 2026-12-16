@@ -174,6 +174,7 @@ interface PaginatedResponse<T> {
 // ---------------------------------------------------------------------------
 
 import { DOSSIER_ETAT_CONFIG } from '@/lib/dossiers';
+import { classeBadgeChambreScrutin, libelleCourtChambreScrutin } from '@/lib/chambre-scrutin';
 
 const etatLabels = DOSSIER_ETAT_CONFIG;
 
@@ -1103,8 +1104,8 @@ export default function PageClient({ initialData }: { initialData?: DossierDetai
                           <div className="flex items-center gap-2 mb-1 flex-wrap">
                             <span className="text-sm text-muted-foreground">{formatDateShort(scrutin.date)}</span>
                             <span className="text-sm font-medium text-muted-foreground">n&deg;{scrutin.numero}</span>
-                            <span className={`px-2 py-0.5 text-xs font-medium rounded ${scrutin.chambre === 'senat' ? 'badge-senat' : 'badge-assemblee'}`}>
-                              {scrutin.chambre === 'senat' ? 'Sénat' : 'AN'}
+                            <span className={`px-2 py-0.5 text-xs font-medium rounded ${classeBadgeChambreScrutin(scrutin.chambre)}`}>
+                              {libelleCourtChambreScrutin(scrutin.chambre)}
                             </span>
                             {/* Amendements linked to this scrutin */}
                             {scrutin.amendements && scrutin.amendements.length > 0 && (
