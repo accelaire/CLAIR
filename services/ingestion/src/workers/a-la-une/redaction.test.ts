@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { choisirVotes, composerFaits, controlerRedaction, lexiqueGroupes, lireReponseRedaction, nombresDe, promptRedaction, type DonneesFaits } from './redaction';
+import { choisirVotes, composerFaits, controlerRedaction, seancesDepassees, lexiqueGroupes, lireReponseRedaction, nombresDe, promptRedaction, type DonneesFaits } from './redaction';
 
 const donnees: DonneesFaits = {
   intitule: "Budget de l'État pour 2027",
@@ -110,6 +110,27 @@ describe('choisirVotes', () => {
   });
 });
 
+describe('seancesDepassees', () => {
+  const ensemble = { chambre: 'senat', date: new Date('2026-12-15T00:00:00Z'), natureVote: 'ensemble', titre: "sur l'ensemble du projet de loi de cohésion républicaine" };
+  const point = (cle: string, date: string, libelle: string) => ({ cle, date: new Date(date), libelle });
+
+  it("écarte la « Suite » d'un texte que la chambre a déjà voté en entier", () => {
+    const p = point('SENAT_AGENDA_20261216_1630:a', '2026-12-16T15:30:00Z', 'Suite PJL Cohésion républicaine');
+    expect([...seancesDepassees([p], [ensemble])]).toEqual([p.cle]);
+  });
+
+  it("garde une nouvelle étape, l'autre chambre, la suite d'un vote sur une partie, et une suite lointaine", () => {
+    const points = [
+      point('SENAT_AGENDA_20261216_1630:b', '2026-12-16T15:30:00Z', 'Conclusions de la CMP sur le PJL Cohésion républicaine'),
+      point('RUANR5L17S2026IDS1:c', '2026-12-16T15:30:00Z', 'Suite de la discussion du projet de loi de cohésion républicaine'),
+      point('SENAT_AGENDA_20261215_1430:d', '2026-12-15T13:30:00Z', 'Suite PJL Cohésion républicaine'),
+      point('SENAT_AGENDA_20261230_1430:e', '2026-12-30T13:30:00Z', 'Suite PJL Cohésion républicaine'),
+    ];
+    const partie = { chambre: 'assemblee', date: new Date('2026-12-15T00:00:00Z'), natureVote: 'ensemble', titre: "l'ensemble de la première partie du projet de loi de finances pour 2027" };
+    expect(seancesDepassees(points, [ensemble, partie]).size).toBe(0);
+  });
+});
+
 describe('nombresDe', () => {
   it('normalise les milliers et le 49.3', () => {
     expect(nombresDe('1 234 voix, 49-3, 49,3 et 49.3 le 11 décembre 2026')).toEqual(['1234', '49.3', '49.3', '49.3', '11', '2026']);
@@ -169,6 +190,21 @@ describe('controlerRedaction', () => {
 
   it('sans faits, ne contrôle que ce qui ne dépend pas d’eux', () => {
     expect(controlerRedaction({ ...bon, chapo: bon.chapo.replace('251', '262') }, null, lexique)).toEqual([]);
+  });
+});
+
+describe('controlerRedaction : titre sur un détail', () => {
+  const chapo = 'Le Sénat a adopté le projet de loi le 15 décembre par 327 voix pour, 0 contre et 19 abstentions.';
+  const faits = "15 décembre : 327 pour, 0 contre, 19 abstentions, amendement n° 108, article 5, article 49, alinéa 3 (49.3)";
+  it('refuse un titre sur un amendement ou un article par son numéro', () => {
+    for (const titre of ["Le Sénat rejette l'amendement du Gouvernement rétablissant l'article 5", 'Le Sénat supprime l’article 5 du projet de loi']) {
+      expect(controlerRedaction({ titre, chapo }, faits, []).some((m) => m.startsWith('titre sur un amendement'))).toBe(true);
+    }
+  });
+  it('accepte le 49.3 et un titre sur le texte', () => {
+    for (const titre of ["Le Gouvernement engage sa responsabilité au titre de l'article 49, alinéa 3", 'Le Sénat adopte le projet de loi contre le racisme et l’antisémitisme']) {
+      expect(controlerRedaction({ titre, chapo }, faits, []).filter((m) => m.startsWith('titre sur'))).toEqual([]);
+    }
   });
 });
 

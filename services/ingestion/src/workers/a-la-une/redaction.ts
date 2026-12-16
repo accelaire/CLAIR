@@ -42,7 +42,7 @@ export const REDACTION = {
   modele: 'mistral-large-4-0',
   fonction: 'a-la-une:redaction',
   /** Change quand le prompt ou les faits changent de forme : tout est réécrit */
-  version: 1,
+  version: 2,
   /** Fenêtre des faits du Parlement autour du passage */
   joursFaits: 14,
   joursPresse: 3,
@@ -250,6 +250,37 @@ export function choisirVotes<T extends { id: string; date: Date; importance: num
     .slice(0, max);
 }
 
+const jourAParis = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(d);
+
+/** Le vote qui clôt l'examen d'un texte par une chambre : l'ensemble du texte, pas d'une de ses parties. */
+const VOTE_FINAL = /\bensemble d(?:u|e la) (?:projet|proposition|texte)\b/iu;
+
+/**
+ * Les points de séance « Suite… » d'un texte qu'une chambre a déjà voté en
+ * entier les jours d'avant : l'agenda, publié des semaines plus tôt, n'est pas
+ * toujours remis à jour quand l'examen finit plus tôt que prévu (Sénat, texte
+ * racisme voté le 15/12/2026, « Suite » toujours prévue le 16). Une nouvelle
+ * étape (lecture suivante, CMP) ne commence pas par « Suite » ; la limite de
+ * quatre jours garde la suite d'une lecture ouverte longtemps après un vote.
+ */
+export function seancesDepassees(
+  points: { cle: string; date: Date; libelle: string }[],
+  votes: { chambre: string; date: Date; titre: string; natureVote: string | null }[],
+): Set<string> {
+  const finals = votes.filter((v) => v.natureVote === 'ensemble' && VOTE_FINAL.test(v.titre));
+  const depassees = new Set<string>();
+  for (const p of points) {
+    if (!/^suite\b/iu.test(p.libelle.trim())) continue;
+    const chambre = p.cle.startsWith('SENAT') ? 'senat' : 'assemblee';
+    const jour = jourAParis(p.date);
+    const vote = finals.find(
+      (v) => v.chambre === chambre && jourAParis(v.date) < jour && p.date.getTime() - v.date.getTime() <= 4 * JOUR,
+    );
+    if (vote) depassees.add(p.cle);
+  }
+  return depassees;
+}
+
 /**
  * Lit dans la base les faits d'un sujet tels qu'ils étaient à `maintenant`
  * (signaux vus jusque-là) : la même fonction sert au passage et au contrôle
@@ -342,11 +373,12 @@ export async function lireFaits(prisma: PrismaClient, sujet: { id: string; intit
     });
 
   // Le reste : 49.3, promulgation, séance, questions, pétitions (sans doublon de libellé).
+  const depassees = seancesDepassees(signaux.filter((s) => s.famille === 'seance'), scrutins);
   const vus = new Set<string>();
   const evenements: FaitEvenement[] = [];
   const garder = (nature: FaitEvenement['nature'], max: number) => {
     const choisis = signaux
-      .filter((s) => s.famille === nature && !(nature === 'evenement' && s.cle.startsWith('censure:')))
+      .filter((s) => s.famille === nature && !(nature === 'evenement' && s.cle.startsWith('censure:')) && !depassees.has(s.cle))
       .filter((s) => (vus.has(s.libelle) ? false : (vus.add(s.libelle), true)));
     // Les plus proches du passage : les derniers points passés et les prochains.
     const proches = [...choisis].sort((a, b) => Math.abs(a.date.getTime() - t) - Math.abs(b.date.getTime() - t)).slice(0, max);
@@ -463,6 +495,9 @@ export interface TexteRedige {
  * faits (`faits` null : faits plus reconstituables), seuls les contrôles qui
  * ne dépendent pas d'eux sont faits.
  */
+/** Un amendement, ou un article par son numéro (sauf le 49.3), au titre : illisible pour le lecteur. */
+const DETAIL_AU_TITRE = /\bamendements?\b|\barticles? (?!49\b)\d+/iu;
+
 export function controlerRedaction(texte: TexteRedige, faits: string | null, lexique: string[][]): string[] {
   const motifs: string[] = [];
   const { titre, chapo } = texte;
@@ -485,6 +520,8 @@ export function controlerRedaction(texte: TexteRedige, faits: string | null, lex
   const relatif = tout.match(RELATIF);
   if (relatif) motifs.push(`date relative : « ${relatif[0]} »`);
   for (const p of predictionsSurLaMesure(chapo)) motifs.push(`prédiction sur la mesure : « ${p} »`);
+  const detail = titre.match(DETAIL_AU_TITRE);
+  if (detail) motifs.push(`titre sur un amendement ou un article : « ${detail[0]} »`);
 
   if (faits !== null) {
     const connus = new Set(nombresDe(faits));
@@ -511,7 +548,8 @@ Règles :
 - Écris les dates en entier (« le 11 décembre »). Jamais « hier », « aujourd'hui », « demain » ni « cette semaine » : le texte reste en ligne après ce jour.
 - Ton descriptif et neutre : aucun mot qui juge ou dramatise (« polémique », « passage en force », « camouflet », « revers », « historique », « bras de fer »…).
 - Ne nomme un groupe politique que pour un fait des FAITS (son vote, sa motion), sous le nom qu'ils lui donnent. Ne parle jamais de « la gauche », de « la droite », de « l'opposition », de « la majorité » ni d'aucun bloc.
-- Le titre dit le fait parlementaire le plus récent ou le plus important, en au plus 90 caractères, sans point final.
+- Le titre dit où en est le texte : s'il y a eu un vote sur l'ensemble d'un texte (ou d'une de ses parties) ou une motion de censure, le titre porte sur le plus récent ; sinon, sur le fait parlementaire le plus récent ou le plus important. Au plus 90 caractères, sans point final.
+- Ne titre jamais sur un amendement, ni sur un article désigné par son numéro : les FAITS ne disent pas ce qu'il contient, et le lecteur ne le sait pas. Dans le chapô, les amendements viennent après le vote sur l'ensemble, jamais à sa place.
 - Le chapô fait 2 ou 3 phrases et au plus 400 caractères : ce qui vient de se passer, puis le contexte ou l'étape suivante si les FAITS la donnent. N'invente aucune étape à venir.
 ${REGLE_SORT_DU_TEXTE}
 - Texte brut, sans markdown ni tiret cadratin (—).

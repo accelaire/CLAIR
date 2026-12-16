@@ -96,9 +96,11 @@ Une fois les sujets mis à jour, un modèle écrit pour chaque sujet à la une (
 **Il ne reçoit que des faits de la base**, lus à la date du passage :
 - les textes du sujet : intitulé, procédure, état, dates de dépôt et d'adoption, loi et date du Journal officiel, dernières étapes de la navette ;
 - au plus six votes des 14 derniers jours : les votes sur l'ensemble d'un texte (ou d'une de ses parties) et les motions de censure d'abord, puis les plus récents, pour que les amendements d'une même séance n'écartent pas le vote final. Chacun avec son résultat et la position de chaque groupe au jour du vote (sur une motion de censure, seules les voix pour existent) ;
-- le 49.3, la promulgation, les points de séance passés et prévus, les questions au Gouvernement, les étapes de pétitions.
+- le 49.3, la promulgation, les points de séance passés et prévus, les questions au Gouvernement, les étapes de pétitions. Les points « Suite… » d'un texte qu'une chambre a déjà voté en entier un jour précédent (dans les quatre jours) sont écartés : l'agenda publié des semaines à l'avance n'est pas toujours mis à jour quand l'examen finit plus tôt. Une nouvelle étape (lecture suivante, CMP) ou un vote sur une seule partie du texte ne sont pas concernés.
 
 Les titres de presse des derniers jours lui sont donnés à part, avec leur média, pour savoir de quoi on parle : il n'en reprend ni chiffre, ni affirmation, ni citation.
+
+Le titre dit où en est le texte. S'il y a eu un vote sur l'ensemble d'un texte (ou d'une de ses parties) ou une motion de censure, il porte sur le plus récent ; sinon sur le fait parlementaire le plus récent ou le plus important. Il ne porte jamais sur un amendement ni sur un article désigné par son numéro, car les faits ne disent pas ce qu'il contient. Dans le chapô, les amendements viennent après le vote sur l'ensemble, jamais à sa place.
 
 **Chaque texte est contrôlé avant d'être gardé** (`controlerRedaction`) :
 - chaque nombre écrit doit figurer dans les faits ;
@@ -107,9 +109,10 @@ Les titres de presse des derniers jours lui sont donnés à part, avec leur méd
 - aucun bloc politique (« la gauche », « la droite », « l'opposition », « la majorité présidentielle »…) : un groupe se nomme par son nom, au titre d'un fait ;
 - aucune date relative (« hier », « demain », « cette semaine », « il y a », « pas encore »…) : le texte reste en ligne après ce jour ;
 - aucune prédiction sur le sort d'une mesure, comme pour les autres résumés ([Enrichissement IA](/donnees/enrichissement-ia)) ;
+- aucun titre sur un amendement ni sur un article désigné par son numéro (sauf l'article 49, alinéa 3) ;
 - un titre de 15 à 110 caractères sans point final, un chapô de 80 à 480 caractères et de 3 phrases au plus, en texte brut.
 
-Un texte refusé est redemandé une fois, avec les motifs du refus. Refusé deux fois, rien n'est gardé : le sujet s'affichera sans chapô, avec ses seuls chiffres. Si le modèle renvoie une réponse vide (il a raisonné sans rien écrire), l'appel est retenté une fois, avec deux fois plus de jetons si la réponse a été coupée par la limite. Les jetons d'une réponse vide sont comptés dans le budget. Seul un sujet resté sans réponse après la seconde tentative compte comme échec et est reporté au passage suivant. L'empreinte des faits (`ia_content_hash`) ne compte ni la presse ni ce que le modèle a écrit : un sujet n'est réécrit que si ses faits changent.
+Un texte refusé est redemandé une fois, avec les motifs du refus. Refusé deux fois, rien n'est gardé : le sujet s'affichera sans chapô, avec ses seuls chiffres. Si le modèle renvoie une réponse vide (il a raisonné sans rien écrire), l'appel est retenté une fois, avec deux fois plus de jetons si la réponse a été coupée par la limite. Les jetons d'une réponse vide sont comptés dans le budget. Seul un sujet resté sans réponse après la seconde tentative compte comme échec et est reporté au passage suivant. L'empreinte des faits (`ia_content_hash`) compte la version des règles de rédaction, mais ni la presse ni ce que le modèle a écrit : un sujet n'est réécrit que si ses faits ou ces règles changent.
 
 **Le modèle est celui du juge, Mistral Large 4.** Au banc d'essai, Mistral Small 4 a écrit un nombre absent des faits et des affirmations invérifiables (« déposé il y a plus de trois mois », « n'a pas encore fait l'objet d'un vote ») ; ces tournures sont depuis refusées par le contrôle.
 
