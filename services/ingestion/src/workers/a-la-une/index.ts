@@ -57,6 +57,7 @@ import { Vecteurs } from './vecteurs';
 import { Journal } from './journal';
 import { JUGE, Juge, assemblerCandidats, type BilanJuge, type FicheCandidat, type LotAJuger, type NatureTitre } from './juge';
 import { REDACTION, Redacteur, type BilanRedaction, type TexteDuPassage } from './redaction';
+import { PassageEnCours, sousVerrou } from './verrou';
 import type { TexteCandidat } from '../petitions-textes';
 
 let client: PrismaClient | undefined;
@@ -167,7 +168,7 @@ function libelleDuMoment(s: SignalBrut): string {
   return `${jourCourt(s.date)} ${nature[s.famille] ?? ''}${libelle}`;
 }
 
-export async function calculerALaUne(options: {
+type OptionsPassage = {
   declencheur: Declencheur;
   maintenant?: Date;
   dryRun?: boolean;
@@ -180,7 +181,20 @@ export async function calculerALaUne(options: {
   modeleRedaction?: string;
   /** Rédige ces sujets (clés), même à faits inchangés ou dans un passage rejoué : banc d'essai */
   rediger?: string[];
-}): Promise<BilanALaUne> {
+};
+
+/**
+ * Un passage. Celui qui écrit prend le verrou (`verrou.ts`) : si un autre
+ * passage tourne, il lève `PassageEnCours` sans rien faire. Un passage à blanc
+ * ou rejoué n'écrit rien et ne le prend pas.
+ */
+export async function calculerALaUne(options: OptionsPassage): Promise<BilanALaUne> {
+  const maintenant = options.maintenant ?? new Date();
+  const ecrit = !options.dryRun && Math.abs(Date.now() - maintenant.getTime()) <= ECART_REJEU_MS;
+  return ecrit ? sousVerrou(() => passage({ ...options, maintenant })) : passage({ ...options, maintenant });
+}
+
+async function passage(options: OptionsPassage): Promise<BilanALaUne> {
   const prisma = db();
   const maintenant = options.maintenant ?? new Date();
   const t = maintenant.getTime();
@@ -732,7 +746,8 @@ export async function lancerALaUneSansEchec(declencheur: Declencheur): Promise<B
   try {
     return await calculerALaUne({ declencheur });
   } catch (error) {
-    logger.warn({ error: errorMessage(error) }, 'À la une : passage en échec, la synchronisation continue');
+    if (error instanceof PassageEnCours) logger.info(error.message);
+    else logger.warn({ error: errorMessage(error) }, 'À la une : passage en échec, la synchronisation continue');
     return null;
   } finally {
     await fermerALaUne();
