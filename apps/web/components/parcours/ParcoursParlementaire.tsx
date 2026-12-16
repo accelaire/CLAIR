@@ -13,6 +13,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { classeBadgeChambreScrutin, libelleCourtChambreScrutin } from '@/lib/chambre-scrutin';
 import { Users, Landmark, ChevronDown } from 'lucide-react';
 import { scrutinHref } from '@/lib/scrutin-url';
 import { libelleDeSeance } from '@/lib/debats';
@@ -114,11 +115,9 @@ function EtapeDuParcoursRendue({ etape }: { etape: EtapeDuParcours }) {
             </span>
             {etape.chambre && (
               <span
-                className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${
-                  etape.chambre === 'senat' ? 'badge-senat' : 'badge-assemblee'
-                }`}
+                className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${classeBadgeChambreScrutin(etape.chambre)}`}
               >
-                {etape.chambre === 'senat' ? 'Sénat' : 'AN'}
+                {libelleCourtChambreScrutin(etape.chambre)}
               </span>
             )}
             {etape.nbPrises !== null && etape.nbPrises > 0 && (

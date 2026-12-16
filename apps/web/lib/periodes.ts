@@ -122,7 +122,9 @@ function parseJourLocal(jour: string): Date {
  * connaître le calendrier institutionnel côté client.
  */
 export function toPeriodePresets(rows: PeriodeApi[]): PeriodePreset[] {
-  return rows.map((r) => {
+  // Le Congrès n'est pas une période (l'API ne l'expose plus) : sans ce filtre,
+  // il serait rangé comme une législature de l'Assemblée.
+  return rows.filter((r) => r.chambre === 'assemblee' || r.chambre === 'senat').map((r) => {
     const senat = r.chambre === 'senat';
     return {
       key: `${r.chambre}-${r.session}`,

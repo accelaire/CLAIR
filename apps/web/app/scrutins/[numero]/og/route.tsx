@@ -4,6 +4,7 @@ import { fetchFromApi } from '@/lib/api-server';
 import { OgLayout, OgVoteBar, OG_SIZE, loadFont } from '@/lib/og';
 import { scrutinQuery } from '@/lib/scrutin-url';
 import { isScrutinAdopte } from '@/lib/scrutin-sort';
+import { libelleChambreScrutin } from '@/lib/chambre-scrutin';
 
 export const runtime = 'nodejs';
 
@@ -39,8 +40,7 @@ export async function GET(
   const data = res?.data;
   if (!data) return new Response('Not found', { status: 404 });
 
-  const chambreLabel =
-    data.chambre === 'senat' ? 'Sénat' : 'Assemblée nationale';
+  const chambreLabel = libelleChambreScrutin(data.chambre);
   const isAdopted = isScrutinAdopte(data.sort);
   const dateStr = new Date(data.date).toLocaleDateString('fr-FR', {
     day: 'numeric',

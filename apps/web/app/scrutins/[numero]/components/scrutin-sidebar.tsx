@@ -5,6 +5,7 @@ import {
   ArrowRight, Calendar, CheckCircle, XCircle, ExternalLink,
 } from 'lucide-react';
 import { DidacticielTooltip } from '@/components/ui/didacticiel-tooltip';
+import { classeBadgeChambreScrutin, libelleChambreScrutin } from '@/lib/chambre-scrutin';
 
 interface ScrutinSidebarProps {
   chambre: string;
@@ -22,11 +23,6 @@ interface ScrutinSidebarProps {
   importance: number;
   formatDemandeurs: (text: string) => React.ReactNode;
 }
-
-const chambreLabels: Record<string, string> = {
-  assemblee: 'Assemblée nationale',
-  senat: 'Sénat',
-};
 
 const typeVoteLabels: Record<string, string> = {
   solennel: 'Vote solennel',
@@ -92,10 +88,8 @@ export function ScrutinSidebar({
       {/* Chambre */}
       <div>
         <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5">Chambre</h3>
-        <span className={`inline-flex px-2.5 py-1 text-xs font-medium rounded-md ${
-          chambre === 'senat' ? 'badge-senat' : 'badge-assemblee'
-        }`}>
-          {chambreLabels[chambre]}
+        <span className={`inline-flex px-2.5 py-1 text-xs font-medium rounded-md ${classeBadgeChambreScrutin(chambre)}`}>
+          {libelleChambreScrutin(chambre)}
         </span>
       </div>
 

@@ -18,6 +18,7 @@ import {
   chargerGroupesEpoque,
   votantsDuGroupeAuScrutin,
 } from '../../utils/groupe-epoque';
+import { lienSourceScrutin } from './source-url';
 
 // Cache TTL
 const CACHE_TTL_1H = 3600;
@@ -102,21 +103,11 @@ function truncateContenu(intervention: { contenu: string; [key: string]: unknown
   };
 }
 
-// Fix AN sourceUrl format: VTANR5L17V4946 -> 4946
 /** Borne haute inclusive : `dateTo` désigne un jour entier, pas son instant zéro. */
 const endOfDay = (date: Date): Date => {
   const d = new Date(date);
   d.setUTCHours(23, 59, 59, 999);
   return d;
-};
-
-const fixSourceUrl = (sourceUrl: string | null, chambre: string, numero: number): string | null => {
-  if (!sourceUrl) return null;
-  // Fix AN URLs with wrong format (VTANR5L17Vxxxx instead of just xxxx)
-  if (chambre === 'assemblee' && sourceUrl.includes('/VTANR')) {
-    return `https://www.assemblee-nationale.fr/dyn/17/scrutins/${numero}`;
-  }
-  return sourceUrl;
 };
 
 // Schemas
@@ -132,7 +123,7 @@ async function seanceAUnePage(prisma: PrismaClient, uid: string): Promise<boolea
 const scrutinsListQuerySchema = z.object({
   page: z.coerce.number().int().positive().default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
-  chambre: z.enum(['assemblee', 'senat']).optional(),
+  chambre: z.enum(['assemblee', 'senat', 'congres']).optional(),
   type: z.enum(['solennel', 'ordinaire', 'motion']).optional(),
   // `type` dit comment on vote (mode de scrutin), `nature` sur quoi porte le vote.
   nature: z
@@ -165,7 +156,11 @@ export const scrutinsRoutes: FastifyPluginAsync = async (fastify) => {
         properties: {
           page: { type: 'integer', minimum: 1, default: 1 },
           limit: { type: 'integer', minimum: 1, maximum: 100, default: 20 },
-          chambre: { type: 'string', enum: ['assemblee', 'senat'], description: 'Filtrer par chambre' },
+          chambre: {
+            type: 'string',
+            enum: ['assemblee', 'senat', 'congres'],
+            description: 'Filtrer par chambre (`congres` : votes du Congrès du Parlement)',
+          },
           type: { type: 'string', enum: ['solennel', 'ordinaire', 'motion'], description: 'Mode de scrutin (comment on vote)' },
           nature: {
             type: 'string',
@@ -438,7 +433,7 @@ export const scrutinsRoutes: FastifyPluginAsync = async (fastify) => {
     },
     handler: async (request, _reply) => {
       const { chambre } = z
-        .object({ chambre: z.enum(['assemblee', 'senat']).optional() })
+        .object({ chambre: z.enum(['assemblee', 'senat', 'congres']).optional() })
         .parse(request.query);
 
       const cacheKey = `scrutins:periodes:v2:${chambre ?? 'all'}`;
@@ -464,6 +459,8 @@ export const scrutinsRoutes: FastifyPluginAsync = async (fastify) => {
                COUNT(*) AS count
         FROM scrutins
         WHERE (${chambre ?? null}::text IS NULL OR chambre = ${chambre ?? null}::text)
+          -- Le Congrès n'est pas une période : ses votes restent dans la liste sans filtre.
+          AND chambre <> 'congres'
         GROUP BY chambre, legislature, session
         ORDER BY MAX(date) DESC
       `;
@@ -549,7 +546,12 @@ export const scrutinsRoutes: FastifyPluginAsync = async (fastify) => {
       querystring: {
         type: 'object',
         properties: {
-          chambre: { type: 'string', enum: ['assemblee', 'senat'], default: 'assemblee' },
+          chambre: {
+            type: 'string',
+            enum: ['assemblee', 'senat', 'congres'],
+            default: 'assemblee',
+            description: '`congres` : vote du Congrès du Parlement, numéroté à part (session = législature AN)',
+          },
           session: { type: 'string', description: 'Session parlementaire (ex: 2024 pour Sénat, 17 pour AN)' },
         },
       },
@@ -808,7 +810,7 @@ export const scrutinsRoutes: FastifyPluginAsync = async (fastify) => {
             return { ...a, defense: defense ? truncateContenu(defense) : null };
           }),
           interventions: prisesDeLaSeance.map(truncateContenu),
-          sourceUrl: fixSourceUrl(scrutin.sourceUrl, scrutin.chambre, scrutin.numero),
+          sourceUrl: lienSourceScrutin(scrutin.sourceUrl, scrutin.chambre, scrutin.numero),
           votesByPosition,
           votesByGroupe,
           totalVotes: scrutin.nombrePour + scrutin.nombreContre + scrutin.nombreAbstention,
@@ -853,7 +855,12 @@ export const scrutinsRoutes: FastifyPluginAsync = async (fastify) => {
         properties: {
           page: { type: 'integer', minimum: 1, default: 1 },
           limit: { type: 'integer', minimum: 1, maximum: 50, default: 10 },
-          chambre: { type: 'string', enum: ['assemblee', 'senat'], default: 'assemblee' },
+          chambre: {
+            type: 'string',
+            enum: ['assemblee', 'senat', 'congres'],
+            default: 'assemblee',
+            description: '`congres` : vote du Congrès du Parlement, numéroté à part (session = législature AN)',
+          },
           session: { type: 'string', description: 'Session parlementaire (ex: 2024 pour Sénat)' },
           sort: { type: 'string', enum: ['asc', 'desc'], default: 'asc' },
           search: { type: 'string', description: 'Recherche dans le contenu ou le nom du parlementaire', maxLength: 200 },
@@ -1058,7 +1065,12 @@ export const scrutinsRoutes: FastifyPluginAsync = async (fastify) => {
         properties: {
           page: { type: 'integer', minimum: 1, default: 1 },
           limit: { type: 'integer', minimum: 1, maximum: 100, default: 50 },
-          chambre: { type: 'string', enum: ['assemblee', 'senat'], default: 'assemblee' },
+          chambre: {
+            type: 'string',
+            enum: ['assemblee', 'senat', 'congres'],
+            default: 'assemblee',
+            description: '`congres` : vote du Congrès du Parlement, numéroté à part (session = législature AN)',
+          },
           session: { type: 'string', description: 'Session parlementaire (ex: 2024 pour Sénat)' },
           position: { type: 'string', enum: ['pour', 'contre', 'abstention', 'absent'] },
           groupe: { type: 'string', description: 'Slug du groupe politique' },

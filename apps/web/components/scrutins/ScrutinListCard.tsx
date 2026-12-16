@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { CheckCircle, XCircle, Calendar, Tag } from 'lucide-react';
 import { scrutinHref } from '@/lib/scrutin-url';
 import { scrutinPeriodeBadge } from '@/lib/periodes';
+import { classeBadgeChambreScrutin, libelleChambreScrutin } from '@/lib/chambre-scrutin';
 
 export interface ScrutinListItem {
   id: string;
@@ -23,11 +24,6 @@ export interface ScrutinListItem {
 const sortLabels: Record<string, { label: string; color: string }> = {
   adopte: { label: 'Adopté', color: 'badge-adopte' },
   rejete: { label: 'Rejeté', color: 'badge-rejete' },
-};
-
-const chambreLabels: Record<string, string> = {
-  assemblee: 'Assemblée nationale',
-  senat: 'Sénat',
 };
 
 const typeLabels: Record<string, string> = {
@@ -64,11 +60,9 @@ export function ScrutinListCard({ scrutin }: { scrutin: ScrutinListItem }) {
               Scrutin n°{scrutin.numero}
             </span>
             <span
-              className={`px-2 py-0.5 text-xs font-medium rounded ${
-                scrutin.chambre === 'senat' ? 'badge-senat' : 'badge-assemblee'
-              }`}
+              className={`px-2 py-0.5 text-xs font-medium rounded ${classeBadgeChambreScrutin(scrutin.chambre)}`}
             >
-              {chambreLabels[scrutin.chambre] || 'Assemblée nationale'}
+              {libelleChambreScrutin(scrutin.chambre)}
             </span>
             {periode && (
               <span className="px-2 py-0.5 text-xs font-medium bg-muted text-muted-foreground rounded">

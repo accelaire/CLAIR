@@ -38,6 +38,13 @@ const formatDossierTitre = (titre: string, procedureLibelle?: string | null): st
 
 import { DOSSIER_ETAT_CONFIG } from '@/lib/dossiers';
 
+/** Fin du sous-titre, selon la chambre filtrée ; sans filtre, la liste contient aussi le Congrès (députés et sénateurs réunis). */
+const porteeChambre = (chambre: string): string =>
+  chambre === 'assemblee' ? "de l'Assemblée nationale"
+    : chambre === 'senat' ? 'du Sénat'
+      : chambre === 'congres' ? 'du Congrès du Parlement'
+        : "de l'Assemblée nationale et du Sénat";
+
 const etatLabels = DOSSIER_ETAT_CONFIG;
 
 interface Scrutin extends ScrutinListItem {
@@ -198,7 +205,7 @@ function ScrutinsPageContent({ initialScrutins, initialPage = 1 }: PageClientPro
       <div className="mb-8">
         <h1 className="text-3xl font-bold">Scrutins</h1>
         <p className="mt-2 text-muted-foreground">
-          {total > 0 ? total.toLocaleString('fr-FR') : '—'} votes publics de l&apos;Assemblée nationale et du Sénat
+          {total > 0 ? total.toLocaleString('fr-FR') : '—'} {total === 1 ? 'vote public' : 'votes publics'} {porteeChambre(filters.chambre)}
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
           Sources : <a href="https://data.assemblee-nationale.fr" target="_blank" rel="noopener noreferrer" className="underline hover:text-foreground">data.assemblee-nationale.fr</a>, <a href="https://data.senat.fr" target="_blank" rel="noopener noreferrer" className="underline hover:text-foreground">data.senat.fr</a>
@@ -277,6 +284,7 @@ function ScrutinsPageContent({ initialScrutins, initialPage = 1 }: PageClientPro
             <option value="">Chambre</option>
             <option value="assemblee">Assemblée nationale</option>
             <option value="senat">Sénat</option>
+            <option value="congres">Congrès du Parlement</option>
           </select>
           <ChevronDown className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground pointer-events-none" />
         </div>
