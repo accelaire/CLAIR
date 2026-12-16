@@ -358,7 +358,7 @@ export async function lireFaits(prisma: PrismaClient, sujet: { id: string; intit
       const motion = idsMotionScrutin.has(s.id);
       return {
         date: s.date,
-        chambre: s.chambre === 'senat' ? 'Sénat' : 'Assemblée nationale',
+        chambre: s.chambre === 'senat' ? 'Sénat' : s.chambre === 'congres' ? 'Congrès du Parlement' : 'Assemblée nationale',
         titre: s.titre,
         sort: s.sort,
         solennel: s.typeVote === 'solennel',

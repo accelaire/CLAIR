@@ -333,6 +333,14 @@ describe('buildScrutinResumePrompt — chambre', () => {
     expect(prompt).toMatch(/ne parle jamais des députés/);
   });
 
+  it('dit au modèle que les députés et les sénateurs, réunis en Congrès, ont voté', () => {
+    // Le vote du Congrès du 04/03/2024 était résumé « Les députés ont adopté… ».
+    const prompt = buildScrutinResumePrompt({ ...base, chambre: 'congres' });
+    expect(prompt).toContain('Chambre : Congrès du Parlement');
+    expect(prompt).toMatch(/ne parle jamais des seuls députés/);
+    expect(prompt).not.toContain('Chambre : Assemblée nationale');
+  });
+
   it("ne demande plus d'annoncer la suite du parcours", () => {
     const prompt = buildScrutinResumePrompt({ ...base, chambre: 'assemblee' });
     expect(prompt).not.toMatch(/implique pour la suite du parcours/);

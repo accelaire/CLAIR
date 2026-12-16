@@ -78,7 +78,7 @@ interface ScrutinPromptData {
    * députés : le 7 octobre 2026, 1 664 des 4 775 résumés de scrutins du Sénat
    * commençaient par « Les députés ont… ».
    */
-  chambre?: 'assemblee' | 'senat' | null;
+  chambre?: 'assemblee' | 'senat' | 'congres' | null;
   objetLibelle?: string | null;
   tags?: string[];
   dossierTitre?: string | null;
@@ -195,6 +195,8 @@ export function buildScrutinResumePrompt(data: ScrutinPromptData): string {
   if (motion) parts.push(motion);
   if (data.chambre === 'senat') {
     parts.push('Chambre : Sénat. Ce sont les SÉNATEURS qui ont voté : ne parle jamais des députés comme auteurs de ce vote.');
+  } else if (data.chambre === 'congres') {
+    parts.push('Chambre : Congrès du Parlement. Ce sont les députés ET les sénateurs, réunis à Versailles, qui ont voté : ne parle jamais des seuls députés ni des seuls sénateurs.');
   } else if (data.chambre === 'assemblee') {
     parts.push('Chambre : Assemblée nationale. Ce sont les députés qui ont voté.');
   }
@@ -451,7 +453,7 @@ export function buildDossierResumePrompt(data: DossierPromptData): string {
         s.typeVote,
         s.sort === 'adopte' ? 'Adopté' : 'Rejeté',
         ...(s.date ? [s.date.toISOString().slice(0, 10).split('-').reverse().join('/')] : []),
-        ...(s.chambre ? [s.chambre === 'senat' ? 'Sénat' : 'Assemblée nationale'] : []),
+        ...(s.chambre ? [s.chambre === 'senat' ? 'Sénat' : s.chambre === 'congres' ? 'Congrès du Parlement' : 'Assemblée nationale'] : []),
       ].join(', ');
       parts.push(`[${contexte}] ${s.resumeIA ?? s.titre}`);
     }

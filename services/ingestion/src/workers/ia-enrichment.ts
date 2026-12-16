@@ -393,6 +393,9 @@ export async function enrichScrutinsIA(options: EnrichmentOptions = {}): Promise
             // l'ajouter régénérerait 17 000 résumés corrects. Un élément vide
             // changerait lui aussi le hash (jointure par « | »), d'où le spread.
             ...(scrutin.chambre === 'senat' ? ['chambre:senat'] : []),
+            // Le vote du Congrès (04/03/2024) était résumé comme un vote des
+            // députés : refait une fois.
+            ...(scrutin.chambre === 'congres' ? ['chambre:congres'] : []),
             // Portée d'une motion de censure ajoutée au prompt : à refaire une fois.
             ...(MOTION_CENSURE.test(scrutin.titre) ? ['motion:portee'] : []),
             // Explication des articles de la Constitution cités (#149).
@@ -417,7 +420,7 @@ export async function enrichScrutinsIA(options: EnrichmentOptions = {}): Promise
             titre: scrutin.titre,
             sort: scrutin.sort,
             typeVote: scrutin.typeVote,
-            chambre: scrutin.chambre === 'senat' ? 'senat' : 'assemblee',
+            chambre: scrutin.chambre === 'senat' || scrutin.chambre === 'congres' ? scrutin.chambre : 'assemblee',
             objetLibelle: scrutin.objetLibelle,
             tags: scrutin.tags,
             dossierTitre: scrutin.dossier?.titre,

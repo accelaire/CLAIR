@@ -9,6 +9,7 @@ import * as os from 'os';
 import { logger } from '../../utils/logger';
 import { errorMessage, httpStatus } from '../../utils/errors';
 import { downloadWithRetry } from '../../utils/download';
+import { chambreScrutinAN, type ChambreScrutinAN } from '../../utils/chambre-scrutin';
 
 // =============================================================================
 // TYPES - Structure des données AN Scrutins
@@ -108,6 +109,8 @@ export interface ANVotant {
 
 export interface TransformedScrutin {
   numero: number;
+  /** `congres` pour un vote du Congrès (uid `VTCG…`), numéroté à part. */
+  chambre: ChambreScrutinAN;
   date: Date;
   titre: string;
   typeVote: string; // 'ordinaire', 'solennel', 'motion'
@@ -358,6 +361,7 @@ export class AssembleeNationaleScrutinsClient {
       return {
         scrutin: {
           numero,
+          chambre: chambreScrutinAN(scrutin.uid),
           date,
           titre: scrutin.titre || `Scrutin n°${numero}`,
           typeVote,

@@ -1526,7 +1526,7 @@ model Scrutin {
   numero Int
 
   // Chambre où a eu lieu le scrutin
-  chambre String @default("assemblee") // 'assemblee' | 'senat'
+  chambre String @default("assemblee") // 'assemblee' | 'senat' | 'congres' (votes du Congrès, uid VTCG…, numérotés à part)
 
   // Session parlementaire (ex: "2024" pour 2024-2025, "17" pour 17e législature AN)
   session String @default("17")
