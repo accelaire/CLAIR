@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { composerFaits, controlerRedaction, lexiqueGroupes, lireReponseRedaction, nombresDe, promptRedaction, type DonneesFaits } from './redaction';
+import { choisirVotes, composerFaits, controlerRedaction, lexiqueGroupes, lireReponseRedaction, nombresDe, promptRedaction, type DonneesFaits } from './redaction';
 
 const donnees: DonneesFaits = {
   intitule: "Budget de l'État pour 2027",
@@ -86,6 +86,27 @@ describe('composerFaits', () => {
     expect(faits.texte.indexOf('10 décembre 2026')).toBeLessThan(faits.texte.indexOf('14 décembre 2026'));
     expect(composerFaits({ ...donnees, presse: [] }).hash).toBe(faits.hash);
     expect(composerFaits({ ...donnees, votes: donnees.votes.slice(1) }).hash).not.toBe(faits.hash);
+  });
+});
+
+describe('choisirVotes', () => {
+  const jour = new Date('2026-12-15T00:00:00Z');
+  const v = (id: string, natureVote: string | null, date = jour, importance = 3) => ({ id, date, importance, natureVote });
+
+  it("garde le vote sur l'ensemble d'une séance du Sénat, même départagé par son id", () => {
+    const amendements = ['s264', 's265', 's266', 's267', 's268', 's269', 's270', 's271', 's272'].map((id) => v(id, 'amendement'));
+    const ids = choisirVotes([...amendements, v('s273', 'ensemble')], new Set(), 6).map((x) => x.id);
+    expect(ids).toHaveLength(6);
+    expect(ids[0]).toBe('s273');
+  });
+
+  it("met les motions de censure avec les votes décisifs, puis les plus récents d'abord", () => {
+    const ids = choisirVotes(
+      [v('a', 'amendement', new Date('2026-12-16')), v('m', 'motion', new Date('2026-12-14')), v('e', 'ensemble', new Date('2026-12-10'))],
+      new Set(['m']),
+      3,
+    ).map((x) => x.id);
+    expect(ids).toEqual(['m', 'e', 'a']);
   });
 });
 

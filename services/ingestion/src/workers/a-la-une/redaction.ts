@@ -226,6 +226,31 @@ export function composerFaits(d: DonneesFaits): Faits {
 }
 
 /**
+ * Les votes gardés dans les faits : d'abord ceux qui disent où en est le texte
+ * (vote sur l'ensemble ou sur une partie, motion de censure), puis les plus
+ * récents. Le Sénat date tous les scrutins d'une séance du même jour, avec la
+ * même importance : sans cette priorité, le vote sur l'ensemble du texte
+ * racisme du 15/12/2026 était départagé par son id et tombait du lot, derrière
+ * neuf amendements.
+ */
+export function choisirVotes<T extends { id: string; date: Date; importance: number; natureVote: string | null }>(
+  scrutins: T[],
+  motions: Set<string>,
+  max: number,
+): T[] {
+  const decisif = (s: T) => s.natureVote === 'ensemble' || motions.has(s.id);
+  return [...scrutins]
+    .sort(
+      (a, b) =>
+        Number(decisif(b)) - Number(decisif(a)) ||
+        b.date.getTime() - a.date.getTime() ||
+        b.importance - a.importance ||
+        (a.id < b.id ? -1 : 1),
+    )
+    .slice(0, max);
+}
+
+/**
  * Lit dans la base les faits d'un sujet tels qu'ils étaient à `maintenant`
  * (signaux vus jusque-là) : la même fonction sert au passage et au contrôle
  * `check-ia-quality`, qui reconstruit les faits à la date de la rédaction.
@@ -272,12 +297,13 @@ export async function lireFaits(prisma: PrismaClient, sujet: { id: string; intit
   const scrutins = ids.length
     ? await prisma.scrutin.findMany({
         where: { id: { in: ids } },
-        select: { id: true, date: true, chambre: true, titre: true, sort: true, typeVote: true, importance: true, nombrePour: true, nombreContre: true, nombreAbstention: true },
+        select: {
+          id: true, date: true, chambre: true, titre: true, sort: true, typeVote: true, importance: true, natureVote: true,
+          nombrePour: true, nombreContre: true, nombreAbstention: true,
+        },
       })
     : [];
-  const retenus = scrutins
-    .sort((a, b) => b.date.getTime() - a.date.getTime() || b.importance - a.importance || (a.id < b.id ? -1 : 1))
-    .slice(0, REDACTION.votesMax);
+  const retenus = choisirVotes(scrutins, idsMotionScrutin, REDACTION.votesMax);
   type LigneGroupe = { scrutin_id: string; sigle: string; nom: string | null; pour: number; contre: number; abstention: number };
   const groupes = retenus.length
     ? await prisma.$queryRaw<LigneGroupe[]>`
