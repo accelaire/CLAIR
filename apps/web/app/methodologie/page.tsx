@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Database, RefreshCw, Server, FileJson, ExternalLink, Sparkles, HelpCircle, Landmark, Scale, ShieldCheck, CalendarDays } from 'lucide-react';
+import { Database, RefreshCw, Server, FileJson, ExternalLink, Sparkles, HelpCircle, Landmark, Scale, ShieldCheck, CalendarDays, BookOpen } from 'lucide-react';
 
 export const metadata: Metadata = {
   title: 'Méthodologie',
@@ -142,6 +142,38 @@ export default function MethodologiePage() {
               </div>
               <p>
                 <span className="font-medium text-foreground">Format :</span> Archives TAR contenant des fichiers XML
+              </p>
+            </div>
+          </div>
+
+          {/* DILA, base LEGI (T5, #46) : workers/index-legi.ts. */}
+          <div className="rounded-lg border bg-card">
+            <div className="border-b p-4">
+              <h3 className="flex items-center gap-2 font-semibold">
+                DILA - Base LEGI (droit consolidé)
+                <a
+                  href="https://echanges.dila.gouv.fr/OPENDATA/LEGI/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary hover:underline"
+                >
+                  <ExternalLink className="h-4 w-4" />
+                </a>
+              </h3>
+            </div>
+            <div className="space-y-3 p-4 text-sm text-muted-foreground">
+              <p>
+                La base LEGI est le droit consolidé publié par la DILA : les codes, les lois et les décrets, avec chaque
+                version datée de chaque article. CLAIR en tient un index (identifiants, numéros, dates de vigueur, sans le
+                texte des articles) pour relier les références au droit à Légifrance (voir{' '}
+                <a href="#liens-vers-le-droit" className="text-primary hover:underline">
+                  Liens vers le droit
+                </a>
+                ).
+              </p>
+              <p>
+                <span className="font-medium text-foreground">Format :</span> une archive complète, puis une archive des
+                modifications par jour (TAR contenant des fichiers XML)
               </p>
             </div>
           </div>
@@ -525,6 +557,7 @@ export default function MethodologiePage() {
             <h3 className="font-semibold">Ingestion</h3>
             <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
               <li>Mistral AI (résumés + embeddings)</li>
+              <li>Tisseuse (références au droit)</li>
               <li>Connecteurs sources (open data + scraping)</li>
             </ul>
           </div>
@@ -1014,6 +1047,93 @@ export default function MethodologiePage() {
               qui l&apos;a délibéré : les deux tombent souvent le même mercredi, mais pas toujours, et l&apos;open data ne donne
               pas la date du Conseil.
             </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Liens vers le droit (T5 #46, #148, #170, #149) : workers/renvois-legi.ts, utils/renvois-legi.ts de l'API. */}
+      <div id="liens-vers-le-droit" className="mx-auto mt-16 max-w-4xl scroll-mt-20">
+        <h2 className="flex items-center gap-2 text-2xl font-bold">
+          <BookOpen className="h-6 w-6" />
+          Liens vers le droit
+        </h2>
+        <p className="mt-4 text-muted-foreground">
+          Quand un amendement, le titre d&apos;un vote ou un résumé cite un article ou un texte de loi
+          (« l&apos;article L. 121-1 du code de la consommation », « la loi n° 2024-42 du 26 janvier 2024 »), CLAIR le
+          relie à Légifrance, dans la version en vigueur à la date du texte qui le cite : le dépôt de l&apos;amendement, le
+          jour du vote ou la rédaction du résumé.
+        </p>
+
+        <div className="mt-8 space-y-6">
+          <div className="rounded-lg border p-6">
+            <h3 className="font-semibold">Repérer, puis rattacher</h3>
+            <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
+              <li>
+                <strong>Repérage</strong> : les références sont repérées par{' '}
+                <a
+                  href="https://git.tricoteuses.fr/logiciels/tricoteuses-juridique/src/branch/main/packages/tisseuse"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary hover:underline"
+                >
+                  Tisseuse
+                </a>
+                , un logiciel libre (licence AGPL-3.0) de{' '}
+                <a
+                  href="https://www.tricoteuses.fr/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary hover:underline"
+                >
+                  Tricoteuses
+                </a>
+                , qui connaît la façon dont le droit français se cite : articles, alinéas, codes, lois et décrets
+                numérotés, renvois au « même code ».
+              </li>
+              <li>
+                <strong>Rattachement</strong> : chaque référence est cherchée dans l&apos;index que CLAIR tient de la base
+                LEGI de la DILA, mis à jour chaque nuit. Un article n&apos;est lié que si son texte et son numéro y sont
+                trouvés : CLAIR ne devine jamais un texte à partir d&apos;un seul numéro.
+              </li>
+              <li>
+                <strong>Où</strong> : le dispositif et l&apos;exposé sommaire des amendements, le titre des votes, et les
+                résumés des votes, des dossiers et des sujets. Sous le titre d&apos;un vote, un article de la Constitution
+                cité s&apos;ouvre aussi sur une courte explication, celle de la page{' '}
+                <a href="/comprendre/scrutin#constitution" className="text-primary hover:underline">
+                  Le scrutin public
+                </a>
+                .
+              </li>
+            </ul>
+          </div>
+
+          <div className="rounded-lg border p-6">
+            <h3 className="font-semibold">Ce qui n&apos;est pas lié</h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              CLAIR préfère manquer un lien qu&apos;en mettre un faux.
+            </p>
+            <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
+              <li>
+                <strong>Un article sans son texte</strong> : « l&apos;article 3 » du texte en discussion, ou un numéro dont
+                le code n&apos;est pas nommé. Quand un amendement de l&apos;Assemblée porte sur un article du texte en
+                discussion, le dernier texte que cite cet article donne le contexte de son dispositif (« l&apos;article
+                L. 632-1 » d&apos;un article qui modifie le code rural).
+              </li>
+              <li>
+                <strong>Un texte publié après la date qui le cite</strong> : « la loi de finances pour 2026 » d&apos;un
+                amendement d&apos;octobre 2025 désigne le projet alors en discussion, pas la loi qui en est sortie.
+              </li>
+              <li>
+                <strong>Les textes européens et les divisions</strong> (titres, chapitres, sections).
+              </li>
+              <li>
+                <strong>Dans un résumé</strong>, une référence que la source du résumé ne cite pas : les amendements, les
+                articles et les titres des votes que le modèle a lus, ou la loi issue du dossier. Seuls un code et la
+                Constitution nommés en entier échappent à cette règle. Un lien Légifrance donnerait un air officiel à une
+                phrase du modèle : une référence qu&apos;il n&apos;a pas lue reste du texte simple. Un résumé réécrit depuis
+                la dernière lecture n&apos;a aucun lien jusqu&apos;à la suivante.
+              </li>
+            </ul>
           </div>
         </div>
       </div>
