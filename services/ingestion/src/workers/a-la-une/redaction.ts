@@ -42,7 +42,7 @@ export const REDACTION = {
   modele: 'mistral-large-4-0',
   fonction: 'a-la-une:redaction',
   /** Change quand le prompt ou les faits changent de forme : tout est réécrit */
-  version: 2,
+  version: 3,
   /** Fenêtre des faits du Parlement autour du passage */
   joursFaits: 14,
   joursPresse: 3,
@@ -172,6 +172,35 @@ const titreDuTexte = (t: { titre: string; procedure: string | null }) =>
 /** Le 49.3 nommé comme tout le monde le nomme, pour que le contrôle des nombres l'accepte. */
 const avec49_3 = (libelle: string) => (/article 49,? alinéa 3/i.test(libelle) && !libelle.includes('49.3') ? `${libelle} (49.3)` : libelle);
 
+/** Les motions qui, adoptées, font tomber le texte sans examen de ses articles. */
+const MOTION_DE_REJET = /question préalable|exception d[’']irrecevabilité|motion de rejet préalable/iu;
+const MOTION_DE_RENVOI = /renvoi (?:en|à la) commission/iu;
+
+/**
+ * L'effet d'une motion de procédure, que son intitulé ne dit pas : le modèle le
+ * devinait mal. Le 17/12/2026, il titrait « le Sénat rejette la question
+ * préalable et poursuit l'examen » du PLFSS, quand le Sénat l'avait adoptée,
+ * c'est-à-dire avait rejeté le texte. null pour tout autre vote, motion de
+ * censure comprise.
+ */
+export function effetDeLaMotion(v: { titre: string; sort: string; chambre: string }): string | null {
+  if (!/\bmotion\b/iu.test(v.titre) || /\bcensure\b/iu.test(v.titre)) return null;
+  const adoptee = v.sort === 'adopte';
+  if (MOTION_DE_REJET.test(v.titre)) {
+    if (!adoptee) return "l'examen du texte se poursuit";
+    const qui = v.chambre === 'senat' || v.chambre === 'Sénat' ? 'le Sénat' : "l'Assemblée nationale";
+    return `${qui} rejette le texte, sans examen de ses articles`;
+  }
+  if (MOTION_DE_RENVOI.test(v.titre)) {
+    return adoptee ? 'le texte retourne en commission, son examen en séance est suspendu' : "l'examen du texte se poursuit";
+  }
+  return null;
+}
+
+/** Une motion adoptée qui rejette le texte : elle dit où en est le texte, comme un vote sur l'ensemble. */
+export const rejetteLeTexte = (v: { titre: string; sort: string }) =>
+  v.sort === 'adopte' && /\bmotion\b/iu.test(v.titre) && !/\bcensure\b/iu.test(v.titre) && MOTION_DE_REJET.test(v.titre);
+
 /**
  * Met les faits en texte, dans un ordre qui ne dépend que des données : le
  * même état de la base donne le même texte, donc le même hash.
@@ -206,7 +235,8 @@ export function composerFaits(d: DonneesFaits): Faits {
       const resultat = v.motion
         ? `${SORTS[v.sort] ?? v.sort}, ${v.pour} voix pour`
         : `${SORTS[v.sort] ?? v.sort} par ${v.pour} voix pour, ${v.contre ?? 0} contre, ${pluriel(v.abstention ?? 0, 'abstention')}`;
-      lignes.push(`- ${jourFr(v.date)}, ${v.chambre}${v.solennel ? ', vote solennel' : ''} : ${avec49_3(v.titre)} : ${resultat}`);
+      const effet = v.motion ? null : effetDeLaMotion(v);
+      lignes.push(`- ${jourFr(v.date)}, ${v.chambre}${v.solennel ? ', vote solennel' : ''} : ${avec49_3(v.titre)} : ${resultat}${effet ? ` (effet : ${effet})` : ''}`);
       for (const g of v.groupes) lignes.push(`  ${ligneGroupe(g)}`);
     }
   }
@@ -227,7 +257,8 @@ export function composerFaits(d: DonneesFaits): Faits {
 
 /**
  * Les votes gardés dans les faits : d'abord ceux qui disent où en est le texte
- * (vote sur l'ensemble ou sur une partie, motion de censure), puis les plus
+ * (vote sur l'ensemble ou sur une partie, et `decisifs` : motion de censure,
+ * motion adoptée qui rejette le texte), puis les plus
  * récents. Le Sénat date tous les scrutins d'une séance du même jour, avec la
  * même importance : sans cette priorité, le vote sur l'ensemble du texte
  * racisme du 15/12/2026 était départagé par son id et tombait du lot, derrière
@@ -235,10 +266,10 @@ export function composerFaits(d: DonneesFaits): Faits {
  */
 export function choisirVotes<T extends { id: string; date: Date; importance: number; natureVote: string | null }>(
   scrutins: T[],
-  motions: Set<string>,
+  decisifs: Set<string>,
   max: number,
 ): T[] {
-  const decisif = (s: T) => s.natureVote === 'ensemble' || motions.has(s.id);
+  const decisif = (s: T) => s.natureVote === 'ensemble' || decisifs.has(s.id);
   return [...scrutins]
     .sort(
       (a, b) =>
@@ -334,7 +365,8 @@ export async function lireFaits(prisma: PrismaClient, sujet: { id: string; intit
         },
       })
     : [];
-  const retenus = choisirVotes(scrutins, idsMotionScrutin, REDACTION.votesMax);
+  const decisifs = new Set([...idsMotionScrutin, ...scrutins.filter(rejetteLeTexte).map((s) => s.id)]);
+  const retenus = choisirVotes(scrutins, decisifs, REDACTION.votesMax);
   type LigneGroupe = { scrutin_id: string; sigle: string; nom: string | null; pour: number; contre: number; abstention: number };
   const groupes = retenus.length
     ? await prisma.$queryRaw<LigneGroupe[]>`
@@ -497,6 +529,8 @@ export interface TexteRedige {
  */
 /** Un amendement, ou un article par son numéro (sauf le 49.3), au titre : illisible pour le lecteur. */
 const DETAIL_AU_TITRE = /\bamendements?\b|\barticles? (?!49\b)\d+/iu;
+/** Le nom d'une motion de procédure au titre : le lecteur n'en connaît pas l'effet, que les FAITS donnent. */
+const PROCEDURE_AU_TITRE = /question préalable|irrecevabilité|motion de rejet|renvoi (?:en|à la) commission/iu;
 
 export function controlerRedaction(texte: TexteRedige, faits: string | null, lexique: string[][]): string[] {
   const motifs: string[] = [];
@@ -522,6 +556,8 @@ export function controlerRedaction(texte: TexteRedige, faits: string | null, lex
   for (const p of predictionsSurLaMesure(chapo)) motifs.push(`prédiction sur la mesure : « ${p} »`);
   const detail = titre.match(DETAIL_AU_TITRE);
   if (detail) motifs.push(`titre sur un amendement ou un article : « ${detail[0]} »`);
+  const procedure = titre.match(PROCEDURE_AU_TITRE);
+  if (procedure) motifs.push(`nom de motion au titre : « ${procedure[0]} » (écris son effet)`);
 
   if (faits !== null) {
     const connus = new Set(nombresDe(faits));
@@ -548,7 +584,8 @@ Règles :
 - Écris les dates en entier (« le 11 décembre »). Jamais « hier », « aujourd'hui », « demain » ni « cette semaine » : le texte reste en ligne après ce jour.
 - Ton descriptif et neutre : aucun mot qui juge ou dramatise (« polémique », « passage en force », « camouflet », « revers », « historique », « bras de fer »…).
 - Ne nomme un groupe politique que pour un fait des FAITS (son vote, sa motion), sous le nom qu'ils lui donnent. Ne parle jamais de « la gauche », de « la droite », de « l'opposition », de « la majorité » ni d'aucun bloc.
-- Le titre dit où en est le texte : s'il y a eu un vote sur l'ensemble d'un texte (ou d'une de ses parties) ou une motion de censure, le titre porte sur le plus récent ; sinon, sur le fait parlementaire le plus récent ou le plus important. Au plus 90 caractères, sans point final.
+- Le titre dit où en est le texte : s'il y a eu un vote sur l'ensemble d'un texte (ou d'une de ses parties), une motion de censure ou une motion qui rejette le texte, le titre porte sur le plus récent ; sinon, sur le fait parlementaire le plus récent ou le plus important. Au plus 90 caractères, sans point final.
+- L'effet d'une motion de procédure (question préalable, exception d'irrecevabilité, motion de rejet préalable, renvoi en commission) est donné dans les FAITS, entre parenthèses après son résultat : écris cet effet (« le Sénat rejette le texte »), jamais le nom de la motion au titre, et ne dis jamais que l'examen se poursuit quand la motion est adoptée.
 - Ne titre jamais sur un amendement, ni sur un article désigné par son numéro : les FAITS ne disent pas ce qu'il contient, et le lecteur ne le sait pas. Dans le chapô, les amendements viennent après le vote sur l'ensemble, jamais à sa place.
 - Le chapô fait 2 ou 3 phrases et au plus 400 caractères : ce qui vient de se passer, puis le contexte ou l'étape suivante si les FAITS la donnent. N'invente aucune étape à venir.
 ${REGLE_SORT_DU_TEXTE}

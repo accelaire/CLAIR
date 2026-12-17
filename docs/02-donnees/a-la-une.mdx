@@ -95,12 +95,12 @@ Une fois les sujets mis à jour, un modèle écrit pour chaque sujet à la une (
 
 **Il ne reçoit que des faits de la base**, lus à la date du passage :
 - les textes du sujet : intitulé, procédure, état, dates de dépôt et d'adoption, loi et date du Journal officiel, dernières étapes de la navette ;
-- au plus six votes des 14 derniers jours : les votes sur l'ensemble d'un texte (ou d'une de ses parties) et les motions de censure d'abord, puis les plus récents, pour que les amendements d'une même séance n'écartent pas le vote final. Chacun avec son résultat et la position de chaque groupe au jour du vote (sur une motion de censure, seules les voix pour existent) ;
+- au plus six votes des 14 derniers jours : les votes sur l'ensemble d'un texte (ou d'une de ses parties), les motions de censure et les motions adoptées qui rejettent le texte d'abord, puis les plus récents, pour que les amendements d'une même séance n'écartent pas le vote final. Chacun avec son résultat, son effet s'il s'agit d'une motion de procédure (question préalable, exception d'irrecevabilité, motion de rejet préalable, renvoi en commission) et la position de chaque groupe au jour du vote (sur une motion de censure, seules les voix pour existent) ;
 - le 49.3, la promulgation, les points de séance passés et prévus, les questions au Gouvernement, les étapes de pétitions. Les points « Suite… » d'un texte qu'une chambre a déjà voté en entier un jour précédent (dans les quatre jours) sont écartés : l'agenda publié des semaines à l'avance n'est pas toujours mis à jour quand l'examen finit plus tôt. Une nouvelle étape (lecture suivante, CMP) ou un vote sur une seule partie du texte ne sont pas concernés.
 
 Les titres de presse des derniers jours lui sont donnés à part, avec leur média, pour savoir de quoi on parle : il n'en reprend ni chiffre, ni affirmation, ni citation.
 
-Le titre dit où en est le texte. S'il y a eu un vote sur l'ensemble d'un texte (ou d'une de ses parties) ou une motion de censure, il porte sur le plus récent ; sinon sur le fait parlementaire le plus récent ou le plus important. Il ne porte jamais sur un amendement ni sur un article désigné par son numéro, car les faits ne disent pas ce qu'il contient. Dans le chapô, les amendements viennent après le vote sur l'ensemble, jamais à sa place.
+Le titre dit où en est le texte. S'il y a eu un vote sur l'ensemble d'un texte (ou d'une de ses parties), une motion de censure ou une motion adoptée qui rejette le texte, il porte sur le plus récent ; sinon sur le fait parlementaire le plus récent ou le plus important. Pour une motion de procédure, il donne son effet (« le Sénat rejette le texte ») plutôt que son nom. Il ne porte jamais sur un amendement ni sur un article désigné par son numéro, car les faits ne disent pas ce qu'il contient. Dans le chapô, les amendements viennent après le vote sur l'ensemble, jamais à sa place.
 
 **Chaque texte est contrôlé avant d'être gardé** (`controlerRedaction`) :
 - chaque nombre écrit doit figurer dans les faits ;
@@ -110,6 +110,7 @@ Le titre dit où en est le texte. S'il y a eu un vote sur l'ensemble d'un texte 
 - aucune date relative (« hier », « demain », « cette semaine », « il y a », « pas encore »…) : le texte reste en ligne après ce jour ;
 - aucune prédiction sur le sort d'une mesure, comme pour les autres résumés ([Enrichissement IA](/donnees/enrichissement-ia)) ;
 - aucun titre sur un amendement ni sur un article désigné par son numéro (sauf l'article 49, alinéa 3) ;
+- aucun nom de motion de procédure au titre (question préalable, exception d'irrecevabilité, motion de rejet, renvoi en commission) : le titre dit son effet ;
 - un titre de 15 à 110 caractères sans point final, un chapô de 80 à 480 caractères et de 3 phrases au plus, en texte brut.
 
 Un texte refusé est redemandé une fois, avec les motifs du refus. Refusé deux fois, rien n'est gardé : le sujet s'affichera sans chapô, avec ses seuls chiffres. Si le modèle renvoie une réponse vide (il a raisonné sans rien écrire), l'appel est retenté une fois, avec deux fois plus de jetons si la réponse a été coupée par la limite. Les jetons d'une réponse vide sont comptés dans le budget. Seul un sujet resté sans réponse après la seconde tentative compte comme échec et est reporté au passage suivant. L'empreinte des faits (`ia_content_hash`) compte la version des règles de rédaction, mais ni la presse ni ce que le modèle a écrit : un sujet n'est réécrit que si ses faits ou ces règles changent.
@@ -120,7 +121,7 @@ Un texte refusé est redemandé une fois, avec les motifs du refus. Refusé deux
 
 ## ⏱️ Quand le calcul tourne
 
-- À la fin de chaque passage `sync-intraday`, toutes les deux heures de 6 h à 20 h UTC, et à la fin du batch de nuit, qui apporte les votes de la veille. Voir [Orchestrateur d'ingestion](/donnees/orchestrateur-ingestion).
+- À la fin de chaque passage `sync-intraday` (toutes les deux heures de 6 h à 20 h UTC, même si le rafraîchissement a échoué) et à la fin du batch de nuit, qui apporte les votes de la veille. Voir [Orchestrateur d'ingestion](/donnees/orchestrateur-ingestion).
 - Un seul passage qui écrit tourne à la fois, sous un verrou consultatif Postgres (`pg_try_advisory_lock`). Si un autre passage est en cours (le batch de nuit finit parfois vers 6 h UTC, à l'heure du premier `sync-intraday`), le second est sauté sans rien écrire et le journal le signale. Un passage `--dry-run` ou rejoué (`--maintenant`) ne prend pas le verrou.
 - Un échec ne fait jamais échouer la synchronisation : il est journalisé, et la synchronisation continue.
 - `A_LA_UNE_DESACTIVEE=1` coupe le calcul.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { choisirVotes, composerFaits, controlerRedaction, seancesDepassees, lexiqueGroupes, lireReponseRedaction, nombresDe, promptRedaction, type DonneesFaits } from './redaction';
+import { choisirVotes, composerFaits, controlerRedaction, effetDeLaMotion, rejetteLeTexte, seancesDepassees, lexiqueGroupes, lireReponseRedaction, nombresDe, promptRedaction, type DonneesFaits } from './redaction';
 
 const donnees: DonneesFaits = {
   intitule: "Budget de l'État pour 2027",
@@ -205,6 +205,48 @@ describe('controlerRedaction : titre sur un détail', () => {
     for (const titre of ["Le Gouvernement engage sa responsabilité au titre de l'article 49, alinéa 3", 'Le Sénat adopte le projet de loi contre le racisme et l’antisémitisme']) {
       expect(controlerRedaction({ titre, chapo }, faits, []).filter((m) => m.startsWith('titre sur'))).toEqual([]);
     }
+  });
+});
+
+describe('motions de procédure', () => {
+  const qp = 'sur la motion n° 2, présentée par M. Olivier Henno au nom de la commission des affaires sociales, tendant à opposer la question préalable au projet de loi de financement de la sécurité sociale pour 2027';
+  const irrecevabilite = "sur la motion n° 3, présentée par M. Patrick Kanner, tendant à opposer l’exception d’irrecevabilité au projet de loi";
+  const rejetAn = 'la motion de rejet préalable, déposée par M. Stéphane Peu, du projet de loi constitutionnelle';
+  const renvoi = 'sur la motion n° 6, présentée par M. Guillaume Gontard, tendant au renvoi en commission de la proposition de loi';
+
+  it('donne leur effet : une motion de rejet adoptée fait tomber le texte', () => {
+    expect(effetDeLaMotion({ titre: qp, sort: 'adopte', chambre: 'Sénat' })).toBe('le Sénat rejette le texte, sans examen de ses articles');
+    expect(effetDeLaMotion({ titre: irrecevabilite, sort: 'adopte', chambre: 'senat' })).toBe('le Sénat rejette le texte, sans examen de ses articles');
+    expect(effetDeLaMotion({ titre: rejetAn, sort: 'adopte', chambre: 'Assemblée nationale' })).toBe("l'Assemblée nationale rejette le texte, sans examen de ses articles");
+    expect(effetDeLaMotion({ titre: qp, sort: 'rejete', chambre: 'Sénat' })).toBe("l'examen du texte se poursuit");
+    expect(effetDeLaMotion({ titre: renvoi, sort: 'adopte', chambre: 'Sénat' })).toBe('le texte retourne en commission, son examen en séance est suspendu');
+  });
+
+  it("ne dit rien d'un autre vote ni d'une motion de censure", () => {
+    expect(effetDeLaMotion({ titre: "l'ensemble du projet de loi", sort: 'adopte', chambre: 'Sénat' })).toBeNull();
+    expect(effetDeLaMotion({ titre: 'Motion de censure déposée en application de l’article 49, alinéa 3', sort: 'rejete', chambre: 'Assemblée nationale' })).toBeNull();
+  });
+
+  it('compte une motion de rejet adoptée parmi les votes décisifs, pas une motion rejetée', () => {
+    expect(rejetteLeTexte({ titre: qp, sort: 'adopte' })).toBe(true);
+    expect(rejetteLeTexte({ titre: qp, sort: 'rejete' })).toBe(false);
+    expect(rejetteLeTexte({ titre: renvoi, sort: 'adopte' })).toBe(false);
+  });
+
+  it("écrit l'effet dans les faits, après le résultat", () => {
+    const vote = { date: new Date('2026-12-16T00:00:00Z'), chambre: 'Sénat', titre: qp, sort: 'adopte', solennel: false, motion: false, pour: 185, contre: 49, abstention: 14, groupes: [] };
+    expect(composerFaits({ ...donnees, votes: [vote] }).texte).toContain(
+      'adopté par 185 voix pour, 49 contre, 14 abstentions (effet : le Sénat rejette le texte, sans examen de ses articles)',
+    );
+  });
+
+  it('refuse le nom de la motion au titre', () => {
+    const chapo = 'Le 16 décembre, le Sénat a rejeté le projet de loi par 185 voix pour, 49 contre et 14 abstentions.';
+    const faitsQp = '16 décembre : 185 pour, 49 contre, 14 abstentions';
+    for (const titre of ['PLFSS 2027 : le Sénat rejette la question préalable et poursuit l’examen', 'Le Sénat adopte une motion de rejet du budget 2027']) {
+      expect(controlerRedaction({ titre, chapo }, faitsQp, []).some((m) => m.startsWith('nom de motion au titre'))).toBe(true);
+    }
+    expect(controlerRedaction({ titre: 'Le Sénat rejette le PLFSS 2027 en nouvelle lecture', chapo }, faitsQp, []).filter((m) => m.startsWith('nom de motion'))).toEqual([]);
   });
 });
 
