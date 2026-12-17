@@ -2764,14 +2764,29 @@ export interface ResultatVideosCommissionSenat {
 /** Pages de catalogue vidéo lues par le passage intraday. Neuf fiches par page. */
 const PAGES_VIDEO_INTRADAY = 3;
 
+/** Chaque compte est null quand son étape a échoué. */
 export interface ResultatIntraday {
-  agendaSenatReunions: number;
-  agendaSenatSeances: number;
-  videosSenatSeance: number;
-  videosSenatCommission: number;
-  videosAn: number;
-  /** Rapprochements écrits (créés, modifiés, supprimés) ; null si l'étape a échoué. */
+  agendaSenatReunions: number | null;
+  agendaSenatSeances: number | null;
+  videosSenatSeance: number | null;
+  videosSenatCommission: number | null;
+  videosAn: number | null;
+  /** Rapprochements écrits (créés, modifiés, supprimés) */
   auditionsGouvernement: number | null;
+}
+
+/**
+ * Une étape du passage intraday, isolée des autres : son échec est journalisé
+ * et la suite tourne. Le 17/12/2026 à 16h UTC, une requête des vidéos de
+ * l'Assemblée a expiré et le passage entier s'est arrêté, À la une comprise.
+ */
+export async function etapeIntraday<T>(nom: string, etape: () => Promise<T>): Promise<T | null> {
+  try {
+    return await etape();
+  } catch (error) {
+    logger.error({ error: errorMessage(error) }, `Intraday : ${nom} en échec`);
+    return null;
+  }
 }
 
 /**
@@ -2802,38 +2817,32 @@ export interface ResultatIntraday {
 export async function syncIntraday(): Promise<ResultatIntraday> {
   logger.info('Rafraîchissement intraday : début');
 
-  const agenda = await syncSenatAgenda({ daysBack: 2, daysAhead: 2 });
+  const agenda = await etapeIntraday('agenda du Sénat', () => syncSenatAgenda({ daysBack: 2, daysAhead: 2 }));
 
   // Les catalogues vidéo sont classés du plus récent au plus ancien : trois
   // pages couvrent largement la journée. Les balayer en entier coûtait près de
   // deux minutes pour retrouver, à chaque passage, des vidéos déjà en base.
-  const videosSenat = await syncSenatVideos({ maxPages: PAGES_VIDEO_INTRADAY });
-  const videosSenatCommission = await syncSenatVideosCommission({
-    maxPages: PAGES_VIDEO_INTRADAY,
-  });
+  const videosSenat = await etapeIntraday('vidéos de séance du Sénat', () => syncSenatVideos({ maxPages: PAGES_VIDEO_INTRADAY }));
+  const videosSenatCommission = await etapeIntraday('vidéos de commission du Sénat', () =>
+    syncSenatVideosCommission({ maxPages: PAGES_VIDEO_INTRADAY })
+  );
 
   // L'Assemblée sert ses vidéos en deux requêtes, sans pagination : rien à borner.
-  const videosAn = await syncAnVideos();
+  const videosAn = await etapeIntraday("vidéos de l'Assemblée", () => syncAnVideos());
 
   // Les réunions du Sénat ajoutées ou réécrites ci-dessus : leurs auditions de
   // ministres, sans attendre la nuit. Tout est recalculé en quelques secondes.
   // Un échec ne coûte pas les vidéos déjà rattachées : il est journalisé et la
   // nuit refera le calcul.
-  let auditionsGouvernement: number | null = null;
-  try {
-    const a = await lierAuditionsGouvernement();
-    auditionsGouvernement = a.crees + a.modifiees + a.supprimees;
-  } catch (error) {
-    logger.error({ error: error instanceof Error ? error.message : String(error) }, 'Intraday : auditions du Gouvernement en échec');
-  }
+  const auditions = await etapeIntraday('auditions du Gouvernement', () => lierAuditionsGouvernement());
 
   const resultat: ResultatIntraday = {
-    agendaSenatReunions: agenda.reunionsCreated + agenda.reunionsUpdated,
-    agendaSenatSeances: agenda.created + agenda.updated,
-    videosSenatSeance: videosSenat.linked,
-    videosSenatCommission: videosSenatCommission.liees,
-    videosAn: videosAn.linked,
-    auditionsGouvernement,
+    agendaSenatReunions: agenda ? agenda.reunionsCreated + agenda.reunionsUpdated : null,
+    agendaSenatSeances: agenda ? agenda.created + agenda.updated : null,
+    videosSenatSeance: videosSenat?.linked ?? null,
+    videosSenatCommission: videosSenatCommission?.liees ?? null,
+    videosAn: videosAn?.linked ?? null,
+    auditionsGouvernement: auditions ? auditions.crees + auditions.modifiees + auditions.supprimees : null,
   };
 
   logger.info(resultat, 'Rafraîchissement intraday terminé');

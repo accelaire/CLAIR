@@ -2256,24 +2256,28 @@ program
   .command('sync-intraday')
   .description("Rafraîchir ce qui bouge dans la journée : agendas du jour et vidéos (AN + Sénat)")
   .action(async () => {
+    // Chaque étape journalise son propre échec et laisse tourner la suite ;
+    // À la une passe même si le rafraîchissement a échoué en entier.
+    let code = 0;
     try {
       const { syncIntraday } = await import('./workers/sync.js');
       const r = await syncIntraday();
-      console.log(`\nAgenda Sénat — réunions  : ${r.agendaSenatReunions}`);
-      console.log(`Agenda Sénat — séances   : ${r.agendaSenatSeances}`);
-      console.log(`Vidéos Sénat (séance)    : ${r.videosSenatSeance}`);
-      console.log(`Vidéos Sénat (commission): ${r.videosSenatCommission}`);
-      console.log(`Vidéos AN                : ${r.videosAn}`);
-      console.log(`Auditions du Gouvernement: ${r.auditionsGouvernement ?? 'échec'}`);
-      // À la une (U2, mode fantôme) : ne fait jamais échouer le passage.
-      const { lancerALaUneSansEchec } = await import('./workers/a-la-une/index.js');
-      const une = await lancerALaUneSansEchec('intraday');
-      if (une) console.log(`À la une (fantôme)       : ${une.aLaUne.map((s) => s.intitule).join(' · ') || 'aucun sujet'}`);
-      process.exit(0);
+      const n = (x: number | null) => x ?? 'échec';
+      console.log(`\nAgenda Sénat — réunions  : ${n(r.agendaSenatReunions)}`);
+      console.log(`Agenda Sénat — séances   : ${n(r.agendaSenatSeances)}`);
+      console.log(`Vidéos Sénat (séance)    : ${n(r.videosSenatSeance)}`);
+      console.log(`Vidéos Sénat (commission): ${n(r.videosSenatCommission)}`);
+      console.log(`Vidéos AN                : ${n(r.videosAn)}`);
+      console.log(`Auditions du Gouvernement: ${n(r.auditionsGouvernement)}`);
     } catch (error) {
       logger.error({ error: errorMessage(error) }, 'sync-intraday failed');
-      process.exit(1);
+      code = 1;
     }
+    // À la une (U2, mode fantôme) : ne fait jamais échouer le passage.
+    const { lancerALaUneSansEchec } = await import('./workers/a-la-une/index.js');
+    const une = await lancerALaUneSansEchec('intraday');
+    if (une) console.log(`À la une (fantôme)       : ${une.aLaUne.map((s) => s.intitule).join(' · ') || 'aucun sujet'}`);
+    process.exit(code);
   });
 
 program

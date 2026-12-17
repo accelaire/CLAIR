@@ -18,7 +18,7 @@ L'ingestion est une CLI Node.js (`services/ingestion/src/cli.ts`, bâtie sur com
 
 Railway exprime ses crons en UTC, sans changement d'heure : à Paris, ajouter une heure en hiver et deux en été. Les deux services sont construits depuis `services/ingestion/Dockerfile`, seul à installer `pdftotext`.
 
-Le passage **intraday** ne rafraîchit que ce qui change dans la journée : l'agenda du Sénat (de J-2 à J+2), les vidéos du Sénat (séances et commissions) et celles de l'Assemblée. Il recalcule aussi les membres du Gouvernement entendus en commission (`auditions_gouvernement`), quelques secondes, pour les réunions du Sénat ajoutées dans la journée ; un échec est journalisé sans faire échouer le passage. Il ne touche ni aux scrutins, ni aux amendements, ni aux dossiers, ni aux statistiques. Il se termine par un passage d'[« À la une »](/donnees/a-la-une) (presse, agenda, chaleur des sujets ; mode fantôme), qui ne fait jamais échouer le passage.
+Le passage **intraday** ne rafraîchit que ce qui change dans la journée : l'agenda du Sénat (de J-2 à J+2), les vidéos du Sénat (séances et commissions) et celles de l'Assemblée. Il recalcule aussi les membres du Gouvernement entendus en commission (`auditions_gouvernement`), quelques secondes, pour les réunions du Sénat ajoutées dans la journée. Chaque étape est isolée : un échec est journalisé et les suivantes tournent quand même. Il ne touche ni aux scrutins, ni aux amendements, ni aux dossiers, ni aux statistiques. Il se termine par un passage d'[« À la une »](/donnees/a-la-une) (presse, agenda, chaleur des sujets ; mode fantôme), qui tourne même si le rafraîchissement a échoué et ne fait jamais échouer le passage.
 
 ---
 
