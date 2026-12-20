@@ -6612,6 +6612,21 @@ export async function unlinkScrutinsProcedureIncompatible(): Promise<{ unlinked:
 // =============================================================================
 
 /**
+ * Les scrutins de l'Assemblée jusqu'à cette législature ne nomment aucun texte :
+ * l'archive Scrutins_XIV laisse `referenceLegislative` vide sur ses 1 354
+ * scrutins, et le libellé dit « du projet de loi pour la croissance… » sans
+ * numéro. Un scrutin d'amendement n'y a donc ni numéro de texte ni, le plus
+ * souvent, dossier, et le repli par numéro ne trouvait rien. Son amendement
+ * est alors celui du numéro et de l'article lus au libellé dont le sort a été
+ * saisi le jour du vote, ou le lendemain (séance levée après minuit), s'il
+ * est le seul. Mesuré le 21/12/2026 : 868 scrutins sur 1 022 ; l'auteur que
+ * nomme le libellé est celui de l'amendement 702 fois sur 704, et les 33
+ * libellés qui nomment le Gouvernement tombent sur un amendement du
+ * Gouvernement.
+ */
+const DERNIERE_LEGISLATURE_SCRUTINS_SANS_TEXTE = 14;
+
+/**
  * Les rattacheurs approchés (titre, TF-IDF, numéro de texte, titre de loi) ne
  * comblent pas les scrutins de l'Assemblée d'avant la 15e législature : en 14e,
  * la base n'a que les dossiers des projets de loi, et un scrutin sur une
@@ -7060,6 +7075,10 @@ export async function alignerDossierDesScrutinsSurLeursAmendements(): Promise<{ 
       AND ${procedureCompatible('d')}
       AND (
         substring(d.uid from 'DLR5L([0-9]+)N')::int IS DISTINCT FROM s.legislature
+        -- Avant la 15e, aucun rattacheur approché ne range le scrutin : le
+        -- dossier de ses amendements, celui de leur texte, est le seul qu'il
+        -- puisse avoir (cf. DERNIERE_LEGISLATURE_SCRUTINS_SANS_TEXTE).
+        OR (s.dossier_id IS NULL AND s.legislature <= ${DERNIERE_LEGISLATURE_SCRUTINS_SANS_TEXTE})
         OR (
           ${titreNommeDans('d')}
           AND NOT EXISTS (
@@ -7256,11 +7275,13 @@ export async function linkScrutinsToAmendements(
             s.date::date as date_vote,
             -- Le numéro du texte, seulement s'il est annoncé comme tel (« n° 1234 »).
             -- Sans le « n° » obligatoire, « projet de loi de finances pour 2026 »
-            -- donnait le texte n° 2026.
-            COALESCE(
+            -- donnait le texte n° 2026. Aucun avant la 15e : le libellé n'y cite
+            -- que des lois, des ordonnances (« loi n° 2011-814 ») ou des textes
+            -- du Sénat (cf. DERNIERE_LEGISLATURE_SCRUTINS_SANS_TEXTE).
+            CASE WHEN s.legislature > ${DERNIERE_LEGISLATURE_SCRUTINS_SANS_TEXTE} THEN COALESCE(
               SUBSTRING(s.source_data->'objet'->>'referenceLegislative' FROM 'B(?:TC)?([0-9]{3,5})'),
               SUBSTRING(s.titre FROM '(?:projet|proposition|texte)[^0-9]*n[°º]\\s*([0-9]{3,5})')
-            ) as texte_numero
+            ) END as texte_numero
           FROM scrutins s
           WHERE s.titre ILIKE '%amendement%'
             AND NOT EXISTS (SELECT 1 FROM "_AmendementToScrutin" WHERE "B" = s.id)
@@ -7283,7 +7304,8 @@ export async function linkScrutinsToAmendements(
             regexp_replace(LOWER(SUBSTRING(a.article_vise FROM 'ART\\.\\s+(PREMIER|1ER|LIMINAIRE|\\d+)')), '^1er$', 'premier') as article_num,
             a.article_vise ILIKE 'APRÈS%' as amdt_is_apres,
             a.date_depot::date as date_depot,
-            SUBSTRING(a.texte_ref FROM 'B(?:TC)?([0-9]+)') as amendement_texte_numero
+            SUBSTRING(a.texte_ref FROM 'B(?:TC)?([0-9]+)') as amendement_texte_numero,
+            a.date_sort::date as date_sort
           FROM amendements a
           WHERE a.chambre = 'assemblee'
         ),
@@ -7301,6 +7323,10 @@ export async function linkScrutinsToAmendements(
             AND (
               (swn.texte_numero IS NOT NULL AND awt.amendement_texte_numero = swn.texte_numero)
               OR (swn.dossier_id IS NOT NULL AND awt.dossier_id = swn.dossier_id)
+              -- Ni l'un ni l'autre avant la 15e : le jour du sort, candidat unique
+              -- (cf. DERNIERE_LEGISLATURE_SCRUTINS_SANS_TEXTE).
+              OR (swn.legislature <= ${DERNIERE_LEGISLATURE_SCRUTINS_SANS_TEXTE}
+                AND awt.date_sort BETWEEN swn.date_vote AND swn.date_vote + 1)
             )
             AND (swn.article_numero IS NULL OR awt.article_num = swn.article_numero)
             AND (swn.article_numero IS NULL OR awt.amdt_is_apres = swn.is_apres)
@@ -7338,11 +7364,13 @@ export async function linkScrutinsToAmendements(
             s.date::date as date_vote,
             -- Le numéro du texte, seulement s'il est annoncé comme tel (« n° 1234 »).
             -- Sans le « n° » obligatoire, « projet de loi de finances pour 2026 »
-            -- donnait le texte n° 2026.
-            COALESCE(
+            -- donnait le texte n° 2026. Aucun avant la 15e : le libellé n'y cite
+            -- que des lois, des ordonnances (« loi n° 2011-814 ») ou des textes
+            -- du Sénat (cf. DERNIERE_LEGISLATURE_SCRUTINS_SANS_TEXTE).
+            CASE WHEN s.legislature > ${DERNIERE_LEGISLATURE_SCRUTINS_SANS_TEXTE} THEN COALESCE(
               SUBSTRING(s.source_data->'objet'->>'referenceLegislative' FROM 'B(?:TC)?([0-9]{3,5})'),
               SUBSTRING(s.titre FROM '(?:projet|proposition|texte)[^0-9]*n[°º]\\s*([0-9]{3,5})')
-            ) as texte_numero
+            ) END as texte_numero
           FROM scrutins s
           WHERE s.titre ILIKE '%amendement%'
             AND NOT EXISTS (SELECT 1 FROM "_AmendementToScrutin" WHERE "B" = s.id)
@@ -7365,7 +7393,8 @@ export async function linkScrutinsToAmendements(
             regexp_replace(LOWER(SUBSTRING(a.article_vise FROM 'ART\\.\\s+(PREMIER|1ER|LIMINAIRE|\\d+)')), '^1er$', 'premier') as article_num,
             a.article_vise ILIKE 'APRÈS%' as amdt_is_apres,
             a.date_depot::date as date_depot,
-            SUBSTRING(a.texte_ref FROM 'B(?:TC)?([0-9]+)') as amendement_texte_numero
+            SUBSTRING(a.texte_ref FROM 'B(?:TC)?([0-9]+)') as amendement_texte_numero,
+            a.date_sort::date as date_sort
           FROM amendements a
           WHERE a.chambre = 'assemblee'
         ),
@@ -7376,7 +7405,13 @@ export async function linkScrutinsToAmendements(
             -- Sans article dans le libellé, rien ne départage des homonymes
             -- (« I-3 » et « II-3 » d'une loi de finances) : un seul candidat,
             -- ou pas de lien.
-            count(*) OVER (PARTITION BY swn.id) as nb_candidats
+            count(*) OVER (PARTITION BY swn.id) as nb_candidats,
+            -- Trouvé par le seul jour du sort : rien d'autre ne départage.
+            NOT coalesce(
+              (swn.texte_numero IS NOT NULL AND awt.amendement_texte_numero = swn.texte_numero)
+              OR (swn.dossier_id IS NOT NULL AND awt.dossier_id = swn.dossier_id),
+              false
+            ) as par_jour
           FROM scrutins_with_info swn
           INNER JOIN amendements_with_texte awt ON
             awt.numero_seance = swn.amendement_numero
@@ -7389,6 +7424,10 @@ export async function linkScrutinsToAmendements(
             AND (
               (swn.texte_numero IS NOT NULL AND awt.amendement_texte_numero = swn.texte_numero)
               OR (swn.dossier_id IS NOT NULL AND awt.dossier_id = swn.dossier_id)
+              -- Ni l'un ni l'autre avant la 15e : le jour du sort, candidat unique
+              -- (cf. DERNIERE_LEGISLATURE_SCRUTINS_SANS_TEXTE).
+              OR (swn.legislature <= ${DERNIERE_LEGISLATURE_SCRUTINS_SANS_TEXTE}
+                AND awt.date_sort BETWEEN swn.date_vote AND swn.date_vote + 1)
             )
             AND (swn.article_numero IS NULL OR awt.article_num = swn.article_numero)
             AND (swn.article_numero IS NULL OR awt.amdt_is_apres = swn.is_apres)
@@ -7400,7 +7439,8 @@ export async function linkScrutinsToAmendements(
         best_match AS (
           SELECT DISTINCT ON (scrutin_id) scrutin_id, amendement_id
           FROM candidats
-          WHERE article_numero IS NOT NULL OR nb_candidats = 1
+          WHERE (article_numero IS NOT NULL OR nb_candidats = 1)
+            AND (NOT par_jour OR nb_candidats = 1)
           ORDER BY scrutin_id,
             CASE WHEN article_numero IS NOT NULL AND article_num = article_numero THEN 0 ELSE 1 END,
             CASE WHEN texte_numero IS NOT NULL AND amendement_texte_numero = texte_numero THEN 0 ELSE 1 END,
