@@ -53,6 +53,15 @@ export interface TextesArticlesSyncResult {
   articlesRemplaces: number;
 }
 
+/**
+ * L'Assemblée ne sert le texte d'aucun texte de la 14e législature sous
+ * /dyn/opendata (404 sur 29 textes tirés au hasard le 20/12/2026, alors que la
+ * 15e y est en partie). Un texte non servi est redemandé chaque nuit : ses 843
+ * textes coûteraient près de 6 minutes de 404 par nuit, pour toujours. Seule
+ * une demande nommée (`--texte`) les lit encore.
+ */
+export const PREMIERE_LEGISLATURE_TEXTES_SERVIS = 15;
+
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
@@ -85,12 +94,13 @@ async function selectTexteRefs(
     FROM amendements a
     WHERE a.chambre = 'assemblee'
       AND a.texte_ref IS NOT NULL
+      AND a.legislature >= ${PREMIERE_LEGISLATURE_TEXTES_SERVIS}
     ORDER BY a.texte_ref, a.dossier_id NULLS LAST
   `;
 
   const counts = await prisma.amendement.groupBy({
     by: ['texteRef'],
-    where: { chambre: 'assemblee', texteRef: { not: null } },
+    where: { chambre: 'assemblee', texteRef: { not: null }, legislature: { gte: PREMIERE_LEGISLATURE_TEXTES_SERVIS } },
     _count: { _all: true },
   });
   const countByRef = new Map(counts.map((c) => [c.texteRef!, c._count._all]));
