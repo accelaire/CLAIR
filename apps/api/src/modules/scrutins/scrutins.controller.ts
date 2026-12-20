@@ -18,6 +18,7 @@ import {
   chargerGroupesEpoque,
   votantsDuGroupeAuScrutin,
 } from '../../utils/groupe-epoque';
+import { vuesDeLaVentilation } from './ventilation-publiee';
 import { lienSourceScrutin } from './source-url';
 
 // Cache TTL
@@ -287,6 +288,8 @@ export const scrutinsRoutes: FastifyPluginAsync = async (fastify) => {
             nombrePour: true,
             nombreContre: true,
             nombreAbstention: true,
+            // Faux : seuls les dissidents sont publiés (14e, 2012-2014), `votesCount` ne compte rien.
+            votesComplets: true,
             tags: true,
             importance: true,
             texteId: true,
@@ -762,7 +765,7 @@ export const scrutinsRoutes: FastifyPluginAsync = async (fastify) => {
       ]);
 
       // Construire votesByGroupe à partir de la requête agrégée
-      const votesByGroupe: Record<string, { pour: number; contre: number; abstention: number; absent: number }> = {};
+      let votesByGroupe: Record<string, { pour: number; contre: number; abstention: number; absent: number }> = {};
       for (const row of votesByGroupeRaw) {
         const groupeNom = row.groupe_nom || 'Non inscrit';
         if (!votesByGroupe[groupeNom]) {
@@ -786,12 +789,20 @@ export const scrutinsRoutes: FastifyPluginAsync = async (fastify) => {
           return groupe ? { ...v, parlementaire: { ...v.parlementaire, groupe } } : v;
         });
 
-      const votesByPosition = {
+      let votesByPosition: Record<'pour' | 'contre' | 'abstention' | 'absent', unknown[]> = {
         pour: avecGroupeEpoque(votesPour),
         contre: avecGroupeEpoque(votesContre),
         abstention: avecGroupeEpoque(votesAbstention),
         absent: avecGroupeEpoque(votesAbsent),
       };
+
+      // Votes incomplets (14e, juillet 2012 à février 2014) : aucune ligne dans
+      // `votes`. Les votants nommés (dissidents, non-votants) et les voix par
+      // groupe viennent de ce que l'Assemblée a publié, sous le groupe où elle
+      // les compte ce jour-là.
+      if (!scrutin.votesComplets) {
+        ({ votesByPosition, votesByGroupe } = await vuesDeLaVentilation(fastify.prisma, scrutin));
+      }
 
       const { renvoisLegi: _renvoisLegi, ...champsDuScrutin } = scrutin;
       return {
@@ -1052,7 +1063,10 @@ export const scrutinsRoutes: FastifyPluginAsync = async (fastify) => {
     schema: {
       tags: ['Scrutins'],
       summary: 'Votes d\'un scrutin',
-      description: 'Retourne la liste paginée des votes pour un scrutin',
+      description:
+        'Retourne la liste paginée des votes pour un scrutin. Vide pour un scrutin aux votes incomplets ' +
+        '(`meta.votesComplets` faux : 14e législature, juillet 2012 à février 2014, seuls les dissidents ' +
+        'sont publiés) : ses votants nommés sont sur le détail du scrutin (`ventilationPubliee`, `votesByPosition`).',
       params: {
         type: 'object',
         required: ['numero'],
@@ -1098,7 +1112,7 @@ export const scrutinsRoutes: FastifyPluginAsync = async (fastify) => {
       const scrutin = await fastify.prisma.scrutin.findFirst({
         where: whereClause,
         orderBy: { date: 'desc' },
-        select: { id: true, chambre: true, legislature: true, date: true },
+        select: { id: true, chambre: true, legislature: true, date: true, votesComplets: true },
       });
 
       if (!scrutin) {
@@ -1162,6 +1176,7 @@ export const scrutinsRoutes: FastifyPluginAsync = async (fastify) => {
           totalPages,
           hasNext: page < totalPages,
           hasPrev: page > 1,
+          votesComplets: scrutin.votesComplets,
         },
       };
     },
