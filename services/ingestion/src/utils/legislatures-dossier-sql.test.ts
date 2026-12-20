@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { CTE_LEGISLATURES_DOSSIER_SQL as CTE_LEGISLATURES, CTE_TEXTE_DU_DOSSIER_SQL as CTE_TEXTES, dossierValantPourSql } from './legislatures-dossier-sql';
+import { CTE_LEGISLATURES_DOSSIER_SQL as CTE_LEGISLATURES, CTE_TEXTE_DU_DOSSIER_SQL as CTE_TEXTES, dossierANClosAvantSql, dossierValantPourSql } from './legislatures-dossier-sql';
 import { derniereLegislatureCitee, dernierActeDate, garderVersionEnBase } from '../workers/sync';
 
 describe('dossierValantPour', () => {
@@ -14,6 +14,19 @@ describe('dossierValantPour', () => {
     expect(dossierValantPourSql('x', "substring(i.seance_uid from 'CRSANR5L([0-9]+)')::int")).toContain(
       "ld.dossier_id = x.id AND ld.legislature = substring(i.seance_uid from 'CRSANR5L([0-9]+)')::int",
     );
+  });
+});
+
+describe('dossierANClosAvant', () => {
+  const sql = dossierANClosAvantSql('d', 15);
+
+  it("ne vise que les dossiers de l'Assemblée ouverts avant la législature", () => {
+    expect(sql).toContain("d.uid LIKE 'DLR5L%'");
+    expect(sql).toContain("substring(d.uid from 'DLR5L([0-9]+)N')::int < 15");
+  });
+
+  it("garde un dossier qui cite un texte ou un vote de la législature ou d'une suivante", () => {
+    expect(sql).toMatch(/NOT EXISTS \(\s*SELECT 1 FROM regexp_matches\(coalesce\(d\.source_data::text, ''\), 'ANR5L\(\[0-9\]\+\)\[BV\]', 'g'\) AS m\s*WHERE \(m\[1\]\)::int >= 15/);
   });
 });
 

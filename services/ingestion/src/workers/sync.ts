@@ -44,7 +44,7 @@ import { asArray, isRecord, readString } from '../utils/json';
 import { extractCommissionSaisines } from '../utils/dossier-commissions';
 import { cleMotion, dossierMotionSansReferences } from '../utils/motions-censure';
 import { classifyNatureScrutin } from '../utils/nature-scrutin';
-import { CTE_LEGISLATURES_DOSSIER, CTE_TEXTE_DU_DOSSIER, dossierValantPour } from '../utils/legislatures-dossier';
+import { CTE_LEGISLATURES_DOSSIER, CTE_TEXTE_DU_DOSSIER, dossierANClosAvant, dossierValantPour } from '../utils/legislatures-dossier';
 import { choisirAmendement, deposeApresLeVote, type CandidatAmendement } from '../utils/amendement-scrutin';
 import {
   anneeDeSessionSenat,
@@ -6732,10 +6732,12 @@ export async function linkOrphanScrutinsByTFIDF(): Promise<{ linked: number; ski
   let totalSkipped = 0;
 
   for (const chambre of ['assemblee', 'senat'] as const) {
-    // 1. Load dossiers for this chamber
+    // 1. Load dossiers for this chamber. Ceux de l'Assemblée clos avant la 15e
+    // (14e) n'entrent pas dans le corpus : aucun scrutin ici ne peut les
+    // viser, et leurs 3 400 titres déplaceraient les poids IDF des autres.
     const dossierFilter = chambre === 'senat'
       ? Prisma.sql`d.uid LIKE 'SENAT%'`
-      : Prisma.sql`d.uid NOT LIKE 'SENAT%'`;
+      : Prisma.sql`d.uid NOT LIKE 'SENAT%' AND NOT ${dossierANClosAvant('d', PREMIERE_LEGISLATURE_RATTACHEMENT_APPROCHE)}`;
 
     const dossiers = await prisma.$queryRaw<{ id: string; titre: string; legislature: number; procedure_code: string | null }[]>`
       SELECT id, legislature, procedure_code,
@@ -6790,8 +6792,9 @@ export async function linkOrphanScrutinsByTFIDF(): Promise<{ linked: number; ski
     const scrutinTokenSets = orphans.map(s => tokenize(extractSubject(s.titre)));
 
     // Garde-fou législature (AN uniquement) : un scrutin ne peut matcher qu'un
-    // dossier de sa propre législature. L'IDF reste global — seuls les candidats
-    // sont restreints, ce qui garde des poids stables entre législatures.
+    // dossier de sa propre législature. L'IDF reste global (15e et suivantes) —
+    // seuls les candidats sont restreints, ce qui garde des poids stables entre
+    // législatures, et que le chargement d'une législature close ne bouge pas.
     const candidatesByLegislature = new Map<number, number[]>();
     if (chambre === 'assemblee') {
       for (const [i, d] of dossiers.entries()) {

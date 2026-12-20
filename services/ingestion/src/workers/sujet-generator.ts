@@ -13,6 +13,8 @@
 import * as crypto from 'crypto';
 import { PrismaClient } from '@prisma/client';
 import { logger } from '../utils/logger';
+import { dossierANClosAvant } from '../utils/legislatures-dossier';
+import { PREMIERE_LEGISLATURE_IA_AN } from './ia-enrichment';
 
 // =============================================================================
 // TYPES
@@ -179,6 +181,8 @@ export async function generateSujets(options: {
 
     // =========================================================================
     // Step 1: Load all dossiers with scrutin counts
+    // Sauf ceux de l'Assemblée clos avant la 15e (14e, #188) : ni sujet, ni
+    // fiche IA. Un dossier de la 14e poursuivi en 15e reste dedans.
     // =========================================================================
     const dossiers = await prisma.$queryRaw<DossierRow[]>`
       SELECT
@@ -196,6 +200,7 @@ export async function generateSujets(options: {
         (SELECT COUNT(*)::int FROM scrutins s WHERE s.dossier_id = d.id) as "scrutinCount",
         d.sujet_id as "sujetId"
       FROM dossiers_legislatifs d
+      WHERE NOT ${dossierANClosAvant('d', PREMIERE_LEGISLATURE_IA_AN)}
     `;
 
     logger.info({ totalDossiers: dossiers.length }, 'Dossiers loaded');
