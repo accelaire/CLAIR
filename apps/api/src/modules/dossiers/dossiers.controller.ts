@@ -18,6 +18,7 @@ import { petitionsDesTextes, petitionsDuDossier } from '../petitions/petitions.s
 import { ApplicationLoisService } from '../application-lois/application-lois.service';
 import { DEFINITIONS_APPLICATION } from '../application-lois/application-lois-stats';
 import { jourAParis } from '../../utils/jour-paris';
+import { reprisesDuDossier } from './reprises';
 
 const CACHE_TTL_1H = 3600;
 
@@ -285,7 +286,7 @@ export const dossiersRoutes: FastifyPluginAsync = async (fastify) => {
     schema: {
       tags: ['Dossiers'],
       summary: 'Détail d\'un dossier législatif',
-      description: 'Retourne le détail d\'un dossier avec ses scrutins et statistiques. `petitions` : pétitions dont ce dossier porte le rapport (procédure « Pétitions »). `petitionsVisant` : pétitions suivies qui citent ce texte (`relation: cite`) ou le désignent (`designe`, rapprochement automatique), le dossier ou un autre dossier de son sujet.',
+      description: 'Retourne le détail d\'un dossier avec ses scrutins et statistiques. `petitions` : pétitions dont ce dossier porte le rapport (procédure « Pétitions »). `petitionsVisant` : pétitions suivies qui citent ce texte (`relation: cite`) ou le désignent (`designe`, rapprochement automatique), le dossier ou un autre dossier de son sujet. `reprend` / `reprisPar` : textes déposés à l\'Assemblée avant ce texte qu\'il reprend, ou après lui qui le reprennent (`relation` : `reprend` pour l\'essentiel du texte ancien, `en_partie` pour une partie), rapprochement automatique par comparaison des dispositifs déposés, sans IA.',
     },
     handler: async (request, _reply) => {
       const { uid } = z.object({ uid: z.string() }).parse(request.params);
@@ -583,6 +584,9 @@ export const dossiersRoutes: FastifyPluginAsync = async (fastify) => {
         // La loi issue du dossier, suivie par le baromètre de l'application des
         // lois : ses comptes de mesures. null pour un dossier sans loi suivie.
         application: await new ApplicationLoisService(fastify.prisma).duDossier(dossier.id),
+        // Textes déposés avant celui-ci qu'il reprend, et textes déposés après
+        // qui le reprennent (#165) : rapprochement automatique des dispositifs.
+        ...(await reprisesDuDossier(fastify.prisma, dossier.id)),
       };
 
       await fastify.redis.setex(cacheKey, CACHE_TTL_1H, JSON.stringify(result));
