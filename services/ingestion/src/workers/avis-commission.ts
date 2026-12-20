@@ -94,9 +94,20 @@ export function numeroDuTexteDeLaRef(texteRef: string | null | undefined): strin
   return m ? m[1]! : null;
 }
 
-/** La clé d'un amendement : son texte et son numéro. */
-export function cleAmendement(numeroTexte: string, numero: string): string {
-  return `${numeroTexte}#${numero.replace(/\s+/gu, '').toUpperCase()}`;
+/**
+ * La clé d'un amendement : sa législature, son texte et son numéro. Les
+ * numéros de texte repartent de 1 à chaque législature : sans elle, le texte
+ * n° 1364 de la 14e et celui de la 17e se confondraient, et la clé, devenue
+ * ambiguë, serait retirée de l'index.
+ */
+export function cleAmendement(legislature: number, numeroTexte: string, numero: string): string {
+  return `${legislature}:${numeroTexte}#${numero.replace(/\s+/gu, '').toUpperCase()}`;
+}
+
+/** La législature d'un compte rendu de commission : `CRCANR5L17S2024…` → 17. */
+export function legislatureDuCompteRendu(compteRenduRef: string): number | null {
+  const m = /^CRCANR5L(\d+)S/u.exec(compteRenduRef);
+  return m ? Number(m[1]) : null;
 }
 
 /**
@@ -109,14 +120,14 @@ export function cleAmendement(numeroTexte: string, numero: string): string {
 export async function indexerAmendements(): Promise<Map<string, string>> {
   const lignes = await prisma.amendement.findMany({
     where: { chambre: CHAMBRE, texteRef: { not: null } },
-    select: { id: true, numero: true, texteRef: true },
+    select: { id: true, numero: true, texteRef: true, legislature: true },
   });
 
   const candidats = new Map<string, Set<string>>();
   for (const a of lignes) {
     const numeroTexte = numeroDuTexteDeLaRef(a.texteRef);
     if (!numeroTexte) continue;
-    const cle = cleAmendement(numeroTexte, a.numero);
+    const cle = cleAmendement(a.legislature, numeroTexte, a.numero);
     const vus = candidats.get(cle) ?? new Set<string>();
     vus.add(a.id);
     candidats.set(cle, vus);
@@ -235,12 +246,15 @@ export async function syncAvisCommission(
         logger.warn({ compteRenduRef }, 'Compte rendu d’avis sans texte nommé');
       }
 
+      // Les textes que nomme le compte rendu sont ceux de sa législature. Une
+      // référence illisible (0) ne trouve aucun amendement de l'Assemblée.
+      const legislature = legislatureDuCompteRendu(compteRenduRef) ?? 0;
       const lignes = avis.map((a) => {
         // Plusieurs textes quand le compte rendu en nomme plusieurs (le budget
         // de la sécurité sociale en porte deux) : le premier qui répond gagne.
         let amendementId: string | null = null;
         for (const numeroTexte of numerosDeTexte) {
-          const trouve = amendements.get(cleAmendement(numeroTexte, a.numero));
+          const trouve = amendements.get(cleAmendement(legislature, numeroTexte, a.numero));
           if (trouve) {
             amendementId = trouve;
             break;
