@@ -25,7 +25,11 @@ import Link from 'next/link';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { scrutinHref } from '@/lib/scrutin-url';
 import { formatDossierTitre } from '@/lib/dossiers';
+import { LibelleCourtDuVote } from '@/components/scrutins/LibelleCourtDuVote';
 import type { ScrutinDeSeance } from './DebatDeReunion';
+
+/** Au-delà, le sommaire reste replié : voir `toutOuvert`. */
+const VOTES_OUVERTS_D_OFFICE = 12;
 
 export interface DossierDuSommaire {
   id: string;
@@ -63,6 +67,14 @@ export function SommaireDeSeance({
   // pas un et on ne le présente pas comme tel.
   const annonce = entrees.some((entree) => entree.source === 'annonce');
 
+  // PEU DE VOTES, TOUT OUVERT. La journée du Sénat qui a valu le retour
+  // « retrouver plus vite qui a voté » comptait neuf scrutins sur deux textes,
+  // repliés derrière deux clics. Jusqu'à une douzaine, la liste tient sur un
+  // écran : on la montre. Au-delà (une séance budgétaire en compte quarante),
+  // le sommaire reste un index qu'on déplie.
+  const nbVotes = entrees.reduce((n, entree) => n + entree.scrutins.length, 0);
+  const toutOuvert = nbVotes > 0 && nbVotes <= VOTES_OUVERTS_D_OFFICE;
+
   return (
     <section className="mb-8">
       <h2 className="mb-1 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
@@ -70,8 +82,10 @@ export function SommaireDeSeance({
       </h2>
       <p className="mb-3 text-xs text-muted-foreground">
         {annonce
-          ? 'Les points tels que la présidence les a appelés en séance. Dépliez-en un pour voir ce qui y a été voté.'
-          : 'Les textes mis aux voix ce jour-là. Dépliez-en un pour voir ses votes.'}
+          ? `Les points tels que la présidence les a appelés en séance.${
+              toutOuvert ? '' : ' Dépliez-en un pour voir ce qui y a été voté.'
+            }`
+          : `Les textes mis aux voix ce jour-là${toutOuvert ? ', et leurs votes.' : '. Dépliez-en un pour voir ses votes.'}`}
         {votesDuJour && (
           <>
             {' '}
@@ -83,7 +97,12 @@ export function SommaireDeSeance({
 
       <div className="divide-y rounded-lg border bg-card">
         {entrees.map((entree) => (
-          <PointDuSommaire key={entree.cle} entree={entree} onAllerAuDebat={onAllerAuDebat} />
+          <PointDuSommaire
+            key={entree.cle}
+            entree={entree}
+            ouvertParDefaut={toutOuvert && entree.scrutins.length > 0}
+            onAllerAuDebat={onAllerAuDebat}
+          />
         ))}
       </div>
     </section>
@@ -92,12 +111,14 @@ export function SommaireDeSeance({
 
 function PointDuSommaire({
   entree,
+  ouvertParDefaut,
   onAllerAuDebat,
 }: {
   entree: EntreeDuSommaire;
+  ouvertParDefaut: boolean;
   onAllerAuDebat?: (rang: number) => void;
 }) {
-  const [ouvert, setOuvert] = useState(false);
+  const [ouvert, setOuvert] = useState(ouvertParDefaut);
   const depliable = entree.scrutins.length > 0 || entree.dossiers.length > 0;
 
   const titre =
@@ -111,8 +132,11 @@ function PointDuSommaire({
   // prises est lui-même actionnable, et un élément interactif imbriqué dans un
   // <button> est du HTML invalide : les lecteurs d'écran annoncent un bouton
   // dans un bouton, et le parcours clavier ne sait plus lequel il active.
+  //
+  // SUR MOBILE, SOUS LE TITRE. À côté de lui, « 39 votes » et « 552 prises de
+  // parole » ne lui laissaient que deux mots par ligne sur 390 px.
   const annexes = (
-    <span className="flex shrink-0 items-center gap-2">
+    <span className="flex shrink-0 items-center gap-2 max-sm:basis-full max-sm:pl-7">
       {entree.scrutins.length > 0 && (
         <span className="rounded border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 text-xs font-medium text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/30 dark:text-indigo-300">
           {entree.scrutins.length} vote{entree.scrutins.length > 1 ? 's' : ''}
@@ -141,7 +165,7 @@ function PointDuSommaire({
 
   if (!depliable) {
     return (
-      <div className="flex items-start gap-3 px-4 py-2.5">
+      <div className="flex flex-wrap items-start gap-x-3 gap-y-1.5 px-4 py-2.5 sm:flex-nowrap">
         {/* La place du chevron, laissée vide : sans elle, un point sans vote
             démarrerait 28 px à gauche de ses voisins. */}
         <span className="h-4 w-4 shrink-0" aria-hidden />
@@ -155,7 +179,7 @@ function PointDuSommaire({
     <div>
       {/* Le survol vit sur la rangée, le clic sur le seul bouton de dépliage :
           la ligne réagit comme avant, sans rien imbriquer. */}
-      <div className="flex items-start gap-3 px-4 py-2.5 transition-colors hover:bg-muted/50">
+      <div className="flex flex-wrap items-start gap-x-3 gap-y-1.5 px-4 py-2.5 transition-colors hover:bg-muted/50 sm:flex-nowrap">
         <button
           type="button"
           onClick={() => setOuvert((etat) => !etat)}
@@ -173,7 +197,7 @@ function PointDuSommaire({
       </div>
 
       {ouvert && (
-        <div className="space-y-2 border-t bg-muted/20 px-4 py-3 pl-11">
+        <div className="space-y-2 border-t bg-muted/20 px-4 py-3 sm:pl-11">
           {/* Le texte d'abord : un point de l'ordre du jour ne le nomme pas
               toujours, et c'est lui qui mène au dossier complet. */}
           {entree.dossiers.length > 0 && entree.source !== 'dossier' && (
@@ -199,9 +223,13 @@ function PointDuSommaire({
             </Link>
           )}
 
-          {entree.scrutins.map((scrutin) => (
-            <LigneDeVote key={scrutin.id} scrutin={scrutin} />
-          ))}
+          {entree.scrutins.length > 0 && (
+            <div>
+              {entree.scrutins.map((scrutin) => (
+                <LigneDeVote key={scrutin.id} scrutin={scrutin} />
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -212,25 +240,50 @@ function PointDuSommaire({
  * Un vote du sommaire, dans la forme de la carte d'agenda : verdict, objet,
  * et les voix pour et contre — « adopté par 84 voix contre 79 » et « adopté par
  * 400 voix contre 12 » ne racontent pas la même séance.
+ *
+ * LISIBLE D'UN COUP D'ŒIL. Le titre entier, coupé à une ligne, ne montrait que
+ * « sur les amendements identiques n° I-200, présenté par M. … » : le libellé
+ * court dit quel amendement, de qui, sur quel article, et passe à la ligne au
+ * lieu d'être tronqué. Les voix sont écrites en toutes lettres (« 98 pour · 212
+ * contre ») : « 98 / 212 » ne disait pas lequel des deux était le pour.
+ *
+ * SUR MOBILE, verdict et voix sur une ligne, le libellé dessous : à côté du
+ * badge et du décompte, il ne restait au libellé qu'un tiers de la largeur.
  */
-function LigneDeVote({ scrutin }: { scrutin: ScrutinDeSeance }) {
+export function LigneDeVote({ scrutin }: { scrutin: ScrutinDeSeance }) {
   const adopte = scrutin.sort === 'adopte';
   return (
     <Link
       href={scrutinHref(scrutin)}
-      className="-mx-1 flex min-w-0 items-center gap-2 rounded px-1 py-0.5 transition-colors hover:bg-muted/60"
+      title={scrutin.titre}
+      className="-mx-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded px-2 py-2 transition-colors hover:bg-muted/60 sm:flex-nowrap sm:items-start sm:py-1.5"
     >
       <span
-        className={`shrink-0 rounded px-1.5 py-0.5 text-xs font-medium ${
+        // Largeur fixe : « Adopté » et « Rejeté » n'ont pas la même, et les
+        // libellés partaient de deux colonnes différentes.
+        className={`shrink-0 rounded px-1.5 text-center sm:w-[3.75rem] py-0.5 text-xs font-medium ${
           adopte ? 'badge-adopte' : 'badge-rejete'
         }`}
       >
         {adopte ? 'Adopté' : 'Rejeté'}
       </span>
-      <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{scrutin.titre}</span>
-      <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
-        {scrutin.nombrePour} / {scrutin.nombreContre}
+      <span className="order-last min-w-0 basis-full text-sm sm:order-none sm:flex-1 sm:basis-auto">
+        <LibelleCourtDuVote titre={scrutin.titre} />
+      </span>
+      <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground sm:pt-0.5">
+        {voixDuVote(scrutin)}
       </span>
     </Link>
   );
+}
+
+/**
+ * « 98 pour · 212 contre ». Une motion de censure ne compte que les voix pour :
+ * « 142 pour · 0 contre » y laisserait croire à un vote unanime.
+ */
+function voixDuVote(scrutin: ScrutinDeSeance): string {
+  if (/^(?:sur )?la motion de censure\b/i.test(scrutin.titre.trim())) {
+    return `${scrutin.nombrePour} voix pour`;
+  }
+  return `${scrutin.nombrePour} pour · ${scrutin.nombreContre} contre`;
 }

@@ -21,6 +21,7 @@ import { scrutinHref } from '@/lib/scrutin-url';
 import { voteDOrigine } from '@/lib/seance-url';
 import { DebatDeReunion, type ScrutinDeSeance } from './DebatDeReunion';
 import { SommaireDeSeance, type EntreeDuSommaire } from './SommaireDeSeance';
+import { VotesDUnElu } from './VotesDUnElu';
 
 export interface ReunionDetail {
   id: string;
@@ -301,6 +302,12 @@ export default function PageClient({ reunion }: { reunion: ReunionDetail }) {
             </Link>
           </div>
         </div>
+      )}
+
+      {/* Qui suit un élu veut sa position sur chaque vote, pas la liste des
+          votants de chacun : la question du retour qui a lancé ce bloc. */}
+      {reunion.type === 'seance' && (reunion.scrutins?.length ?? 0) > 0 && (
+        <VotesDUnElu scrutins={reunion.scrutins!} />
       )}
 
       <SommaireDeSeance
