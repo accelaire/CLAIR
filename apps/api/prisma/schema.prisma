@@ -1547,6 +1547,18 @@ model Scrutin {
   nombreContre     Int      @map("nombre_contre")
   nombreAbstention Int      @map("nombre_abstention")
 
+  /// Faux quand la source ne nomme pas tous les votants : de juillet 2012 à
+  /// février 2014, l'Assemblée ne publiait, pour un scrutin ordinaire, que la
+  /// position de chaque groupe et ses dissidents (710 scrutins de la 14e). Aucun
+  /// vote de ces scrutins n'est écrit dans `votes` : ils sortent de la présence,
+  /// de la participation et de la loyauté. Ce qui est publié est dans
+  /// `ventilationPubliee`.
+  votesComplets      Boolean @default(true) @map("votes_complets")
+  /// Scrutin aux votes incomplets seulement : par groupe (`organeRef` de la
+  /// source), l'effectif, la position majoritaire, les voix, les dissidents et
+  /// les non-votants de droit nommés (`acteurRef`). NULL sinon.
+  ventilationPubliee Json?   @map("ventilation_publiee")
+
   // Classification automatique
   tags       String[] @default([])
   importance Int      @default(1) // 1-5

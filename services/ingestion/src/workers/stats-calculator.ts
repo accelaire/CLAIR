@@ -281,6 +281,8 @@ export async function calculateAllStats(
         LEFT JOIN scrutins s ON s.chambre = 'assemblee'
           AND s.legislature IS NOT NULL
           AND s.legislature = m.legislature
+          -- Votes incomplets (14e, dissidents seuls) : rien n'y dit qui était là.
+          AND s.votes_complets
           AND s.date >= m.date_debut
           AND (m.date_fin IS NULL OR s.date <= m.date_fin)
         LEFT JOIN empechements e ON e.personne_id = m.personne_id AND e.scrutin_id = s.id
@@ -460,6 +462,9 @@ export async function calculateAllStats(
         SELECT DISTINCT m.personne_id, s.id AS scrutin_id, s.type_vote, s.chambre
         FROM mandats_parlementaires m
         JOIN scrutins s ON s.chambre = m.chambre
+          -- Votes incomplets (14e, dissidents seuls) : hors dénominateur, comme
+          -- leurs votes sont hors numérateur (aucun n'est écrit).
+          AND s.votes_complets
           AND (
                 (s.chambre = 'assemblee' AND s.legislature IS NOT NULL
                  AND m.legislature = s.legislature

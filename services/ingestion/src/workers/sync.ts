@@ -1707,9 +1707,16 @@ export async function syncScrutins(
         });
       }
 
+      // Votes incomplets (14e, dissidents seuls) : aucun vote écrit, la
+      // ventilation publiée à la place. Clés omises de l'empreinte d'un scrutin
+      // complet, pour que celle des scrutins déjà en base ne bouge pas.
+      const publication = scrutin.votesComplets
+        ? {}
+        : { votesComplets: false, ventilationPubliee: scrutin.ventilationPubliee };
+
       // L'empreinte couvre ce qu'on ÉCRIT : un député nouvellement connu
       // rattache un vote de plus, et le scrutin doit alors être réécrit.
-      const sourceHash = empreinte({ scrutinData, votes: votesRattaches });
+      const sourceHash = empreinte({ scrutinData: { ...scrutinData, ...publication }, votes: votesRattaches });
       const existing = connus.get(cle(chambre, scrutin.numero));
       if (existing && existing.sourceHash === sourceHash) {
         scrutinsInchanges++;
@@ -1717,6 +1724,12 @@ export async function syncScrutins(
       }
 
       let scrutinId: string;
+      const colonnesPublication = {
+        votesComplets: scrutin.votesComplets,
+        ventilationPubliee: scrutin.ventilationPubliee
+          ? (scrutin.ventilationPubliee as unknown as Prisma.InputJsonValue)
+          : Prisma.DbNull,
+      };
 
       // L'empreinte n'est PAS posée ici : elle ne l'est qu'avec les votes,
       // dans leur transaction. Un remplacement de votes qui échoue laisse donc
@@ -1724,12 +1737,12 @@ export async function syncScrutins(
       if (existing) {
         await prisma.scrutin.update({
           where: { numero_chambre_session: { numero: scrutin.numero, chambre, session } },
-          data: scrutinData,
+          data: { ...scrutinData, ...colonnesPublication },
         });
         scrutinId = existing.id;
         scrutinsUpdated++;
       } else {
-        const created = await prisma.scrutin.create({ data: scrutinData });
+        const created = await prisma.scrutin.create({ data: { ...scrutinData, ...colonnesPublication } });
         scrutinId = created.id;
         connus.set(cle(chambre, scrutin.numero), { numero: scrutin.numero, chambre, id: created.id, sourceHash: null });
         scrutinsCreated++;

@@ -176,9 +176,79 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
     // propre chambre (`congres`) : l'exclusion ne peut pas masquer un scrutin de
     // l'AN ni du Sénat, et `scrutins_congres_hors_de_leur_chambre` garantit que
     // seul un uid `VTCG…` y entre.
+    //
+    // Les scrutins aux votes incomplets (14e, dissidents seuls) n'écrivent
+    // aucun vote par construction : `scrutins_votes_incomplets_hors_regle`
+    // les contrôle.
     query: `SELECT COUNT(*)::int AS value FROM scrutins s
       WHERE NOT EXISTS (SELECT 1 FROM votes v WHERE v.scrutin_id = s.id)
-        AND s.chambre <> 'congres'`,
+        AND s.chambre <> 'congres'
+        AND s.votes_complets`,
+  },
+  scrutins_votes_incomplets_hors_regle: {
+    type: 'invariant',
+    label: 'Scrutins aux votes incomplets hors de la 14e d’avant mars 2014, sans ventilation publiée ou avec des votes écrits',
+    min: 0,
+    max: 0,
+    // De juillet 2012 à février 2014, l'Assemblée ne publiait pour un scrutin
+    // ordinaire que la position des groupes et leurs dissidents (710 scrutins,
+    // du 17/07/2012 au 26/02/2014). Ces scrutins n'écrivent aucun vote, pour ne
+    // pas fausser présence, loyauté et majorités de groupe calculées depuis
+    // `votes`, et gardent ce qui est publié dans `ventilation_publiee`.
+    query: `SELECT COUNT(*)::int AS value FROM scrutins s
+      WHERE (NOT s.votes_complets AND (
+              s.chambre <> 'assemblee' OR s.legislature IS DISTINCT FROM 14
+              OR s.date >= DATE '2014-03-01'
+              OR s.ventilation_publiee IS NULL
+              OR EXISTS (SELECT 1 FROM votes v WHERE v.scrutin_id = s.id)))
+         OR (s.votes_complets AND s.ventilation_publiee IS NOT NULL)`,
+  },
+  scrutins_an_14_incomplets: {
+    type: 'invariant',
+    label: 'Scrutins de la 14e : ni absents ni tous les 1 354 (dont 710 aux votes incomplets)',
+    min: 0,
+    max: 0,
+    // Archive figée en mars 2018 : 1 354 scrutins, du 03/07/2012 au 24/11/2016
+    // (l'Assemblée n'en publie aucun après), 710 à dissidents seuls.
+    query: `SELECT CASE WHEN (COUNT(*), COUNT(*) FILTER (WHERE NOT votes_complets)) IN ((0, 0), (1354, 710))
+      THEN 0 ELSE 1 END AS value
+      FROM scrutins WHERE chambre = 'assemblee' AND legislature = 14`,
+  },
+  ventilation_groupes_inconnus: {
+    type: 'invariant',
+    label: 'Groupes de la ventilation publiée d’un scrutin sans ligne dans groupes_politiques',
+    min: 0,
+    max: 0,
+    // La page du scrutin affiche la ventilation sous le nom du groupe : un groupe
+    // de courte durée (R-UMP, novembre 2012 - janvier 2013) n'a de ligne que si
+    // la passe des députés de sa législature l'a créé.
+    query: `SELECT COUNT(DISTINCT g->>'organeRef')::int AS value
+      FROM scrutins s, jsonb_array_elements(s.ventilation_publiee->'groupes') g
+      WHERE NOT s.votes_complets
+        AND NOT EXISTS (SELECT 1 FROM groupes_politiques gp
+                        WHERE gp.chambre = 'assemblee' AND gp.source_id = g->>'organeRef')`,
+  },
+  ventilation_votants_sans_fiche: {
+    type: 'invariant',
+    label: 'Votants nommés par la ventilation publiée d’un scrutin sans fiche',
+    min: 0,
+    max: 0,
+    // Dissidents et non-votants : leur fiche par l'identifiant de l'Assemblée,
+    // celui de la fiche ou celui qu'elle a conservé (député devenu sénateur).
+    query: `WITH refs AS (
+        SELECT DISTINCT r AS ref
+        FROM scrutins s, jsonb_array_elements(s.ventilation_publiee->'groupes') g,
+          LATERAL (
+            SELECT jsonb_array_elements_text(g->'dissidents'->'pour')
+            UNION ALL SELECT jsonb_array_elements_text(g->'dissidents'->'contre')
+            UNION ALL SELECT jsonb_array_elements_text(g->'dissidents'->'abstention')
+            UNION ALL SELECT nv->>'acteurRef' FROM jsonb_array_elements(g->'nonVotants') nv
+          ) x(r)
+        WHERE NOT s.votes_complets
+      )
+      SELECT COUNT(*)::int AS value FROM refs
+      WHERE NOT EXISTS (SELECT 1 FROM parlementaires p WHERE p.chambre = 'assemblee' AND p.source_id = refs.ref)
+        AND NOT EXISTS (SELECT 1 FROM parlementaires_identifiants pi WHERE pi.chambre = 'assemblee' AND pi.source_id = refs.ref)`,
   },
   scrutins_congres_hors_de_leur_chambre: {
     type: 'invariant',
