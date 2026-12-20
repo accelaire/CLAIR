@@ -291,6 +291,15 @@ export const SOURCES: Record<string, SourceConfig> = {
     url: 'https://www.assemblee-nationale.fr/dyn/17/dossiers',
     alwaysSync: true,
   },
+  'clair:textes_repris': {
+    source: 'clair',
+    dataType: 'textes_repris',
+    // Calculé depuis la base : articles des dépôts récents (une requête par
+    // texte nouveau, quelques-uns par jour), puis comparaison de tous les
+    // textes déposés, environ une minute, écrite par différence.
+    url: 'https://www.assemblee-nationale.fr/dyn/opendata/',
+    alwaysSync: true,
+  },
   'assemblee_nationale:videos': {
     source: 'assemblee_nationale',
     dataType: 'videos',

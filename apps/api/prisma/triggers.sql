@@ -240,6 +240,8 @@ CREATE OR REPLACE TRIGGER petitions_releves_updated_at BEFORE INSERT OR UPDATE O
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
 CREATE OR REPLACE TRIGGER petitions_textes_updated_at BEFORE INSERT OR UPDATE ON petitions_textes
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
+CREATE OR REPLACE TRIGGER dossiers_reprises_updated_at BEFORE INSERT OR UPDATE ON dossiers_reprises
+  FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
 -- Application des lois (G3, #126).
 CREATE OR REPLACE TRIGGER lois_application_updated_at BEFORE INSERT OR UPDATE ON lois_application
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();

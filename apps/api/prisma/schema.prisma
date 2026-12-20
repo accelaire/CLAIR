@@ -1388,6 +1388,8 @@ model DossierLegislatif {
   petitionTextes       PetitionTexte[]
   uneEntites           UneEntite[]
   articles             TexteArticle[]
+  reprises             DossierReprise[]           @relation("DossierReprend")
+  reprisPar            DossierReprise[]           @relation("DossierRepris")
   interventions        Intervention[]
   projetLoi            ProjetLoi?                 @relation("ProjetLoi")
   engagement           EngagementResponsabilite?  @relation("EngagementResponsabilite")
@@ -2578,6 +2580,45 @@ model PetitionTexte {
   @@unique([petitionId, relation, dossierId])
   @@index([dossierId])
   @@map("petitions_textes")
+}
+
+// =============================================================================
+// TEXTES REPRIS (#165)
+// =============================================================================
+// Un texte déposé à l'Assemblée qui reprend, en tout ou en partie, un texte
+// déposé avant lui (la même proposition redéposée d'une législature à l'autre,
+// ou par un autre groupe). Rapprochement automatique, sans IA : on compare les
+// dispositifs déposés (`textes_articles`) par suites de 8 mots identiques.
+// Recalculé chaque nuit (`clair:textes_repris`), écrit par différence.
+model DossierReprise {
+  id              String            @id @default(uuid())
+  /// Le texte le plus récent, qui reprend
+  dossierId       String            @map("dossier_id")
+  dossier         DossierLegislatif @relation("DossierReprend", fields: [dossierId], references: [id], onDelete: Cascade)
+  /// Le texte le plus ancien, repris
+  dossierReprisId String            @map("dossier_repris_id")
+  dossierRepris   DossierLegislatif @relation("DossierRepris", fields: [dossierReprisId], references: [id], onDelete: Cascade)
+  /// Textes déposés comparés (`PIONANR5L17B0519`)
+  texteRef        String            @map("texte_ref")
+  texteReprisRef  String            @map("texte_repris_ref")
+  /// 'reprend' | 'en_partie'
+  relation        String
+  /// Part des mots du texte repris qu'on retrouve dans le texte récent (0 à 1)
+  partRetrouvee   Float             @map("part_retrouvee")
+  /// Part des mots du texte récent qui viennent du texte repris (0 à 1)
+  partReprise     Float             @map("part_reprise")
+  /// Mots communs, chaque passage répété compté une fois
+  motsCommuns     Int               @map("mots_communs")
+  /// Version de la méthode de comparaison
+  methode         String
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@unique([texteRef, texteReprisRef])
+  @@index([dossierId])
+  @@index([dossierReprisId])
+  @@map("dossiers_reprises")
 }
 
 // =============================================================================

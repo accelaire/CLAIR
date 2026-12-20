@@ -17,7 +17,7 @@
 // le CDN de l'AN throttle au-delà de quelques dizaines de requêtes.
 // =============================================================================
 
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 import { fetchTexteArticles } from '../sources/assemblee-nationale/textes-client';
 import { logger } from '../utils/logger';
 import { errorMessage } from '../utils/errors';
@@ -117,6 +117,87 @@ async function selectTexteRefs(
     });
 }
 
+/**
+ * Télécharge un texte et réécrit ses articles par différence. Compte l'issue
+ * dans `result`.
+ */
+async function ingererTexte(
+  candidate: { texteRef: string; legislature: number; dossierId: string | null },
+  result: TextesArticlesSyncResult,
+  dryRun: boolean,
+): Promise<void> {
+  const fetched = await fetchTexteArticles(candidate.texteRef);
+  await sleep(DELAY_BETWEEN_FETCHES_MS);
+
+  if (fetched.status === 'unavailable') {
+    result.textesNonServis++;
+    return;
+  }
+  if (fetched.status === 'unparsed') {
+    result.textesGabaritInconnu++;
+    result.refsGabaritInconnu.push(candidate.texteRef);
+    return;
+  }
+
+  result.textesTraites++;
+  if (dryRun) {
+    result.articlesEcrits += fetched.articles.length;
+    return;
+  }
+
+  // Un `upsert` par article ferait un aller-retour réseau par article — un
+  // texte en compte jusqu'à 261, et la base de prod est derrière un proxy.
+  // C'était le goulot du backfill (~68 s par texte, contre 3 à 8 s de fetch).
+  // On écrit donc le texte par différence : une lecture, puis une requête
+  // par article réellement changé, dans une transaction pour qu'aucun lecteur
+  // ne voie le texte amputé de ses articles. Effacer puis recréer le texte
+  // aurait aussi marché, mais en donnant un identifiant neuf à chaque
+  // article, modifié ou non.
+  const rows = fetched.articles.map((article) => ({
+    texteRef: candidate.texteRef,
+    numero: article.numero,
+    libelle: article.libelle,
+    ordre: article.ordre,
+    contenu: article.contenu,
+    chambre: 'assemblee',
+    legislature: candidate.legislature,
+    dossierId: candidate.dossierId,
+    sourceUrl: fetched.sourceUrl,
+  }));
+
+  try {
+    const remplaces = await prisma.$transaction(
+      async (tx) => {
+        const existants = await tx.texteArticle.findMany({ where: { texteRef: candidate.texteRef } });
+        const d = differencier(
+          existants,
+          rows,
+          { existant: (a) => a.numero, voulu: (a) => a.numero },
+          ['libelle', 'ordre', 'contenu', 'chambre', 'legislature', 'dossierId', 'sourceUrl'],
+        );
+        if (d.aSupprimer.length > 0) {
+          await tx.texteArticle.deleteMany({ where: { id: { in: d.aSupprimer.map((a) => a.id) } } });
+        }
+        for (const { existant, voulu } of d.aModifier) {
+          await tx.texteArticle.update({ where: { id: existant.id }, data: voulu });
+        }
+        if (d.aCreer.length > 0) {
+          await tx.texteArticle.createMany({ data: d.aCreer });
+        }
+        return d.aModifier.length + d.aSupprimer.length;
+      },
+      { timeout: 60_000, maxWait: 10_000 },
+    );
+    result.articlesEcrits += rows.length;
+    result.articlesRemplaces += remplaces;
+  } catch (error) {
+    logger.warn(
+      { texteRef: candidate.texteRef, articles: rows.length, error: errorMessage(error) },
+      'Échec écriture des articles'
+    );
+  }
+}
+
 export async function syncTextesArticles(
   options: TextesArticlesSyncOptions = {}
 ): Promise<TextesArticlesSyncResult> {
@@ -155,78 +236,112 @@ export async function syncTextesArticles(
     }
 
     traites++;
-    const fetched = await fetchTexteArticles(candidate.texteRef);
-    await sleep(DELAY_BETWEEN_FETCHES_MS);
-
-    if (fetched.status === 'unavailable') {
-      result.textesNonServis++;
-      continue;
-    }
-    if (fetched.status === 'unparsed') {
-      result.textesGabaritInconnu++;
-      result.refsGabaritInconnu.push(candidate.texteRef);
-      continue;
-    }
-
-    result.textesTraites++;
-    if (dryRun) {
-      result.articlesEcrits += fetched.articles.length;
-      continue;
-    }
-
-    // Un `upsert` par article ferait un aller-retour réseau par article — un
-    // texte en compte jusqu'à 261, et la base de prod est derrière un proxy.
-    // C'était le goulot du backfill (~68 s par texte, contre 3 à 8 s de fetch).
-    // On écrit donc le texte par différence : une lecture, puis une requête
-    // par article réellement changé, dans une transaction pour qu'aucun lecteur
-    // ne voie le texte amputé de ses articles. Effacer puis recréer le texte
-    // aurait aussi marché, mais en donnant un identifiant neuf à chaque
-    // article, modifié ou non.
-    const rows = fetched.articles.map((article) => ({
-      texteRef: candidate.texteRef,
-      numero: article.numero,
-      libelle: article.libelle,
-      ordre: article.ordre,
-      contenu: article.contenu,
-      chambre: 'assemblee',
-      legislature: candidate.legislature,
-      dossierId: candidate.dossierId,
-      sourceUrl: fetched.sourceUrl,
-    }));
-
-    try {
-      const remplaces = await prisma.$transaction(
-        async (tx) => {
-          const existants = await tx.texteArticle.findMany({ where: { texteRef: candidate.texteRef } });
-          const d = differencier(
-            existants,
-            rows,
-            { existant: (a) => a.numero, voulu: (a) => a.numero },
-            ['libelle', 'ordre', 'contenu', 'chambre', 'legislature', 'dossierId', 'sourceUrl'],
-          );
-          if (d.aSupprimer.length > 0) {
-            await tx.texteArticle.deleteMany({ where: { id: { in: d.aSupprimer.map((a) => a.id) } } });
-          }
-          for (const { existant, voulu } of d.aModifier) {
-            await tx.texteArticle.update({ where: { id: existant.id }, data: voulu });
-          }
-          if (d.aCreer.length > 0) {
-            await tx.texteArticle.createMany({ data: d.aCreer });
-          }
-          return d.aModifier.length + d.aSupprimer.length;
-        },
-        { timeout: 60_000, maxWait: 10_000 },
-      );
-      result.articlesEcrits += rows.length;
-      result.articlesRemplaces += remplaces;
-    } catch (error) {
-      logger.warn(
-        { texteRef: candidate.texteRef, articles: rows.length, error: errorMessage(error) },
-        'Échec écriture des articles'
-      );
-    }
+    await ingererTexte(candidate, result, dryRun);
   }
 
   logger.info({ ...result }, 'Textes-articles sync completed');
+  return result;
+}
+
+// =============================================================================
+// Textes déposés (#165)
+// =============================================================================
+//
+// Le texte tel que déposé à l'Assemblée, pour chaque proposition (ordinaire,
+// organique, constitutionnelle) depuis la 15e législature, examinée ou non. Sa
+// référence est le `texteAssocie` de l'acte `AN1-DEPOT` du dossier ; les
+// propositions déposées au Sénat n'en ont pas. Les textes repris (`textes-
+// repris.ts`) comparent ces dispositifs.
+
+/** Procédures comparées : propositions de loi ordinaires (2), organiques (5) et constitutionnelles (7). */
+const PROCEDURES_DEPOSEES = ['2', '5', '7'];
+
+/** La nuit ne retente que les dépôts récents : l'AN met parfois quelques jours à servir le HTML. */
+const JOURS_DEPOTS_RECENTS = 60;
+
+export interface TexteDeposeAN {
+  texteRef: string;
+  dossierId: string;
+  legislature: number;
+  /** AAAA-MM-JJ, jour de Paris (la base garde minuit à Paris, soit la veille en UTC). */
+  dateDepot: string;
+  titre: string;
+}
+
+/** Les textes déposés à l'Assemblée, avec leur dossier. Un dossier sans date de dépôt est ignoré. */
+export async function listerTextesDeposes(depuisJours?: number): Promise<TexteDeposeAN[]> {
+  const lignes = await prisma.$queryRaw<
+    Array<{ texte_ref: string; dossier_id: string; legislature: number; date_depot: string; titre: string }>
+  >`
+    SELECT DISTINCT ON (t.ref) t.ref AS texte_ref, d.id AS dossier_id, d.legislature,
+           (d.date_depot AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Paris')::date::text AS date_depot, d.titre
+    FROM dossiers_legislatifs d
+    CROSS JOIN LATERAL (
+      SELECT a->>'texteAssocie' AS ref
+      FROM jsonb_path_query(d.source_data->'actesLegislatifs', 'strict $.**') a
+      WHERE jsonb_typeof(a) = 'object' AND a->>'codeActe' = 'AN1-DEPOT' AND a ? 'texteAssocie'
+      LIMIT 1
+    ) t
+    WHERE d.legislature >= 15
+      AND d.procedure_code IN (${Prisma.join(PROCEDURES_DEPOSEES)})
+      AND d.date_depot IS NOT NULL
+      AND (${depuisJours ?? null}::int IS NULL OR d.date_depot >= now() - make_interval(days => ${depuisJours ?? 0}::int))
+    ORDER BY t.ref, d.date_depot, d.uid
+  `;
+  return lignes.map((l) => ({
+    texteRef: l.texte_ref,
+    dossierId: l.dossier_id,
+    legislature: l.legislature,
+    dateDepot: l.date_depot,
+    titre: l.titre,
+  }));
+}
+
+export interface TextesDeposesSyncOptions {
+  /** Tous les dépôts depuis la 15e législature, et non les seuls dépôts récents. */
+  tous?: boolean;
+  /** Nombre maximum de textes téléchargés. */
+  limit?: number;
+  dryRun?: boolean;
+}
+
+/**
+ * Télécharge les articles des textes déposés qui n'en ont pas encore. Un texte
+ * déjà en base (déposé ou amendé) ne bouge plus : il n'est pas relu. La nuit
+ * ne regarde que les dépôts des 60 derniers jours ; `tous` sert au premier
+ * remplissage (~5 600 textes, ~40 min à une requête toutes les 400 ms) et
+ * retente les textes dont l'AN ne servait que la couverture.
+ */
+export async function syncTextesDeposes(
+  options: TextesDeposesSyncOptions = {},
+): Promise<TextesArticlesSyncResult> {
+  const { tous = false, dryRun = false, limit } = options;
+  const result: TextesArticlesSyncResult = {
+    textesConsideres: 0,
+    textesTraites: 0,
+    textesIgnores: 0,
+    textesNonServis: 0,
+    textesGabaritInconnu: 0,
+    refsGabaritInconnu: [],
+    articlesEcrits: 0,
+    articlesRemplaces: 0,
+  };
+  const depots = await listerTextesDeposes(tous ? undefined : JOURS_DEPOTS_RECENTS);
+  result.textesConsideres = depots.length;
+  const dejaIngeres = new Set(
+    (await prisma.texteArticle.groupBy({
+      by: ['texteRef'],
+      where: { texteRef: { in: depots.map((d) => d.texteRef) } },
+    })).map((row) => row.texteRef),
+  );
+  // Les plus récents d'abord : un `limit` sert les textes qu'on consulte.
+  const aLire = depots
+    .filter((d) => !dejaIngeres.has(d.texteRef))
+    .sort((a, b) => (a.dateDepot === b.dateDepot ? a.texteRef.localeCompare(b.texteRef) : a.dateDepot < b.dateDepot ? 1 : -1));
+  result.textesIgnores = depots.length - aLire.length;
+  for (const depot of limit === undefined ? aLire : aLire.slice(0, limit)) {
+    await ingererTexte(depot, result, dryRun);
+  }
+  logger.info({ ...result, tous }, 'Textes déposés : articles à jour');
   return result;
 }
