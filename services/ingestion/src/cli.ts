@@ -124,7 +124,7 @@ program
   .option('--no-actions', 'Ne pas synchroniser les actions de lobbying (avec --lo)')
   .option('-l, --limit <number>', 'Limiter le nombre d\'éléments à synchroniser', parseInt)
   .option('--archive <chemin>', 'Archive des amendements AN déjà téléchargée, lue au lieu de la retélécharger (avec --am --an)')
-  .option('--legislature <number>', 'Législature AN à ingérer (14 à 17, défaut : la courante ; la 14e avec -p --an, -s --an et --do --an seulement). Avec -p --an, -s --an, -d --an ou --am --an', parseInt)
+  .option('--legislature <number>', 'Législature AN à ingérer (14 à 17, défaut : la courante ; la 14e avec -p --an, -s --an, --do --an et --am --an seulement). Avec -p --an, -s --an, -d --an ou --am --an', parseInt)
   .option('--sessions <annees>', `Sessions Sénat à ingérer, séparées par des virgules (ex: 2006,2007). Défaut: ${SENAT_SESSION_MIN} → courante. Avec -s --se, permet un backfill par tranches (mémoire).`)
   .option('--depuis-annee <n>', 'Année la plus ancienne à lire (avec -i --se). Défaut: les deux dernières années — la base des comptes rendus du Sénat remonte à 2003.', (v: string) => parseInt(v, 10))
   .option('--rattrapage', 'Avec -i --se --depuis-annee : sauter les journées déjà lues et écrire les autres en lots, au lieu de vérifier chaque prise de parole une à une.')
