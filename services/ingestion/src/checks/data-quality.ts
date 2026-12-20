@@ -1281,7 +1281,7 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
   },
   censure_ecrivains_disjoints: {
     type: 'invariant',
-    label: 'Recours et motions qui ne sont ni de la nuit (dossier ou scrutin, depuis le 20/06/2017) ni de l’historique (clé, avant)',
+    label: 'Recours et motions qui ne sont ni de la nuit (dossier ou scrutin, depuis le 20/06/2017) ni de l’historique (clé, avant ; scrutin de la 14e permis)',
     min: 0,
     max: 0,
     // Deux écrivains disjoints (G6, D19.3) : la nuit écrit les lignes qui ont
@@ -1292,10 +1292,15 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
            OR (cle IS NOT NULL AND date > DATE '2017-06-19')
            OR (dossier_id IS NOT NULL AND date < DATE '2017-06-20')
       ) + (
-        SELECT COUNT(*) FROM motions_censure
-        WHERE (scrutin_id IS NULL) = (cle IS NULL)
-           OR (cle IS NOT NULL AND date > DATE '2017-06-19')
-           OR (scrutin_id IS NOT NULL AND date < DATE '2017-06-20')
+        -- Une motion historique (clé) peut porter le scrutin de son vote quand il
+        -- est en base : ceux de la 14e législature (#188), posés par le chargeur.
+        SELECT COUNT(*) FROM motions_censure m
+        LEFT JOIN scrutins s ON s.id = m.scrutin_id
+        WHERE (m.cle IS NULL AND (m.scrutin_id IS NULL OR m.date < DATE '2017-06-20'))
+           OR (m.cle IS NOT NULL AND m.date > DATE '2017-06-19')
+           OR (m.cle IS NOT NULL AND m.scrutin_id IS NOT NULL
+               AND (s.chambre <> 'assemblee' OR s.legislature IS DISTINCT FROM 14
+                    OR s.date::date <> m.date OR s.nombre_pour <> m.pour))
       ))::int AS value`,
   },
   motions_sans_jour_ni_voix: {
@@ -1337,6 +1342,17 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
       WHERE s.chambre = 'assemblee' AND s.titre ~* 'motion de censure' AND s.date >= '2017-06-21'
         AND NOT EXISTS (SELECT 1 FROM motions_censure m WHERE m.scrutin_id = s.id)`,
   },
+  motions_censure_14e_sans_scrutin: {
+    type: 'invariant',
+    label: 'Scrutins de motion de censure de la 14e sans motion historique reliée',
+    min: 0,
+    max: 0,
+    // `sync-censure-historique` relie chaque motion à son scrutin (même jour,
+    // mêmes voix) : à relancer après le chargement des scrutins de la 14e.
+    query: `SELECT COUNT(*)::int AS value FROM scrutins s
+      WHERE s.chambre = 'assemblee' AND s.legislature = 14 AND s.titre ~* 'motion de censure'
+        AND NOT EXISTS (SELECT 1 FROM motions_censure m WHERE m.scrutin_id = s.id AND m.cle IS NOT NULL)`,
+  },
   motions_49_3_orphelines: {
     type: 'invariant',
     label: 'Motions de l’alinéa 3 sans aucun recours au 49.3 dans les 10 jours qui précèdent',
@@ -1347,7 +1363,7 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
     // ce contrôle ne compte que les motions qu'aucun engagement n'explique.
     query: `SELECT COUNT(*)::int AS value FROM motions_censure m
       JOIN scrutins s ON s.id = m.scrutin_id
-      WHERE m.alinea = 3 AND m.engagement_id IS NULL
+      WHERE m.cle IS NULL AND m.alinea = 3 AND m.engagement_id IS NULL
         AND NOT EXISTS (
           SELECT 1 FROM engagements_responsabilite e
           WHERE e.date BETWEEN s.date::date - 10 AND s.date::date)`,
@@ -2510,7 +2526,8 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
     type: 'threshold',
     label: 'Motions de censure votées depuis juin 2017',
     min: 56,
-    query: `SELECT COUNT(*)::int AS value FROM motions_censure WHERE scrutin_id IS NOT NULL`,
+    // Sans clé : une motion historique de la 14e porte aussi son scrutin.
+    query: `SELECT COUNT(*)::int AS value FROM motions_censure WHERE scrutin_id IS NOT NULL AND cle IS NULL`,
   },
   motions_historiques_count: {
     type: 'threshold',

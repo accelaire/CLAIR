@@ -1084,7 +1084,8 @@ program
   .description(
     'Recours au 49.3 et motions de censure de janvier 1959 au 19/06/2017 (G6, étape 5), lus dans les fichiers du dépôt ' +
       '(listes de l’Assemblée nationale, src/sources/censure-historique) : écrit par différence les seules lignes historiques (clé), ' +
-      'jamais celles de la nuit (dossier ou scrutin). Jamais la nuit ; à relancer après une correction des fichiers ou un rechargement de la composition historique',
+      'jamais celles de la nuit (dossier ou scrutin sans clé). Relie une motion à son scrutin quand il est en base (14e). Jamais la nuit ; ' +
+      'à relancer après une correction des fichiers, un rechargement de la composition historique ou le chargement des scrutins de la 14e',
   )
   .option('--archive-an14 <chemin>', 'Lire Dossiers_Legislatifs_XIV.json.zip (archive figée de la 14e) pour relier les recours de Valls au dossier de leur texte')
   .option('--dry-run', 'Compter sans écrire')
@@ -1097,6 +1098,7 @@ program
         console.log(`   ${table.padEnd(12)}: ${c.lus} lus, ${c.crees} créés, ${c.modifies} modifiés, ${c.supprimes} supprimés, ${c.inchanges} inchangés`);
       }
       console.log(`   recours de Valls reliés à leur texte : ${r.textesValls}${options.archiveAn14 ? '' : ' (sans --archive-an14)'}`);
+      console.log(`   motions reliées à leur scrutin (14e) : ${r.motionsAvecScrutin}`);
       process.exit(0);
     } catch (error) {
       logger.error({ error: errorMessage(error) }, 'sync-censure-historique failed');

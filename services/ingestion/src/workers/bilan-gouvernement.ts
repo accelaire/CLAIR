@@ -1291,9 +1291,11 @@ async function ecrire(
     premierSignataire: m.premierSignataire,
     date: jour(m.date), pour: m.pour, majoriteRequise: m.majoriteRequise, adoptee: m.adoptee,
   }));
-  // Périmètre de la nuit (D19.3) : les motions qui ont un scrutin.
+  // Périmètre de la nuit (D19.3) : les motions qui ont un scrutin et pas de clé.
+  // Une motion historique (clé) peut avoir un scrutin (14e, #188) : elle est au
+  // chargeur historique, la nuit la supprimerait.
   const motionsExistantes = (await tx.motionCensure.findMany({
-    where: { scrutinId: { not: null } },
+    where: { scrutinId: { not: null }, cle: null },
     select: {
       id: true, scrutinId: true, gouvernementId: true, alinea: true, engagementId: true, premierSignataire: true,
       date: true, pour: true, majoriteRequise: true, adoptee: true,

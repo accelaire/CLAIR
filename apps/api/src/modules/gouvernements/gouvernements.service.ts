@@ -822,7 +822,9 @@ export class GouvernementsService {
         ? Promise.resolve([])
         : this.prisma.motionCensure.findMany({
           // Le scrutin est daté à l'heure près : bornes élargies au lendemain.
-          where: { scrutin: { date: { gte: debut, lt: new Date(fin.getTime() + 86_400_000) } } },
+          // Les motions de la nuit seulement (sans clé), comme les recours :
+          // celles de la 14e ont aussi un scrutin, l'agenda d'avant 2017 est #179.
+          where: { cle: null, scrutin: { date: { gte: debut, lt: new Date(fin.getTime() + 86_400_000) } } },
           select: {
             id: true, alinea: true, gouvernementId: true, premierSignataire: true,
             scrutin: { select: { numero: true, chambre: true, session: true, legislature: true, sort: true, date: true, titre: true } },
@@ -848,7 +850,7 @@ export class GouvernementsService {
         id: `engagement:${e.id}`, type: 'engagement' as const, date: jour(e.date), chambre: 'assemblee',
         gouvernement: gouv(e.poste.gouvernementId), dossier: e.dossierTexte ?? e.dossier,
       })),
-      // Le filtre sur le scrutin écarte les motions d'avant 2017, qui n'en ont pas (#179).
+      // Les motions d'avant 2017 sont écartées par `cle: null` (#179).
       ...motions
         .flatMap((m) => (m.scrutin ? [{ ...m, scrutin: m.scrutin }] : []))
         .filter((m) => jourAParis(m.scrutin.date) >= du && jourAParis(m.scrutin.date) <= au)
