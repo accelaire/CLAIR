@@ -3186,7 +3186,7 @@ program
       if (ecartes) console.log(`Presse écartée : ${ecartes}`);
       console.log(
         `Rattachés : ${b.rattaches.identifiant} par identifiant, ${b.rattaches.juge} par le juge (${b.rattaches.aucun} « aucun »), ` +
-          `${b.rattaches.embedding} par similarité seule, ${b.rattaches.nonRattaches} non rattachés ; ${b.histoires} histoires de presse`,
+          `${b.rattaches.embedding} par similarité seule, ${b.rattaches.nonRattaches} non rattachés (dont ${b.rattaches.isolesNonJuges} articles isolés hors du juge) ; ${b.histoires} histoires de presse`,
       );
       if (b.juge) {
         console.log(`Juge ${b.juge.modele} : ${b.juge.appels} appels (${b.juge.echecs} en échec), ${b.juge.rattaches} rattachés, ${b.juge.aucun} « aucun », ${b.juge.reportes} reportés`);

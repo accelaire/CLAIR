@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { assemblerCandidats, lireReponseJuge, promptJuge, type FicheCandidat } from './juge';
+import { assemblerCandidats, lireReponseJuge, promptJuge, soumettreAuJuge, type FicheCandidat } from './juge';
 
 const fiche = (cle: string, autres: Partial<FicheCandidat> = {}): FicheCandidat => ({
   cle, intitule: `Texte ${cle}`, similarite: null, titresOfficiels: [], auteurs: [], depot: null, etat: null, resume: null, duMoment: [], ...autres,
@@ -87,5 +87,19 @@ describe('promptJuge', () => {
     expect(p).toContain(`Résumé : ${'x'.repeat(220)}…`);
     expect(p).toContain('Au Parlement ces jours-ci : 11/12 Engagement');
     expect(p).not.toContain('de trop');
+  });
+});
+
+describe('soumettreAuJuge', () => {
+  it("soumet toute histoire reprise par deux médias, même loin de tout texte", () => {
+    expect(soumettreAuJuge(2, 0.7)).toBe(true);
+  });
+  it('soumet un article isolé proche d’un texte', () => {
+    expect(soumettreAuJuge(1, 0.85)).toBe(true);
+    expect(soumettreAuJuge(1, 0.91)).toBe(true);
+  });
+  it('laisse hors du juge un article isolé loin de tout texte, ou sans voisin', () => {
+    expect(soumettreAuJuge(1, 0.849)).toBe(false);
+    expect(soumettreAuJuge(1, null)).toBe(false);
   });
 });
