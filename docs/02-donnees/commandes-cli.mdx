@@ -145,10 +145,12 @@ Synchronisation complète des **députés et sénateurs** uniquement (la même c
 Le batch nocturne ne lit que la législature courante de l'Assemblée et une fenêtre récente du Sénat. L'historique se rattrape par des commandes ponctuelles :
 
 ```bash
-# Assemblée, législature 14 (députés, groupes, questions, scrutins et motions de censure)
+# Assemblée, législature 14 (députés, groupes, questions, scrutins, dossiers et motions de censure)
 pnpm ingestion:sync -p --an --legislature 14   # crée aussi, inactif, R-UMP, groupe d'aucune période
 pnpm --filter @clair/ingestion exec tsx src/cli.ts lier-questions --historique
 pnpm ingestion:sync -s --an --legislature 14   # 1 354 scrutins, du 03/07/2012 au 24/11/2016 (rien après)
+pnpm ingestion:sync --do --an --legislature 14 # 3 432 dossiers (archive figée le 09/03/2018)
+pnpm --filter @clair/ingestion exec tsx src/cli.ts relink-voterefs   # 124 scrutins reliés à leur dossier
 pnpm --filter @clair/ingestion exec tsx src/cli.ts sync-censure-historique --archive-an14 <Dossiers_Legislatifs_XIV.json.zip>
 
 # Assemblée, législatures 15 et 16
