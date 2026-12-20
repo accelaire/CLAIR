@@ -82,6 +82,7 @@ export function DebatDeReunion({
   scrutins,
   cible,
   voteSuivi,
+  eluSuivi,
   pret = true,
   parPage = PRISES_PAR_PAGE,
 }: {
@@ -100,6 +101,8 @@ export function DebatDeReunion({
   cible?: { rang: number; clic: number } | null;
   /** Le vote d'où l'on arrive : son débat et son résultat sont mis en évidence. */
   voteSuivi?: string | null;
+  /** Le slug de l'élu choisi dans le sommaire : ses prises sont surlignées. */
+  eluSuivi?: string | null;
   /** Faux tant que la page n'a pas lu l'URL, qui décide de `parPage`. */
   pret?: boolean;
   /** Taille des tranches chargées, constante pour toute la lecture. */
@@ -309,7 +312,9 @@ export function DebatDeReunion({
                     className={`scroll-mt-28 ${
                       voteSuivi && prise.scrutinIds.includes(voteSuivi)
                         ? '-mx-2 rounded-lg bg-indigo-50/60 px-2 py-2 dark:bg-indigo-950/20'
-                        : ''
+                        : eluSuivi && !prise.estPresidence && prise.parlementaire?.slug === eluSuivi
+                          ? '-mx-2 rounded-lg bg-amber-50/70 px-2 py-2 dark:bg-amber-950/20'
+                          : ''
                     }`}
                   >
                     <PriseDeParole
