@@ -162,11 +162,23 @@ export interface ScrutinWithVotes {
 // CLIENT
 // =============================================================================
 
+/** La première législature dont ce parseur lit l'archive des scrutins. */
+export const PREMIERE_LEGISLATURE_SCRUTINS_LUS = 15;
+
 export class AssembleeNationaleScrutinsClient {
   private legislature: number;
   private baseUrl: string;
 
   constructor(legislature: number = LEGISLATURE_AN_COURANTE) {
+    // L'archive de la 14e (`Scrutins_XIV`) écrit `pour`/`contre` au singulier et
+    // ne nomme, avant mars 2014, que les dissidents : lue par ce parseur, elle
+    // perdrait tous les votes pour et contre sans erreur. Refusée tant que son
+    // format n'est pas lu (ticket #188).
+    if (legislature < PREMIERE_LEGISLATURE_SCRUTINS_LUS) {
+      throw new Error(
+        `Scrutins de la ${legislature}e législature : format de l'archive non lu (votes au singulier, dissidents seulement avant mars 2014). Première législature lue : ${PREMIERE_LEGISLATURE_SCRUTINS_LUS}e.`,
+      );
+    }
     this.legislature = legislature;
     this.baseUrl = 'https://data.assemblee-nationale.fr/static/openData/repository';
     logger.info({ legislature }, 'AssembleeNationaleScrutinsClient initialized');
