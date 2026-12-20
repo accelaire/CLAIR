@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { CheckCircle, XCircle, MinusCircle, Users } from 'lucide-react';
+import { CheckCircle, XCircle, MinusCircle, Users, Info } from 'lucide-react';
 import { votantsChambreScrutin } from '@/lib/chambre-scrutin';
 
 interface Vote {
@@ -40,6 +40,8 @@ interface ScrutinVotesTabProps {
   /** URL de la page groupe (scopée à la période du scrutin) par nom de groupe.
    *  Permet d'atteindre la composition du groupe TELLE QU'À ce scrutin. */
   groupeHrefByNom?: Record<string, string>;
+  /** Faux quand l’Assemblée n’a publié que la position des groupes et leurs dissidents (14e législature, juillet 2012 à février 2014). */
+  votesComplets?: boolean;
 }
 
 export function ScrutinVotesTab({
@@ -51,6 +53,7 @@ export function ScrutinVotesTab({
   totalVotes,
   chambre,
   groupeHrefByNom,
+  votesComplets = true,
 }: ScrutinVotesTabProps) {
   const [expandedPosition, setExpandedPosition] = useState<string | null>('pour');
   const [groupeFilter, setGroupeFilter] = useState<string | null>(null);
@@ -76,6 +79,23 @@ export function ScrutinVotesTab({
 
   return (
     <div className="space-y-6">
+      {votesComplets === false && (
+        <div
+          role="note"
+          className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-950 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-100"
+        >
+          <div className="flex items-start gap-2.5">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-700 dark:text-sky-400" aria-hidden="true" />
+            <div className="space-y-1">
+              <p className="font-semibold">Seuls les votes divergents sont publiés</p>
+              <p className="text-sky-900/90 dark:text-sky-100/90">
+                Pour ce scrutin, l’Assemblée nationale n’a publié que la position de chaque groupe, ses voix, et le nom des députés qui ne l’ont pas suivie (article 68 du Règlement alors en vigueur). Les chiffres par groupe sont officiels ; les listes ci-dessous ne nomment que ces députés et les non-votants. Ce scrutin n’entre pas dans la présence ni la loyauté des députés.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Vote bar */}
       <div className="space-y-3">
         <div className="relative h-8 rounded-full overflow-hidden bg-muted flex">
@@ -281,7 +301,11 @@ export function ScrutinVotesTab({
                 <>
                   {getFilteredVotes(expandedPosition as keyof typeof votesByPosition).length === 0 ? (
                     <p className="text-muted-foreground text-sm p-4 text-center">
-                      {groupeFilter ? `Aucun vote "${expandedPosition}" pour ce groupe` : 'Aucun vote'}
+                      {votesComplets === false
+                        ? 'Aucun député nommé dans cette position : l’Assemblée ne nomme que ceux qui n’ont pas suivi leur groupe.'
+                        : groupeFilter
+                          ? `Aucun vote "${expandedPosition}" pour ce groupe`
+                          : 'Aucun vote'}
                     </p>
                   ) : (
                     <div className="grid gap-1 sm:grid-cols-2">
