@@ -22,6 +22,9 @@ export const A_LA_UNE = {
   articlesMax: 5,
 } as const;
 
+/** Les modes de rattachement d'un article de presse qu'on affiche : vu par le juge, ou par identifiant. */
+export const RATTACHEMENTS_AFFICHES = ['juge', 'identifiant'] as const;
+
 export interface DossierDuSujet {
   uid: string;
   titre: string;
@@ -241,8 +244,15 @@ export class ALaUneService {
             select: { chambre: true, date: true, titre: true },
           })
         : Promise.resolve([]),
+      // Seuls les articles validés par le juge sont montrés (et comptés) : un
+      // article rattaché par la seule similarité, faute de budget du juge, peut
+      // parler du budget d'un autre pays (Bénin, Turquie, le 20/12/2026). Il
+      // compte dans la chaleur et sera jugé au passage suivant.
       this.prisma.uneSignal.findMany({
-        where: { uneSujetId: s.id, famille: 'presse', date: { gte: new Date(maintenant.getTime() - A_LA_UNE.joursPresse * JOUR) } },
+        where: {
+          uneSujetId: s.id, famille: 'presse', rattachement: { in: [...RATTACHEMENTS_AFFICHES] },
+          date: { gte: new Date(maintenant.getTime() - A_LA_UNE.joursPresse * JOUR) },
+        },
         select: { cle: true, libelle: true, media: true, url: true, date: true },
       }),
     ]);
