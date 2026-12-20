@@ -9,12 +9,12 @@ description: Scrutins publics de l'Assemblée et du Sénat, votes nominatifs (po
 
 | Méthode | Route | Description |
 | :--- | :--- | :--- |
-| `GET` | `/api/v1/scrutins` | Liste paginée des scrutins des deux chambres et du Congrès, filtrable |
+| `GET` | `/api/v1/scrutins` | Liste paginée des scrutins des deux chambres et du Congrès, filtrable ; `votesComplets` faux quand seuls les dissidents sont nommés (voir plus bas) |
 | `GET` | `/api/v1/scrutins/importants` | Scrutins récents les plus importants |
 | `GET` | `/api/v1/scrutins/tags` | Tags thématiques des scrutins |
 | `GET` | `/api/v1/scrutins/annees`, `/periodes` | Années et périodes couvertes (`/periodes` : législatures de l'Assemblée et sessions du Sénat ; avec `chambre=congres`, une liste vide) |
 | `GET` | `/api/v1/scrutins/:numero` | Détail d'un scrutin, avec ses votes. Pour une motion de censure, `motionCensure` donne le gouvernement visé (celui en fonction le jour du vote), l'alinéa, le premier signataire, les voix pour et la majorité requise, et le 49.3 auquel elle répond avec son texte ; `null` pour les autres scrutins. `renvoisTitre` : les articles et textes de loi cités dans le titre ; `renvoisResume` : ceux du résumé IA (voir plus bas) |
-| `GET` | `/api/v1/scrutins/:numero/votes` | Votes nominatifs, filtrables par `position` et `groupe` |
+| `GET` | `/api/v1/scrutins/:numero/votes` | Votes nominatifs, filtrables par `position` et `groupe` ; liste vide et `meta.votesComplets` faux quand seuls les dissidents sont nommés |
 | `GET` | `/api/v1/scrutins/:numero/interventions` | Prises de parole qui ont précédé le vote |
 
 Toutes les routes, avec leurs schémas de réponse : [explorateur de l'API](/api).
@@ -67,6 +67,8 @@ Une référence du résumé n'est liée que si la source du résumé la cite aus
 ## ✅ Positions de vote
 
 Un vote nominatif (`votes.position`) vaut `pour`, `contre`, `abstention` ou `absent`. Le Congrès (députés et sénateurs réunis à Versailles) ne publie que des totaux, sans vote nominatif.
+
+De juillet 2012 à février 2014 (710 scrutins ordinaires de la 14e législature, du 17/07/2012 au 26/02/2014), l'Assemblée ne publiait que la position de chaque groupe, ses voix et le nom de ses dissidents. Pour ces scrutins, `votesComplets` vaut `false` et le détail renvoie `ventilationPubliee` tel que publié ; `votesByGroupe` y donne les voix officielles de chaque groupe et `votesByPosition` les seuls députés nommés (dissidents et non-votants), sous le groupe où l'Assemblée les compte. Rien n'est déduit pour les autres membres. Aucun scrutin de l'Assemblée n'est publié après le 24 novembre 2016 pour cette législature.
 
 ## 🗣️ Débats d'un scrutin
 

@@ -5,4 +5,4 @@ public: [citoyens, reutilisateurs]
 pr: []
 ---
 
-Les 651 députés de la XIVe législature (2012-2017) entrent dans CLAIR avec leurs mandats et leurs groupes politiques : 455 fiches d'anciens députés sont créées et 196 fiches existantes sont complétées. Les 110 540 questions posées à l'Assemblée sous cette législature sont toutes reliées à la fiche de leur auteur (40 632 auparavant). Les scrutins de l'Assemblée commencent toujours à la XVe législature (juin 2017).
+Les 651 députés de la XIVe législature (2012-2017) entrent dans CLAIR avec leurs mandats, leurs groupes et leurs 110 540 questions. Ses 1 354 scrutins aussi, jusqu'au 24 novembre 2016 (rien après chez l'Assemblée) ; pour 710 d'entre eux, de 2012 à 2014, seuls la position des groupes et leurs dissidents sont publiés : affichés tels quels, ils ne comptent ni dans la présence ni dans la loyauté.
