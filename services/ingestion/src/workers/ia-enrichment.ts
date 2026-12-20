@@ -288,6 +288,9 @@ export interface EnrichmentOptions {
 // SCRUTINS
 // =============================================================================
 
+/** Première législature de l'Assemblée dont les scrutins sont résumés par l'IA. */
+export const PREMIERE_LEGISLATURE_IA_AN = 15;
+
 export async function enrichScrutinsIA(options: EnrichmentOptions = {}): Promise<EnrichmentResult> {
   const { limit, dryRun = false, concurrency = 3, force = false, only, preview = false } = options;
 
@@ -297,6 +300,11 @@ export async function enrichScrutinsIA(options: EnrichmentOptions = {}): Promise
   // le passer en argument corrigerait un scrutin au hasard parmi les trois.
   const onlyFilter: Prisma.ScrutinWhereInput | undefined =
     only && only.length > 0 ? { id: { in: only } } : undefined;
+  // Les scrutins de la 14e (#188) restent hors IA, comme ses dossiers : la base
+  // n'a pas encore tous les dossiers dont le titre entre dans le prompt.
+  const perimetre: Prisma.ScrutinWhereInput = {
+    NOT: { chambre: 'assemblee', legislature: { lt: PREMIERE_LEGISLATURE_IA_AN } },
+  };
 
   const result: EnrichmentResult = {
     enriched: 0, skipped: 0, errors: 0, totalTokensIn: 0, totalTokensOut: 0,
@@ -328,7 +336,7 @@ export async function enrichScrutinsIA(options: EnrichmentOptions = {}): Promise
   // l'une d'elles n'est jamais examinée.
   while (budget > 0) {
     const scrutins = await prisma.scrutin.findMany({
-      ...(onlyFilter ? { where: onlyFilter } : {}),
+      where: onlyFilter ? { AND: [onlyFilter, perimetre] } : perimetre,
       select: {
         id: true,
         titre: true,

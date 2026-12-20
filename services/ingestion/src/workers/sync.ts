@@ -6612,6 +6612,17 @@ export async function unlinkScrutinsProcedureIncompatible(): Promise<{ unlinked:
 // =============================================================================
 
 /**
+ * Les rattacheurs approchés (titre, TF-IDF, numéro de texte, titre de loi) ne
+ * comblent pas les scrutins de l'Assemblée d'avant la 15e législature : en 14e,
+ * la base n'a que les dossiers des projets de loi, et un scrutin sur une
+ * proposition de loi serait rapproché du projet le plus ressemblant. Ces
+ * scrutins ne sont rattachés que par les `voteRefs` publiés (#188).
+ */
+export const PREMIERE_LEGISLATURE_RATTACHEMENT_APPROCHE = 15;
+const RATTACHABLE_PAR_APPROCHE = (alias: string) =>
+  Prisma.sql`(${Prisma.raw(alias)}.chambre <> 'assemblee' OR ${Prisma.raw(alias)}.legislature >= ${PREMIERE_LEGISLATURE_RATTACHEMENT_APPROCHE})`;
+
+/**
  * Lie les scrutins AN orphelins aux dossiers législatifs par matching de titre.
  * Utilise le champ `titre` du dossier (pas titre_court qui est un slug pour les dossiers AN).
  * Ne matche que AN scrutins -> AN dossiers pour éviter le cross-chamber linking.
@@ -6642,6 +6653,7 @@ export async function linkANScrutinsByTitle(): Promise<{ linked: number }> {
       CROSS JOIN dossiers_legislatifs d
       WHERE s.chambre = 'assemblee'
         AND s.dossier_id IS NULL
+        AND ${RATTACHABLE_PAR_APPROCHE('s')}
         AND d.uid NOT LIKE 'SENAT%'
         AND d.titre IS NOT NULL
         AND LENGTH(d.titre) > 15
@@ -6670,6 +6682,7 @@ export async function linkANScrutinsByTitle(): Promise<{ linked: number }> {
       CROSS JOIN dossiers_legislatifs d
       WHERE s.chambre = 'assemblee'
         AND s.dossier_id IS NULL
+        AND ${RATTACHABLE_PAR_APPROCHE('s')}
         AND d.uid NOT LIKE 'SENAT%'
         AND d.titre IS NOT NULL
         AND LENGTH(d.titre) > 15
@@ -6747,6 +6760,7 @@ export async function linkOrphanScrutinsByTFIDF(): Promise<{ linked: number; ski
       SELECT id, titre, session FROM scrutins
       WHERE chambre = ${chambre}
         AND dossier_id IS NULL
+        AND ${RATTACHABLE_PAR_APPROCHE('scrutins')}
         AND titre IS NOT NULL AND LENGTH(titre) > 5
     `;
 
@@ -8712,6 +8726,7 @@ export async function linkOrphanScrutinsByTexteNumero(): Promise<{ linked: numbe
       FROM texte_dossier_map tdm
       WHERE s.chambre = ${chambre}
         AND s.dossier_id IS NULL
+        AND ${RATTACHABLE_PAR_APPROCHE('s')}
         AND s.texte_numero IS NOT NULL
         AND s.texte_numero = tdm.texte_numero
         AND ${partitionKey} = tdm.partition_key
@@ -8772,6 +8787,7 @@ export async function linkOrphansByLoiTitre(): Promise<{ linked: number }> {
       FROM dossiers_legislatifs d
       WHERE s.chambre = ${chambre}
         AND s.dossier_id IS NULL
+        AND ${RATTACHABLE_PAR_APPROCHE('s')}
         AND d.loi_titre IS NOT NULL AND LENGTH(d.loi_titre) > 15
         AND ${dossierFilter}
         AND ${legislatureFilter}
@@ -8809,6 +8825,7 @@ export async function linkOrphansByLoiTitre(): Promise<{ linked: number }> {
         FROM scrutins s
         WHERE s.chambre = ${chambre}
           AND s.dossier_id IS NULL
+          AND ${RATTACHABLE_PAR_APPROCHE('s')}
           AND s.titre ~* '(proposition|projet) de (loi|résolution)'
       ),
       peer_dossier_map AS (
