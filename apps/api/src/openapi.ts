@@ -39,6 +39,7 @@ export const OPENAPI_TAGS = [
   { name: 'Search', description: 'Recherche globale' },
   { name: 'Analytics', description: 'Statistiques et analyses pour l\'explorateur' },
   { name: 'Homepage', description: 'Données de la page d\'accueil du site' },
+  { name: 'À la une', description: 'Les sujets à la une au Parlement : sélection automatique et chiffres de la base' },
   { name: 'Sitemap', description: 'Données du sitemap du site' },
   { name: 'Feedback', description: 'Retours anonymes envoyés depuis le site' },
 ];

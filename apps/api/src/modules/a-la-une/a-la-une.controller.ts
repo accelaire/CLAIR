@@ -85,10 +85,7 @@ export const aLaUneRoutes: FastifyPluginAsync = async (fastify) => {
   // ===========================================================================
   fastify.get('/', {
     schema: {
-      // Hors de la doc OpenAPI tant que l'accueil ne l'affiche pas : la route
-      // sert d'abord l'aperçu du site. La PR de l'encart la publie, avec son
-      // tag « À la une » (déclaré dans openapi.ts).
-      hide: true,
+      tags: ['À la une'],
       summary: 'Les sujets à la une au Parlement',
       description:
         'Les sujets dont on parle et ce que le Parlement en fait, recalculés plusieurs fois par jour. La sélection est ' +
