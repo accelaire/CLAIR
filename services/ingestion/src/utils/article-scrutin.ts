@@ -83,12 +83,15 @@ export function articleNumeroFromTitre(titre: string | null | undefined): string
     // (« l'article 1er bis » devenait l'article 1).
     const parts = [base[1]!.toLowerCase() === '1er' ? 'premier' : base[1]!];
     for (;;) {
-      const next = rest.match(/^\s+([A-Za-z]{1,14})\b/);
+      const next = rest.match(/^(\s*)([A-Za-z]{1,14})\b/);
       if (!next) break;
-      const token = next[1]!;
+      const token = next[2]!;
       const estOrdinal = SUFFIXES_ORDINAUX.has(token.toLowerCase());
       const estLettreDeRang = /^[A-Z]{1,2}$/.test(token);
-      if (!estOrdinal && !estLettreDeRang) break;
+      // Collé au numéro, seul un ordinal se lit : « l'article 12ter » (14e
+      // législature). Une lettre collée n'est pas un rang.
+      const colle = next[1] === '';
+      if (colle ? !(estOrdinal && parts.length === 1) : !estOrdinal && !estLettreDeRang) break;
       parts.push(token);
       rest = rest.slice(next[0].length);
     }

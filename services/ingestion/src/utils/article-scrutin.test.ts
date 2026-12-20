@@ -15,6 +15,14 @@ describe('articleNumeroFromTitre', () => {
     ).toBe('15');
   });
 
+  it('lit un ordinal collé au numéro, et seulement un ordinal', () => {
+    expect(articleNumeroFromTitre(
+      "l'amendement n°227 de M. Urvoas à l'article 12ter du projet de loi de financement de la sécurité sociale pour 2014."
+    )).toBe('12 TER');
+    expect(articleNumeroFromTitre("l'article 12A du projet de loi")).toBe('12');
+    expect(articleNumeroFromTitre("l'article 12ter A du projet de loi")).toBe('12 TER A');
+  });
+
   it("lit l'article visé par un vote sur amendement", () => {
     expect(
       articleNumeroFromTitre(
