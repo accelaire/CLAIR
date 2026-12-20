@@ -251,6 +251,27 @@ export function periodesDepute(mandats: readonly ANMandat[], legislature: number
     );
 }
 
+/**
+ * Couleur et position des groupes que l'AMO30 publie sans couleur : les dix
+ * groupes de la 14e législature (`couleurAssociee` absente, vérifié le
+ * 20/12/2026). Couleurs reprises du groupe qui leur succède en base (LR, SOC,
+ * GDR, UDI_I de la 15e, ECOLO de la 16e), positions comme celles de ces mêmes
+ * groupes. `guessPosition` lirait « Union pour un Mouvement Populaire » au
+ * centre. N'écrit qu'à la création du groupe (`creerGroupesAN`).
+ */
+export const GROUPES_AN_SANS_COULEUR_SOURCE: Readonly<Record<string, { couleur: string; position: string }>> = {
+  PO656006: { couleur: '#1C2EFA', position: 'droite' }, // UMP, 2012-2015
+  PO707869: { couleur: '#1C2EFA', position: 'droite' }, // LES-REP, 2015-2017
+  PO684957: { couleur: '#4565AD', position: 'droite' }, // R-UMP, nov. 2012 - janv. 2013
+  PO656002: { couleur: '#D46CA9', position: 'centre_gauche' }, // SRC, 2012-2016
+  PO713077: { couleur: '#D46CA9', position: 'centre_gauche' }, // SER, 2016-2017
+  PO656014: { couleur: '#77AA79', position: 'centre_gauche' }, // ECOLO, 2012-2016
+  PO656022: { couleur: '#F8D434', position: 'centre_gauche' }, // RRDP
+  PO656018: { couleur: '#A41914', position: 'gauche' }, // GDR
+  PO656010: { couleur: '#94B7E1', position: 'centre' }, // UDI
+  PO645633: { couleur: '#8D949A', position: 'centre' }, // NI
+};
+
 export class AssembleeNationaleDeputesClient {
   private legislature: number;
   private baseUrl: string;
@@ -473,10 +494,13 @@ export class AssembleeNationaleDeputesClient {
           if (transformed) {
             deputes.push(transformed);
 
-            // Collecter le groupe politique
-            if (transformed.groupeRef && organeMap.has(transformed.groupeRef)) {
-              const organe = organeMap.get(transformed.groupeRef)!;
-              if (!groupesMap.has(organe.uid)) {
+            // Les groupes de toutes les périodes, pas seulement le dernier de la
+            // fiche : un groupe dissous en cours de législature (Écologiste de
+            // la 14e, dissous en mai 2016) peut être celui d'une période close
+            // avant sa dissolution, et n'aurait pas de ligne en base.
+            for (const ref of new Set([transformed.groupeRef, ...transformed.periodes.map((p) => p.groupeRef)])) {
+              const organe = ref ? organeMap.get(ref) : undefined;
+              if (organe && !groupesMap.has(organe.uid)) {
                 groupesMap.set(organe.uid, this.transformOrganeToGroupe(organe));
               }
             }
@@ -627,8 +651,8 @@ export class AssembleeNationaleDeputesClient {
       chambre: 'assemblee' as const,
       nom: organe.libelleAbrev || organe.libelleAbrege || organe.libelle,
       nomComplet: organe.libelle,
-      couleur: organe.couleurAssociee || null,
-      position: this.guessPosition(organe.libelle),
+      couleur: organe.couleurAssociee || GROUPES_AN_SANS_COULEUR_SOURCE[organe.uid]?.couleur || null,
+      position: GROUPES_AN_SANS_COULEUR_SOURCE[organe.uid]?.position ?? this.guessPosition(organe.libelle),
     };
   }
 

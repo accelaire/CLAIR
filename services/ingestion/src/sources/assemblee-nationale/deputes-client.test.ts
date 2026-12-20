@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { debutReelMandat, periodesDepute, type ANMandat } from './deputes-client';
+import { debutReelMandat, GROUPES_AN_SANS_COULEUR_SOURCE, periodesDepute, type ANMandat } from './deputes-client';
 
 const d = (s: string) => new Date(`${s}T00:00:00Z`);
 
@@ -52,5 +52,16 @@ describe('periodesDepute', () => {
 
   it('sans mandat de député dans la législature : aucune période', () => {
     expect(periodesDepute(mandats, 15)).toEqual([]);
+  });
+});
+
+describe('GROUPES_AN_SANS_COULEUR_SOURCE', () => {
+  it('donne une couleur hexadécimale et une position connue à chaque groupe de la 14e', () => {
+    const positions = new Set(['extreme_gauche', 'gauche', 'centre_gauche', 'centre', 'centre_droit', 'droite', 'extreme_droite']);
+    expect(Object.keys(GROUPES_AN_SANS_COULEUR_SOURCE)).toHaveLength(10);
+    for (const { couleur, position } of Object.values(GROUPES_AN_SANS_COULEUR_SOURCE)) {
+      expect(couleur).toMatch(/^#[0-9A-F]{6}$/);
+      expect(positions.has(position)).toBe(true);
+    }
   });
 });
