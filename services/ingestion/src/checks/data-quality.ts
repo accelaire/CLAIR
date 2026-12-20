@@ -2168,10 +2168,11 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
     type: 'threshold',
     // L'archive AN date chaque amendement (`chronotag`) : une ligne AN sans
     // date est une ligne que la synchro n'a pas relue depuis l'ajout des
-    // métadonnées de séance (tickets #95 et #96).
-    label: 'Taux d\'amendements AN datés par la source (chronotag, %)',
+    // métadonnées de séance (tickets #95 et #96). L'archive de la 14e, à
+    // l'ancien schéma, n'en publie aucun.
+    label: 'Taux d\'amendements AN datés par la source, hors 14e (chronotag, %)',
     min: 99,
-    query: `SELECT CASE WHEN total = 0 THEN 0 ELSE (avec * 100 / total)::int END AS value FROM (SELECT COUNT(*) AS total, COUNT(chronotag) AS avec FROM amendements WHERE chambre = 'assemblee') sub`,
+    query: `SELECT CASE WHEN total = 0 THEN 0 ELSE (avec * 100 / total)::int END AS value FROM (SELECT COUNT(*) AS total, COUNT(chronotag) AS avec FROM amendements WHERE chambre = 'assemblee' AND legislature >= 15) sub`,
   },
   sous_amendements_an_parent_resolu_rate: {
     type: 'threshold',
