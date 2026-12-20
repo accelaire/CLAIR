@@ -667,7 +667,7 @@ export async function syncDeputes(
   // historique (dataset AMO30 « tous acteurs/mandats », mandats terminés acceptés).
   const client = isCurrent
     ? anClient
-    : new AssembleeNationaleDeputesClient(ctxLegislature, { historical: true });
+    : new AssembleeNationaleDeputesClient(ctxLegislature, { historical: true, groupesSansPeriode: true });
   const { deputes: parlementaires, groupes } = await client.getDeputes();
 
   // D'abord synchroniser les groupes (AN → législature courante en 1b).
@@ -780,7 +780,9 @@ async function creerGroupesAN(groupes: readonly TransformedGroupe[], legislature
           couleur: g.couleur,
           position: g.position || 'centre',
           ordre: 0,
-          actif: true,
+          // Inactif : groupe d'aucune période (cf. groupesSansPeriode), nommé
+          // par la ventilation des scrutins mais absent des listes.
+          actif: g.actif ?? true,
           legislature,
           sourceId: g.uid,
         },
