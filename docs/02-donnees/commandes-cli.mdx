@@ -96,7 +96,7 @@ Filtre de chambre : `--an` (Assemblée), `--se` (Sénat), rien pour les deux. Un
 ```bash
 pnpm ingestion:sync                         # sans option : députés + sénateurs
 pnpm ingestion:sync -p                      # parlementaires
-pnpm ingestion:sync -p --an --legislature 16   # députés d'une législature passée (15, 16 ou 17)
+pnpm ingestion:sync -p --an --legislature 16   # députés d'une législature passée (14 à 17 ; la 14e avec -p --an seulement)
 pnpm ingestion:sync -g                      # groupes politiques
 pnpm ingestion:sync -s                      # scrutins et votes
 pnpm ingestion:sync -s --an --legislature 16
@@ -145,6 +145,10 @@ Synchronisation complète des **députés et sénateurs** uniquement (la même c
 Le batch nocturne ne lit que la législature courante de l'Assemblée et une fenêtre récente du Sénat. L'historique se rattrape par des commandes ponctuelles :
 
 ```bash
+# Assemblée, législature 14 (députés et groupes seulement ; sync -s --an --legislature 14 est refusé)
+pnpm ingestion:sync -p --an --legislature 14
+pnpm --filter @clair/ingestion exec tsx src/cli.ts lier-questions --historique
+
 # Assemblée, législatures 15 et 16
 pnpm ingestion:sync -p --an --legislature 16
 pnpm ingestion:sync -s --an --legislature 16
@@ -252,7 +256,7 @@ Détail des contrôles : [Qualité des données](/donnees/qualite-des-donnees).
 | `sync-censure-historique` | 88 recours au 49.3 et 106 motions de censure de 1959 au 19 juin 2017, lus dans `engagements.json` et `motions-spontanees.json` du dépôt et écrits par différence sur `cle`, sans jamais toucher les lignes de la nuit. Lancée une fois à la main, jamais la nuit ; refuse d'écrire sous 88 recours ou 106 motions, ou si le Premier ministre publié n'est pas celui du jour. Options : `--archive-an14 <Dossiers_Legislatifs_XIV.json.zip>` (relie les 6 recours de Valls au dossier de leur texte), `--dry-run` |
 | `sync-questions` | Questions écrites, orales sans débat et au Gouvernement d'une chambre (`--chambre an` ou `senat` ; au Sénat, les questions déposées depuis le 21 juin 2017, sans jamais lire ni compter les plus anciennes), écrites par différence, puis leurs rattachements (comme `lier-questions`). Une question absente de la source n'est jamais effacée ; une source qui publie moins de 95 % des questions ou 98 % des réponses déjà en base n'est pas écrite. Options : `--legislature 15,16,17` (Assemblée ; défaut : la législature en cours, les 15e et 16e, figées, se chargent une fois), `--zips <dossier>` (archives de l'Assemblée déjà téléchargées), `--archive <chemin>` (`questions.zip` du Sénat déjà téléchargé), `--sans-liaison`, `--dry-run` |
 | `sync-questions-historique` | Questions d'avant juin 2017, une chambre à la fois. `--senat` : questions du Sénat du 14 février 1978 au 20 juin 2017, depuis le même `questions.zip`, sans texte ni réponse (titre, dates, sort, ministères et lien vers senat.fr gardés), questions cribles et orales avec débat comprises, puis leurs rattachements dans ce seul périmètre (fiche de l'auteur, poste ; avant le 17 juin 2002, ministre déduit du thème et de la date). Refuse d'écrire sous 225 000 questions lues. `--an` : questions de l'Assemblée de la 14e législature (2012-2017), depuis ses trois archives figées (`*_XIV.json.zip`, un seul JSON chacune, lu en flux), sans texte ni réponse, rattachées au poste par le libellé du ministère et la date ; refuse d'écrire sous 105 000 questions lues. Lancée une fois à la main, jamais la nuit. Options : `--archive <questions.zip>` (Sénat), `--zips <dossier>` (Assemblée : archives déjà téléchargées, sous leur nom d'origine), `--aujourdhui AAAA-MM-JJ`, `--dry-run` |
-| `lier-questions` | Recalcule les rattachements des questions, par différence : fiche de l'auteur, poste ministériel de la question et de chaque attribution, échange en séance d'une question au Gouvernement des deux chambres. Options : `--aujourdhui AAAA-MM-JJ` (date de référence des questions en attente), `--dry-run` |
+| `lier-questions` | Recalcule les rattachements des questions, par différence : fiche de l'auteur, poste ministériel de la question et de chaque attribution, échange en séance d'une question au Gouvernement des deux chambres. Options : `--historique` (fiche de l'auteur et postes des questions historiques, Sénat d'avant le 21 juin 2017 et Assemblée de la 14e législature, au lieu de celles de la nuit ; à lancer après `sync -p --an --legislature 14`), `--aujourdhui AAAA-MM-JJ` (date de référence des questions en attente), `--dry-run` |
 | `sync-application-lois` | Lois et mesures du baromètre de l'application des lois (deux fichiers de data.gouv.fr), écrites par différence, puis leur rattachement (comme `lier-application-lois`). Option : `--dossier <chemin>` (dossier qui contient les deux fichiers déjà téléchargés) |
 | `sync-declarations-hatvp` | Déclarations HATVP des parlementaires et des membres du Gouvernement : la liste et le contenu des déclarations d'intérêts, écrits par différence en miroir de la HATVP, et le rattachement de chaque personne. Écrit aussi la date du fichier lu (`source_states`). Options : `--dossier <chemin>` (dossier qui contient `liste.csv` et `declarations.xml` déjà téléchargés ; la date du fichier n'est alors pas écrite), `--dry-run` (tout calculer et compter, sans rien écrire) |
 | `lier-application-lois` | Recalcule le dossier de l'Assemblée, le dossier du Sénat et le gouvernement de chaque loi du baromètre ; affiche les lois dont deux clés désignent deux dossiers d'une même chambre (`--dry-run`) |
