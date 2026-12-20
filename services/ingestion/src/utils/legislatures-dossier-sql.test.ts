@@ -43,12 +43,12 @@ describe('CTE_TEXTE_DU_DOSSIER_SQL', () => {
   });
 
   it('lit les textes associés et adoptés de la source, au format jsonb', () => {
-    const motif = /"\(\?:refTexteAssocie\|texteAssocie\|texteAdopte\)": "\(\[A-Z\]\+ANR5L\[0-9\]\+B\(\?:TC\)\?\[0-9\]\+\)"/;
+    const motif = /"\(\?:refTexteAssocie\|texteAssocie\|texteAdopte\)": "\(\[A-Z\]\+ANR5L\[0-9\]\+B\(\?:TC\|TA\)\?\[0-9\]\+\)"/;
     expect(CTE_TEXTES).toMatch(motif);
     // Le même motif, appliqué à un extrait réel de `source_data::text`.
-    const extrait = '{"texteAdopte": "PRJLANR5L17BTC1191", "texteAssocie": "PRJLANR5L17B0481"}';
-    const re = /"(?:refTexteAssocie|texteAssocie|texteAdopte)": "([A-Z]+ANR5L[0-9]+B(?:TC)?[0-9]+)"/g;
-    expect([...extrait.matchAll(re)].map((m) => m[1])).toEqual(['PRJLANR5L17BTC1191', 'PRJLANR5L17B0481']);
+    const extrait = '{"texteAdopte": "PRJLANR5L17BTC1191", "texteAssocie": "PRJLANR5L17B0481", "texteAdopte": "PRJLANR5L14BTA0538"}';
+    const re = /"(?:refTexteAssocie|texteAssocie|texteAdopte)": "([A-Z]+ANR5L[0-9]+B(?:TC|TA)?[0-9]+)"/g;
+    expect([...extrait.matchAll(re)].map((m) => m[1])).toEqual(['PRJLANR5L17BTC1191', 'PRJLANR5L17B0481', 'PRJLANR5L14BTA0538']);
   });
 });
 
