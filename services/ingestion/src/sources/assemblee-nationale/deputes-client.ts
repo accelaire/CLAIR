@@ -9,6 +9,7 @@ import * as os from 'os';
 import { logger } from '../../utils/logger';
 import { errorMessage } from '../../utils/errors';
 import { downloadWithRetry } from '../../utils/download';
+import { legislatureArchiveAMO30, urlArchiveAMO30 } from './amo30-archive';
 
 // =============================================================================
 // TYPES - Structure des données AN
@@ -409,7 +410,7 @@ export class AssembleeNationaleDeputesClient {
     // Législature courante : AMO10 (députés actifs). Législature close : AMO30
     // (tous acteurs/mandats/organes), car l'AMO10 figé ne contient plus d'acteurs.
     const zipUrl = this.historical
-      ? `${this.baseUrl}/${this.legislature}/amo/tous_acteurs_mandats_organes_xi_legislature/AMO30_tous_acteurs_tous_mandats_tous_organes_historique.json.zip`
+      ? urlArchiveAMO30(legislatureArchiveAMO30(this.legislature))
       : `${this.baseUrl}/${this.legislature}/amo/deputes_actifs_mandats_actifs_organes/AMO10_deputes_actifs_mandats_actifs_organes.json.zip`;
     const tempDir = path.join(os.tmpdir(), 'clair-deputes-an');
     const zipPath = path.join(tempDir, 'deputes.zip');

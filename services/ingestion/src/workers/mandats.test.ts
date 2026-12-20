@@ -435,7 +435,13 @@ describe('deriveLegislatureCourante (dérivée du calendrier, jamais figée)', (
   });
 
   it('ignore une législature dont le début est encore à venir', () => {
-    expect(deriveLegislatureCourante(new Date('2017-01-01'))).toBe(15);
+    expect(deriveLegislatureCourante(new Date('2017-01-01'))).toBe(14);
+    expect(deriveLegislatureCourante(new Date('2017-06-20'))).toBe(14);
+    expect(deriveLegislatureCourante(new Date('2017-06-21'))).toBe(15);
+  });
+
+  it('avant toute législature connue : la plus ancienne', () => {
+    expect(deriveLegislatureCourante(new Date('2010-01-01'))).toBe(14);
   });
 
   it('vaut la constante exportée (pas de dérive entre les deux)', () => {
