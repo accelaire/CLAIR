@@ -28,6 +28,7 @@ import { gouvernementsRoutes } from './modules/gouvernements/gouvernements.contr
 import { agendaRoutes } from './modules/agenda/agenda.controller';
 import { senatorialesRoutes } from './modules/senatoriales/senatoriales.controller';
 import { homepageRoutes } from './modules/homepage/homepage.controller';
+import { aLaUneRoutes } from './modules/a-la-une/a-la-une.controller';
 import { dossiersRoutes } from './modules/dossiers/dossiers.controller';
 import { sujetsRoutes } from './modules/sujets/sujets.controller';
 import { petitionsRoutes } from './modules/petitions/petitions.controller';
@@ -162,6 +163,7 @@ async function buildApp() {
       await api.register(searchRoutes, { prefix: '/search' });
       await api.register(analyticsRoutes, { prefix: '/analytics' });
       await api.register(homepageRoutes, { prefix: '/homepage' });
+      await api.register(aLaUneRoutes, { prefix: '/a-la-une' });
       await api.register(dossiersRoutes, { prefix: '/dossiers' });
       await api.register(sujetsRoutes, { prefix: '/sujets' });
       await api.register(petitionsRoutes, { prefix: '/petitions' });
