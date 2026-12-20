@@ -1644,9 +1644,11 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
     // d'image sur Wikidata, ou une image au crédit inexploitable. Avec les
     // ministres de 1959 à 2007 (G6), 388 sur 575 le 13/12/2026 (67 %) : 111
     // d'entre eux n'ont aucune image sur Wikidata, les photos libres des
-    // années 1960 et 1970 sont rares.
+    // années 1960 et 1970 sont rares. Les députés de la 14e (#188) rendent leur
+    // fiche à 58 ministres de 2012 à 2017, presque tous avec photo : 332 sur 517
+    // le 20/12/2026 (64 %), sans aucune photo perdue.
     label: 'Taux de membres du Gouvernement sans fiche avec photo (%)',
-    min: 65,
+    min: 60,
     query: `SELECT CASE WHEN total = 0 THEN 0 ELSE (avec * 100 / total)::int END AS value FROM (SELECT COUNT(*) AS total, COUNT(photo_url) AS avec FROM membres_gouvernement WHERE parlementaire_id IS NULL) sub`,
   },
   senat_photo_rate: {
