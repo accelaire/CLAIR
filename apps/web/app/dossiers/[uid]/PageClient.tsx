@@ -18,6 +18,7 @@ import { cheminPetition, signaturesEnClair, type ChambrePetition, type PetitionV
 import { PetitionsVisant } from '@/components/petitions/PetitionsVisant';
 import type { ApplicationDuDossier } from '@/lib/application-lois';
 import { MesuresApplication } from '@/components/application-lois/application-dossier';
+import { TextesRepris, type TexteRepris } from '@/components/dossiers/TextesRepris';
 import { scrutinHref } from '@/lib/scrutin-url';
 import { NATURES_FILTRABLES, natureLabels } from '@/lib/nature-scrutin';
 import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
@@ -111,6 +112,9 @@ export interface DossierDetail {
   petitionsVisant?: PetitionVisant[];
   /** La loi issue du dossier et ses mesures d'application ; absent d'une réponse antérieure, null sans loi suivie. */
   application?: ApplicationDuDossier | null;
+  /** Textes déposés avant lui qu'il reprend, et après lui qui le reprennent (#165) ; absents d'une réponse antérieure. */
+  reprend?: TexteRepris[];
+  reprisPar?: TexteRepris[];
   sujet: {
     slug: string;
     label: string;
@@ -784,6 +788,9 @@ export default function PageClient({ initialData }: { initialData?: DossierDetai
           </div>
         </div>
       )}
+
+      {/* Textes déposés avant lui qu'il reprend, et après lui qui le reprennent. */}
+      <TextesRepris reprend={dossier.reprend} reprisPar={dossier.reprisPar} />
 
       {/* Tabs: Parcours / Amendements / Scrutins */}
       <div ref={barreOnglets} id="tabs-section" className="mb-6 flex items-center gap-1 overflow-x-auto border-b scroll-mt-20">
