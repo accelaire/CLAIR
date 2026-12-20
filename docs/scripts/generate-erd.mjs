@@ -66,6 +66,7 @@ const SECTIONS = [
       "interventions",
       "intervention_scrutin",
       "textes_articles",
+      "dossiers_reprises",
       "sujets",
       "sujet_liens",
     ],

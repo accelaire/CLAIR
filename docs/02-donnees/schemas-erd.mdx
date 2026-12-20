@@ -47,7 +47,7 @@ Diagrammes entité-relation de la base, générés depuis [`apps/api/prisma/sche
 
 ## 🗺️ Vue d'ensemble des relations
 
-Les 96 relations entre tables, sans les colonnes. Les 12 tables sans clé étrangère (`evenements_institutionnels`, `candidats_mandats_locaux`, `legi_textes`, `legi_articles`, `textes_senat`, `resumes_renvois`, `sync_logs`, `source_states`, `feedbacks`, `une_passages`, `embeddings`, `llm_appels`) n'y figurent pas ; elles sont détaillées plus bas.
+Les 98 relations entre tables, sans les colonnes. Les 12 tables sans clé étrangère (`evenements_institutionnels`, `candidats_mandats_locaux`, `legi_textes`, `legi_articles`, `textes_senat`, `resumes_renvois`, `sync_logs`, `source_states`, `feedbacks`, `une_passages`, `embeddings`, `llm_appels`) n'y figurent pas ; elles sont détaillées plus bas.
 
 <Mermaid
   title="Toutes les relations"
@@ -135,6 +135,8 @@ Les 96 relations entre tables, sans les colonnes. Les 12 tables sans clé étran
     petitions ||--o{ petitions_releves : "petition_id"
     petitions ||--o{ petitions_textes : "petition_id"
     dossiers_legislatifs ||--o{ petitions_textes : "dossier_id"
+    dossiers_legislatifs ||--o{ dossiers_reprises : "dossier_id"
+    dossiers_legislatifs ||--o{ dossiers_reprises : "dossier_repris_id"
     dossiers_legislatifs |o--o{ lois_application : "dossier_an_id"
     dossiers_legislatifs |o--o{ lois_application : "dossier_senat_id"
     gouvernements |o--o{ lois_application : "gouvernement_id"
@@ -733,6 +735,20 @@ Les 96 relations entre tables, sans les colonnes. Les 12 tables sans clé étran
         timestamp created_at
         timestamp updated_at
     }
+    dossiers_reprises {
+        text id PK
+        text dossier_id FK
+        text dossier_repris_id FK
+        text texte_ref
+        text texte_repris_ref
+        text relation
+        float part_retrouvee
+        float part_reprise
+        int mots_communs
+        text methode
+        timestamp created_at
+        timestamp updated_at
+    }
     sujets {
         text id PK
         text slug UK
@@ -788,6 +804,8 @@ Les 96 relations entre tables, sans les colonnes. Les 12 tables sans clé étran
     dossiers_legislatifs |o--o{ textes_articles : "dossier_id"
     interventions ||--o{ intervention_scrutin : "intervention_id"
     scrutins ||--o{ intervention_scrutin : "scrutin_id"
+    dossiers_legislatifs ||--o{ dossiers_reprises : "dossier_id"
+    dossiers_legislatifs ||--o{ dossiers_reprises : "dossier_repris_id"
     amendements ||--o{ "_AmendementCosignataires" : "A"
     parlementaires ||--o{ "_AmendementCosignataires" : "B"
     amendements ||--o{ "_AmendementToScrutin" : "A"

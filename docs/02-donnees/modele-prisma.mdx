@@ -2,12 +2,12 @@
 title: "Modèle de Données Prisma"
 sidebar_label: "Modèle Prisma"
 sidebar_icon: "database"
-description: Les 69 modèles Prisma, leurs conventions, les points de modélisation à connaître, la volumétrie en production, ce que l'API n'expose pas, et les migrations.
+description: Les 73 modèles Prisma, leurs conventions, les points de modélisation à connaître, la volumétrie en production, ce que l'API n'expose pas, et les migrations.
 ---
 
 La base est une base **PostgreSQL 17** décrite par un seul fichier : [`apps/api/prisma/schema.prisma`](https://github.com/accelaire/CLAIR/blob/master/apps/api/prisma/schema.prisma). C'est la source de vérité ; cette page en donne une lecture d'ensemble. Les diagrammes sont sur la page [Schémas ERD](/donnees/schemas-erd).
 
-Le schéma compte **69 modèles**, soit 69 tables, plus 2 tables de jointure créées implicitement par Prisma. Il n'y a ni comptes utilisateurs, ni tables d'authentification. La base de production ne contient aucune autre table que celles-ci, hors la table `_prisma_migrations` de Prisma (vérifié le 13 novembre 2026 ; les six tables d'« À la une », ajoutées le 12 décembre 2026, y entrent avec leur migration).
+Le schéma compte **73 modèles**, soit 73 tables, plus 2 tables de jointure créées implicitement par Prisma. Il n'y a ni comptes utilisateurs, ni tables d'authentification. La base de production ne contient aucune autre table que celles-ci, hors la table `_prisma_migrations` de Prisma (vérifié le 13 novembre 2026 ; les six tables d'« À la une », ajoutées le 12 décembre 2026, y entrent avec leur migration).
 
 ---
 
@@ -134,6 +134,10 @@ Au Sénat, chaque colonne n'a qu'un écrivain (le CSV pour le libellé de l'alin
 
 Un sujet regroupe les dossiers de l'Assemblée et du Sénat qui portent sur le même texte (`dossiers_legislatifs.sujet_id`).
 
+### 11 bis. Textes repris
+
+`dossiers_reprises` relie chaque proposition de loi déposée à l'Assemblée depuis la 15e législature (ordinaire, organique ou constitutionnelle) aux textes déposés avant elle qu'elle reprend (`reprend`) ou reprend en partie (`en_partie`). La comparaison porte mot pour mot sur les dispositifs rangés dans `textes_articles` (gage retiré), sans IA, par suites de 8 mots identiques. Chaque lien va du texte récent (`dossier_id`, `texte_ref`) vers l'ancien (`dossier_repris_id`, `texte_repris_ref`), avec `part_retrouvee`, `part_reprise` et `mots_communs`. Quand les titres ne portent pas sur le même sujet, `en_partie` exige assez de mots de fond, hors vocabulaire légistique et citations de lois (`legi_textes`), dans des passages propres à 7 sujets au plus : un article de financement recopié dans une vingtaine de textes ne fait pas un lien.
+
 ### 12. Pétitions citoyennes
 
 Une pétition (`petitions`) est identifiée par sa chambre et son numéro de plateforme, unique dans sa chambre seulement. Trois choses sont à savoir avant de lire la table :
@@ -245,6 +249,7 @@ Volumétrie de la liste du 2 décembre 2026 (base locale, la production est remp
 | `Intervention` | `interventions` | 1 435 955 | Prises de parole, voir la couverture ci-dessous |
 | `InterventionScrutin` | `intervention_scrutin` | 350 202 | Liens prise de parole → scrutin |
 | `TexteArticle` | `textes_articles` | 5 185 | Texte d'un article dans une version donnée d'un texte (AN) |
+| `DossierReprise` | `dossiers_reprises` | 3 457 | Proposition de loi de l'Assemblée qui reprend un texte déposé avant elle (`reprend` : 1 174, `en_partie` : 2 283, mesuré en local le 23 décembre 2026), sans IA |
 | `Sujet` | `sujets` | 1 785 | Regroupements de dossiers AN + Sénat, résumés IA |
 | `SujetLien` | `sujet_liens` | 4 709 | Liens sortants d'un sujet : documents officiels, vie-publique.fr, Wikipédia |
 | `LegiTexte` | `legi_textes` | 154 473 | Index de la base LEGI de la DILA : versions des textes cités comme du droit (codes, lois, ordonnances, décrets, arrêtés, Constitution…), avec leur titre et leurs dates. Compté au premier chargement en production, le 31 octobre 2026 |
@@ -344,7 +349,7 @@ L'API renvoie l'essentiel de la base, souvent la ligne entière sur les routes d
 
 | Table | Raison |
 | :--- | :--- |
-| `textes_articles` | Sert uniquement de matière aux résumés IA ; aucune route ne la sert pour l'instant |
+| `textes_articles` | Sert de matière aux résumés IA et au rapprochement des textes repris ; aucune route ne la sert pour l'instant |
 | `legi_textes`, `legi_articles` | Index de travail pour lier les références des amendements à Légifrance. Ce sont des données de la DILA, à prendre à la source ([echanges.dila.gouv.fr](https://echanges.dila.gouv.fr/OPENDATA/LEGI/), Licence Ouverte) |
 | `parlementaires_identifiants` | Interne au rattachement des données |
 | `textes_senat` | Interne au rattachement des amendements du Sénat ; ce sont des données du Sénat, à prendre à la source ([data.senat.fr](https://data.senat.fr), base AMELI) |
@@ -371,6 +376,7 @@ L'API renvoie l'essentiel de la base, souvent la ligne entière sur les routes d
 | `resumes_renvois` | `ecartes`, `empreinte`, `date_reference`, `version`, `calcule_le` | Les renvois sont servis dans le détail d'un scrutin, d'un dossier ou d'un sujet (`renvoisResume`, `renvoisEnjeux`), adresse Légifrance comprise, sauf s'ils ont été calculés sur un autre texte que le résumé actuel |
 | `interventions` | `source_uid`, `seance_uid`, `ordre_absolu` | Repérage dans le compte rendu source |
 | `dossiers_legislatifs` | `source_data`, `ia_content_hash`, `ia_generated_at` | L'API extrait de `source_data` la chronologie et le lien vers le Journal officiel, sans le renvoyer brut |
+| `dossiers_reprises` | `texte_ref`, `texte_repris_ref`, `mots_communs`, `methode` | L'API expose `reprend` et `reprisPar` sur `/dossiers/:uid` |
 | `sujets` | `ia_content_hash`, `ia_generated_at`, `ia_groupe_amendement_hash`, `context_resolved_at`, `context_input_hash` | Suivi de l'enrichissement |
 | `sujet_liens` | `provenance` | |
 | `candidatures` | `date_naissance`, `profession_code`, `sortant_declare`, `match_confiance`, `tour_election` | La date de naissance des candidats est **volontairement** tenue hors de l'API : seule l'année est publiée |
