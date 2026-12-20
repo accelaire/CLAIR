@@ -1214,9 +1214,19 @@ program
   .description('Recalcule les rattachements des questions : fiche de l’auteur, échange en séance des QG, postes ministériels')
   .option('--aujourdhui <date>', 'Date de référence des questions en attente (AAAA-MM-JJ, défaut : aujourd’hui à Paris)')
   .option('--dry-run', 'Compter sans rien écrire')
+  .option(
+    '--historique',
+    'Les questions d’avant juin 2017 (Sénat depuis 1978, Assemblée 14e législature) au lieu de celles de la nuit : à relancer après le chargement de fiches historiques (sync -p --an --legislature 14)',
+  )
   .action(async (options) => {
     try {
-      afficherLiaison(await lierQuestions({ aujourdhui: options.aujourdhui, dryRun: Boolean(options.dryRun) }));
+      afficherLiaison(
+        await lierQuestions({
+          aujourdhui: options.aujourdhui,
+          dryRun: Boolean(options.dryRun),
+          perimetre: options.historique ? 'historique' : 'nuit',
+        }),
+      );
       process.exit(0);
     } catch (error) {
       logger.error({ error: errorMessage(error) }, 'lier-questions failed');
