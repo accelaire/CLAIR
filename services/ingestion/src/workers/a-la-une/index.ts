@@ -2,7 +2,8 @@
 // À la une au Parlement (U2, #172) : un passage du calcul
 // =============================================================================
 //
-// Lot 0, mode fantôme : rien n'est servi par l'API. Chaque passage
+// Les sujets à la une sont servis par `GET /a-la-une` (apps/api, module
+// a-la-une) et affichés sur l'accueil. Chaque passage
 // (`sync-intraday`, fin du batch de nuit, ou la commande `a-la-une`) :
 //
 // 1. lit les textes de CLAIR (dossiers regroupés par sujet ou signet Sénat,
@@ -15,7 +16,7 @@
 // 4. calcule la chaleur de chaque sujet sur les signaux de la fenêtre, et
 //    décide de son état (`regles.ts`) ;
 // 5. écrit les sujets, leurs entités, les signaux et l'instantané du passage
-//    (`une_passages.classement`), de quoi évaluer le mode fantôme ;
+//    (`une_passages.classement`), de quoi suivre le classement ;
 // 6. fait écrire un titre et un chapô aux sujets à la une, sur les seuls faits
 //    de la base, contrôlés avant d'être gardés (`redaction.ts`).
 //
@@ -55,7 +56,7 @@ import {
 import { idEmbedding, signauxDePresse, signauxDuParlement, type PresseDuPassage, type SignalBrut } from './signaux';
 import { Vecteurs } from './vecteurs';
 import { Journal } from './journal';
-import { JUGE, Juge, assemblerCandidats, type BilanJuge, type FicheCandidat, type LotAJuger, type NatureTitre } from './juge';
+import { JUGE, Juge, assemblerCandidats, soumettreAuJuge, type BilanJuge, type FicheCandidat, type LotAJuger, type NatureTitre } from './juge';
 import { REDACTION, Redacteur, type BilanRedaction, type TexteDuPassage } from './redaction';
 import { PassageEnCours, sousVerrou } from './verrou';
 import type { TexteCandidat } from '../petitions-textes';
@@ -140,7 +141,11 @@ export interface BilanALaUne {
   signaux: Record<Famille, number>;
   nouveaux: number;
   histoires: number;
-  rattaches: { identifiant: number; juge: number; aucun: number; embedding: number; nonRattaches: number };
+  rattaches: {
+    identifiant: number; juge: number; aucun: number; embedding: number; nonRattaches: number;
+    /** Titres de presse de ce passage laissés hors du juge (`soumettreAuJuge`) */
+    isolesNonJuges: number;
+  };
   juge: BilanJuge | null;
   /** Titre et chapô des sujets à la une (`redaction.ts`) ; null si rien à rédiger */
   redaction: BilanRedaction | null;
@@ -303,6 +308,7 @@ async function passage(options: OptionsPassage): Promise<BilanALaUne> {
   const lisibles = (voisins: { cle: string; similarite: number | null }[]): Candidat[] =>
     voisins.map((v) => ({ cle: v.cle, intitule: intituleDe(v.cle), similarite: v.similarite }));
   let nbHistoires = 0;
+  let isolesNonJuges = 0;
   const rapprochements: BilanALaUne['rapprochements'] = { presse: [], seance: [], qag: [] };
   let juge: Juge | null = null;
   const jugements: BilanALaUne['jugements'] = [];
@@ -385,7 +391,10 @@ async function passage(options: OptionsPassage): Promise<BilanALaUne> {
       const listes = [voisins, ...nouveaux.map((a) => plusProches(a.vecteur, reference, JUGE.voisinsParTitre))];
       const candidats = assemblerCandidats(listes, duMoment, similariteA(h.centre)).map(fiche);
       const medias = new Set(h.articles.map((a) => a.signal.media ?? a.cle)).size;
-      lots.push({ nature: 'presse', titres: nouveaux.map((a) => ({ cle: cleSignal('presse', a.cle), texte: a.signal.texteLibre!, media: a.signal.media })), candidats, priorite: medias });
+      const soumise = soumettreAuJuge(medias, voisins[0]?.similarite ?? null);
+      if (!soumise) isolesNonJuges += nouveaux.length;
+      // Hors du juge, l'article passe par le repli ci-dessous comme un titre non jugé.
+      if (soumise) lots.push({ nature: 'presse', titres: nouveaux.map((a) => ({ cle: cleSignal('presse', a.cle), texte: a.signal.texteLibre!, media: a.signal.media })), candidats, priorite: medias });
       for (const a of nouveaux) {
         enAttente.set(cleSignal('presse', a.cle), { voisins: voisins.slice(0, RATTACHEMENT.voisins), candidats: lisibles(candidats), histoire: h.cle, seuil: RATTACHEMENT.seuil.presse });
       }
@@ -685,6 +694,7 @@ async function passage(options: OptionsPassage): Promise<BilanALaUne> {
       aucun: courants.filter((s) => s.rattachement === 'aucun').length,
       embedding: courants.filter((s) => s.rattachement === 'embedding').length,
       nonRattaches: courants.filter((s) => !s.rattachement).length,
+      isolesNonJuges,
     },
     juge: juge?.bilan ?? null,
     redaction: redacteur?.bilan ?? null,

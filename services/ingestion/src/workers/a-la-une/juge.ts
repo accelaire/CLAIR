@@ -55,7 +55,23 @@ export const JUGE = {
   appelsMaxParPassage: 40,
   budget24hUsd: 1,
   concurrence: 2,
+  /**
+   * Un article qu'un seul média publie et qu'aucun texte n'approche à ce
+   * niveau n'est pas soumis au juge (voir `soumettreAuJuge`).
+   */
+  seuilIsole: 0.85,
 } as const;
+
+/**
+ * Faut-il soumettre au juge une histoire de presse ? Pas un article isolé (un
+ * seul média) loin de tout texte : la moitié des appels du juge partaient sur
+ * ces articles (semaine du 11 au 18/12/2026), pour 12 % des rattachements, et
+ * un article isolé ne pèse presque rien dans la chaleur. Il rejoint le juge
+ * dès qu'un deuxième média reprend l'histoire.
+ */
+export function soumettreAuJuge(medias: number, similarite: number | null): boolean {
+  return medias > 1 || (similarite ?? 0) >= JUGE.seuilIsole;
+}
 
 /** Réglages propres à un modèle : les grands modèles raisonnent toujours. */
 const REGLAGES: Record<string, OptionsAppel> = {
