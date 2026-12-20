@@ -54,8 +54,8 @@ export default function MethodologiePage() {
               <div>
                 <p className="font-medium text-foreground">Données collectées :</p>
                 <ul className="mt-2 list-inside list-disc space-y-1">
-                  <li><strong>Députés</strong> : identité, groupe politique, circonscription, mandats</li>
-                  <li><strong>Scrutins publics</strong> : votes solennels et ordinaires avec résultats détaillés</li>
+                  <li><strong>Députés</strong> : identité, groupe politique, circonscription, mandats, depuis la XIVe législature (juin 2012)</li>
+                  <li><strong>Scrutins publics</strong> : votes solennels et ordinaires avec résultats détaillés, depuis la XVe législature (juin 2017)</li>
                   <li><strong>Votes individuels</strong> : position de chaque député sur chaque scrutin (pour, contre, abstention, absent)</li>
                   <li><strong>Amendements</strong> : texte, auteur, sort (adopté, rejeté, retiré)</li>
                   <li><strong>Dossiers législatifs</strong> : projets et propositions de loi, procédure</li>
