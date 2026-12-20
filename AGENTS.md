@@ -112,3 +112,4 @@ Signaler toute commande qui n'a pas pu être lancée, et pourquoi.
 - Branche depuis `master` : `feat/…`, `fix/…`, `docs/…`, `chore/…`.
 - Conventional Commits **en français** : `type(portée): description`. Types : `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`. Portées utilisées : `web`, `api`, `ingestion`, `ia`, `db`, `docs`.
 - Une PR fait une chose ; un changement visuel est accompagné de captures.
+- **Aucune attribution d'IA** dans les commits ni dans les PR : pas de ligne `Co-Authored-By` au nom d'un assistant ou d'un modèle (Claude, Copilot…), pas de lien de session, pas de mention « Generated with ». Le commit est signé par la personne qui contribue, et elle en répond.
