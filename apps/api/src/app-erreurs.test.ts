@@ -17,16 +17,13 @@ describe("buildApp : erreurs de validation des routes", () => {
   let app: FastifyInstance;
 
   beforeAll(async () => {
-    // index.ts démarre le serveur à l'import : on le fait écouter sur un port libre.
-    vi.stubEnv('PORT', '0');
-    const mod = await import('./index.js');
+    const mod = await import('./app.js');
     app = await mod.buildApp();
     await app.ready();
   });
 
   afterAll(async () => {
     await app?.close();
-    vi.unstubAllEnvs();
   });
 
   it('répond 400 à un paramètre invalide validé seulement par Zod (page=-1)', async () => {
