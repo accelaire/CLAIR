@@ -781,9 +781,15 @@ export class AgendaService {
 
     // Sans réunion, l'uid demandé peut encore être celui d'une séance que ses
     // seules prises de parole attestent — voir `getSeanceSansReunion`.
-    const where = reunion
+    const ou = reunion
       ? ouSontLesPrises({ ...reunion, chambre: reunion.commission?.chambre ?? null })
       : { seanceId: uid };
+    // Les prises d'un seul élu, pour la page de séance. Celles qu'il fait au
+    // fauteuil (« La parole est à… ») ne sont pas les siennes : un
+    // vice-président qui préside en aligne des centaines.
+    const where: Prisma.InterventionWhereInput = query.parlementaire
+      ? { ...ou, parlementaire: { slug: query.parlementaire }, estPresidence: false }
+      : ou;
     const [total, lignes] = await Promise.all([
       this.prisma.intervention.count({ where }),
       this.prisma.intervention.findMany({
@@ -815,7 +821,13 @@ export class AgendaService {
       ]);
     }
 
-    if (total === 0 && !reunion) return null;
+    // Sans réunion, c'est le débat qui atteste la séance. Filtré sur un élu
+    // muet, il est vide sans que la séance manque : on vérifie sans le filtre.
+    if (total === 0 && !reunion) {
+      const seanceAttestee =
+        query.parlementaire !== undefined && (await this.prisma.intervention.count({ where: ou, take: 1 })) > 0;
+      if (!seanceAttestee) return null;
+    }
 
     // Chaque orateur sous le groupe de son mandat au jour de la séance, pas
     // sous celui d'aujourd'hui : voir `avecGroupeDuJour`.

@@ -14,6 +14,10 @@
 // recherche de personnes (`/search?type=personnes`) et les votes de l'élu
 // bornés à la journée (`/parlementaires/:slug/votes?dateFrom&dateTo`).
 //
+// SES PRISES DE PAROLE AUSSI. Qui suit son élu veut savoir s'il a parlé, et de
+// quoi : le débat filtré sur lui (`/agenda/:uid/debat?parlementaire=`) donne
+// la liste, chaque entrée mène au passage dans l'onglet Débat.
+//
 // L'ÉLU EST RETENU, sur cet appareil seulement (localStorage) : qui suit son
 // sénateur le retrouve d'une séance à l'autre sans retaper son nom. Rien ne
 // quitte le navigateur.
@@ -23,7 +27,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useQuery } from '@tanstack/react-query';
 import { useDebounce } from 'use-debounce';
-import { Search } from 'lucide-react';
+import { ArrowRight, Search } from 'lucide-react';
 import { api } from '@/lib/api';
 import { scrutinHref } from '@/lib/scrutin-url';
 import { LibelleCourtDuVote } from '@/components/scrutins/LibelleCourtDuVote';
@@ -65,6 +69,23 @@ interface PageDeVotes {
   meta: { hasNext: boolean };
 }
 
+/** Une prise de `/agenda/:uid/debat`, réduite à ce que la liste en montre. */
+interface PriseDeLElu {
+  id: string;
+  /** `intervention`, `interruption` (« C'est honteux ! »), `question`… */
+  type: string;
+  ordre: number | null;
+  contenu: string;
+  estPresidence: boolean;
+  articleVise: string | null;
+  amendementsVises: string[] | null;
+  dossier: { uid: string; titre: string } | null;
+  parlementaire: { slug: string } | null;
+}
+
+/** Au-delà, la liste se replie : un rapporteur parle jusqu'à 161 fois dans une séance. */
+const PRISES_VISIBLES = 5;
+
 /** Une journée de l'Assemblée dépasse rarement cent scrutins ; cinq pages bornent l'imprévu. */
 const PAGES_MAX = 5;
 
@@ -93,13 +114,31 @@ function jour(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
-export function VotesDUnElu({ scrutins }: { scrutins: ScrutinDeSeance[] }) {
-  const chambre = scrutins[0]?.chambre === 'senat' ? 'senat' : 'assemblee';
+export function VotesDUnElu({
+  uid,
+  chambre,
+  scrutins,
+  avecDebat,
+  onEluChange,
+  onLireLaPrise,
+}: {
+  uid: string;
+  chambre: 'senat' | 'assemblee';
+  scrutins: ScrutinDeSeance[];
+  /** Vrai quand la séance a des prises de parole en base. */
+  avecDebat: boolean;
+  /** L'élu choisi, pour que le débat surligne ses prises et dise de qui. */
+  onEluChange?: (elu: { slug: string; nom: string } | null) => void;
+  /** Ouvrir le débat au rang d'une prise. */
+  onLireLaPrise?: (rang: number) => void;
+}) {
   const unElu = chambre === 'senat' ? 'un sénateur' : 'un député';
   const ficheHref = (slug: string) => (chambre === 'senat' ? `/senateurs/${slug}` : `/deputes/${slug}`);
 
   const [elu, setElu] = useState<EluSuivi | null>(null);
   const [saisie, setSaisie] = useState('');
+  const [toutesLesPrises, setToutesLesPrises] = useState(false);
+  const [interruptionsOuvertes, setInterruptionsOuvertes] = useState(false);
   const [recherche] = useDebounce(saisie.trim(), 300);
 
   // Lu après le montage : la page est servie en cache, la même pour tous.
@@ -107,10 +146,17 @@ export function VotesDUnElu({ scrutins }: { scrutins: ScrutinDeSeance[] }) {
     setElu(lireEluSuivi(chambre));
   }, [chambre]);
 
+  useEffect(() => {
+    onEluChange?.(elu ? { slug: elu.slug, nom: `${elu.prenom} ${elu.nom}` } : null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [elu?.slug]);
+
   const choisir = (suivant: EluSuivi | null) => {
     setElu(suivant);
     ecrireEluSuivi(chambre, suivant);
     setSaisie('');
+    setToutesLesPrises(false);
+    setInterruptionsOuvertes(false);
   };
 
   // La journée de la séance, bornes incluses. Les votes hors séance qui
@@ -158,7 +204,23 @@ export function VotesDUnElu({ scrutins }: { scrutins: ScrutinDeSeance[] }) {
     staleTime: 5 * 60 * 1000,
   });
 
-  if (scrutins.length === 0) return null;
+  const prises = useQuery({
+    queryKey: ['seance-elu-prises', uid, elu?.slug],
+    queryFn: async () => {
+      const res = await api.get<{ data: PriseDeLElu[] }>(`/agenda/${encodeURIComponent(uid)}/debat`, {
+        params: { parlementaire: elu!.slug, limit: 200 },
+      });
+      // Filtré ici aussi : une API qui ne connaîtrait pas encore le paramètre
+      // rendrait tout le débat, qu'on attribuerait à l'élu.
+      return res.data.data.filter((p) => p.parlementaire?.slug === elu!.slug && !p.estPresidence);
+    },
+    enabled: !!elu && avecDebat,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  if (scrutins.length === 0 && !avecDebat) return null;
+  const nbPrisesDeLElu = (prises.data ?? []).filter((p) => p.type !== 'interruption').length;
+  const leSenateur = chambre === 'senat' ? 'sénateur' : 'député';
 
   const comptes = votes.data
     ? scrutins.reduce<Record<string, number>>((acc, s) => {
@@ -175,12 +237,17 @@ export function VotesDUnElu({ scrutins }: { scrutins: ScrutinDeSeance[] }) {
   return (
     <section className="mb-8">
       <h2 className="mb-1 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-        Comment a voté votre {chambre === 'senat' ? 'sénateur' : 'député'} ?
+        {scrutins.length > 0
+          ? `Comment a voté votre ${leSenateur} ?`
+          : `Votre ${leSenateur} dans cette séance`}
       </h2>
       <p className="mb-3 text-xs text-muted-foreground">
-        Sa position sur chacun des {scrutins.length} vote{scrutins.length > 1 ? 's' : ''} de la{' '}
-        {chambre === 'senat' ? 'journée' : 'séance'}. Retenu sur cet appareil pour les prochaines
-        séances.
+        {scrutins.length > 0
+          ? `Sa position sur chacun des ${scrutins.length} vote${scrutins.length > 1 ? 's' : ''} de la ${
+              chambre === 'senat' ? 'journée' : 'séance'
+            }${avecDebat ? ', et ses prises de parole' : ''}.`
+          : 'Ses prises de parole dans la séance.'}{' '}
+        Retenu sur cet appareil pour les prochaines séances.
       </p>
 
       {!elu ? (
@@ -236,7 +303,7 @@ export function VotesDUnElu({ scrutins }: { scrutins: ScrutinDeSeance[] }) {
                 </ul>
               ) : (
                 <p className="px-1 py-2 text-sm text-muted-foreground">
-                  Aucun {chambre === 'senat' ? 'sénateur' : 'député'} ne correspond à « {recherche} ».
+                  Aucun {leSenateur} ne correspond à « {recherche} ».
                 </p>
               )}
             </div>
@@ -261,7 +328,7 @@ export function VotesDUnElu({ scrutins }: { scrutins: ScrutinDeSeance[] }) {
             </button>
           </div>
 
-          {comptes && (
+          {scrutins.length > 0 && comptes && (
             <p className="border-b px-4 py-2 text-xs text-muted-foreground">
               {[
                 ...Object.keys(POSITIONS_VOTE)
@@ -269,10 +336,26 @@ export function VotesDUnElu({ scrutins }: { scrutins: ScrutinDeSeance[] }) {
                   .map((position) => `${comptes[position]} ${POSITIONS_VOTE[position].label.toLowerCase()}`),
                 ...(comptes.sansVote ? [`${comptes.sansVote} sans vote`] : []),
               ].join(' · ')}
+              {/* Les prises viennent après la liste des votes, trente écrans
+                  plus bas sur mobile un jour de budget : on y mène d'ici. */}
+              {nbPrisesDeLElu > 0 && (
+                <>
+                  {' · '}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      document.getElementById('prises-de-l-elu')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                    }
+                    className="font-medium text-primary hover:underline"
+                  >
+                    {nbPrisesDeLElu} prise{nbPrisesDeLElu > 1 ? 's' : ''} de parole
+                  </button>
+                </>
+              )}
             </p>
           )}
 
-          {votes.isLoading ? (
+          {scrutins.length === 0 ? null : votes.isLoading ? (
             <p className="px-4 py-3 text-sm text-muted-foreground">Chargement de ses votes…</p>
           ) : votes.isError ? (
             <p className="px-4 py-3 text-sm text-muted-foreground">
@@ -318,10 +401,166 @@ export function VotesDUnElu({ scrutins }: { scrutins: ScrutinDeSeance[] }) {
               })}
             </ul>
           )}
+
+          {avecDebat && (
+            <PrisesDeLElu
+              prises={prises.data}
+              chargement={prises.isLoading}
+              erreur={prises.isError}
+              toutes={toutesLesPrises}
+              onToutes={() => setToutesLesPrises(true)}
+              interruptionsOuvertes={interruptionsOuvertes}
+              onInterruptions={() => setInterruptionsOuvertes((o) => !o)}
+              onLire={onLireLaPrise}
+              separee={scrutins.length > 0}
+            />
+          )}
         </div>
       )}
     </section>
   );
+}
+
+/**
+ * Ce que l'élu a dit, une ligne par prise : le sujet, le début du propos, et
+ * le chemin vers le passage. Le texte entier est dans le débat, avec ce qui
+ * précède et ce qui suit : c'est là qu'il se lit.
+ *
+ * LES INTERRUPTIONS À PART. Un député qui a parlé cinq fois en a souvent lancé
+ * trente depuis son banc (« Vous n'aimez pas les salariés ! ») : mêlées aux
+ * interventions, elles les noyaient. On les compte, et on les déplie sur demande.
+ */
+function PrisesDeLElu({
+  prises,
+  chargement,
+  erreur,
+  toutes,
+  onToutes,
+  interruptionsOuvertes,
+  onInterruptions,
+  onLire,
+  separee,
+}: {
+  prises: PriseDeLElu[] | undefined;
+  chargement: boolean;
+  erreur: boolean;
+  toutes: boolean;
+  onToutes: () => void;
+  interruptionsOuvertes: boolean;
+  onInterruptions: () => void;
+  onLire?: (rang: number) => void;
+  separee: boolean;
+}) {
+  const interventions = (prises ?? []).filter((p) => p.type !== 'interruption');
+  const interruptions = (prises ?? []).filter((p) => p.type === 'interruption');
+  const visibles = toutes ? interventions : interventions.slice(0, PRISES_VISIBLES);
+  return (
+    <div id="prises-de-l-elu" className={`scroll-mt-20 px-4 py-3 ${separee ? 'border-t' : ''}`}>
+      <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        Ses prises de parole{interventions.length > 0 ? ` · ${interventions.length}` : ''}
+      </h3>
+      {chargement ? (
+        <p className="py-1 text-sm text-muted-foreground">Chargement de ses prises de parole…</p>
+      ) : erreur ? (
+        <p className="py-1 text-sm text-muted-foreground">
+          Ses prises de parole n&apos;ont pas pu être chargées. Réessayez dans un instant.
+        </p>
+      ) : (
+        <>
+          {interventions.length === 0 ? (
+            <p className="py-1 text-sm text-muted-foreground">Aucune prise de parole dans cette séance.</p>
+          ) : (
+            <ul className="-mx-2">
+              {visibles.map((prise) => (
+                <LigneDePrise key={prise.id} prise={prise} onLire={onLire} />
+              ))}
+            </ul>
+          )}
+          {!toutes && interventions.length > PRISES_VISIBLES && (
+            <button
+              type="button"
+              onClick={onToutes}
+              className="mt-1 block text-xs font-medium text-primary hover:underline"
+            >
+              Voir les {interventions.length - PRISES_VISIBLES} autres
+            </button>
+          )}
+          {interruptions.length > 0 && (
+            <div className="mt-2">
+              <button
+                type="button"
+                onClick={onInterruptions}
+                aria-expanded={interruptionsOuvertes}
+                className="text-xs font-medium text-primary hover:underline"
+              >
+                {interruptionsOuvertes ? 'Masquer' : 'Voir'} ses {interruptions.length} interruption
+                {interruptions.length > 1 ? 's' : ''} depuis son banc
+              </button>
+              {interruptionsOuvertes && (
+                <ul className="-mx-2 mt-1">
+                  {interruptions.map((prise) => (
+                    <LigneDePrise key={prise.id} prise={prise} onLire={onLire} breve />
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+function LigneDePrise({
+  prise,
+  onLire,
+  breve = false,
+}: {
+  prise: PriseDeLElu;
+  onLire?: (rang: number) => void;
+  /** Une interruption tient en une ligne, sans sujet. */
+  breve?: boolean;
+}) {
+  const sujet = breve ? null : sujetDeLaPrise(prise);
+  const corps = (
+    <>
+      {sujet && <span className="block text-xs text-muted-foreground">{sujet}</span>}
+      <span className={`text-sm ${breve ? 'line-clamp-1 italic' : 'line-clamp-2'}`}>{prise.contenu}</span>
+    </>
+  );
+  return (
+    <li>
+      {prise.ordre !== null && onLire ? (
+        <button
+          type="button"
+          onClick={() => onLire(prise.ordre!)}
+          className="flex w-full items-start gap-3 rounded px-2 py-1.5 text-left transition-colors hover:bg-muted/60"
+        >
+          <span className="min-w-0 flex-1">{corps}</span>
+          <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 text-xs font-medium text-primary">
+            <span className="max-sm:sr-only">Lire dans le débat</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </span>
+        </button>
+      ) : (
+        <div className="px-2 py-1.5">{corps}</div>
+      )}
+    </li>
+  );
+}
+
+/** « Projet de loi de finances pour 2027 · art. 12 · amendement n° 3898 ». */
+function sujetDeLaPrise(prise: PriseDeLElu): string | null {
+  const parties = [
+    prise.dossier?.titre,
+    articleDeLaPrise(prise.articleVise),
+    prise.amendementsVises?.length
+      ? `amendement${prise.amendementsVises.length > 1 ? 's' : ''} n° ${prise.amendementsVises.slice(0, 3).join(', ')}${
+          prise.amendementsVises.length > 3 ? '…' : ''
+        }`
+      : null,
+  ].filter(Boolean);
+  return parties.length ? parties.join(' · ') : null;
 }
 
 function depuisRecherche(personne: PersonneTrouvee): EluSuivi {
@@ -354,4 +593,12 @@ function IdentiteSecondaire({ elu }: { elu: EluSuivi }) {
   const parties = [elu.groupe, elu.departement].filter(Boolean);
   if (parties.length === 0) return null;
   return <span className="block truncate text-xs text-muted-foreground">{parties.join(' · ')}</span>;
+}
+
+/** « 1er » → « art. 1er » ; « Après 3 » → « après l'art. 3 ». */
+function articleDeLaPrise(article: string | null): string | null {
+  if (!article) return null;
+  const position = /^(après|avant)\s+(.+)$/i.exec(article.trim());
+  if (position) return `${position[1].toLowerCase()} l'art. ${position[2]}`;
+  return `art. ${article.trim()}`;
 }
