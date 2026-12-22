@@ -149,5 +149,3 @@ process.on('unhandledRejection', (reason, promise) => {
 });
 
 start();
-
-export { buildApp };
