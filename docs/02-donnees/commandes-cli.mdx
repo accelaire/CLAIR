@@ -153,7 +153,9 @@ pnpm ingestion:sync --do --an --legislature 14 # 3 432 dossiers (archive figée 
 pnpm --filter @clair/ingestion exec tsx src/cli.ts relink-voterefs   # 124 scrutins reliés à leur dossier
 pnpm ingestion:sync --am --an --legislature 14 # 155 477 amendements, du 05/07/2012 au 16/02/2017 (--archive <zip>)
 pnpm --filter @clair/ingestion exec tsx src/cli.ts link-amendements-dossiers   # 154 432 rangés dans le dossier de leur texte
-pnpm ingestion:sync --link --am                # 868 scrutins reliés à leur amendement ; la nuit leur donne son dossier
+pnpm ingestion:sync --link --am                # 868 scrutins reliés à leur amendement
+pnpm --filter @clair/ingestion exec tsx src/cli.ts link-scrutins-jour-de-vote   # 1 302 scrutins rangés dans un dossier : voteRefs, amendement, puis jour du vote
+pnpm ingestion:sync --link --am                # 22 scrutins de plus reliés à leur amendement, grâce à leur dossier
 pnpm --filter @clair/ingestion exec tsx src/cli.ts sync-renvois-legi --seulement amendements   # renvois au droit (~15 min, sinon la première nuit)
 pnpm --filter @clair/ingestion exec tsx src/cli.ts sync-censure-historique --archive-an14 <Dossiers_Legislatifs_XIV.json.zip>
 
@@ -293,6 +295,7 @@ Détail des contrôles : [Qualité des données](/donnees/qualite-des-donnees).
 | `link-interventions-dossiers` | Rattache les prises de parole à leur dossier |
 | `link-scrutins-dossiers` | Scrutins AN orphelins → dossiers, par le titre |
 | `link-scrutins-tfidf` | Scrutins orphelins → dossiers, par similarité TF-IDF des titres |
+| `link-scrutins-jour-de-vote` | Scrutins de l'Assemblée d'avant la 15e législature restés sans dossier → dossier examiné en séance le jour du vote, le plus proche du libellé (`--legislature`, défaut 14). Pose d'abord les liens plus sûrs : `voteRefs`, puis dossier de l'amendement mis aux voix (lancer `sync --link --am` avant). Jamais la nuit, l'archive est figée |
 | `link-by-texte-numero` | Scrutins orphelins → dossiers, par numéro de texte partagé |
 | `link-by-loi-titre` | Scrutins orphelins → dossiers, par titre de la loi promulguée |
 | `link-amendements-dossiers` | Rattache les amendements à leur dossier : texte de la source d'abord, puis scrutins et amendements voisins |
