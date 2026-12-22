@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { CTE_LEGISLATURES_DOSSIER_SQL as CTE_LEGISLATURES, CTE_TEXTE_DU_DOSSIER_SQL as CTE_TEXTES, dossierValantPourSql } from './legislatures-dossier-sql';
+import { CTE_LEGISLATURES_DOSSIER_SQL as CTE_LEGISLATURES, CTE_TEXTE_DU_DOSSIER_SQL as CTE_TEXTES, dossierANClosAvantSql, dossierValantPourSql } from './legislatures-dossier-sql';
 import { derniereLegislatureCitee, dernierActeDate, garderVersionEnBase } from '../workers/sync';
 
 describe('dossierValantPour', () => {
@@ -17,6 +17,19 @@ describe('dossierValantPour', () => {
   });
 });
 
+describe('dossierANClosAvant', () => {
+  const sql = dossierANClosAvantSql('d', 15);
+
+  it("ne vise que les dossiers de l'Assemblée ouverts avant la législature", () => {
+    expect(sql).toContain("d.uid LIKE 'DLR5L%'");
+    expect(sql).toContain("substring(d.uid from 'DLR5L([0-9]+)N')::int < 15");
+  });
+
+  it("garde un dossier qui cite un texte ou un vote de la législature ou d'une suivante", () => {
+    expect(sql).toMatch(/NOT EXISTS \(\s*SELECT 1 FROM regexp_matches\(coalesce\(d\.source_data::text, ''\), 'ANR5L\(\[0-9\]\+\)\[BV\]', 'g'\) AS m\s*WHERE \(m\[1\]\)::int >= 15/);
+  });
+});
+
 describe('CTE_LEGISLATURES_DOSSIER_SQL', () => {
   it("compte la législature de l'identifiant et celles des textes et votes cités", () => {
     expect(CTE_LEGISLATURES).toContain("substring(d.uid from 'DLR5L([0-9]+)N')");
@@ -30,12 +43,12 @@ describe('CTE_TEXTE_DU_DOSSIER_SQL', () => {
   });
 
   it('lit les textes associés et adoptés de la source, au format jsonb', () => {
-    const motif = /"\(\?:refTexteAssocie\|texteAssocie\|texteAdopte\)": "\(\[A-Z\]\+ANR5L\[0-9\]\+B\(\?:TC\)\?\[0-9\]\+\)"/;
+    const motif = /"\(\?:refTexteAssocie\|texteAssocie\|texteAdopte\)": "\(\[A-Z\]\+ANR5L\[0-9\]\+B\(\?:TC\|TA\)\?\[0-9\]\+\)"/;
     expect(CTE_TEXTES).toMatch(motif);
     // Le même motif, appliqué à un extrait réel de `source_data::text`.
-    const extrait = '{"texteAdopte": "PRJLANR5L17BTC1191", "texteAssocie": "PRJLANR5L17B0481"}';
-    const re = /"(?:refTexteAssocie|texteAssocie|texteAdopte)": "([A-Z]+ANR5L[0-9]+B(?:TC)?[0-9]+)"/g;
-    expect([...extrait.matchAll(re)].map((m) => m[1])).toEqual(['PRJLANR5L17BTC1191', 'PRJLANR5L17B0481']);
+    const extrait = '{"texteAdopte": "PRJLANR5L17BTC1191", "texteAssocie": "PRJLANR5L17B0481", "texteAdopte": "PRJLANR5L14BTA0538"}';
+    const re = /"(?:refTexteAssocie|texteAssocie|texteAdopte)": "([A-Z]+ANR5L[0-9]+B(?:TC|TA)?[0-9]+)"/g;
+    expect([...extrait.matchAll(re)].map((m) => m[1])).toEqual(['PRJLANR5L17BTC1191', 'PRJLANR5L17B0481', 'PRJLANR5L14BTA0538']);
   });
 });
 

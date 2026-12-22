@@ -5,6 +5,7 @@ import { Prisma } from '@prisma/client';
 import {
   CTE_LEGISLATURES_DOSSIER_SQL,
   CTE_TEXTE_DU_DOSSIER_SQL,
+  dossierANClosAvantSql,
   dossierValantPourSql,
 } from './legislatures-dossier-sql';
 
@@ -20,4 +21,12 @@ export const CTE_TEXTE_DU_DOSSIER = Prisma.raw(CTE_TEXTE_DU_DOSSIER_SQL);
  */
 export function dossierValantPour(alias: string, legislature: string): Prisma.Sql {
   return Prisma.raw(dossierValantPourSql(alias, legislature));
+}
+
+/**
+ * Le dossier `alias` est de l'Assemblée et ne vaut pour aucune législature à
+ * partir de `premiere` (voir dossierANClosAvantSql). Ne suppose aucun CTE.
+ */
+export function dossierANClosAvant(alias: string, premiere: number): Prisma.Sql {
+  return Prisma.raw(dossierANClosAvantSql(alias, premiere));
 }

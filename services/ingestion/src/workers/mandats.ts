@@ -17,6 +17,10 @@ import { logger } from '../utils/logger';
 
 /** Début de législature (1re séance). Sert de `dateDebut` aux mandats AN. */
 export const LEGISLATURE_DEBUT: Record<number, Date> = {
+  // 14e : chargée une fois, comme la 15e et la 16e (ticket #188). Dates des
+  // mandats de l'AMO30 : 668 périodes sur 700 ouvrent le 20/06/2012, 561
+  // ferment le 20/06/2017, veille de l'ouverture de la 15e.
+  14: new Date('2012-06-20'),
   15: new Date('2017-06-21'),
   16: new Date('2022-06-22'),
   17: new Date('2024-07-18'),
@@ -25,6 +29,7 @@ export const LEGISLATURE_DEBUT: Record<number, Date> = {
 /** Fin de législature (dissolution / fin de mandat). `null` = en cours.
  *  16e dissoute le 9 juin 2024 ; 15e close le 21 juin 2022. */
 export const LEGISLATURE_FIN: Record<number, Date | null> = {
+  14: new Date('2017-06-20'),
   15: new Date('2022-06-21'),
   16: new Date('2024-06-09'),
   17: null,

@@ -9,6 +9,7 @@ import * as os from 'os';
 import { logger } from '../../utils/logger';
 import { errorMessage } from '../../utils/errors';
 import { downloadWithRetry } from '../../utils/download';
+import { dossiersDeLExport } from './dossiers-an-historiques';
 
 // =============================================================================
 // TYPES BRUTS (structure JSON de l'AN)
@@ -319,10 +320,11 @@ export function parcoursDossier(sourceData: unknown): string[] {
  * L'AN n'a pas rétro-nommé ses anciennes archives : la 15e est publiée sous
  * `Dossiers_Legislatifs_XV.json.zip` (suffixe en chiffres romains), alors que
  * la 16e et la 17e utilisent le nom court. Vérifié le 2026-07-29 — la variante
- * romaine renvoie 404 sur 16 et 17, et le nom court renvoie 404 sur 15.
+ * romaine renvoie 404 sur 16 et 17, et le nom court renvoie 404 sur 15. La 14e
+ * est publiée sous `Dossiers_Legislatifs_XIV.json.zip` (figée en mars 2018).
  */
 export function archiveName(legislature: number): string {
-  const ROMAN: Record<number, string> = { 15: 'XV' };
+  const ROMAN: Record<number, string> = { 14: 'XIV', 15: 'XV' };
   const suffix = ROMAN[legislature];
   return suffix
     ? `Dossiers_Legislatifs_${suffix}.json.zip`
@@ -420,15 +422,21 @@ export class DossiersLegislatifsClient {
       logger.info('Extracting archive...');
       await this.extractZip(zipPath, extractDir);
 
+      // L'archive de la 14e n'a pas de dossier `json/` : un seul JSON de 36 Mo,
+      // tous les dossiers dans `export.dossiersLegislatifs.dossier`.
+      const jsonDir = path.join(extractDir, 'json');
+      if (!(await fs.promises.access(jsonDir).then(() => true).catch(() => false))) {
+        return await this.dossiersDuFichierUnique(extractDir, limit);
+      }
+
       // Find dossierParlementaire JSON files
-      const dossierDir = path.join(extractDir, 'json', 'dossierParlementaire');
+      const dossierDir = path.join(jsonDir, 'dossierParlementaire');
       let jsonFiles: string[] = [];
 
       if (await fs.promises.access(dossierDir).then(() => true).catch(() => false)) {
         jsonFiles = await this.findJsonFiles(dossierDir);
       } else {
         // Fallback: search in all json folder
-        const jsonDir = path.join(extractDir, 'json');
         jsonFiles = await this.findJsonFiles(jsonDir);
         // Filter only dossier files
         jsonFiles = jsonFiles.filter(f => f.includes('DLR'));
@@ -489,6 +497,30 @@ export class DossiersLegislatifsClient {
         // Ignore cleanup errors
       }
     }
+  }
+
+  /**
+   * Archive d'un seul JSON (14e) : exactement un `.json` à la racine, dont
+   * chaque dossier est de la législature de l'archive. Les dossiers ouverts
+   * avant elle et poursuivis n'y figurent pas (vérifié sur la 14e : 3 432
+   * dossiers, tous `legislature` 14).
+   */
+  private async dossiersDuFichierUnique(extractDir: string, limit?: number): Promise<TransformedDossier[]> {
+    const fichiers = (await fs.promises.readdir(extractDir)).filter((f) => f.endsWith('.json'));
+    if (fichiers.length !== 1) {
+      throw new Error(`Archive des dossiers de la ${this.legislature}e sans dossier json/ : ${fichiers.length} fichiers .json à la racine, 1 attendu`);
+    }
+    const bruts = dossiersDeLExport(JSON.parse(await fs.promises.readFile(path.join(extractDir, fichiers[0]!), 'utf-8')));
+    const autres = bruts.filter((d) => String(d.legislature) !== String(this.legislature));
+    if (autres.length > 0) {
+      throw new Error(`${autres.length} dossiers d'une autre législature dans l'archive de la ${this.legislature}e (${autres[0]!.uid})`);
+    }
+    logger.info({ legislature: this.legislature, fichier: fichiers[0], total: bruts.length }, 'Dossiers de l’archive (fichier unique)');
+    const dossiers = (limit && limit > 0 ? bruts.slice(0, limit) : bruts)
+      .map((d) => this.transformDossier(d))
+      .filter((d): d is TransformedDossier => d !== null);
+    logger.info({ total: dossiers.length }, 'Dossiers parsed');
+    return dossiers;
   }
 
   // ===========================================================================

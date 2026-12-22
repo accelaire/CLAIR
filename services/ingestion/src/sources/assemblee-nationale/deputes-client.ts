@@ -9,6 +9,7 @@ import * as os from 'os';
 import { logger } from '../../utils/logger';
 import { errorMessage } from '../../utils/errors';
 import { downloadWithRetry } from '../../utils/download';
+import { legislatureArchiveAMO30, urlArchiveAMO30 } from './amo30-archive';
 
 // =============================================================================
 // TYPES - Structure des données AN
@@ -181,6 +182,11 @@ export interface TransformedGroupe {
   nomComplet: string;
   couleur: string | null;
   position: string | null;
+  /**
+   * Faux pour un groupe qui n'est celui d'aucune période de mandat (cf.
+   * `groupesSansPeriode`) : créé pour être nommé, pas listé. Vrai par défaut.
+   */
+  actif?: boolean;
 }
 
 // =============================================================================
@@ -218,6 +224,20 @@ function dateSource(v: unknown): Date | null {
  * commencé avant la fin de la période : le groupe qu'elle a quitté si le
  * député en change pendant la période, comme le fait l'affichage courant.
  */
+/** Les groupes (`PO…`) des mandats GP d'un acteur dans une législature. */
+export function groupesDesMandatsGP(acteur: Pick<ANActeur, 'mandats'>, legislature: number): string[] {
+  const mandats = Array.isArray(acteur.mandats?.mandat)
+    ? acteur.mandats.mandat
+    : acteur.mandats?.mandat ? [acteur.mandats.mandat] : [];
+  const leg = String(legislature);
+  return [...new Set(
+    mandats
+      .filter((m) => m.typeOrgane === 'GP' && m.legislature === leg)
+      .map((m) => m.organes?.organeRef)
+      .filter((r): r is string => typeof r === 'string' && r !== ''),
+  )];
+}
+
 export function periodesDepute(mandats: readonly ANMandat[], legislature: number): PeriodeDepute[] {
   const leg = String(legislature);
   const groupes = mandats
@@ -250,20 +270,51 @@ export function periodesDepute(mandats: readonly ANMandat[], legislature: number
     );
 }
 
+/**
+ * Couleur et position des groupes que l'AMO30 publie sans couleur : les dix
+ * groupes de la 14e législature (`couleurAssociee` absente, vérifié le
+ * 20/12/2026). Couleurs reprises du groupe qui leur succède en base (LR, SOC,
+ * GDR, UDI_I de la 15e, ECOLO de la 16e), positions comme celles de ces mêmes
+ * groupes. `guessPosition` lirait « Union pour un Mouvement Populaire » au
+ * centre. N'écrit qu'à la création du groupe (`creerGroupesAN`).
+ */
+export const GROUPES_AN_SANS_COULEUR_SOURCE: Readonly<Record<string, { couleur: string; position: string }>> = {
+  PO656006: { couleur: '#1C2EFA', position: 'droite' }, // UMP, 2012-2015
+  PO707869: { couleur: '#1C2EFA', position: 'droite' }, // LES-REP, 2015-2017
+  PO684957: { couleur: '#4565AD', position: 'droite' }, // R-UMP, nov. 2012 - janv. 2013
+  PO656002: { couleur: '#D46CA9', position: 'centre_gauche' }, // SRC, 2012-2016
+  PO713077: { couleur: '#D46CA9', position: 'centre_gauche' }, // SER, 2016-2017
+  PO656014: { couleur: '#77AA79', position: 'centre_gauche' }, // ECOLO, 2012-2016
+  PO656022: { couleur: '#F8D434', position: 'centre_gauche' }, // RRDP
+  PO656018: { couleur: '#A41914', position: 'gauche' }, // GDR
+  PO656010: { couleur: '#94B7E1', position: 'centre' }, // UDI
+  PO645633: { couleur: '#8D949A', position: 'centre' }, // NI
+};
+
 export class AssembleeNationaleDeputesClient {
   private legislature: number;
   private baseUrl: string;
   private historical: boolean;
+  private groupesSansPeriode: boolean;
 
   /**
    * @param legislature Numéro de législature (15, 16, 17…).
    * @param options.historical Législature close : utilise le dataset AMO30
    *   « tous acteurs/mandats » (l'AMO10 figé d'une législature close ne contient
    *   plus d'acteurs) et accepte les mandats terminés (sinon 0 député parsé).
+   * @param options.groupesSansPeriode Rend aussi, inactifs, les groupes de la
+   *   législature qui ne sont le groupe d'aucune période : un groupe de quelques
+   *   semaines (R-UMP, du 27/11/2012 au 15/01/2013) n'est le dernier groupe
+   *   d'aucun mandat, mais la ventilation des scrutins de la 14e le cite. Pour la
+   *   passe d'une législature révolue seulement, jamais la nuit.
    */
-  constructor(legislature: number = LEGISLATURE_AN_COURANTE, options: { historical?: boolean } = {}) {
+  constructor(
+    legislature: number = LEGISLATURE_AN_COURANTE,
+    options: { historical?: boolean; groupesSansPeriode?: boolean } = {},
+  ) {
     this.legislature = legislature;
     this.historical = options.historical ?? false;
+    this.groupesSansPeriode = options.groupesSansPeriode ?? false;
     this.baseUrl = 'https://data.assemblee-nationale.fr/static/openData/repository';
     logger.info({ legislature, historical: this.historical }, 'AssembleeNationaleDeputesClient initialized');
   }
@@ -409,7 +460,7 @@ export class AssembleeNationaleDeputesClient {
     // Législature courante : AMO10 (députés actifs). Législature close : AMO30
     // (tous acteurs/mandats/organes), car l'AMO10 figé ne contient plus d'acteurs.
     const zipUrl = this.historical
-      ? `${this.baseUrl}/${this.legislature}/amo/tous_acteurs_mandats_organes_xi_legislature/AMO30_tous_acteurs_tous_mandats_tous_organes_historique.json.zip`
+      ? urlArchiveAMO30(legislatureArchiveAMO30(this.legislature))
       : `${this.baseUrl}/${this.legislature}/amo/deputes_actifs_mandats_actifs_organes/AMO10_deputes_actifs_mandats_actifs_organes.json.zip`;
     const tempDir = path.join(os.tmpdir(), 'clair-deputes-an');
     const zipPath = path.join(tempDir, 'deputes.zip');
@@ -456,6 +507,7 @@ export class AssembleeNationaleDeputesClient {
 
       const deputes: TransformedDepute[] = [];
       const groupesMap = new Map<string, TransformedGroupe>();
+      const groupesDesMandats = new Set<string>();
 
       for (const file of acteurFiles) {
         if (!file.endsWith('.json')) continue;
@@ -472,16 +524,29 @@ export class AssembleeNationaleDeputesClient {
           if (transformed) {
             deputes.push(transformed);
 
-            // Collecter le groupe politique
-            if (transformed.groupeRef && organeMap.has(transformed.groupeRef)) {
-              const organe = organeMap.get(transformed.groupeRef)!;
-              if (!groupesMap.has(organe.uid)) {
+            // Les groupes de toutes les périodes, pas seulement le dernier de la
+            // fiche : un groupe dissous en cours de législature (Écologiste de
+            // la 14e, dissous en mai 2016) peut être celui d'une période close
+            // avant sa dissolution, et n'aurait pas de ligne en base.
+            for (const ref of new Set([transformed.groupeRef, ...transformed.periodes.map((p) => p.groupeRef)])) {
+              const organe = ref ? organeMap.get(ref) : undefined;
+              if (organe && !groupesMap.has(organe.uid)) {
                 groupesMap.set(organe.uid, this.transformOrganeToGroupe(organe));
               }
+            }
+            if (this.groupesSansPeriode) {
+              for (const ref of groupesDesMandatsGP(acteur, this.legislature)) groupesDesMandats.add(ref);
             }
           }
         } catch (e) {
           logger.warn({ file, error: errorMessage(e) }, 'Error parsing acteur');
+        }
+      }
+
+      for (const ref of groupesDesMandats) {
+        const organe = organeMap.get(ref);
+        if (organe && !groupesMap.has(ref)) {
+          groupesMap.set(ref, { ...this.transformOrganeToGroupe(organe), actif: false });
         }
       }
 
@@ -626,8 +691,8 @@ export class AssembleeNationaleDeputesClient {
       chambre: 'assemblee' as const,
       nom: organe.libelleAbrev || organe.libelleAbrege || organe.libelle,
       nomComplet: organe.libelle,
-      couleur: organe.couleurAssociee || null,
-      position: this.guessPosition(organe.libelle),
+      couleur: organe.couleurAssociee || GROUPES_AN_SANS_COULEUR_SOURCE[organe.uid]?.couleur || null,
+      position: GROUPES_AN_SANS_COULEUR_SOURCE[organe.uid]?.position ?? this.guessPosition(organe.libelle),
     };
   }
 

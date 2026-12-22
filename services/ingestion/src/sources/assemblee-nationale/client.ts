@@ -9,6 +9,7 @@ import * as os from 'os';
 import { logger } from '../../utils/logger';
 import { errorMessage } from '../../utils/errors';
 import { downloadWithRetry } from '../../utils/download';
+import { amendementsDeLArchiveXIV } from './amendements-xiv';
 
 // =============================================================================
 // TYPES
@@ -168,10 +169,12 @@ export class AssembleeNationaleClient {
   }
 
   /**
-   * L'archive des amendements d'une législature. La 15e est rangée ailleurs et
-   * porte le suffixe en chiffres romains, comme ses dossiers et ses scrutins.
+   * L'archive des amendements d'une législature. Les 14e et 15e sont rangées
+   * ailleurs et portent le suffixe en chiffres romains, comme leurs dossiers et
+   * leurs scrutins.
    */
   static urlArchiveAmendements(legislature: number, baseUrl = 'https://data.assemblee-nationale.fr/static/openData/repository'): string {
+    if (legislature === 14) return `${baseUrl}/14/loi/amendements_legis_XIV/Amendements_XIV.json.zip`;
     return legislature === 15
       ? `${baseUrl}/15/loi/amendements_legis/Amendements_XV.json.zip`
       : `${baseUrl}/${legislature}/loi/amendements_div_legis/Amendements.json.zip`;
@@ -212,6 +215,13 @@ export class AssembleeNationaleClient {
       logger.info('Scanning for JSON files...');
       const jsonFiles = await this.findJsonFiles(extractDir);
       logger.info({ totalFiles: jsonFiles.length }, 'JSON files found');
+
+      // La 14e tient en un seul fichier, à l'ancien schéma (cf. amendements-xiv.ts).
+      if (jsonFiles.length === 1) {
+        const tous = await amendementsDeLArchiveXIV(jsonFiles[0]!, this.legislature);
+        logger.info({ total: tous.length, fichier: path.basename(jsonFiles[0]!) }, 'Amendements lus dans l\'archive à fichier unique');
+        return limit && limit > 0 ? tous.slice(0, limit) : tous;
+      }
 
       // Apply limit to files to process
       const filesToProcess = limit && limit > 0 ? jsonFiles.slice(0, limit) : jsonFiles;

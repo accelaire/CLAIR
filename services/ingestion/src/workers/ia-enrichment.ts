@@ -32,6 +32,7 @@ import { errorMessage } from '../utils/errors.js';
 import { groupeDuVote, ordrePeriode } from '../utils/groupe-epoque.js';
 import { voteSurLEnsemble } from '../utils/vote-ensemble.js';
 import { parcoursDossier } from '../sources/assemblee-nationale/dossiers-client.js';
+import { dossierANClosAvant } from '../utils/legislatures-dossier.js';
 
 const prisma = new PrismaClient();
 
@@ -288,6 +289,9 @@ export interface EnrichmentOptions {
 // SCRUTINS
 // =============================================================================
 
+/** Première législature de l'Assemblée dont les scrutins sont résumés par l'IA. */
+export const PREMIERE_LEGISLATURE_IA_AN = 15;
+
 export async function enrichScrutinsIA(options: EnrichmentOptions = {}): Promise<EnrichmentResult> {
   const { limit, dryRun = false, concurrency = 3, force = false, only, preview = false } = options;
 
@@ -297,6 +301,12 @@ export async function enrichScrutinsIA(options: EnrichmentOptions = {}): Promise
   // le passer en argument corrigerait un scrutin au hasard parmi les trois.
   const onlyFilter: Prisma.ScrutinWhereInput | undefined =
     only && only.length > 0 ? { id: { in: only } } : undefined;
+  // Les scrutins de la 14e (#188) restent hors IA, comme ses dossiers (voir
+  // enrichDossiersIA) : archive figée, chargée une fois, consultable telle
+  // quelle.
+  const perimetre: Prisma.ScrutinWhereInput = {
+    NOT: { chambre: 'assemblee', legislature: { lt: PREMIERE_LEGISLATURE_IA_AN } },
+  };
 
   const result: EnrichmentResult = {
     enriched: 0, skipped: 0, errors: 0, totalTokensIn: 0, totalTokensOut: 0,
@@ -328,7 +338,7 @@ export async function enrichScrutinsIA(options: EnrichmentOptions = {}): Promise
   // l'une d'elles n'est jamais examinée.
   while (budget > 0) {
     const scrutins = await prisma.scrutin.findMany({
-      ...(onlyFilter ? { where: onlyFilter } : {}),
+      where: onlyFilter ? { AND: [onlyFilter, perimetre] } : perimetre,
       select: {
         id: true,
         titre: true,
@@ -511,8 +521,15 @@ export async function enrichDossiersIA(options: EnrichmentOptions = {}): Promise
   // Voir enrichScrutinsIA : balayage complet, le hash arbitre. Le filtre sur
   // l'existence de scrutins reste — un dossier sans vote n'a rien à résumer.
   // `only` cible des uid de dossier.
+  // Les dossiers de l'Assemblée clos avant la 15e (14e, #188) restent hors IA,
+  // comme leurs scrutins : 75 d'entre eux ont des votes depuis le chargement
+  // des scrutins de la 14e. Un dossier de la 14e poursuivi en 15e reste dedans.
+  const historiques = await prisma.$queryRaw<{ id: string }[]>`
+    SELECT d.id FROM dossiers_legislatifs d WHERE ${dossierANClosAvant('d', PREMIERE_LEGISLATURE_IA_AN)}
+  `;
   const where: Prisma.DossierLegislatifWhereInput = {
     scrutins: { some: {} },
+    ...(historiques.length > 0 ? { id: { notIn: historiques.map((d) => d.id) } } : {}),
     ...(only && only.length > 0 ? { uid: { in: only } } : {}),
   };
 

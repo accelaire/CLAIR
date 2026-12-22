@@ -982,7 +982,8 @@ export class ParlementairesService {
       select: { legislature: true, dateDebut: true, dateFin: true },
     });
 
-    return scrutinsDesMandats(chambre, mandats) ?? { chambre, date: { gte: since } };
+    // Votes incomplets (14e, dissidents seuls) : hors dénominateur, comme au calcul en lot.
+    return { ...(scrutinsDesMandats(chambre, mandats) ?? { chambre, date: { gte: since } }), votesComplets: true };
   }
 
   private async calculatePresence(parlementaireId: string, chambre: Chambre, since: Date): Promise<number> {

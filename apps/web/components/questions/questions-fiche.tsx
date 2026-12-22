@@ -438,7 +438,7 @@ export function QuestionsFiche({
       filtreChambre={!!parcours?.deuxChambres}
       note={
         <p className="text-xs text-muted-foreground">
-          Questions publiées au Journal officiel depuis la XVe législature à l’Assemblée et depuis 1978 au Sénat (avant juin 2017, le texte se lit sur senat.fr). Le délai de
+          Questions publiées au Journal officiel depuis la XIVe législature (juin 2012) à l’Assemblée et depuis 1978 au Sénat (avant juin 2017, le texte se lit sur le site de chaque chambre). Le délai de
           réponse va de la publication de la question à celle de la réponse ; le règlement des deux chambres donne un mois au ministre,
           renouvelable une fois.{' '}
           <Link href="/methodologie#questions" className="underline hover:text-foreground">

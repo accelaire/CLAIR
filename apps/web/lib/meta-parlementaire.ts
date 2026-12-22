@@ -115,7 +115,7 @@ export type Chambre = 'assemblee' | 'senat';
  * chances d'être jugée périmée, et elle induit le lecteur en erreur.
  *
  * Pas de période (« 2022-2026 ») : nos mandats ne remontent qu'aussi loin que
- * l'historique ingéré, la 15e législature pour l'Assemblée et le milieu des
+ * l'historique ingéré, la 14e législature pour l'Assemblée et le milieu des
  * années 2000 pour le Sénat. Charles Pasqua, sénateur dès 1977, serait devenu
  * « ancien sénateur (2004-2011) ». Une période tronquée dans un titre est une
  * information fausse ; « ancien sénateur » est toujours vrai.
@@ -188,7 +188,7 @@ export interface MandatCompte {
  * lignes (dix sénateurs en base), qui ne font pourtant qu'un seul mandat. Le
  * filtre par chambre écarte les mandats d'une personne passée par les deux.
  *
- * Le décompte ne connaît que l'historique ingéré (15e législature et suivantes,
+ * Le décompte ne connaît que l'historique ingéré (14e législature et suivantes,
  * Sénat depuis le milieu des années 2000). Les chiffres affichés couvrent le
  * même périmètre : « son mandat » reste donc cohérent avec ce qu'on montre.
  */

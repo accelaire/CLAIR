@@ -11,8 +11,10 @@
 // - la nuit (`sync-bilan-gouvernement`) n'écrit que les recours qui ont un
 //   `dossierId` et les motions qui ont un `scrutinId` ;
 // - ce chargeur n'écrit, ne lit pour comparaison et ne supprime QUE les lignes
-//   qui portent une `cle` (`cle: { not: null }`), ne pose jamais `dossierId` ni
-//   `scrutinId`, et refuse toute ligne après `FIN_CENSURE_HISTORIQUE`.
+//   qui portent une `cle` (`cle: { not: null }`), ne pose jamais `dossierId`, et
+//   refuse toute ligne après `FIN_CENSURE_HISTORIQUE`. Il pose le `scrutinId`
+//   d'une motion dont le scrutin est en base (14e législature, #188) : la nuit
+//   ne lit que les motions sans `cle`.
 // =============================================================================
 
 import { PrismaClient, type Prisma } from '@prisma/client';
@@ -121,6 +123,39 @@ export interface MotionVoulueHistorique {
   adoptee: boolean;
   objet: string | null;
   nombreSignataires: number | null;
+}
+
+/** Scrutin de l'Assemblée sur une motion de censure, d'avant juin 2017. */
+export interface ScrutinMotionHistorique {
+  id: string;
+  /** YYYY-MM-DD */
+  jour: string;
+  pour: number;
+}
+
+/**
+ * Le scrutin de chaque motion historique dont le vote est en base (14e
+ * législature) : même jour, mêmes voix pour. Un seul candidat de part et
+ * d'autre, sinon aucun lien plutôt qu'un lien au hasard.
+ */
+export function scrutinsDesMotionsHistoriques(
+  motions: ReadonlyArray<{ cle: string; date: Date; pour: number }>,
+  scrutins: readonly ScrutinMotionHistorique[],
+): Map<string, string> {
+  const cleDe = (jour: string, pour: number) => `${jour}|${pour}`;
+  const scrutinsParCle = new Map<string, string[]>();
+  for (const s of scrutins) scrutinsParCle.set(cleDe(s.jour, s.pour), [...(scrutinsParCle.get(cleDe(s.jour, s.pour)) ?? []), s.id]);
+  const motionsParCle = new Map<string, string[]>();
+  for (const m of motions) {
+    const k = cleDe(m.date.toISOString().slice(0, 10), m.pour);
+    motionsParCle.set(k, [...(motionsParCle.get(k) ?? []), m.cle]);
+  }
+  const resultat = new Map<string, string>();
+  for (const [k, cles] of motionsParCle) {
+    const ids = scrutinsParCle.get(k) ?? [];
+    if (cles.length === 1 && ids.length === 1) resultat.set(cles[0]!, ids[0]!);
+  }
+  return resultat;
 }
 
 export interface AnomaliesCensureHistorique {
@@ -255,6 +290,8 @@ export interface RapportCensureHistorique {
   engagements: CompteursCensure;
   motions: CompteursCensure;
   textesValls: number;
+  /** Motions reliées à leur scrutin (celles de la 14e, une fois ses scrutins chargés). */
+  motionsAvecScrutin: number;
   dryRun: boolean;
 }
 
@@ -277,6 +314,7 @@ type ClientCensure = Pick<Prisma.TransactionClient, 'engagementResponsabilite' |
 
 const CHAMPS_ENGAGEMENT = ['posteId', 'date', 'texteTitre', 'dossierTexteId'] as const;
 const CHAMPS_MOTION = [
+  'scrutinId',
   'gouvernementId',
   'alinea',
   'engagementId',
@@ -294,6 +332,7 @@ async function ecrire(
   client: ClientCensure,
   engagements: readonly EngagementVouluHistorique[],
   motions: readonly MotionVoulueHistorique[],
+  scrutinDeMotion: ReadonlyMap<string, string>,
   dryRun: boolean,
 ): Promise<{ engagements: CompteursCensure; motions: CompteursCensure }> {
   // --- Engagements -----------------------------------------------------------
@@ -360,6 +399,7 @@ async function ecrire(
 
   const motionsVoulues = motions.map((m) => ({
     cle: m.cle,
+    scrutinId: scrutinDeMotion.get(m.cle) ?? null,
     gouvernementId: m.gouvernementId,
     alinea: m.alinea,
     engagementId: m.engagementCle ? idEngagement.get(m.engagementCle) ?? null : null,
@@ -379,6 +419,7 @@ async function ecrire(
       select: {
         id: true,
         cle: true,
+        scrutinId: true,
         gouvernementId: true,
         alinea: true,
         engagementId: true,
@@ -411,6 +452,7 @@ async function ecrire(
       await client.motionCensure.update({
         where: { id: existant.id },
         data: {
+          scrutinId: voulu.scrutinId,
           gouvernementId: voulu.gouvernementId,
           alinea: voulu.alinea,
           engagementId: voulu.engagementId,
@@ -473,9 +515,21 @@ export async function syncCensureHistorique(
     );
   }
 
+  // Les scrutins des motions, quand ils sont en base (14e législature).
+  const scrutinsMotions = await prisma.$queryRaw<ScrutinMotionHistorique[]>`
+    SELECT id, to_char(date, 'YYYY-MM-DD') AS jour, nombre_pour AS pour
+    FROM scrutins
+    WHERE chambre = 'assemblee' AND titre ~* 'motion de censure' AND date <= ${limite}`;
+  const scrutinDeMotion = scrutinsDesMotionsHistoriques(motions, scrutinsMotions);
+  if (scrutinDeMotion.size < scrutinsMotions.length) {
+    throw new Error(
+      `Censure historique : ${scrutinsMotions.length - scrutinDeMotion.size} scrutins de motion de censure d'avant ${FIN_CENSURE_HISTORIQUE} sans motion du même jour aux mêmes voix : rien n'est écrit`,
+    );
+  }
+
   const compteurs = dryRun
-    ? await ecrire(prisma, engagements, motions, true)
-    : await prisma.$transaction((tx) => ecrire(tx, engagements, motions, false), {
+    ? await ecrire(prisma, engagements, motions, scrutinDeMotion, true)
+    : await prisma.$transaction((tx) => ecrire(tx, engagements, motions, scrutinDeMotion, false), {
         timeout: 120_000,
         maxWait: 30_000,
       });
@@ -483,6 +537,7 @@ export async function syncCensureHistorique(
   const rapport: RapportCensureHistorique = {
     ...compteurs,
     textesValls: engagements.filter((e) => e.dossierTexteId !== null).length,
+    motionsAvecScrutin: scrutinDeMotion.size,
     dryRun,
   };
   logger.info(rapport, dryRun ? 'Censure historique (essai à blanc)' : 'Censure historique synchronisée');

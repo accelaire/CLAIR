@@ -61,9 +61,30 @@ export function dossierValantPourSql(alias: string, legislature: string): string
 }
 
 /**
+ * Le dossier `alias` est de l'Assemblée et ne vaut pour aucune législature à
+ * partir de `premiere` : ouvert avant elle, il ne cite aucun texte ni vote
+ * d'elle ou d'une suivante. Les dossiers de la 14e, chargés une fois et
+ * consultables, restent ainsi hors des sujets et des résumés IA, sans en
+ * écarter un dossier de la 14e poursuivi en 15e (texte du Sénat transmis).
+ * Ne suppose aucun CTE.
+ */
+export function dossierANClosAvantSql(alias: string, premiere: number): string {
+  return `(
+    ${alias}.uid LIKE 'DLR5L%'
+    AND substring(${alias}.uid from 'DLR5L([0-9]+)N')::int < ${premiere}
+    AND NOT EXISTS (
+      SELECT 1 FROM regexp_matches(coalesce(${alias}.source_data::text, ''), 'ANR5L([0-9]+)[BV]', 'g') AS m
+      WHERE (m[1])::int >= ${premiere}
+    )
+  )`;
+}
+
+/**
  * Le dossier où la source range chaque texte de l'Assemblée : les textes
- * associés et adoptés des actes de chaque dossier. Un texte que deux dossiers
- * revendiquent n'y figure pas. À poser en CTE : il définit `texte_du_dossier`.
+ * associés et adoptés des actes de chaque dossier, y compris le texte de la
+ * commission (`BTC`) et le texte adopté (`BTA`), que la 14e amende en nouvelle
+ * lecture et en lecture définitive. Un texte que deux dossiers revendiquent
+ * n'y figure pas. À poser en CTE : il définit `texte_du_dossier`.
  *
  * C'est la vérité de la source : les amendements d'un texte vont dans ce
  * dossier, quoi qu'en aient dit les passes de propagation.
@@ -74,7 +95,7 @@ export const CTE_TEXTE_DU_DOSSIER_SQL = `
     FROM dossiers_legislatifs d,
          LATERAL regexp_matches(
            d.source_data::text,
-           '"(?:refTexteAssocie|texteAssocie|texteAdopte)": "([A-Z]+ANR5L[0-9]+B(?:TC)?[0-9]+)"',
+           '"(?:refTexteAssocie|texteAssocie|texteAdopte)": "([A-Z]+ANR5L[0-9]+B(?:TC|TA)?[0-9]+)"',
            'g'
          ) AS m
     WHERE d.uid LIKE 'DLR5L%' AND d.source_data IS NOT NULL

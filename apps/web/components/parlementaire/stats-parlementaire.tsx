@@ -280,7 +280,7 @@ function cartesParlement({
         tooltip={[
           'Questions au Gouvernement déposées, quel que soit leur sort : écrites, orales sans débat et posées en séance publique.',
           detailParNature(stats.questionsParNature),
-          `Données depuis la XVe législature à l’Assemblée et depuis le 21 juin 2017 au Sénat. ${CARRIERE}`,
+          `Données depuis la XIVe législature (juin 2012) à l’Assemblée et depuis 1978 au Sénat. ${CARRIERE}`,
         ]
           .filter(Boolean)
           .join(' ')}

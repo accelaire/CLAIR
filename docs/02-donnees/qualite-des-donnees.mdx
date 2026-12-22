@@ -26,7 +26,11 @@ Code : `services/ingestion/src/checks/data-quality.ts`. Le contrôle réussit si
 | Contrôle |
 | :--- |
 | Votes sans scrutin valide |
-| Scrutins sans aucun vote (hors Congrès, voir plus bas) |
+| Scrutins sans aucun vote (hors Congrès et scrutins aux votes incomplets, voir plus bas) |
+| Scrutins aux votes incomplets hors de la 14e d'avant mars 2014, sans ventilation publiée ou avec des votes écrits |
+| Scrutins de la 14e : ni absents ni tous les 1 354 (dont 710 aux votes incomplets) |
+| Groupes de la ventilation publiée d'un scrutin sans ligne dans `groupes_politiques` |
+| Votants nommés par la ventilation publiée d'un scrutin sans fiche |
 | Votes du Congrès (uid `VTCG`) hors de la chambre `congres`, ou autre scrutin dans cette chambre |
 | Votes du Congrès sans dossier (rattachés par la séance de la décision du Congrès) |
 | Doublons de scrutins (numéro + chambre + session) |
@@ -111,12 +115,13 @@ Code : `services/ingestion/src/checks/data-quality.ts`. Le contrôle réussit si
 | Recours au 49.3 sans poste de Premier ministre à leur date |
 | Recours au 49.3 depuis juin 2017 sans le dossier du texte visé |
 | Recours au 49.3 de 2012 à 2017 (Valls) sans le dossier de la 14e législature du texte visé |
-| Recours ou motions qui ne suivent pas la règle des deux écrivains (dossier ou scrutin depuis le 20 juin 2017, clé avant) |
+| Recours ou motions qui ne suivent pas la règle des deux écrivains (dossier ou scrutin depuis le 20 juin 2017, clé avant ; scrutin de la 14e permis) |
 | Motions de censure sans jour de vote, voix pour ou sort |
 | Motions d'avant juin 2017 en réponse à un 49.3 sans leur recours |
 | Motions adoptées avant juin 2017 autres que celle du 4 octobre 1962, ou celle-ci absente |
 | Motions de censure votées depuis juin 2017 absentes du bilan |
 | Motions de l'alinéa 3 sans aucun recours au 49.3 dans les 10 jours qui précèdent |
+| Scrutins de motion de censure de la 14e sans motion historique reliée |
 | Chambres dont plus de 1 % des réponses du Gouvernement n'ont pas de poste |
 | Photos de membres du Gouvernement sans crédit (licence, page Commons, personne Wikidata) |
 | Adresses de photo qui ne répondent plus (HEAD : 404, 410 ou autre chose qu'une image) |
@@ -194,7 +199,7 @@ Code : `services/ingestion/src/checks/data-quality.ts`. Le contrôle réussit si
 | Taux de liaison amendements → dossiers | 40 % |
 | Amendements du Sénat rattachés à un dossier | 90 % |
 | Amendements du Sénat avec article visé | 90 % |
-| Amendements de l'AN datés par la source (`chronotag`) | 99 % |
+| Amendements de l'AN datés par la source (`chronotag`), hors 14e législature, dont l'archive n'en publie pas | 99 % |
 | Sous-amendements de l'AN dont le parent est retrouvé | 99 % |
 | Commissions et organes | 2 900 |
 | Commissions et organes de l'Assemblée | 2 800 |

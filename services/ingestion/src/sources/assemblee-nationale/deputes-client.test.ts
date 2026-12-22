@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { debutReelMandat, periodesDepute, type ANMandat } from './deputes-client';
+import {
+  debutReelMandat,
+  GROUPES_AN_SANS_COULEUR_SOURCE,
+  groupesDesMandatsGP,
+  periodesDepute,
+  type ANMandat,
+} from './deputes-client';
 
 const d = (s: string) => new Date(`${s}T00:00:00Z`);
 
@@ -52,5 +58,42 @@ describe('periodesDepute', () => {
 
   it('sans mandat de député dans la législature : aucune période', () => {
     expect(periodesDepute(mandats, 15)).toEqual([]);
+  });
+});
+
+describe('GROUPES_AN_SANS_COULEUR_SOURCE', () => {
+  it('donne une couleur hexadécimale et une position connue à chaque groupe de la 14e', () => {
+    const positions = new Set(['extreme_gauche', 'gauche', 'centre_gauche', 'centre', 'centre_droit', 'droite', 'extreme_droite']);
+    expect(Object.keys(GROUPES_AN_SANS_COULEUR_SOURCE)).toHaveLength(10);
+    for (const { couleur, position } of Object.values(GROUPES_AN_SANS_COULEUR_SOURCE)) {
+      expect(couleur).toMatch(/^#[0-9A-F]{6}$/);
+      expect(positions.has(position)).toBe(true);
+    }
+  });
+});
+
+describe('groupesDesMandatsGP', () => {
+  it('rend les groupes de tous les mandats GP de la législature, R-UMP compris', () => {
+    const gp = (ref: string, legislature: string, dateDebut: string) =>
+      ({ typeOrgane: 'GP', legislature, dateDebut, organes: { organeRef: ref } }) as unknown as ANMandat;
+    const acteur = {
+      mandats: {
+        mandat: [
+          gp('PO656006', '14', '2012-06-26'),
+          gp('PO684957', '14', '2012-11-27'),
+          gp('PO656006', '14', '2013-01-16'),
+          gp('PO707869', '14', '2015-06-02'),
+          gp('PO730964', '15', '2017-06-27'),
+          { typeOrgane: 'ASSEMBLEE', legislature: '14', organes: { organeRef: 'PO644420' } } as unknown as ANMandat,
+        ],
+      },
+    };
+    expect(groupesDesMandatsGP(acteur, 14)).toEqual(['PO656006', 'PO684957', 'PO707869']);
+  });
+
+  it('lit un mandat seul et un acteur sans mandat', () => {
+    const seul = { mandats: { mandat: { typeOrgane: 'GP', legislature: '14', organes: { organeRef: 'PO1' } } } };
+    expect(groupesDesMandatsGP(seul as never, 14)).toEqual(['PO1']);
+    expect(groupesDesMandatsGP({}, 14)).toEqual([]);
   });
 });

@@ -54,11 +54,11 @@ export default function MethodologiePage() {
               <div>
                 <p className="font-medium text-foreground">Données collectées :</p>
                 <ul className="mt-2 list-inside list-disc space-y-1">
-                  <li><strong>Députés</strong> : identité, groupe politique, circonscription, mandats</li>
-                  <li><strong>Scrutins publics</strong> : votes solennels et ordinaires avec résultats détaillés</li>
-                  <li><strong>Votes individuels</strong> : position de chaque député sur chaque scrutin (pour, contre, abstention, absent)</li>
-                  <li><strong>Amendements</strong> : texte, auteur, sort (adopté, rejeté, retiré)</li>
-                  <li><strong>Dossiers législatifs</strong> : projets et propositions de loi, procédure</li>
+                  <li><strong>Députés</strong> : identité, groupe politique, circonscription, mandats, depuis la XIVe législature (juin 2012)</li>
+                  <li><strong>Scrutins publics</strong> : votes solennels et ordinaires avec résultats détaillés, depuis la XIVe législature (juillet 2012 ; l&apos;Assemblée n&apos;en publie aucun du 25 novembre 2016 à la fin de cette législature)</li>
+                  <li><strong>Votes individuels</strong> : position de chaque député sur chaque scrutin (pour, contre, abstention, absent). De juillet 2012 à février 2014, l&apos;Assemblée ne nommait, sur un scrutin ordinaire, que les députés qui n&apos;avaient pas suivi leur groupe : ces 710 scrutins ne comptent ni dans la présence ni dans la loyauté</li>
+                  <li><strong>Amendements</strong> : texte, auteur, sort (adopté, rejeté, retiré), depuis la XIVe législature (juillet 2012)</li>
+                  <li><strong>Dossiers législatifs</strong> : projets et propositions de loi, procédure, depuis la XIVe législature (juin 2012)</li>
                   <li><strong>Commissions</strong> : organes parlementaires, types, composition et mandats des membres</li>
                   <li><strong>Réunions</strong> : agenda des commissions et séances publiques, participants, ordres du jour</li>
                   <li><strong>Vidéos</strong> : replays des séances et commissions (via videos.assemblee-nationale.fr)</li>

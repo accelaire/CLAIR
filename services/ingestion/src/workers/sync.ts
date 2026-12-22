@@ -44,7 +44,7 @@ import { asArray, isRecord, readString } from '../utils/json';
 import { extractCommissionSaisines } from '../utils/dossier-commissions';
 import { cleMotion, dossierMotionSansReferences } from '../utils/motions-censure';
 import { classifyNatureScrutin } from '../utils/nature-scrutin';
-import { CTE_LEGISLATURES_DOSSIER, CTE_TEXTE_DU_DOSSIER, dossierValantPour } from '../utils/legislatures-dossier';
+import { CTE_LEGISLATURES_DOSSIER, CTE_TEXTE_DU_DOSSIER, dossierANClosAvant, dossierValantPour } from '../utils/legislatures-dossier';
 import { choisirAmendement, deposeApresLeVote, type CandidatAmendement } from '../utils/amendement-scrutin';
 import {
   anneeDeSessionSenat,
@@ -82,6 +82,7 @@ import { ecrireVotesDuScrutin } from './ecriture-votes';
 import { alignerLiens, differencier, tranches } from '../utils/synchro-differentielle';
 import { actionRetenue, type ActionCandidate } from '../utils/action-lobby-retenue';
 import { libelleRetenu } from '../utils/libelle-secteur';
+import { dossiersDuJourDeVote, type ScrutinSansDossier } from '../utils/dossier-du-jour-de-vote';
 import {
   checkSourceFreshness,
   updateSourceState,
@@ -667,7 +668,7 @@ export async function syncDeputes(
   // historique (dataset AMO30 « tous acteurs/mandats », mandats terminés acceptés).
   const client = isCurrent
     ? anClient
-    : new AssembleeNationaleDeputesClient(ctxLegislature, { historical: true });
+    : new AssembleeNationaleDeputesClient(ctxLegislature, { historical: true, groupesSansPeriode: true });
   const { deputes: parlementaires, groupes } = await client.getDeputes();
 
   // D'abord synchroniser les groupes (AN → législature courante en 1b).
@@ -780,7 +781,9 @@ async function creerGroupesAN(groupes: readonly TransformedGroupe[], legislature
           couleur: g.couleur,
           position: g.position || 'centre',
           ordre: 0,
-          actif: true,
+          // Inactif : groupe d'aucune période (cf. groupesSansPeriode), nommé
+          // par la ventilation des scrutins mais absent des listes.
+          actif: g.actif ?? true,
           legislature,
           sourceId: g.uid,
         },
@@ -1705,9 +1708,16 @@ export async function syncScrutins(
         });
       }
 
+      // Votes incomplets (14e, dissidents seuls) : aucun vote écrit, la
+      // ventilation publiée à la place. Clés omises de l'empreinte d'un scrutin
+      // complet, pour que celle des scrutins déjà en base ne bouge pas.
+      const publication = scrutin.votesComplets
+        ? {}
+        : { votesComplets: false, ventilationPubliee: scrutin.ventilationPubliee };
+
       // L'empreinte couvre ce qu'on ÉCRIT : un député nouvellement connu
       // rattache un vote de plus, et le scrutin doit alors être réécrit.
-      const sourceHash = empreinte({ scrutinData, votes: votesRattaches });
+      const sourceHash = empreinte({ scrutinData: { ...scrutinData, ...publication }, votes: votesRattaches });
       const existing = connus.get(cle(chambre, scrutin.numero));
       if (existing && existing.sourceHash === sourceHash) {
         scrutinsInchanges++;
@@ -1715,6 +1725,12 @@ export async function syncScrutins(
       }
 
       let scrutinId: string;
+      const colonnesPublication = {
+        votesComplets: scrutin.votesComplets,
+        ventilationPubliee: scrutin.ventilationPubliee
+          ? (scrutin.ventilationPubliee as unknown as Prisma.InputJsonValue)
+          : Prisma.DbNull,
+      };
 
       // L'empreinte n'est PAS posée ici : elle ne l'est qu'avec les votes,
       // dans leur transaction. Un remplacement de votes qui échoue laisse donc
@@ -1722,12 +1738,12 @@ export async function syncScrutins(
       if (existing) {
         await prisma.scrutin.update({
           where: { numero_chambre_session: { numero: scrutin.numero, chambre, session } },
-          data: scrutinData,
+          data: { ...scrutinData, ...colonnesPublication },
         });
         scrutinId = existing.id;
         scrutinsUpdated++;
       } else {
-        const created = await prisma.scrutin.create({ data: scrutinData });
+        const created = await prisma.scrutin.create({ data: { ...scrutinData, ...colonnesPublication } });
         scrutinId = created.id;
         connus.set(cle(chambre, scrutin.numero), { numero: scrutin.numero, chambre, id: created.id, sourceHash: null });
         scrutinsCreated++;
@@ -6597,6 +6613,33 @@ export async function unlinkScrutinsProcedureIncompatible(): Promise<{ unlinked:
 // =============================================================================
 
 /**
+ * Les scrutins de l'Assemblée jusqu'à cette législature ne nomment aucun texte :
+ * l'archive Scrutins_XIV laisse `referenceLegislative` vide sur ses 1 354
+ * scrutins, et le libellé dit « du projet de loi pour la croissance… » sans
+ * numéro. Un scrutin d'amendement n'y a donc ni numéro de texte ni, le plus
+ * souvent, dossier, et le repli par numéro ne trouvait rien. Son amendement
+ * est alors celui du numéro et de l'article lus au libellé dont le sort a été
+ * saisi le jour du vote, ou le lendemain (séance levée après minuit), s'il
+ * est le seul. Mesuré le 21/12/2026 : 868 scrutins sur 1 022 ; l'auteur que
+ * nomme le libellé est celui de l'amendement 702 fois sur 704, et les 33
+ * libellés qui nomment le Gouvernement tombent sur un amendement du
+ * Gouvernement.
+ */
+const DERNIERE_LEGISLATURE_SCRUTINS_SANS_TEXTE = 14;
+
+/**
+ * Les rattacheurs approchés (titre, TF-IDF, numéro de texte, titre de loi) ne
+ * comblent pas les scrutins de l'Assemblée d'avant la 15e législature : sur les
+ * 3 432 dossiers de la 14e, le TF-IDF de la nuit se trompe près d'une fois sur
+ * cinq (92 votes sur 112 justes, mesuré sur les `voteRefs`). Ces scrutins sont
+ * rattachés par les `voteRefs`, par leur amendement, puis par le jour du vote
+ * (`rattacherScrutinsAuDossierDuJour`), #188.
+ */
+export const PREMIERE_LEGISLATURE_RATTACHEMENT_APPROCHE = 15;
+const RATTACHABLE_PAR_APPROCHE = (alias: string) =>
+  Prisma.sql`(${Prisma.raw(alias)}.chambre <> 'assemblee' OR ${Prisma.raw(alias)}.legislature >= ${PREMIERE_LEGISLATURE_RATTACHEMENT_APPROCHE})`;
+
+/**
  * Lie les scrutins AN orphelins aux dossiers législatifs par matching de titre.
  * Utilise le champ `titre` du dossier (pas titre_court qui est un slug pour les dossiers AN).
  * Ne matche que AN scrutins -> AN dossiers pour éviter le cross-chamber linking.
@@ -6627,6 +6670,7 @@ export async function linkANScrutinsByTitle(): Promise<{ linked: number }> {
       CROSS JOIN dossiers_legislatifs d
       WHERE s.chambre = 'assemblee'
         AND s.dossier_id IS NULL
+        AND ${RATTACHABLE_PAR_APPROCHE('s')}
         AND d.uid NOT LIKE 'SENAT%'
         AND d.titre IS NOT NULL
         AND LENGTH(d.titre) > 15
@@ -6655,6 +6699,7 @@ export async function linkANScrutinsByTitle(): Promise<{ linked: number }> {
       CROSS JOIN dossiers_legislatifs d
       WHERE s.chambre = 'assemblee'
         AND s.dossier_id IS NULL
+        AND ${RATTACHABLE_PAR_APPROCHE('s')}
         AND d.uid NOT LIKE 'SENAT%'
         AND d.titre IS NOT NULL
         AND LENGTH(d.titre) > 15
@@ -6704,10 +6749,12 @@ export async function linkOrphanScrutinsByTFIDF(): Promise<{ linked: number; ski
   let totalSkipped = 0;
 
   for (const chambre of ['assemblee', 'senat'] as const) {
-    // 1. Load dossiers for this chamber
+    // 1. Load dossiers for this chamber. Ceux de l'Assemblée clos avant la 15e
+    // (14e) n'entrent pas dans le corpus : aucun scrutin ici ne peut les
+    // viser, et leurs 3 400 titres déplaceraient les poids IDF des autres.
     const dossierFilter = chambre === 'senat'
       ? Prisma.sql`d.uid LIKE 'SENAT%'`
-      : Prisma.sql`d.uid NOT LIKE 'SENAT%'`;
+      : Prisma.sql`d.uid NOT LIKE 'SENAT%' AND NOT ${dossierANClosAvant('d', PREMIERE_LEGISLATURE_RATTACHEMENT_APPROCHE)}`;
 
     const dossiers = await prisma.$queryRaw<{ id: string; titre: string; legislature: number; procedure_code: string | null }[]>`
       SELECT id, legislature, procedure_code,
@@ -6732,6 +6779,7 @@ export async function linkOrphanScrutinsByTFIDF(): Promise<{ linked: number; ski
       SELECT id, titre, session FROM scrutins
       WHERE chambre = ${chambre}
         AND dossier_id IS NULL
+        AND ${RATTACHABLE_PAR_APPROCHE('scrutins')}
         AND titre IS NOT NULL AND LENGTH(titre) > 5
     `;
 
@@ -6761,8 +6809,9 @@ export async function linkOrphanScrutinsByTFIDF(): Promise<{ linked: number; ski
     const scrutinTokenSets = orphans.map(s => tokenize(extractSubject(s.titre)));
 
     // Garde-fou législature (AN uniquement) : un scrutin ne peut matcher qu'un
-    // dossier de sa propre législature. L'IDF reste global — seuls les candidats
-    // sont restreints, ce qui garde des poids stables entre législatures.
+    // dossier de sa propre législature. L'IDF reste global (15e et suivantes) —
+    // seuls les candidats sont restreints, ce qui garde des poids stables entre
+    // législatures, et que le chargement d'une législature close ne bouge pas.
     const candidatesByLegislature = new Map<number, number[]>();
     if (chambre === 'assemblee') {
       for (const [i, d] of dossiers.entries()) {
@@ -6890,6 +6939,75 @@ export async function linkOrphanScrutinsByTFIDF(): Promise<{ linked: number; ski
 
   logger.info({ linked: totalLinked, skipped: totalSkipped }, 'TF-IDF scrutin-dossier linking completed');
   return { linked: totalLinked, skipped: totalSkipped };
+}
+
+/**
+ * Rattache les scrutins d'une législature close, restés sans dossier, à celui
+ * que l'Assemblée examinait le jour du vote (`utils/dossier-du-jour-de-vote`).
+ *
+ * L'agenda d'un dossier publie ses jours de séance publique : actes
+ * `AN…-DEBATS-…`, et `CMP-DEBATS-AN-…` pour le texte d'une commission mixte
+ * paritaire. Mesuré le 23/12/2026 sur les 976 scrutins de la 14e dont le dossier
+ * est connu (`voteRefs` et amendements, motions de censure exclues) : 957
+ * dossiers proposés, 957 justes. Les propositions faites aux 378 scrutins sans
+ * dossier (326) ont été relues une à une.
+ *
+ * Commande dédiée, hors de la nuit : l'archive de la 14e ne bouge plus.
+ * Réservée aux législatures que les rattacheurs approchés ne comblent pas. Les
+ * deux liens plus sûrs passent d'abord, `voteRefs` puis amendement mis aux voix :
+ * le jour du vote ne comble que les vides qu'ils laissent.
+ */
+export async function rattacherScrutinsAuDossierDuJour(
+  legislature: number,
+): Promise<{ orphelins: number; rattaches: number }> {
+  if (!(legislature < PREMIERE_LEGISLATURE_RATTACHEMENT_APPROCHE)) {
+    throw new Error(`Rattachement par le jour du vote : mesuré avant la ${PREMIERE_LEGISLATURE_RATTACHEMENT_APPROCHE}e législature seulement`);
+  }
+
+  await relinkScrutinsParVoteRefs();
+  await alignerDossierDesScrutinsSurLeursAmendements();
+
+  const scrutins = await prisma.$queryRaw<ScrutinSansDossier[]>`
+    SELECT s.id, s.titre, to_char(s.date, 'YYYY-MM-DD') AS jour
+    FROM scrutins s
+    WHERE s.chambre = 'assemblee' AND s.legislature = ${legislature}
+      AND s.dossier_id IS NULL AND s.titre !~* 'motion de censure'
+  `;
+  if (scrutins.length === 0) return { orphelins: 0, rattaches: 0 };
+
+  const dossiers = await prisma.$queryRaw<{ id: string; titre: string; procedure_code: string | null; jours: string[] }[]>`
+    SELECT d.id, d.procedure_code,
+      CASE
+        WHEN d.titre ~ '^[a-zàâäéèêëïîôùûüÿçœæ]' AND d.procedure_libelle IS NOT NULL
+        THEN d.procedure_libelle || ' ' || d.titre
+        ELSE d.titre
+      END AS titre,
+      ARRAY(
+        SELECT DISTINCT left(acte->>'dateActe', 10)
+        FROM jsonb_path_query(
+          d.source_data,
+          'lax $.**.acteLegislatif ? (@.codeActe like_regex "^(AN[^-]*-DEBATS|CMP-DEBATS-AN)-")'
+        ) AS acte
+        WHERE acte->>'dateActe' IS NOT NULL
+      ) AS jours
+    FROM dossiers_legislatifs d
+    WHERE d.uid LIKE 'DL%' AND d.legislature = ${legislature}
+      AND length(d.titre) > 5
+      AND ${dossierVotable('d')}
+      AND d.procedure_code IS DISTINCT FROM ${PROCEDURE_ENGAGEMENT_RESPONSABILITE}
+  `;
+
+  const choisis = dossiersDuJourDeVote(
+    scrutins,
+    dossiers.map((d) => ({ id: d.id, titre: d.titre, procedureCode: d.procedure_code, jours: new Set(d.jours) })),
+  );
+  const rattaches = choisis.size === 0 ? 0 : await prisma.$executeRaw`
+    UPDATE scrutins s SET dossier_id = v.dossier_id
+    FROM unnest(${[...choisis.keys()]}::text[], ${[...choisis.values()]}::text[]) AS v(scrutin_id, dossier_id)
+    WHERE s.id = v.scrutin_id AND s.dossier_id IS NULL
+  `;
+  logger.info({ legislature, orphelins: scrutins.length, rattaches }, 'Scrutins rattachés au dossier examiné le jour du vote');
+  return { orphelins: scrutins.length, rattaches };
 }
 
 // =============================================================================
@@ -7028,6 +7146,10 @@ export async function alignerDossierDesScrutinsSurLeursAmendements(): Promise<{ 
       AND ${procedureCompatible('d')}
       AND (
         substring(d.uid from 'DLR5L([0-9]+)N')::int IS DISTINCT FROM s.legislature
+        -- Avant la 15e, aucun rattacheur approché ne range le scrutin : le
+        -- dossier de ses amendements, celui de leur texte, est le seul qu'il
+        -- puisse avoir (cf. DERNIERE_LEGISLATURE_SCRUTINS_SANS_TEXTE).
+        OR (s.dossier_id IS NULL AND s.legislature <= ${DERNIERE_LEGISLATURE_SCRUTINS_SANS_TEXTE})
         OR (
           ${titreNommeDans('d')}
           AND NOT EXISTS (
@@ -7224,11 +7346,13 @@ export async function linkScrutinsToAmendements(
             s.date::date as date_vote,
             -- Le numéro du texte, seulement s'il est annoncé comme tel (« n° 1234 »).
             -- Sans le « n° » obligatoire, « projet de loi de finances pour 2026 »
-            -- donnait le texte n° 2026.
-            COALESCE(
+            -- donnait le texte n° 2026. Aucun avant la 15e : le libellé n'y cite
+            -- que des lois, des ordonnances (« loi n° 2011-814 ») ou des textes
+            -- du Sénat (cf. DERNIERE_LEGISLATURE_SCRUTINS_SANS_TEXTE).
+            CASE WHEN s.legislature > ${DERNIERE_LEGISLATURE_SCRUTINS_SANS_TEXTE} THEN COALESCE(
               SUBSTRING(s.source_data->'objet'->>'referenceLegislative' FROM 'B(?:TC)?([0-9]{3,5})'),
               SUBSTRING(s.titre FROM '(?:projet|proposition|texte)[^0-9]*n[°º]\\s*([0-9]{3,5})')
-            ) as texte_numero
+            ) END as texte_numero
           FROM scrutins s
           WHERE s.titre ILIKE '%amendement%'
             AND NOT EXISTS (SELECT 1 FROM "_AmendementToScrutin" WHERE "B" = s.id)
@@ -7251,7 +7375,8 @@ export async function linkScrutinsToAmendements(
             regexp_replace(LOWER(SUBSTRING(a.article_vise FROM 'ART\\.\\s+(PREMIER|1ER|LIMINAIRE|\\d+)')), '^1er$', 'premier') as article_num,
             a.article_vise ILIKE 'APRÈS%' as amdt_is_apres,
             a.date_depot::date as date_depot,
-            SUBSTRING(a.texte_ref FROM 'B(?:TC)?([0-9]+)') as amendement_texte_numero
+            SUBSTRING(a.texte_ref FROM 'B(?:TC)?([0-9]+)') as amendement_texte_numero,
+            a.date_sort::date as date_sort
           FROM amendements a
           WHERE a.chambre = 'assemblee'
         ),
@@ -7269,6 +7394,10 @@ export async function linkScrutinsToAmendements(
             AND (
               (swn.texte_numero IS NOT NULL AND awt.amendement_texte_numero = swn.texte_numero)
               OR (swn.dossier_id IS NOT NULL AND awt.dossier_id = swn.dossier_id)
+              -- Ni l'un ni l'autre avant la 15e : le jour du sort, candidat unique
+              -- (cf. DERNIERE_LEGISLATURE_SCRUTINS_SANS_TEXTE).
+              OR (swn.legislature <= ${DERNIERE_LEGISLATURE_SCRUTINS_SANS_TEXTE}
+                AND awt.date_sort BETWEEN swn.date_vote AND swn.date_vote + 1)
             )
             AND (swn.article_numero IS NULL OR awt.article_num = swn.article_numero)
             AND (swn.article_numero IS NULL OR awt.amdt_is_apres = swn.is_apres)
@@ -7306,11 +7435,13 @@ export async function linkScrutinsToAmendements(
             s.date::date as date_vote,
             -- Le numéro du texte, seulement s'il est annoncé comme tel (« n° 1234 »).
             -- Sans le « n° » obligatoire, « projet de loi de finances pour 2026 »
-            -- donnait le texte n° 2026.
-            COALESCE(
+            -- donnait le texte n° 2026. Aucun avant la 15e : le libellé n'y cite
+            -- que des lois, des ordonnances (« loi n° 2011-814 ») ou des textes
+            -- du Sénat (cf. DERNIERE_LEGISLATURE_SCRUTINS_SANS_TEXTE).
+            CASE WHEN s.legislature > ${DERNIERE_LEGISLATURE_SCRUTINS_SANS_TEXTE} THEN COALESCE(
               SUBSTRING(s.source_data->'objet'->>'referenceLegislative' FROM 'B(?:TC)?([0-9]{3,5})'),
               SUBSTRING(s.titre FROM '(?:projet|proposition|texte)[^0-9]*n[°º]\\s*([0-9]{3,5})')
-            ) as texte_numero
+            ) END as texte_numero
           FROM scrutins s
           WHERE s.titre ILIKE '%amendement%'
             AND NOT EXISTS (SELECT 1 FROM "_AmendementToScrutin" WHERE "B" = s.id)
@@ -7333,7 +7464,8 @@ export async function linkScrutinsToAmendements(
             regexp_replace(LOWER(SUBSTRING(a.article_vise FROM 'ART\\.\\s+(PREMIER|1ER|LIMINAIRE|\\d+)')), '^1er$', 'premier') as article_num,
             a.article_vise ILIKE 'APRÈS%' as amdt_is_apres,
             a.date_depot::date as date_depot,
-            SUBSTRING(a.texte_ref FROM 'B(?:TC)?([0-9]+)') as amendement_texte_numero
+            SUBSTRING(a.texte_ref FROM 'B(?:TC)?([0-9]+)') as amendement_texte_numero,
+            a.date_sort::date as date_sort
           FROM amendements a
           WHERE a.chambre = 'assemblee'
         ),
@@ -7344,7 +7476,13 @@ export async function linkScrutinsToAmendements(
             -- Sans article dans le libellé, rien ne départage des homonymes
             -- (« I-3 » et « II-3 » d'une loi de finances) : un seul candidat,
             -- ou pas de lien.
-            count(*) OVER (PARTITION BY swn.id) as nb_candidats
+            count(*) OVER (PARTITION BY swn.id) as nb_candidats,
+            -- Trouvé par le seul jour du sort : rien d'autre ne départage.
+            NOT coalesce(
+              (swn.texte_numero IS NOT NULL AND awt.amendement_texte_numero = swn.texte_numero)
+              OR (swn.dossier_id IS NOT NULL AND awt.dossier_id = swn.dossier_id),
+              false
+            ) as par_jour
           FROM scrutins_with_info swn
           INNER JOIN amendements_with_texte awt ON
             awt.numero_seance = swn.amendement_numero
@@ -7357,6 +7495,10 @@ export async function linkScrutinsToAmendements(
             AND (
               (swn.texte_numero IS NOT NULL AND awt.amendement_texte_numero = swn.texte_numero)
               OR (swn.dossier_id IS NOT NULL AND awt.dossier_id = swn.dossier_id)
+              -- Ni l'un ni l'autre avant la 15e : le jour du sort, candidat unique
+              -- (cf. DERNIERE_LEGISLATURE_SCRUTINS_SANS_TEXTE).
+              OR (swn.legislature <= ${DERNIERE_LEGISLATURE_SCRUTINS_SANS_TEXTE}
+                AND awt.date_sort BETWEEN swn.date_vote AND swn.date_vote + 1)
             )
             AND (swn.article_numero IS NULL OR awt.article_num = swn.article_numero)
             AND (swn.article_numero IS NULL OR awt.amdt_is_apres = swn.is_apres)
@@ -7368,7 +7510,8 @@ export async function linkScrutinsToAmendements(
         best_match AS (
           SELECT DISTINCT ON (scrutin_id) scrutin_id, amendement_id
           FROM candidats
-          WHERE article_numero IS NOT NULL OR nb_candidats = 1
+          WHERE (article_numero IS NOT NULL OR nb_candidats = 1)
+            AND (NOT par_jour OR nb_candidats = 1)
           ORDER BY scrutin_id,
             CASE WHEN article_numero IS NOT NULL AND article_num = article_numero THEN 0 ELSE 1 END,
             CASE WHEN texte_numero IS NOT NULL AND amendement_texte_numero = texte_numero THEN 0 ELSE 1 END,
@@ -8697,6 +8840,7 @@ export async function linkOrphanScrutinsByTexteNumero(): Promise<{ linked: numbe
       FROM texte_dossier_map tdm
       WHERE s.chambre = ${chambre}
         AND s.dossier_id IS NULL
+        AND ${RATTACHABLE_PAR_APPROCHE('s')}
         AND s.texte_numero IS NOT NULL
         AND s.texte_numero = tdm.texte_numero
         AND ${partitionKey} = tdm.partition_key
@@ -8757,6 +8901,7 @@ export async function linkOrphansByLoiTitre(): Promise<{ linked: number }> {
       FROM dossiers_legislatifs d
       WHERE s.chambre = ${chambre}
         AND s.dossier_id IS NULL
+        AND ${RATTACHABLE_PAR_APPROCHE('s')}
         AND d.loi_titre IS NOT NULL AND LENGTH(d.loi_titre) > 15
         AND ${dossierFilter}
         AND ${legislatureFilter}
@@ -8794,6 +8939,7 @@ export async function linkOrphansByLoiTitre(): Promise<{ linked: number }> {
         FROM scrutins s
         WHERE s.chambre = ${chambre}
           AND s.dossier_id IS NULL
+          AND ${RATTACHABLE_PAR_APPROCHE('s')}
           AND s.titre ~* '(proposition|projet) de (loi|résolution)'
       ),
       peer_dossier_map AS (

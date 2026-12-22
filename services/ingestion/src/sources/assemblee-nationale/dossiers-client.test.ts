@@ -3,7 +3,7 @@
 // =============================================================================
 
 import { describe, it, expect } from 'vitest';
-import { caducAuSenat, caducEnFinDeLegislature, dernierActeDuDossier, signetSenat, etatApresDecision, lectureDeDepot, parcoursDossier } from './dossiers-client.js';
+import { archiveName, caducAuSenat, caducEnFinDeLegislature, dernierActeDuDossier, signetSenat, etatApresDecision, lectureDeDepot, parcoursDossier } from './dossiers-client.js';
 
 describe('etatApresDecision', () => {
   it('un texte modifié par une chambre repart en navette, même après un rejet', () => {
@@ -201,5 +201,14 @@ describe('signetSenat', () => {
     expect(signetSenat('https://www.senat.fr/dossier-legislatif/pjl23-001.html')).toBe('pjl23-001');
     expect(signetSenat(null)).toBeNull();
     expect(signetSenat('https://www.senat.fr/leg/ppl18-621.html')).toBeNull();
+  });
+});
+
+describe('archiveName', () => {
+  it('nomme les archives des 14e et 15e en chiffres romains, les suivantes au nom court', () => {
+    expect(archiveName(14)).toBe('Dossiers_Legislatifs_XIV.json.zip');
+    expect(archiveName(15)).toBe('Dossiers_Legislatifs_XV.json.zip');
+    expect(archiveName(16)).toBe('Dossiers_Legislatifs.json.zip');
+    expect(archiveName(17)).toBe('Dossiers_Legislatifs.json.zip');
   });
 });

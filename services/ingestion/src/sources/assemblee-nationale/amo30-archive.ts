@@ -18,6 +18,20 @@ import { logger } from '../../utils/logger.js';
 
 const execFileAsync = promisify(execFile);
 
+/**
+ * L'AN publie une AMO30 sous chaque législature depuis la 15e : celles de la
+ * 15e et de la 16e sont figées à leur fin (juin 2022, juillet 2024), celle de
+ * la législature courante est refaite chaque nuit. Aucune sous la 14e (404,
+ * vérifié le 20/12/2026), alors que celle de la 17e contient les députés depuis
+ * la 12e : une législature antérieure à la 15e se lit dans l'archive courante.
+ */
+export const PREMIERE_LEGISLATURE_AVEC_AMO30 = 15;
+
+/** La législature sous laquelle lire l'AMO30 qui contient `legislature`. */
+export function legislatureArchiveAMO30(legislature: number, courante: number = LEGISLATURE_AN_COURANTE): number {
+  return legislature >= PREMIERE_LEGISLATURE_AVEC_AMO30 ? legislature : courante;
+}
+
 export function urlArchiveAMO30(legislature: number = LEGISLATURE_AN_COURANTE): string {
   return (
     `https://data.assemblee-nationale.fr/static/openData/repository/${legislature}/amo/` +

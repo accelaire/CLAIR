@@ -86,6 +86,8 @@ export interface ScrutinDetail {
     absent: VoteRecord[];
   };
   votesByGroupe: Record<string, { pour: number; contre: number; abstention: number; absent: number }>;
+  /** Faux : seuls les dissidents sont nommés (14e, juillet 2012 à février 2014). Absent d'un cache antérieur. */
+  votesComplets?: boolean;
   totalVotes: number;
   totalInterventions: number;
   /** La séance nommée par le scrutin a-t-elle un débat chez nous ? */
@@ -725,6 +727,7 @@ export default function PageClient({ initialData }: { initialData?: { data: Scru
               nombreAbstention={scrutin.nombreAbstention}
               votesByPosition={scrutin.votesByPosition}
               votesByGroupe={scrutin.votesByGroupe}
+              votesComplets={scrutin.votesComplets !== false}
               totalVotes={scrutin.totalVotes}
               chambre={chambre}
             />

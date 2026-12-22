@@ -176,9 +176,79 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
     // propre chambre (`congres`) : l'exclusion ne peut pas masquer un scrutin de
     // l'AN ni du Sénat, et `scrutins_congres_hors_de_leur_chambre` garantit que
     // seul un uid `VTCG…` y entre.
+    //
+    // Les scrutins aux votes incomplets (14e, dissidents seuls) n'écrivent
+    // aucun vote par construction : `scrutins_votes_incomplets_hors_regle`
+    // les contrôle.
     query: `SELECT COUNT(*)::int AS value FROM scrutins s
       WHERE NOT EXISTS (SELECT 1 FROM votes v WHERE v.scrutin_id = s.id)
-        AND s.chambre <> 'congres'`,
+        AND s.chambre <> 'congres'
+        AND s.votes_complets`,
+  },
+  scrutins_votes_incomplets_hors_regle: {
+    type: 'invariant',
+    label: 'Scrutins aux votes incomplets hors de la 14e d’avant mars 2014, sans ventilation publiée ou avec des votes écrits',
+    min: 0,
+    max: 0,
+    // De juillet 2012 à février 2014, l'Assemblée ne publiait pour un scrutin
+    // ordinaire que la position des groupes et leurs dissidents (710 scrutins,
+    // du 17/07/2012 au 26/02/2014). Ces scrutins n'écrivent aucun vote, pour ne
+    // pas fausser présence, loyauté et majorités de groupe calculées depuis
+    // `votes`, et gardent ce qui est publié dans `ventilation_publiee`.
+    query: `SELECT COUNT(*)::int AS value FROM scrutins s
+      WHERE (NOT s.votes_complets AND (
+              s.chambre <> 'assemblee' OR s.legislature IS DISTINCT FROM 14
+              OR s.date >= DATE '2014-03-01'
+              OR s.ventilation_publiee IS NULL
+              OR EXISTS (SELECT 1 FROM votes v WHERE v.scrutin_id = s.id)))
+         OR (s.votes_complets AND s.ventilation_publiee IS NOT NULL)`,
+  },
+  scrutins_an_14_incomplets: {
+    type: 'invariant',
+    label: 'Scrutins de la 14e : ni absents ni tous les 1 354 (dont 710 aux votes incomplets)',
+    min: 0,
+    max: 0,
+    // Archive figée en mars 2018 : 1 354 scrutins, du 03/07/2012 au 24/11/2016
+    // (l'Assemblée n'en publie aucun après), 710 à dissidents seuls.
+    query: `SELECT CASE WHEN (COUNT(*), COUNT(*) FILTER (WHERE NOT votes_complets)) IN ((0, 0), (1354, 710))
+      THEN 0 ELSE 1 END AS value
+      FROM scrutins WHERE chambre = 'assemblee' AND legislature = 14`,
+  },
+  ventilation_groupes_inconnus: {
+    type: 'invariant',
+    label: 'Groupes de la ventilation publiée d’un scrutin sans ligne dans groupes_politiques',
+    min: 0,
+    max: 0,
+    // La page du scrutin affiche la ventilation sous le nom du groupe : un groupe
+    // de courte durée (R-UMP, novembre 2012 - janvier 2013) n'a de ligne que si
+    // la passe des députés de sa législature l'a créé.
+    query: `SELECT COUNT(DISTINCT g->>'organeRef')::int AS value
+      FROM scrutins s, jsonb_array_elements(s.ventilation_publiee->'groupes') g
+      WHERE NOT s.votes_complets
+        AND NOT EXISTS (SELECT 1 FROM groupes_politiques gp
+                        WHERE gp.chambre = 'assemblee' AND gp.source_id = g->>'organeRef')`,
+  },
+  ventilation_votants_sans_fiche: {
+    type: 'invariant',
+    label: 'Votants nommés par la ventilation publiée d’un scrutin sans fiche',
+    min: 0,
+    max: 0,
+    // Dissidents et non-votants : leur fiche par l'identifiant de l'Assemblée,
+    // celui de la fiche ou celui qu'elle a conservé (député devenu sénateur).
+    query: `WITH refs AS (
+        SELECT DISTINCT r AS ref
+        FROM scrutins s, jsonb_array_elements(s.ventilation_publiee->'groupes') g,
+          LATERAL (
+            SELECT jsonb_array_elements_text(g->'dissidents'->'pour')
+            UNION ALL SELECT jsonb_array_elements_text(g->'dissidents'->'contre')
+            UNION ALL SELECT jsonb_array_elements_text(g->'dissidents'->'abstention')
+            UNION ALL SELECT nv->>'acteurRef' FROM jsonb_array_elements(g->'nonVotants') nv
+          ) x(r)
+        WHERE NOT s.votes_complets
+      )
+      SELECT COUNT(*)::int AS value FROM refs
+      WHERE NOT EXISTS (SELECT 1 FROM parlementaires p WHERE p.chambre = 'assemblee' AND p.source_id = refs.ref)
+        AND NOT EXISTS (SELECT 1 FROM parlementaires_identifiants pi WHERE pi.chambre = 'assemblee' AND pi.source_id = refs.ref)`,
   },
   scrutins_congres_hors_de_leur_chambre: {
     type: 'invariant',
@@ -1211,7 +1281,7 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
   },
   censure_ecrivains_disjoints: {
     type: 'invariant',
-    label: 'Recours et motions qui ne sont ni de la nuit (dossier ou scrutin, depuis le 20/06/2017) ni de l’historique (clé, avant)',
+    label: 'Recours et motions qui ne sont ni de la nuit (dossier ou scrutin, depuis le 20/06/2017) ni de l’historique (clé, avant ; scrutin de la 14e permis)',
     min: 0,
     max: 0,
     // Deux écrivains disjoints (G6, D19.3) : la nuit écrit les lignes qui ont
@@ -1222,10 +1292,15 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
            OR (cle IS NOT NULL AND date > DATE '2017-06-19')
            OR (dossier_id IS NOT NULL AND date < DATE '2017-06-20')
       ) + (
-        SELECT COUNT(*) FROM motions_censure
-        WHERE (scrutin_id IS NULL) = (cle IS NULL)
-           OR (cle IS NOT NULL AND date > DATE '2017-06-19')
-           OR (scrutin_id IS NOT NULL AND date < DATE '2017-06-20')
+        -- Une motion historique (clé) peut porter le scrutin de son vote quand il
+        -- est en base : ceux de la 14e législature (#188), posés par le chargeur.
+        SELECT COUNT(*) FROM motions_censure m
+        LEFT JOIN scrutins s ON s.id = m.scrutin_id
+        WHERE (m.cle IS NULL AND (m.scrutin_id IS NULL OR m.date < DATE '2017-06-20'))
+           OR (m.cle IS NOT NULL AND m.date > DATE '2017-06-19')
+           OR (m.cle IS NOT NULL AND m.scrutin_id IS NOT NULL
+               AND (s.chambre <> 'assemblee' OR s.legislature IS DISTINCT FROM 14
+                    OR s.date::date <> m.date OR s.nombre_pour <> m.pour))
       ))::int AS value`,
   },
   motions_sans_jour_ni_voix: {
@@ -1267,6 +1342,17 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
       WHERE s.chambre = 'assemblee' AND s.titre ~* 'motion de censure' AND s.date >= '2017-06-21'
         AND NOT EXISTS (SELECT 1 FROM motions_censure m WHERE m.scrutin_id = s.id)`,
   },
+  motions_censure_14e_sans_scrutin: {
+    type: 'invariant',
+    label: 'Scrutins de motion de censure de la 14e sans motion historique reliée',
+    min: 0,
+    max: 0,
+    // `sync-censure-historique` relie chaque motion à son scrutin (même jour,
+    // mêmes voix) : à relancer après le chargement des scrutins de la 14e.
+    query: `SELECT COUNT(*)::int AS value FROM scrutins s
+      WHERE s.chambre = 'assemblee' AND s.legislature = 14 AND s.titre ~* 'motion de censure'
+        AND NOT EXISTS (SELECT 1 FROM motions_censure m WHERE m.scrutin_id = s.id AND m.cle IS NOT NULL)`,
+  },
   motions_49_3_orphelines: {
     type: 'invariant',
     label: 'Motions de l’alinéa 3 sans aucun recours au 49.3 dans les 10 jours qui précèdent',
@@ -1277,7 +1363,7 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
     // ce contrôle ne compte que les motions qu'aucun engagement n'explique.
     query: `SELECT COUNT(*)::int AS value FROM motions_censure m
       JOIN scrutins s ON s.id = m.scrutin_id
-      WHERE m.alinea = 3 AND m.engagement_id IS NULL
+      WHERE m.cle IS NULL AND m.alinea = 3 AND m.engagement_id IS NULL
         AND NOT EXISTS (
           SELECT 1 FROM engagements_responsabilite e
           WHERE e.date BETWEEN s.date::date - 10 AND s.date::date)`,
@@ -1558,9 +1644,11 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
     // d'image sur Wikidata, ou une image au crédit inexploitable. Avec les
     // ministres de 1959 à 2007 (G6), 388 sur 575 le 13/12/2026 (67 %) : 111
     // d'entre eux n'ont aucune image sur Wikidata, les photos libres des
-    // années 1960 et 1970 sont rares.
+    // années 1960 et 1970 sont rares. Les députés de la 14e (#188) rendent leur
+    // fiche à 58 ministres de 2012 à 2017, presque tous avec photo : 332 sur 517
+    // le 20/12/2026 (64 %), sans aucune photo perdue.
     label: 'Taux de membres du Gouvernement sans fiche avec photo (%)',
-    min: 65,
+    min: 60,
     query: `SELECT CASE WHEN total = 0 THEN 0 ELSE (avec * 100 / total)::int END AS value FROM (SELECT COUNT(*) AS total, COUNT(photo_url) AS avec FROM membres_gouvernement WHERE parlementaire_id IS NULL) sub`,
   },
   senat_photo_rate: {
@@ -2080,10 +2168,11 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
     type: 'threshold',
     // L'archive AN date chaque amendement (`chronotag`) : une ligne AN sans
     // date est une ligne que la synchro n'a pas relue depuis l'ajout des
-    // métadonnées de séance (tickets #95 et #96).
-    label: 'Taux d\'amendements AN datés par la source (chronotag, %)',
+    // métadonnées de séance (tickets #95 et #96). L'archive de la 14e, à
+    // l'ancien schéma, n'en publie aucun.
+    label: 'Taux d\'amendements AN datés par la source, hors 14e (chronotag, %)',
     min: 99,
-    query: `SELECT CASE WHEN total = 0 THEN 0 ELSE (avec * 100 / total)::int END AS value FROM (SELECT COUNT(*) AS total, COUNT(chronotag) AS avec FROM amendements WHERE chambre = 'assemblee') sub`,
+    query: `SELECT CASE WHEN total = 0 THEN 0 ELSE (avec * 100 / total)::int END AS value FROM (SELECT COUNT(*) AS total, COUNT(chronotag) AS avec FROM amendements WHERE chambre = 'assemblee' AND legislature >= 15) sub`,
   },
   sous_amendements_an_parent_resolu_rate: {
     type: 'threshold',
@@ -2440,7 +2529,8 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
     type: 'threshold',
     label: 'Motions de censure votées depuis juin 2017',
     min: 56,
-    query: `SELECT COUNT(*)::int AS value FROM motions_censure WHERE scrutin_id IS NOT NULL`,
+    // Sans clé : une motion historique de la 14e porte aussi son scrutin.
+    query: `SELECT COUNT(*)::int AS value FROM motions_censure WHERE scrutin_id IS NOT NULL AND cle IS NULL`,
   },
   motions_historiques_count: {
     type: 'threshold',

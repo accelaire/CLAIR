@@ -33,6 +33,7 @@ import {
   unlinkScrutinsProcedureIncompatible,
   relinkScrutinsParVoteRefs,
   linkOrphanScrutinsByTFIDF,
+  rattacherScrutinsAuDossierDuJour,
   linkOrphanScrutinsByTexteNumero,
   linkOrphansByLoiTitre,
   effacerDossiersDAutreLegislature,
@@ -124,7 +125,7 @@ program
   .option('--no-actions', 'Ne pas synchroniser les actions de lobbying (avec --lo)')
   .option('-l, --limit <number>', 'Limiter le nombre d\'éléments à synchroniser', parseInt)
   .option('--archive <chemin>', 'Archive des amendements AN déjà téléchargée, lue au lieu de la retélécharger (avec --am --an)')
-  .option('--legislature <number>', 'Législature AN à ingérer (15,16,17 — défaut: courante). Avec -p --an, -s --an, -d --an ou --am --an', parseInt)
+  .option('--legislature <number>', 'Législature AN à ingérer (14 à 17, défaut : la courante ; la 14e avec -p --an, -s --an, --do --an et --am --an seulement). Avec -p --an, -s --an, -d --an ou --am --an', parseInt)
   .option('--sessions <annees>', `Sessions Sénat à ingérer, séparées par des virgules (ex: 2006,2007). Défaut: ${SENAT_SESSION_MIN} → courante. Avec -s --se, permet un backfill par tranches (mémoire).`)
   .option('--depuis-annee <n>', 'Année la plus ancienne à lire (avec -i --se). Défaut: les deux dernières années — la base des comptes rendus du Sénat remonte à 2003.', (v: string) => parseInt(v, 10))
   .option('--rattrapage', 'Avec -i --se --depuis-annee : sauter les journées déjà lues et écrire les autres en lots, au lieu de vérifier chaque prise de parole une à une.')
@@ -1084,7 +1085,8 @@ program
   .description(
     'Recours au 49.3 et motions de censure de janvier 1959 au 19/06/2017 (G6, étape 5), lus dans les fichiers du dépôt ' +
       '(listes de l’Assemblée nationale, src/sources/censure-historique) : écrit par différence les seules lignes historiques (clé), ' +
-      'jamais celles de la nuit (dossier ou scrutin). Jamais la nuit ; à relancer après une correction des fichiers ou un rechargement de la composition historique',
+      'jamais celles de la nuit (dossier ou scrutin sans clé). Relie une motion à son scrutin quand il est en base (14e). Jamais la nuit ; ' +
+      'à relancer après une correction des fichiers, un rechargement de la composition historique ou le chargement des scrutins de la 14e',
   )
   .option('--archive-an14 <chemin>', 'Lire Dossiers_Legislatifs_XIV.json.zip (archive figée de la 14e) pour relier les recours de Valls au dossier de leur texte')
   .option('--dry-run', 'Compter sans écrire')
@@ -1097,6 +1099,7 @@ program
         console.log(`   ${table.padEnd(12)}: ${c.lus} lus, ${c.crees} créés, ${c.modifies} modifiés, ${c.supprimes} supprimés, ${c.inchanges} inchangés`);
       }
       console.log(`   recours de Valls reliés à leur texte : ${r.textesValls}${options.archiveAn14 ? '' : ' (sans --archive-an14)'}`);
+      console.log(`   motions reliées à leur scrutin (14e) : ${r.motionsAvecScrutin}`);
       process.exit(0);
     } catch (error) {
       logger.error({ error: errorMessage(error) }, 'sync-censure-historique failed');
@@ -1214,9 +1217,19 @@ program
   .description('Recalcule les rattachements des questions : fiche de l’auteur, échange en séance des QG, postes ministériels')
   .option('--aujourdhui <date>', 'Date de référence des questions en attente (AAAA-MM-JJ, défaut : aujourd’hui à Paris)')
   .option('--dry-run', 'Compter sans rien écrire')
+  .option(
+    '--historique',
+    'Les questions d’avant juin 2017 (Sénat depuis 1978, Assemblée 14e législature) au lieu de celles de la nuit : à relancer après le chargement de fiches historiques (sync -p --an --legislature 14)',
+  )
   .action(async (options) => {
     try {
-      afficherLiaison(await lierQuestions({ aujourdhui: options.aujourdhui, dryRun: Boolean(options.dryRun) }));
+      afficherLiaison(
+        await lierQuestions({
+          aujourdhui: options.aujourdhui,
+          dryRun: Boolean(options.dryRun),
+          perimetre: options.historique ? 'historique' : 'nuit',
+        }),
+      );
       process.exit(0);
     } catch (error) {
       logger.error({ error: errorMessage(error) }, 'lier-questions failed');
@@ -1432,6 +1445,25 @@ program
       process.exit(0);
     } catch (error) {
       logger.error({ error: errorMessage(error) }, 'link-scrutins-tfidf failed');
+      process.exit(1);
+    }
+  });
+
+// =============================================================================
+// COMMANDE: link-scrutins-jour-de-vote
+// =============================================================================
+program
+  .command('link-scrutins-jour-de-vote')
+  .description("Lier les scrutins de l'Assemblée restés sans dossier à celui examiné en séance le jour du vote (14e législature, hors smart-sync)")
+  .option('--legislature <numero>', 'Législature, avant la 15e', '14')
+  .action(async (options: { legislature: string }) => {
+    try {
+      const result = await rattacherScrutinsAuDossierDuJour(Number.parseInt(options.legislature, 10));
+      console.log(`\nScrutins sans dossier: ${result.orphelins}`);
+      console.log(`   Rattachés au dossier du jour du vote: ${result.rattaches}`);
+      process.exit(0);
+    } catch (error) {
+      logger.error({ error: errorMessage(error) }, 'link-scrutins-jour-de-vote failed');
       process.exit(1);
     }
   });
