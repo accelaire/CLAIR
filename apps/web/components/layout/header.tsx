@@ -144,6 +144,23 @@ export function Header() {
   const nonVue = useNouveautesNonVues();
   const nouveauteNonVue = navigation.some((item) => item.items?.some((sub) => nonVue(sub.href)));
 
+  // Menu ouvert, la page derrière ne défile plus : sinon le doigt la faisait
+  // glisser sous un menu figé dans l'en-tête collant.
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const avant = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    // Passé en largeur d'ordinateur (tablette tournée), le menu est masqué
+    // (`md:hidden`) : on le ferme, sans quoi la page resterait bloquée.
+    const ordinateur = window.matchMedia('(min-width: 768px)');
+    const fermer = (e: MediaQueryListEvent) => e.matches && setMobileMenuOpen(false);
+    ordinateur.addEventListener('change', fermer);
+    return () => {
+      document.body.style.overflow = avant;
+      ordinateur.removeEventListener('change', fermer);
+    };
+  }, [mobileMenuOpen]);
+
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <nav className="container mx-auto px-4">
@@ -211,7 +228,11 @@ export function Header() {
 
         {/* Mobile Navigation */}
         {mobileMenuOpen && (
-          <div className="border-t py-4 md:hidden">
+          // Le menu vit dans l'en-tête collant : plus haut que l'écran, son bas
+          // (« Nous soutenir ») restait hors d'atteinte, la page défilant
+          // dessous sans lui. Il défile donc lui-même, borné à l'écran moins
+          // l'en-tête (h-16).
+          <div className="max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t py-4 md:hidden">
             <div className="flex flex-col space-y-1">
               {navigation.map((item) =>
                 item.items ? (

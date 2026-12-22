@@ -35,6 +35,12 @@ export const debatDeReunionSchema = z.object({
 export const debatDeReunionQuerySchema = z.object({
   page: z.coerce.number().min(1).default(1),
   limit: z.coerce.number().min(1).max(200).default(50),
+  /**
+   * Le slug d'un parlementaire : ses seules prises de parole, hors présidence.
+   * Un élu ne prend jamais la parole plus de 161 fois dans une séance : une
+   * page de 200 les donne toutes.
+   */
+  parlementaire: z.string().min(1).max(200).optional(),
 });
 
 /** Prochaines échéances institutionnelles (bloc d'accueil, page sénatoriales…). */

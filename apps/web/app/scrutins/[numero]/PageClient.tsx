@@ -4,7 +4,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { useQuery, useInfiniteQuery, keepPreviousData } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useParams, useSearchParams, useRouter } from 'next/navigation';
-import { FileText, MessageSquare, Vote, ArrowLeft, BookOpen, Info } from 'lucide-react';
+import { FileText, MessageSquare, Vote, ArrowLeft, ArrowRight, BookOpen, Info } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
 import { dossierTitreCourtLisible } from '@/lib/dossiers';
@@ -306,28 +306,6 @@ export default function PageClient({ initialData }: { initialData?: { data: Scru
     return groups;
   }, [data?.data.votesByPosition]);
 
-  // URL de la page groupe (scopée à la période du scrutin) pour chaque groupe du
-  // récap des votes : cliquer un groupe depuis un scrutin de la session 2020 mène à
-  // la composition de ce groupe EN 2020 (Sénat), resp. la législature (AN).
-  const groupeHrefByNom = useMemo(() => {
-    const map: Record<string, string> = {};
-    const vbg = data?.data.votesByGroupe;
-    if (!vbg) return map;
-    for (const nom of Object.keys(vbg)) {
-      const resolved = groupesMap.get(nom.toLowerCase());
-      if (!resolved) continue;
-      const qp = new URLSearchParams();
-      if (resolved.chambre === 'senat') {
-        if (data?.data.session) qp.set('session', data.data.session);
-      } else if (data?.data.legislature != null) {
-        qp.set('legislature', String(data.data.legislature));
-      }
-      const qs = qp.toString();
-      map[nom] = `/groupes/${resolved.chambre}/${resolved.slug}${qs ? `?${qs}` : ''}`;
-    }
-    return map;
-  }, [data?.data.votesByGroupe, data?.data.session, data?.data.legislature, groupesMap]);
-
   // Parlementaires map for link resolution
   const parlementairesMap = useMemo(() => {
     const parlementaires = new Map<string, { slug: string; prenom: string; nom: string; chambre: string }>();
@@ -577,8 +555,52 @@ export default function PageClient({ initialData }: { initialData?: { data: Scru
       <TitreScrutin
         titre={scrutin.titre}
         renvois={scrutin.renvoisTitre}
-        className="text-xl md:text-2xl font-bold mb-6 leading-tight"
+        className="text-xl md:text-2xl font-bold mb-3 leading-tight"
       />
+
+      {/* LE RÉSULTAT, TOUT DE SUITE. Il n'apparaissait que dans l'onglet
+          « Vote », troisième onglet, fermé dès que le scrutin porte sur des
+          amendements : presque toujours au Sénat. Sur mobile, la liste des
+          votants arrivait à trois écrans du haut de la page. */}
+      <div className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+        <span
+          className={`rounded px-1.5 py-0.5 text-xs font-medium ${
+            scrutin.sort === 'adopte' ? 'badge-adopte' : 'badge-rejete'
+          }`}
+        >
+          {scrutin.sort === 'adopte' ? 'Adopté' : 'Rejeté'}
+        </span>
+        {/* Une motion de censure ne compte que les voix pour : « 0 contre » à
+            côté de « Rejeté » ne se comprendrait pas. On dit le seuil, comme
+            le bandeau de la motion juste en dessous. */}
+        {scrutin.motionCensure?.majoriteRequise != null ? (
+          <span className="tabular-nums text-muted-foreground">
+            <span className="font-semibold text-green-600">{scrutin.nombrePour}</span> voix pour,{' '}
+            {scrutin.motionCensure.majoriteRequise.toLocaleString('fr-FR')} requises
+          </span>
+        ) : (
+          <span className="tabular-nums text-muted-foreground">
+            <span className="font-semibold text-green-600">{scrutin.nombrePour}</span> pour
+            {' · '}
+            <span className="font-semibold text-red-600">{scrutin.nombreContre}</span> contre
+            {scrutin.nombreAbstention > 0 && (
+              <>
+                {' · '}
+                <span className="font-semibold text-amber-600">{scrutin.nombreAbstention}</span>{' '}
+                abstention{scrutin.nombreAbstention > 1 ? 's' : ''}
+              </>
+            )}
+          </span>
+        )}
+        <button
+          type="button"
+          onClick={() => setActiveTab('vote', { defiler: true })}
+          className="group inline-flex items-center gap-1 font-medium text-primary hover:underline"
+        >
+          Voir qui a voté
+          <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+        </button>
+      </div>
 
       {/* Motion de censure : le gouvernement visé et le 49.3 auquel elle répond, avant le dossier. */}
       <MotionCensureBandeau motion={scrutin.motionCensure} />
@@ -708,7 +730,6 @@ export default function PageClient({ initialData }: { initialData?: { data: Scru
               votesComplets={scrutin.votesComplets !== false}
               totalVotes={scrutin.totalVotes}
               chambre={chambre}
-              groupeHrefByNom={groupeHrefByNom}
             />
           )}
         </div>

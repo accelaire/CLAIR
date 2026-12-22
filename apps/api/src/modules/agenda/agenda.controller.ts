@@ -117,6 +117,12 @@ export const agendaRoutes: FastifyPluginAsync = async (fastify) => {
         properties: {
           page: { type: 'integer', minimum: 1, default: 1 },
           limit: { type: 'integer', minimum: 1, maximum: 200, default: 50 },
+          parlementaire: {
+            type: 'string',
+            description:
+              'Slug d’un parlementaire : ne rend que ses prises de parole, '
+              + 'sans celles qu’il a faites depuis le fauteuil de la présidence.',
+          },
         },
       },
     },
