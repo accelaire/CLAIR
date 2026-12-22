@@ -82,6 +82,7 @@ import { ecrireVotesDuScrutin } from './ecriture-votes';
 import { alignerLiens, differencier, tranches } from '../utils/synchro-differentielle';
 import { actionRetenue, type ActionCandidate } from '../utils/action-lobby-retenue';
 import { libelleRetenu } from '../utils/libelle-secteur';
+import { dossiersDuJourDeVote, type ScrutinSansDossier } from '../utils/dossier-du-jour-de-vote';
 import {
   checkSourceFreshness,
   updateSourceState,
@@ -6628,10 +6629,11 @@ const DERNIERE_LEGISLATURE_SCRUTINS_SANS_TEXTE = 14;
 
 /**
  * Les rattacheurs approchés (titre, TF-IDF, numéro de texte, titre de loi) ne
- * comblent pas les scrutins de l'Assemblée d'avant la 15e législature : en 14e,
- * la base n'a que les dossiers des projets de loi, et un scrutin sur une
- * proposition de loi serait rapproché du projet le plus ressemblant. Ces
- * scrutins ne sont rattachés que par les `voteRefs` publiés (#188).
+ * comblent pas les scrutins de l'Assemblée d'avant la 15e législature : sur les
+ * 3 432 dossiers de la 14e, le TF-IDF de la nuit se trompe près d'une fois sur
+ * cinq (92 votes sur 112 justes, mesuré sur les `voteRefs`). Ces scrutins sont
+ * rattachés par les `voteRefs`, par leur amendement, puis par le jour du vote
+ * (`rattacherScrutinsAuDossierDuJour`), #188.
  */
 export const PREMIERE_LEGISLATURE_RATTACHEMENT_APPROCHE = 15;
 const RATTACHABLE_PAR_APPROCHE = (alias: string) =>
@@ -6937,6 +6939,75 @@ export async function linkOrphanScrutinsByTFIDF(): Promise<{ linked: number; ski
 
   logger.info({ linked: totalLinked, skipped: totalSkipped }, 'TF-IDF scrutin-dossier linking completed');
   return { linked: totalLinked, skipped: totalSkipped };
+}
+
+/**
+ * Rattache les scrutins d'une législature close, restés sans dossier, à celui
+ * que l'Assemblée examinait le jour du vote (`utils/dossier-du-jour-de-vote`).
+ *
+ * L'agenda d'un dossier publie ses jours de séance publique : actes
+ * `AN…-DEBATS-…`, et `CMP-DEBATS-AN-…` pour le texte d'une commission mixte
+ * paritaire. Mesuré le 23/12/2026 sur les 976 scrutins de la 14e dont le dossier
+ * est connu (`voteRefs` et amendements, motions de censure exclues) : 957
+ * dossiers proposés, 957 justes. Les propositions faites aux 378 scrutins sans
+ * dossier (326) ont été relues une à une.
+ *
+ * Commande dédiée, hors de la nuit : l'archive de la 14e ne bouge plus.
+ * Réservée aux législatures que les rattacheurs approchés ne comblent pas. Les
+ * deux liens plus sûrs passent d'abord, `voteRefs` puis amendement mis aux voix :
+ * le jour du vote ne comble que les vides qu'ils laissent.
+ */
+export async function rattacherScrutinsAuDossierDuJour(
+  legislature: number,
+): Promise<{ orphelins: number; rattaches: number }> {
+  if (!(legislature < PREMIERE_LEGISLATURE_RATTACHEMENT_APPROCHE)) {
+    throw new Error(`Rattachement par le jour du vote : mesuré avant la ${PREMIERE_LEGISLATURE_RATTACHEMENT_APPROCHE}e législature seulement`);
+  }
+
+  await relinkScrutinsParVoteRefs();
+  await alignerDossierDesScrutinsSurLeursAmendements();
+
+  const scrutins = await prisma.$queryRaw<ScrutinSansDossier[]>`
+    SELECT s.id, s.titre, to_char(s.date, 'YYYY-MM-DD') AS jour
+    FROM scrutins s
+    WHERE s.chambre = 'assemblee' AND s.legislature = ${legislature}
+      AND s.dossier_id IS NULL AND s.titre !~* 'motion de censure'
+  `;
+  if (scrutins.length === 0) return { orphelins: 0, rattaches: 0 };
+
+  const dossiers = await prisma.$queryRaw<{ id: string; titre: string; procedure_code: string | null; jours: string[] }[]>`
+    SELECT d.id, d.procedure_code,
+      CASE
+        WHEN d.titre ~ '^[a-zàâäéèêëïîôùûüÿçœæ]' AND d.procedure_libelle IS NOT NULL
+        THEN d.procedure_libelle || ' ' || d.titre
+        ELSE d.titre
+      END AS titre,
+      ARRAY(
+        SELECT DISTINCT left(acte->>'dateActe', 10)
+        FROM jsonb_path_query(
+          d.source_data,
+          'lax $.**.acteLegislatif ? (@.codeActe like_regex "^(AN[^-]*-DEBATS|CMP-DEBATS-AN)-")'
+        ) AS acte
+        WHERE acte->>'dateActe' IS NOT NULL
+      ) AS jours
+    FROM dossiers_legislatifs d
+    WHERE d.uid LIKE 'DL%' AND d.legislature = ${legislature}
+      AND length(d.titre) > 5
+      AND ${dossierVotable('d')}
+      AND d.procedure_code IS DISTINCT FROM ${PROCEDURE_ENGAGEMENT_RESPONSABILITE}
+  `;
+
+  const choisis = dossiersDuJourDeVote(
+    scrutins,
+    dossiers.map((d) => ({ id: d.id, titre: d.titre, procedureCode: d.procedure_code, jours: new Set(d.jours) })),
+  );
+  const rattaches = choisis.size === 0 ? 0 : await prisma.$executeRaw`
+    UPDATE scrutins s SET dossier_id = v.dossier_id
+    FROM unnest(${[...choisis.keys()]}::text[], ${[...choisis.values()]}::text[]) AS v(scrutin_id, dossier_id)
+    WHERE s.id = v.scrutin_id AND s.dossier_id IS NULL
+  `;
+  logger.info({ legislature, orphelins: scrutins.length, rattaches }, 'Scrutins rattachés au dossier examiné le jour du vote');
+  return { orphelins: scrutins.length, rattaches };
 }
 
 // =============================================================================

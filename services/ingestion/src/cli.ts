@@ -33,6 +33,7 @@ import {
   unlinkScrutinsProcedureIncompatible,
   relinkScrutinsParVoteRefs,
   linkOrphanScrutinsByTFIDF,
+  rattacherScrutinsAuDossierDuJour,
   linkOrphanScrutinsByTexteNumero,
   linkOrphansByLoiTitre,
   effacerDossiersDAutreLegislature,
@@ -1444,6 +1445,25 @@ program
       process.exit(0);
     } catch (error) {
       logger.error({ error: errorMessage(error) }, 'link-scrutins-tfidf failed');
+      process.exit(1);
+    }
+  });
+
+// =============================================================================
+// COMMANDE: link-scrutins-jour-de-vote
+// =============================================================================
+program
+  .command('link-scrutins-jour-de-vote')
+  .description("Lier les scrutins de l'Assemblée restés sans dossier à celui examiné en séance le jour du vote (14e législature, hors smart-sync)")
+  .option('--legislature <numero>', 'Législature, avant la 15e', '14')
+  .action(async (options: { legislature: string }) => {
+    try {
+      const result = await rattacherScrutinsAuDossierDuJour(Number.parseInt(options.legislature, 10));
+      console.log(`\nScrutins sans dossier: ${result.orphelins}`);
+      console.log(`   Rattachés au dossier du jour du vote: ${result.rattaches}`);
+      process.exit(0);
+    } catch (error) {
+      logger.error({ error: errorMessage(error) }, 'link-scrutins-jour-de-vote failed');
       process.exit(1);
     }
   });
