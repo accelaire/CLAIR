@@ -122,6 +122,7 @@ model Parlementaire {
   presidences           Presidence[]
   presidencesChambre    PresidenceChambre[]
   questions             Question[]
+  mandatsLocaux         MandatLocal[]
 
   // Métadonnées source
   sourceId   String? @map("source_id") // PA123456 (AN) ou 14133K (Sénat)
@@ -161,6 +162,58 @@ model ParlementaireIdentifiant {
   @@unique([chambre, sourceId])
   @@index([personneId])
   @@map("parlementaires_identifiants")
+}
+
+/// Mandat local d'un parlementaire, en exercice ou ancien (#198), lu dans le
+/// Répertoire national des élus (ministère de l'Intérieur, trimestriel) par
+/// `sync-mandats-locaux-parlementaires`.
+///
+/// Se publie seulement si `disparu_le` et `reserve` sont nuls. Le répertoire
+/// ne connaît que les mandats en cours : une ligne qui en disparaît est close,
+/// pas effacée.
+model MandatLocal {
+  id String @id @default(uuid())
+
+  parlementaireId String        @map("parlementaire_id")
+  parlementaire   Parlementaire @relation(fields: [parlementaireId], references: [id], onDelete: Cascade)
+
+  /// Identifie le mandat d'une version du répertoire à l'autre : famille, rôle, collectivité
+  cle String
+
+  /// 'commune' | 'arrondissement' | 'intercommunalite' | 'departement' | 'region' | 'collectivite' | 'europe' | 'francais_etranger'
+  famille          String
+  /// 'maire' | 'maire_delegue' | 'adjoint' | 'president' | 'vice_president' | 'executif' | 'membre'
+  role             String
+  /// Prêt à afficher : « Maire de Nice »
+  libelle          String
+  /// Nom de la collectivité
+  lieu             String?
+  /// Code INSEE d'une commune, SIREN d'une intercommunalité, code du département, de la région…
+  codeCollectivite String? @map("code_collectivite")
+
+  /// Début du mandat EN COURS selon le répertoire. Ce n'est pas une ancienneté :
+  /// un maire réélu y « commence » à chaque élection.
+  dateDebut  DateTime? @map("date_debut") @db.Date
+  /// Date du fichier du répertoire qui donne ce mandat pour la dernière fois
+  sourceDate DateTime  @map("source_date") @db.Date
+  /// 'A' (nom, prénom et date de naissance) ou 'B' (date de naissance, avec un nom ou un prénom écrit autrement)
+  confiance  String
+
+  /// Date du fichier du répertoire où le mandat n'apparaît plus. Ce n'est pas
+  /// la date de fin, que le répertoire ne donne pas.
+  disparuLe  DateTime? @map("disparu_le") @db.Date
+  /// Parlementaires en exercice : pourquoi ce mandat du répertoire n'est pas publié.
+  /// 'termine_senat' : le Sénat le dit fini ; 'non_confirme_senat' : fonction
+  /// exécutive locale que le Sénat ne connaît pas ; 'anterieur_au_siege' : fonction
+  /// exécutive d'un député, plus ancienne que son siège, donc à quitter sous 30 jours
+  reserve    String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@unique([parlementaireId, cle])
+  @@index([famille, role])
+  @@map("mandats_locaux")
 }
 
 model GroupePolitique {

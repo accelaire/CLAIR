@@ -191,6 +191,8 @@ CREATE OR REPLACE TRIGGER candidatures_updated_at BEFORE INSERT OR UPDATE ON can
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
 CREATE OR REPLACE TRIGGER candidats_mandats_locaux_updated_at BEFORE INSERT OR UPDATE ON candidats_mandats_locaux
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
+CREATE OR REPLACE TRIGGER mandats_locaux_updated_at BEFORE INSERT OR UPDATE ON mandats_locaux
+  FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
 CREATE OR REPLACE TRIGGER resultats_tours_updated_at BEFORE INSERT OR UPDATE ON resultats_tours
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at('verifie_a');
 CREATE OR REPLACE TRIGGER resultats_listes_updated_at BEFORE INSERT OR UPDATE ON resultats_listes
