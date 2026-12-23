@@ -412,6 +412,7 @@ program
   .option('--in, --interventions', 'Inclure les interventions (DILA + Sénat)')
   .option('--lo, --lobbying', 'Inclure les lobbyistes')
   .option('--declarations', 'Inclure les déclarations HATVP des parlementaires et des membres du Gouvernement')
+  .option('--mandats-locaux', 'Inclure les mandats locaux des parlementaires (Répertoire national des élus, Sénat)')
   .option('--co, --commissions', 'Inclure les commissions parlementaires')
   .option('--senat-histo', 'Inclure les anciens sénateurs (open data ODSEN)')
   .option('--gouvernements', 'Inclure les gouvernements, postes ministériels et présidences (AMO30)')
@@ -445,6 +446,7 @@ program
         includeInterventions: options.interventions,
         includeLobbying: options.lobbying,
         includeDeclarations: options.declarations,
+        includeMandatsLocaux: options.mandatsLocaux,
         includeCommissions: options.commissions,
         includeSenatHisto: options.senatHisto,
         includeGouvernements: options.gouvernements,
@@ -2761,6 +2763,55 @@ program
       process.exit(1);
     } finally {
       await prisma.$disconnect();
+    }
+  });
+
+// =============================================================================
+// COMMANDE: sync-mandats-locaux-parlementaires (#198)
+// =============================================================================
+program
+  .command('sync-mandats-locaux-parlementaires')
+  .description(
+    'Mandats locaux des parlementaires, en exercice et anciens, depuis le Répertoire national des élus (data.gouv), ' +
+      'confrontés au fichier du Sénat pour les sénateurs en exercice'
+  )
+  .option('--dossier <chemin>', 'Lire les fichiers <mai|cm|epci|cd|cr|ma|rpe|afe|consfde|ca|dep|sen>.csv de ce dossier')
+  .option('--dry-run', 'Tout calculer et compter, sans rien écrire')
+  .option('--autoriser-disparitions', "Accepter que plus de la moitié des mandats disparaissent (renouvellement général)")
+  .action(async (options: { dossier?: string; dryRun?: boolean; autoriserDisparitions?: boolean }) => {
+    try {
+      const { syncMandatsLocaux } = await import('./workers/mandats-locaux.js');
+      const { updateSourceState } = await import('./utils/source-freshness.js');
+      const r = await syncMandatsLocaux({
+        dossier: options.dossier,
+        simulation: options.dryRun,
+        autoriserDisparitions: options.autoriserDisparitions,
+      });
+      const lister = (titre: string, lignes: string[]) => {
+        console.log(`${titre} : ${lignes.length}`);
+        for (const l of lignes) console.log(`  ${l}`);
+      };
+      console.log(`Répertoire : maires au ${r.dates['mai']}, conseillers municipaux au ${r.dates['cm']}`);
+      console.log(`Fiches : ${r.fiches.total}, ${r.fiches.niveauA} de niveau A, ${r.fiches.niveauB} de niveau B, ${r.fiches.sansMandat} sans mandat local connu`);
+      lister('Niveau B, à relire', r.aRelire);
+      lister('Homonymes écartés', r.ecartes);
+      lister('Présumés finis, non publiés', r.reserves);
+      lister('Publiés avec une fonction interdite de cumul, à relire', r.cumuls);
+      console.log(
+        `Mandats en cours : ${r.mandatsEnCours} (${r.ecritures.crees} créés, ${r.ecritures.modifies} modifiés, ` +
+          `${r.ecritures.clos} clos, ${r.ecritures.inchanges} inchangés)${r.simulation ? ' SIMULATION, rien écrit' : ''}`
+      );
+      // Un dossier local n'est pas forcément la version du jour : la nuit la relira.
+      if (!options.dryRun && !options.dossier) {
+        await updateSourceState('interieur:mandats_locaux', r.version, new Date(`${r.dates['mai']}T00:00:00Z`), {
+          created: r.ecritures.crees,
+          updated: r.ecritures.modifies + r.ecritures.clos,
+        });
+      }
+      process.exit(0);
+    } catch (error) {
+      logger.error({ error: errorMessage(error) }, 'sync-mandats-locaux-parlementaires failed');
+      process.exit(1);
     }
   });
 

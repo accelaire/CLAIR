@@ -30,6 +30,7 @@ import { rapprocherPetitionsTextes } from './petitions-textes';
 import { lierApplicationLois, syncApplicationLois } from './application-lois';
 import { lierAuditionsGouvernement } from './auditions-gouvernement';
 import { syncDeclarationsHatvp } from './declarations-hatvp';
+import { syncMandatsLocaux } from './mandats-locaux';
 import { syncBilanGouvernement } from './bilan-gouvernement';
 import { lierQuestions, syncQuestionsAN, syncQuestionsSenat } from './questions';
 import { syncGouvernements } from './gouvernements';
@@ -3680,6 +3681,7 @@ export interface SmartSyncOptions {
   includeDossiers?: boolean;
   includeLobbying?: boolean;
   includeDeclarations?: boolean; // Déclarations HATVP des parlementaires et des membres du Gouvernement
+  includeMandatsLocaux?: boolean; // Mandats locaux des parlementaires (Répertoire national des élus, Sénat)
   includeCommissions?: boolean;
   includeSenatHisto?: boolean; // Anciens sénateurs (ODSEN)
   includeGouvernements?: boolean; // Gouvernements, postes ministériels, présidences de la République et de l'Assemblée (AMO30)
@@ -3830,6 +3832,10 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
       //    et les gouvernements (2d), auxquels elles se rattachent.
       'hatvp:lobbyistes',
       'hatvp:declarations',
+      // 7b. Mandats locaux des parlementaires (Répertoire national des élus et
+      //     Sénat, #198) : après les fiches des deux chambres (1), dont le
+      //     statut décide si le Sénat doit confirmer un mandat.
+      'interieur:mandats_locaux',
       // 8. Réunions / Agenda (nécessite commissions + parlementaires)
       'assemblee_nationale:reunions',
       // 9. Séances publiques ODJ (enrichissement CSV — doit venir après reunions)
@@ -3886,6 +3892,7 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
       ...(options.includeApplicationLois ? ['leximpact:application_lois', 'clair:application_lois_liaison'] : []),
       ...(options.includeLobbying ? ['hatvp:lobbyistes'] : []),
       ...(options.includeDeclarations ? ['hatvp:declarations'] : []),
+      ...(options.includeMandatsLocaux ? ['interieur:mandats_locaux'] : []),
       ...(options.includeReunions ? ['assemblee_nationale:reunions', 'clair:auditions_gouvernement'] : []),
       ...(options.includeSeancesODJ ? ['assemblee_nationale:seances_odj'] : []),
       ...(options.includeSenatAgenda ? ['senat:agenda'] : []),
@@ -4116,6 +4123,20 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
             await prisma.syncLog.update({
               where: { id: syncLog.id },
               data: { metadata: declarations as unknown as Prisma.InputJsonValue },
+            });
+            break;
+          }
+
+          case 'interieur:mandats_locaux': {
+            const mandats = await syncMandatsLocaux({ versionPrecedente: options.force ? null : freshness.previousEtag });
+            syncResult = { created: mandats.ecritures.crees, updated: mandats.ecritures.modifies + mandats.ecritures.clos };
+            // Gardées par `updateSourceState` : la version lue, qui dispense de
+            // relire le répertoire demain, et la date du fichier des maires.
+            freshness.currentEtag = mandats.version;
+            freshness.currentLastModified = new Date(`${mandats.dates['mai']}T00:00:00Z`);
+            await prisma.syncLog.update({
+              where: { id: syncLog.id },
+              data: { metadata: mandats as unknown as Prisma.InputJsonValue },
             });
             break;
           }

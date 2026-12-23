@@ -337,6 +337,16 @@ export const SOURCES: Record<string, SourceConfig> = {
     dataType: 'lobbyistes',
     url: 'https://www.hatvp.fr/agora/opendata/csv/Vues_Separees_CSV.zip',
   },
+  // Mandats locaux des parlementaires (#198). Le Répertoire national des élus
+  // change d'URL à chaque version trimestrielle : `syncMandatsLocaux` lit les
+  // adresses du jour et ne télécharge que si elles ont changé (l'empreinte est
+  // gardée dans `last_etag`). Le fichier du Sénat est relu à chaque passage.
+  'interieur:mandats_locaux': {
+    source: 'interieur',
+    dataType: 'mandats_locaux',
+    url: 'https://www.data.gouv.fr/datasets/5c34c4d1634f4173183a64f1',
+    alwaysSync: true,
+  },
   // Déclarations des parlementaires et des membres du Gouvernement (G4, #127) :
   // `liste.csv` et `declarations.xml`, régénérés ensemble par la HATVP (même
   // Last-Modified), par vagues de publication. Celui de la liste décide.
