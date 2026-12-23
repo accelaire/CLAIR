@@ -3856,6 +3856,10 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
       //      parcours, qui dit quelles pétitions sont suivies, et après les
       //      dossiers des deux chambres.
       'clair:petitions_textes',
+      // 11d. Textes repris (#165) : les articles des propositions déposées ces
+      //      derniers jours, puis la comparaison de tous les dépôts. Après les
+      //      dossiers AN, qui donnent la référence du texte déposé.
+      'clair:textes_repris',
       // 12. Vidéos Sénat (scraping videos.senat.fr — lie les replays aux séances)
       'senat:videos',
       // 12. Vidéos AN (videos.assemblee-nationale.fr — séances + commissions)
@@ -4387,6 +4391,19 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
             await prisma.syncLog.update({
               where: { id: syncLog.id },
               data: { metadata: textes as unknown as Prisma.InputJsonValue },
+            });
+            break;
+          }
+
+          case 'clair:textes_repris': {
+            const { syncTextesDeposes } = await import('./textes-articles.js');
+            const { rapprocherTextesRepris } = await import('./textes-repris.js');
+            const depots = await syncTextesDeposes();
+            const reprises = await rapprocherTextesRepris();
+            syncResult = { created: reprises.crees, updated: reprises.modifies + reprises.supprimes };
+            await prisma.syncLog.update({
+              where: { id: syncLog.id },
+              data: { metadata: { depots, reprises } as unknown as Prisma.InputJsonValue },
             });
             break;
           }

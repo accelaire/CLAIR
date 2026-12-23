@@ -11,7 +11,7 @@ description: Dossiers législatifs de l'Assemblée et du Sénat, leur chronologi
 | :--- | :--- | :--- |
 | `GET` | `/api/v1/dossiers` | Liste paginée des dossiers législatifs déposés à l'AN et au Sénat (ceux qui ont au moins un scrutin). `gouvernement=projets` ne garde que les projets de loi du Gouvernement (depuis octobre 1977, partiels avant juin 2012), `gouvernement=49-3` les textes sur lesquels il a engagé sa responsabilité, avec ou sans scrutin (depuis juin 2017) |
 | `GET` | `/api/v1/dossiers/trending` | Dossiers ayant le plus de scrutins sur les 3 derniers mois |
-| `GET` | `/api/v1/dossiers/:uid` | Fiche complète d'un dossier (titre, statut, procédure, résumé IA). `gouvernement` : le projet de loi du Gouvernement (gouvernement, signataires et leur rôle, stade) et les recours au 49.3 sur ce texte avec leurs motions de censure ; sur un dossier d'engagement, le texte visé ; `null` pour les autres dossiers. `application` : la loi issue du dossier et ses mesures d'application (comptes, délai de six mois, délai médian), `null` sans loi suivie. `renvoisResume` : les articles et textes de loi cités par le résumé IA (voir plus bas) |
+| `GET` | `/api/v1/dossiers/:uid` | Fiche complète d'un dossier (titre, statut, procédure, résumé IA). `gouvernement` : le projet de loi du Gouvernement (gouvernement, signataires et leur rôle, stade) et les recours au 49.3 sur ce texte avec leurs motions de censure ; sur un dossier d'engagement, le texte visé ; `null` pour les autres dossiers. `application` : la loi issue du dossier et ses mesures d'application (comptes, délai de six mois, délai médian), `null` sans loi suivie. `renvoisResume` : les articles et textes de loi cités par le résumé IA (voir plus bas). `reprend` et `reprisPar` : textes déposés avant lui qu'il reprend, et textes déposés après lui qui le reprennent (voir plus bas) |
 | `GET` | `/api/v1/dossiers/:uid/chronologie` | Étapes du parcours du texte, d'une chambre à l'autre |
 | `GET` | `/api/v1/dossiers/:uid/scrutins` | Tous les scrutins publics rattachés à ce texte |
 | `GET` | `/api/v1/dossiers/:uid/amendements` | Amendements déposés sur le dossier |
@@ -20,6 +20,10 @@ description: Dossiers législatifs de l'Assemblée et du Sénat, leur chronologi
 ### État d'un dossier
 
 `etat` vaut `en_cours`, `adopte`, `rejete`, `promulgue`, `caduc`, `retire` ou `fusionne`. Un dossier de l'Assemblée devient `caduc` quand son texte (projet, proposition de loi ou de résolution) était encore devant l'Assemblée à la fin de la législature, ou quand il attend au Sénat et que le dossier du Sénat le déclare caduc (proposition non examinée à l'ouverture de la troisième session ordinaire suivant son dépôt, ou dont tous les auteurs ont quitté le Sénat). La source de l'Assemblée ne publie pas cet état : CLAIR le déduit du dernier acte du dossier. Un texte retransmis dans la législature suivante redevient `en_cours`.
+
+### Textes repris
+
+Sur `/api/v1/dossiers/:uid` (cache 1 h), `reprend` liste les textes déposés avant ce texte qu'il reprend, et `reprisPar` les textes déposés après lui qui le reprennent. Le périmètre : les propositions de loi déposées à l'Assemblée depuis la 15e législature, comparées mot pour mot, sans IA. Chaque entrée porte `uid`, `titre`, `legislature`, `dateDepot` (`AAAA-MM-JJ`), `etat`, `relation` (`reprend` : l'essentiel du texte ancien se retrouve dans le récent ; `en_partie` : une partie), `partRetrouvee` (part des mots du texte ancien retrouvée dans le récent, de 0 à 1), `partReprise` (part des mots du texte récent venue de l'ancien) et `auteur` (premier signataire et son groupe au jour du dépôt, `null` s'il n'est pas reconnu). Tri : `reprend` d'abord, puis la plus forte des deux parts, puis le dépôt le plus récent. C'est un rapprochement automatique : un lien `en_partie` entre textes aux sujets éloignés peut venir d'une clause de financement commune.
 
 ---
 

@@ -1703,6 +1703,30 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
     query: AMENDEMENTS_COMMISSION_SENAT_RECENTS_SQL,
   },
 
+  // ---- Textes repris (#165) ----
+  textes_repris_count: {
+    type: 'threshold',
+    // 1 184 « reprend » + 2 300 « en partie » sur les dépôts des 15e à 17e
+    // législatures, mesurés le 23/12/2026. Recalculés chaque nuit en entier :
+    // une chute veut dire des textes déposés qu'on ne lit plus (gabarit de
+    // l'AN changé), ou une table jamais remplie (`sync-textes-deposes --tous`).
+    label: 'Liens de reprise entre textes déposés',
+    min: 3000,
+    query: `SELECT COUNT(*)::int AS value FROM dossiers_reprises`,
+  },
+  textes_repris_sens: {
+    type: 'invariant',
+    label: 'Liens de reprise dont le texte repris est déposé après le texte qui le reprend',
+    min: 0,
+    max: 0,
+    // Le lien va du plus récent au plus ancien. Une ligne ici : une date de
+    // dépôt corrigée par la source depuis le calcul, ou un calcul faux.
+    query: `SELECT COUNT(*)::int AS value FROM dossiers_reprises r
+      JOIN dossiers_legislatifs d ON d.id = r.dossier_id
+      JOIN dossiers_legislatifs a ON a.id = r.dossier_repris_id
+      WHERE (d.date_depot AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Paris')::date < (a.date_depot AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Paris')::date OR r.dossier_id = r.dossier_repris_id`,
+  },
+
   // ---- Pétitions citoyennes (#84) ----
   petitions_an_count: {
     type: 'threshold',

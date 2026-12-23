@@ -4,6 +4,7 @@ import {
   articleKeyFromLibelle,
   articleKeyFromArticleVise,
   texteUrl,
+  pageDUnAutreTexte,
 } from './textes-client';
 
 // Reproduit les pièges réels de la page AN : feuille de style qui déclare la
@@ -157,6 +158,27 @@ describe('articleKeyFromArticleVise', () => {
 
   it('se raccorde à la clé issue du libellé', () => {
     expect(articleKeyFromArticleVise('ART. PREMIER')!.key).toBe(articleKeyFromLibelle('Article 1er'));
+  });
+});
+
+describe('pageDUnAutreTexte', () => {
+  const page = (couverture: string) =>
+    `<html><head><style>.assnat9ArticleNum0 { }</style></head><body>${couverture}
+     <p class="assnat9ArticleNum">Article 1er</p><p>Le projet de loi de finances est modifié.</p></body></html>`;
+
+  it("écarte un projet de loi servi sous la référence d'une proposition", () => {
+    const html = page('<p>PROJET DE LOI</p><p>MODIFIÉ PAR LE SÉNAT, relatif à la protection des enfants</p>');
+    expect(pageDUnAutreTexte('PIONANR5L17B3430', html)).toBe(true);
+    expect(pageDUnAutreTexte('PRJLANR5L17B3430', html)).toBe(false);
+  });
+
+  it('accepte une proposition, même quand la couverture coupe le mot', () => {
+    expect(pageDUnAutreTexte('PIONANR5L15B1394', page('<p>pro</p><p>POSITION DE LOI ORGANIQUE</p>'))).toBe(false);
+    expect(pageDUnAutreTexte('PNREANR5L17B0001', page('<p>PROPOSITION DE RÉSOLUTION EUROPÉENNE</p>'))).toBe(false);
+  });
+
+  it("ne lit pas la nature dans les articles, et n'écarte rien sans couverture lisible", () => {
+    expect(pageDUnAutreTexte('PIONANR5L17B0001', page(''))).toBe(false);
   });
 });
 

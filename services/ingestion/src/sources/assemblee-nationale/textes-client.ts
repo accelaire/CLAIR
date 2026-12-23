@@ -206,6 +206,26 @@ export function texteUrl(texteRef: string): string {
 }
 
 /**
+ * Vrai si la page servie est celle d'un autre texte : une référence de
+ * proposition (`PION`, `PNRE`) dont la couverture annonce un projet de loi, ou
+ * l'inverse. L'AN sert ainsi, sous PIONANR5L17B3430 (désordres fonciers
+ * outre-mer), le projet de loi relatif à la protection des enfants. La nature se
+ * lit avant le premier article, sans les espaces : certaines couvertures
+ * écrivent « pro POSITION DE LOI ».
+ */
+export function pageDUnAutreTexte(texteRef: string, html: string): boolean {
+  const $ = cheerio.load(html);
+  $('style, script, img').remove();
+  const texte = $.root().text();
+  const premierArticle = $(MARKER_SELECTOR).first().text();
+  const fin = premierArticle ? texte.indexOf(premierArticle) : -1;
+  const couverture = (fin >= 0 ? texte.slice(0, fin) : texte).replace(/\s+/g, '').toUpperCase();
+  const nature = couverture.match(/PROJETDELOI|PROPOSITIONDE(?:LOI|RÉSOLUTION)/)?.[0];
+  if (!nature) return false;
+  return texteRef.startsWith('PRJL') !== nature.startsWith('PROJET');
+}
+
+/**
  * Issue d'une récupération de texte.
  *
  * `unparsed` est distingué de `unavailable` à dessein : une page servie en 200
@@ -226,6 +246,10 @@ export async function fetchTexteArticles(texteRef: string): Promise<FetchTexteRe
     const { status, body } = await httpsGet(url);
     if (status !== 200) {
       logger.debug({ texteRef, status }, 'Texte AN indisponible');
+      return { status: 'unavailable', httpStatus: status };
+    }
+    if (pageDUnAutreTexte(texteRef, body)) {
+      logger.warn({ texteRef, url }, "Texte AN écarté : la page servie est celle d'un autre texte");
       return { status: 'unavailable', httpStatus: status };
     }
     const articles = parseArticles(body);

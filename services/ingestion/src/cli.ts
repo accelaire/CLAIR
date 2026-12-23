@@ -2428,6 +2428,57 @@ program
     }
   });
 
+program
+  .command('sync-textes-deposes')
+  .description("Récupérer les articles des propositions déposées à l'AN depuis la 15e législature (matière des textes repris, #165)")
+  .option('--tous', 'Tous les dépôts (premier remplissage, ~40 min), et non les 60 derniers jours')
+  .option('--limit <n>', 'Nombre maximum de textes téléchargés', (v: string) => parseInt(v, 10))
+  .option('--dry-run', 'Ne rien écrire')
+  .action(async (options: { tous?: boolean; limit?: number; dryRun?: boolean }) => {
+    try {
+      const { syncTextesDeposes } = await import('./workers/textes-articles.js');
+      const result = await syncTextesDeposes(options);
+      console.log(`\nTextes déposés      : ${result.textesConsideres}`);
+      console.log(`Déjà en base        : ${result.textesIgnores}`);
+      console.log(`Textes lus          : ${result.textesTraites}`);
+      console.log(`Non servis          : ${result.textesNonServis}`);
+      console.log(`Couverture seule    : ${result.textesGabaritInconnu}`);
+      console.log(`Articles écrits     : ${result.articlesEcrits}`);
+      process.exit(0);
+    } catch (error) {
+      logger.error({ error: errorMessage(error) }, 'sync-textes-deposes failed');
+      process.exit(1);
+    }
+  });
+
+program
+  .command('rapprocher-textes-repris')
+  .description('Textes déposés qui reprennent, en tout ou en partie, un texte déposé avant eux (#165, sans IA)')
+  .option('--dry-run', 'Ne rien écrire')
+  .option('--sortie <chemin>', 'Écrire les liens calculés dans ce fichier TSV')
+  .action(async (options: { dryRun?: boolean; sortie?: string }) => {
+    try {
+      const { rapprocherTextesRepris, calculerTextesRepris } = await import('./workers/textes-repris.js');
+      if (options.sortie) {
+        const { liens } = await calculerTextesRepris();
+        const fs = await import('fs');
+        fs.writeFileSync(options.sortie, liens.map((l) => [
+          l.relation, l.texteRef, l.texteReprisRef, l.partRetrouvee, l.partReprise, l.motsCommuns,
+        ].join('\t')).join('\n') + '\n');
+        console.log(`Liens : ${options.sortie}`);
+      }
+      const b = await rapprocherTextesRepris({ dryRun: options.dryRun });
+      const verbe = options.dryRun ? 'à ' : '';
+      console.log(`${b.textes} textes (${b.sansDispositif} sans dispositif), ${b.candidats} paires comparées`);
+      console.log(`${b.reprend} « reprend », ${b.enPartie} « en partie », ${b.ecartesSansFond} écartés faute de mots de fond`);
+      console.log(`${b.crees} ${verbe}créés, ${b.modifies} ${verbe}modifiés, ${b.supprimes} ${verbe}supprimés, en ${(b.dureeMs / 1000).toFixed(1)} s`);
+      process.exit(0);
+    } catch (error) {
+      logger.error({ error: errorMessage(error) }, 'rapprocher-textes-repris failed');
+      process.exit(1);
+    }
+  });
+
 // =============================================================================
 // COMMANDE: sync-index-legi
 // =============================================================================
