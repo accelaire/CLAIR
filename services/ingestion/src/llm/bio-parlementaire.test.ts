@@ -191,3 +191,21 @@ describe('signatureEditoriale — postes et présidences (SPEC-BILAN-MINISTRE §
       .toBe(signatureEditoriale({ ...base, fonctionsHorsChambre: [autre, poste] }));
   });
 });
+
+describe('signatureEditoriale — fonctions locales (#198)', () => {
+  const mairie = { cle: 'commune:maire:59512' };
+
+  it("ne change pas l'empreinte des fiches sans fonction locale", () => {
+    expect(signatureEditoriale({ ...base, fonctionsLocales: [] })).toBe(signatureEditoriale(base));
+    expect(signatureEditoriale({ ...base, fonctionsLocales: undefined })).toBe(signatureEditoriale(base));
+  });
+
+  it('change quand une mairie est prise ou quittée, pas selon l’ordre de lecture', () => {
+    const region = { cle: 'region:president:32' };
+    const maire = signatureEditoriale({ ...base, fonctionsLocales: [mairie] });
+    expect(maire).not.toBe(signatureEditoriale(base));
+    expect(signatureEditoriale({ ...base, fonctionsLocales: [mairie, region] })).not.toBe(maire);
+    expect(signatureEditoriale({ ...base, fonctionsLocales: [mairie, region] }))
+      .toBe(signatureEditoriale({ ...base, fonctionsLocales: [region, mairie] }));
+  });
+});

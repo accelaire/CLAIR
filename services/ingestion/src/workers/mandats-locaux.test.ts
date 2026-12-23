@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mandatsVoulus, reservesDesParlementaires, type PersonneSuivie } from './mandats-locaux';
+import { chargerFonctionsLocalesEnVue, mandatsVoulus, reservesDesParlementaires, type PersonneSuivie } from './mandats-locaux';
 import type { LigneRne } from '../sources/repertoire-elus/rne';
 
 const jour = (j: string) => new Date(`${j}T00:00:00Z`);
@@ -79,5 +79,32 @@ describe('reservesDesParlementaires', () => {
     expect(reserve(ancien, mandat('x', 'maire', '2026-03-21'))).toBeNull();
     const depute = personne({ id: 'y', actif: true, debutSiege: jour('2026-10-08') });
     expect(reserve(depute, mandat('y', 'maire', '2026-03-21', jour('2027-02-20')))).toBeNull();
+  });
+});
+
+describe('chargerFonctionsLocalesEnVue', () => {
+  it('ne donne à la fiche IA que les mairies et présidences publiées', async () => {
+    let where: unknown;
+    const ligne = (parlementaireId: string, famille: string, role: string, libelle: string) =>
+      ({ parlementaireId, cle: `${famille}:${role}:x`, famille, role, libelle });
+    const prisma = {
+      mandatLocal: {
+        findMany: async (args: { where: unknown }) => {
+          where = args.where;
+          return [
+            ligne('ciotti', 'commune', 'maire', 'Maire de Nice'),
+            ligne('ciotti', 'intercommunalite', 'president', 'Président du conseil communautaire (Métropole)'),
+            ligne('goujon', 'arrondissement', 'maire', "Maire d'arrondissement (Paris, 15e secteur)"),
+            ligne('pecresse', 'region', 'president', 'Présidente du conseil régional (Île-de-France)'),
+          ];
+        },
+      },
+    };
+    const fonctions = await chargerFonctionsLocalesEnVue(prisma as never);
+    expect([...fonctions].map(([id, f]) => [id, f.map((x) => x.libelle)])).toEqual([
+      ['ciotti', ['Maire de Nice']],
+      ['pecresse', ['Présidente du conseil régional (Île-de-France)']],
+    ]);
+    expect(where).toMatchObject({ disparuLe: null, reserve: null });
   });
 });

@@ -14,6 +14,7 @@ import {
 } from '../llm/prompts.js';
 import { defautsBio, signatureEditoriale } from '../llm/bio-parlementaire.js';
 import { chargerFonctionsHorsChambre, jourCivil } from './fonctions-hors-chambre.js';
+import { chargerFonctionsLocalesEnVue } from './mandats-locaux.js';
 import { fetchWikipediaBio } from '../sources/wikipedia/client.js';
 import { fetchWikidataFacts } from '../sources/wikidata/client.js';
 import { estPatrimoine, LIBELLES_DOCUMENT, TYPES_PARLEMENTAIRES } from '../sources/hatvp/declarations-normalisation.js';
@@ -162,9 +163,12 @@ export async function enrichParlementairesIA(
 
   const mistral = new CLAIRMistralClient();
   const limiter = pLimit(concurrency);
-  // Postes ministériels et présidences, par fiche : dans le prompt et dans
+  // Postes ministériels, présidences et fonctions locales, par fiche : dans le prompt et dans
   // l'empreinte (quelques centaines de lignes, lues une fois).
-  const fonctionsHorsChambre = await chargerFonctionsHorsChambre(prisma);
+  const [fonctionsHorsChambre, fonctionsLocales] = await Promise.all([
+    chargerFonctionsHorsChambre(prisma),
+    chargerFonctionsLocalesEnVue(prisma),
+  ]);
 
   // Plus de dépendance web dure. Le socle sourcé de chaque fiche, c'est NOTRE dossier
   // parlementaire (mandats, votes, présence, HATVP), toujours présent. Wikipédia et
@@ -236,6 +240,7 @@ export async function enrichParlementairesIA(
         ...f,
         groupe: f.groupe?.nom,
         fonctionsHorsChambre: fonctionsHorsChambre.get(f.id),
+        fonctionsLocales: fonctionsLocales.get(f.id),
       }))
       // Les plus anciennes d'abord ; départage par id pour un ordre stable.
       .sort((a, b) =>
@@ -326,6 +331,7 @@ export async function enrichParlementairesIA(
             circonscription: parl.circonscription,
             mandatsParlementaires: parl.mandatsParlementaires,
             fonctionsHorsChambre: fonctions,
+            fonctionsLocales: fonctionsLocales.get(parl.id),
           });
 
           if (!bypassHash && parl.iaContentHash === contentHash) {
@@ -417,6 +423,7 @@ export async function enrichParlementairesIA(
               dateDebut: jourCivil(f.dateDebut),
               dateFin: f.dateFin ? jourCivil(f.dateFin) : null,
             })),
+            fonctionsLocales: fonctionsLocales.get(parl.id),
             lobbyingActions: lobbyActions.map(a => ({
               lobbyiste: a.lobbyiste.nom,
               type: a.lobbyiste.type,

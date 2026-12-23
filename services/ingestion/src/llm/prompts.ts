@@ -881,6 +881,9 @@ export interface ParlementairePromptData {
     dateFin: string | null;
   }[];
 
+  /** Mairies et présidences locales en cours, sans date (Répertoire national des élus). */
+  fonctionsLocales?: { libelle: string }[];
+
   // Lobbying ciblant ce parlementaire
   lobbyingActions: LobbyingTarget[];
 
@@ -981,6 +984,19 @@ export function buildParlementaireResumePrompt(data: ParlementairePromptData): s
       const gouvernement = f.gouvernement ? `, gouvernement ${f.gouvernement}` : '';
       parts.push(`${f.libelle}${gouvernement} : ${f.dateDebut} → ${f.dateFin ?? 'en cours'}`);
     }
+  }
+
+  // Fonctions locales : la consigne est ici et non dans le prompt système, dont
+  // tout changement périme la fiche des 2 600 autres (PROMPT_PARLEMENTAIRE_VERSION).
+  if (data.fonctionsLocales?.length) {
+    parts.push("\n--- Fonctions locales en cours (Répertoire national des élus, font foi) ---");
+    for (const f of data.fonctionsLocales) parts.push(f.libelle);
+    parts.push(
+      "Présente-les comme ses fonctions d'aujourd'hui. Leur date de début n'est pas connue ici : n'en donne une que si une autre source la fournit. "
+      + (data.actif
+        ? `La personne est toujours ${role} : n'écris pas qu'elle a quitté son siège, et n'explique pas ce cumul.`
+        : "N'écris pas qu'elle a quitté le Parlement pour les exercer, sauf si une source le dit."),
+    );
   }
 
   // Mandats et fonctions

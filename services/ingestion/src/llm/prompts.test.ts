@@ -554,6 +554,15 @@ describe('buildParlementaireResumePrompt — ancien parlementaire', () => {
     expect(parl()).toContain('2024-07-18 → terminé (date non publiée) : Membre — Commission permanente');
   });
 
+  it('donne une mairie en cours sans date, et ne dit rien des autres fiches', () => {
+    const fonctionsLocales = [{ libelle: 'Maire de Roubaix' }];
+    const ancien = parl({ fonctionsLocales });
+    expect(ancien).toContain('--- Fonctions locales en cours (Répertoire national des élus, font foi) ---\nMaire de Roubaix\n');
+    expect(ancien).toContain("N'écris pas qu'elle a quitté le Parlement pour les exercer");
+    expect(parl({ actif: true, fonctionsLocales })).toContain('La personne est toujours député');
+    expect(parl()).not.toContain('Fonctions locales');
+  });
+
   it('garde en cours une fonction au gouvernement, qui survit au mandat, avec son portefeuille et son gouvernement', () => {
     const prompt = parl({
       fonctionsHorsChambre: [
