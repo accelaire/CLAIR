@@ -62,6 +62,7 @@ export interface MockPrismaClient {
   gouvernement: MockPrismaModel;
   question: MockPrismaModel;
   hatvpDeclaration: MockPrismaModel;
+  mandatLocal: MockPrismaModel;
   loiApplication: MockPrismaModel;
   reunion: MockPrismaModel;
   auditionGouvernement: MockPrismaModel;
@@ -108,6 +109,8 @@ export function createMockPrismaClient(): MockPrismaClient {
     loiApplication: { ...createMockModel(), findMany: vi.fn(async () => []) },
     // Déclarations HATVP de la fiche (G4) : aucune par défaut.
     hatvpDeclaration: { ...createMockModel(), findMany: vi.fn(async () => []) },
+    // Mandats locaux de la fiche (#198) : aucun par défaut.
+    mandatLocal: { ...createMockModel(), findMany: vi.fn(async () => []) },
     // Agenda : réunions, auditions du Gouvernement et actes du bilan, aucun par défaut.
     reunion: { ...createMockModel(), findMany: vi.fn(async () => []) },
     auditionGouvernement: { ...createMockModel(), findMany: vi.fn(async () => []) },

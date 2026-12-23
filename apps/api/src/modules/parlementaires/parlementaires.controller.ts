@@ -21,6 +21,7 @@ import { QuestionsService } from '../questions/questions.service';
 import { questionsParlementaireQuerySchema } from '../questions/questions.schema';
 import { NATURES_QUESTION, STATUTS_QUESTION } from '../questions/questions-stats';
 import { DeclarationsHatvpService, DEFINITIONS_DECLARATIONS } from '../declarations-hatvp/declarations-hatvp.service';
+import { DEFINITION_MANDATS_LOCAUX } from './mandats-locaux';
 import {
   INTERVENTIONS_DE_FOND,
   journeeDeSeance,
@@ -204,7 +205,7 @@ function createParlementairesRoutes(forcedChambre?: Chambre): FastifyPluginAsync
       schema: {
         tags: [chambreLabel],
         summary: `Détail d'un ${chambreLabel.toLowerCase().slice(0, -1)}`,
-        description: `Retourne les informations détaillées d'un ${chambreLabel.toLowerCase().slice(0, -1)}`,
+        description: `Retourne les informations détaillées d'un ${chambreLabel.toLowerCase().slice(0, -1)}. ${DEFINITION_MANDATS_LOCAUX}`,
         params: {
           type: 'object',
           required: ['slug'],
