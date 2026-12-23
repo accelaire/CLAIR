@@ -24,7 +24,7 @@ export interface TexteRepris {
   auteur: {
     slug: string;
     nom: string;
-    groupe: { slug: string; nomCourt: string | null; couleur: string | null } | null;
+    groupe: { slug: string; nom: string; couleur: string | null } | null;
   } | null;
 }
 
@@ -40,7 +40,7 @@ interface Ligne {
   auteur_slug: string | null;
   auteur_nom: string | null;
   groupe_slug: string | null;
-  groupe_nom_court: string | null;
+  groupe_nom: string | null;
   groupe_couleur: string | null;
 }
 
@@ -65,7 +65,7 @@ export async function reprisesDuDossier(
     SELECT l.sens, d.uid, d.titre, d.legislature, d.date_depot, d.etat,
            l.relation, l.part_retrouvee, l.part_reprise,
            p.slug AS auteur_slug, trim(concat_ws(' ', p.prenom, p.nom)) AS auteur_nom,
-           gp.slug AS groupe_slug, gp.nom_court AS groupe_nom_court, gp.couleur AS groupe_couleur
+           gp.slug AS groupe_slug, COALESCE(gp.nom_court, gp.nom) AS groupe_nom, gp.couleur AS groupe_couleur
     FROM liens l
     JOIN dossiers_legislatifs d ON d.id = l.autre_id
     -- Premier signataire : l'acteur AN du dépôt, ou l'identifiant qu'un député
@@ -110,7 +110,7 @@ export async function reprisesDuDossier(
       ? {
           slug: l.auteur_slug,
           nom: l.auteur_nom,
-          groupe: l.groupe_slug ? { slug: l.groupe_slug, nomCourt: l.groupe_nom_court, couleur: l.groupe_couleur } : null,
+          groupe: l.groupe_slug ? { slug: l.groupe_slug, nom: l.groupe_nom ?? l.groupe_slug, couleur: l.groupe_couleur } : null,
         }
       : null,
   });

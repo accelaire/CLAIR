@@ -30,7 +30,7 @@ export interface TexteRepris {
   auteur: {
     slug: string;
     nom: string;
-    groupe: { slug: string; nomCourt: string | null; couleur: string | null } | null;
+    groupe: { slug: string; nom: string; couleur: string | null } | null;
   } | null;
 }
 
@@ -72,7 +72,7 @@ function Ligne({ texte, sens }: { texte: TexteRepris; sens: 'reprend' | 'reprisP
                     className="h-2 w-2 rounded-full"
                     style={{ backgroundColor: texte.auteur.groupe.couleur || '#888' }}
                   />
-                  {texte.auteur.groupe.nomCourt ?? texte.auteur.groupe.slug}
+                  {texte.auteur.groupe.nom}
                 </>
               )}
             </span>
