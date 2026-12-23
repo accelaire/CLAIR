@@ -145,6 +145,8 @@ Code : `services/ingestion/src/checks/data-quality.ts`. Le contrôle réussit si
 | Déclarations HATVP avec un contenu qui ne sont pas des déclarations d'intérêts |
 | Déclarations HATVP dont le contenu reprend le nom du conjoint |
 | Liste des déclarations de la HATVP inchangée depuis plus de 30 jours |
+| Communes dont deux fiches seraient maires en même temps |
+| Répertoire national des élus : fichier des maires vieux de plus de 6 mois |
 | Questions au Gouvernement de chambre, nature ou statut hors des valeurs prévues |
 | Questions datées avant le début de leur législature (Assemblée : 20 juin 2012 pour la 14e, juin 2017 ensuite), avant le 14 février 1978 (Sénat) ou plus de 14 jours dans le futur (date mal lue ; les chambres publient d'avance le prochain Journal officiel) |
 | Questions répondues sans date de réponse, ou porteuses d'une réponse sans être répondues |
@@ -185,6 +187,8 @@ Code : `services/ingestion/src/checks/data-quality.ts`. Le contrôle réussit si
 | Textes d'application trouvés dans l'index LEGI (%) | 98 |
 | Déclarations HATVP des parlementaires et des membres du Gouvernement | 3 000 |
 | Déclarations d'intérêts publiées dont le contenu a été retrouvé dans le XML de la HATVP (%) | 98 |
+| Mandats locaux en cours de parlementaires, en exercice et anciens | 1 400 |
+| Parlementaires, en exercice et anciens, maires aujourd'hui | 140 |
 | Interventions | 500 000 |
 | Liens débat → scrutin (Assemblée) | 130 000 |
 | Scrutins de l'Assemblée dont on montre le débat | 11 500 |
@@ -243,6 +247,7 @@ Le périmètre des taux de liaison au Sénat commence à la session 2024, parce 
 
 - **Intégrité des scrutins multi-amendements** : pour chaque scrutin portant sur des « amendements identiques », les numéros extraits du titre sont comparés aux amendements rattachés (manquants, en trop).
 - **Liens des sujets** : couverture des liens « construction » et « contexte », et vérification HTTP d'un échantillon de 10 liens tirés au hasard (délai de 5 s ; une erreur réseau compte comme « non vérifié », pas comme un lien mort).
+- **Mandats locaux** : liste les parlementaires en exercice affichés comme maires.
 
 ---
 

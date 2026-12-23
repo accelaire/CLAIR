@@ -96,6 +96,12 @@ const SECTIONS = [
     tables: ["hatvp_declarants", "hatvp_declarations"],
   },
   {
+    titre: "Mandats locaux",
+    intro:
+      "Un mandat local pointe vers la fiche de la personne (`parlementaires`), en exercice ou ancienne. `cle` l'identifie d'une version du Répertoire national des élus à l'autre.",
+    tables: ["mandats_locaux"],
+  },
+  {
     titre: "Pétitions citoyennes",
     intro:
       "Une étape d'agenda pointe vers sa réunion (`reunions`), une étape « rapport » vers son dossier de la procédure « Pétitions » (`dossiers_legislatifs`) ; une pétition de l'Assemblée vers sa commission (`commissions`).",

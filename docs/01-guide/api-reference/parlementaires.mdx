@@ -16,7 +16,7 @@ Les trois préfixes servent les mêmes routes sur la même table : `/parlementai
 | `GET` | `/api/v1/parlementaires` | Liste paginée des parlementaires (Assemblée et Sénat) |
 | `GET` | `/api/v1/deputes` | Même liste, restreinte aux députés |
 | `GET` | `/api/v1/senateurs` | Même liste, restreinte aux sénateurs |
-| `GET` | `/api/v1/parlementaires/:slug` | Fiche d'un parlementaire : identité, mandats, statistiques, fiche IA. `fonctionsGouvernementales` liste ses postes ministériels et sa présidence de la République, s'il en a (voir `/gouvernements`) ; ils ne figurent pas dans `mandats`. Chaque poste porte `bilan` quand des données existent (`textes` : `null` avant octobre 1977, sinon projets signés comme chef de file ou cosignataire, avec leur `couverture`, partielle avant juin 2012 ; `reponses` : réponses en séance par chambre, `null` avant juin 2017 ; `premierMinistre` : ses 49.3 et motions, depuis 1959), `membreSlug`, qui donne le détail à `/gouvernements/membres/:slug`, et le `rangProtocolaire` et le `domaine` du poste. Chaque poste depuis 1978 porte aussi `questions`, les statistiques des questions reçues par le poste (les questions au ministre déduit, Sénat avant juin 2002, à part dans `deduites`) (voir `/gouvernements/:slug/questions`). `listes` donne la taille des listes de la fiche avec leurs filtres par défaut (`votes`, `interventions`, `amendements` déposés ou cosignés, dont `amendementsDeposes`, et `questions` déposées). `declarations` : ses déclarations HATVP, sans leur contenu (voir `/:slug/declarations`) |
+| `GET` | `/api/v1/parlementaires/:slug` | Fiche d'un parlementaire : identité, mandats, statistiques, fiche IA. `fonctionsGouvernementales` liste ses postes ministériels et sa présidence de la République, s'il en a (voir `/gouvernements`) ; ils ne figurent pas dans `mandats`. Chaque poste porte `bilan` quand des données existent (`textes` : `null` avant octobre 1977, sinon projets signés comme chef de file ou cosignataire, avec leur `couverture`, partielle avant juin 2012 ; `reponses` : réponses en séance par chambre, `null` avant juin 2017 ; `premierMinistre` : ses 49.3 et motions, depuis 1959), `membreSlug`, qui donne le détail à `/gouvernements/membres/:slug`, et le `rangProtocolaire` et le `domaine` du poste. Chaque poste depuis 1978 porte aussi `questions`, les statistiques des questions reçues par le poste (les questions au ministre déduit, Sénat avant juin 2002, à part dans `deduites`) (voir `/gouvernements/:slug/questions`). `listes` donne la taille des listes de la fiche avec leurs filtres par défaut (`votes`, `interventions`, `amendements` déposés ou cosignés, dont `amendementsDeposes`, et `questions` déposées). `declarations` : ses déclarations HATVP, sans leur contenu (voir `/:slug/declarations`). `mandatsLocaux` : ses mandats locaux en cours (voir ci-dessous) |
 | `GET` | `/api/v1/parlementaires/:slug/votes` | Votes du parlementaire, filtrables |
 | `GET` | `/api/v1/parlementaires/:slug/votes/dossiers` | Ses votes résumés dossier par dossier |
 | `GET` | `/api/v1/parlementaires/:slug/amendements` | Amendements déposés et cosignés, ou les uns ou les autres (`role`) |
@@ -72,6 +72,17 @@ Les statistiques d'une fiche portent sur toute la carrière parlementaire, les d
 - `contenu` (déclarations d'intérêts publiées) : section par section (`activitesProfessionnelles`, `activitesConsultant`, `organesDirigeants`, `participationsFinancieres`, `activitesConjoint`, `fonctionsBenevoles`, `mandatsElectifs`, `collaborateurs`, `observations`), chacune avec `neant` et ses `elements` (`champs`, `remuneration` par année, `conservee`, `commentaire`). Les textes sont ceux que le déclarant a saisis, sans correction ; « [Données non publiées] » marque ce que la HATVP ne publie pas. Le nom du conjoint n'est jamais repris.
 - Le patrimoine d'un membre du Gouvernement est listé avec son `document`, sans `contenu` : la loi ne prévoit la réutilisation que des déclarations d'intérêts (loi 2013-907, art. 5 IV).
 - `?contenu=dernier` ne donne le contenu que de la déclaration d'intérêts la plus récente de chaque fonction ; les autres gardent `contenuDisponible`.
+
+## 🏘️ Mandats locaux d'un parlementaire
+
+Sur `GET /api/v1/parlementaires/:slug` (aussi sous `/deputes` et `/senateurs`), le champ `mandatsLocaux` donne les mandats locaux en cours de la personne, pour les fiches en exercice comme pour les anciennes. Sources : Répertoire national des élus (ministère de l'Intérieur, data.gouv.fr, Licence Ouverte 2.0, trimestriel) et, pour les seuls sénateurs en exercice, `ODSEN_MANDAT_LOCAL.csv` (data.senat.fr, relu chaque nuit).
+
+- `source` : `nom`, `url` et `licence`.
+- `mandats` : fonctions exécutives d'abord. Chaque entrée porte `famille`, `role`, `libelle`, `lieu`, `codeInsee` (pour une commune), `debutMandat` et `sourceDate`.
+- `debutMandat` indique le début du mandat en cours, pas une ancienneté (un maire réélu en mars 2026 porte cette date).
+- Seuls les mandats actifs et sans réserve sont servis : les mandats disparus du répertoire et ceux sous réserve (fonction exécutive locale d'un député antérieure à son siège, ou mandat terminé ou non confirmé selon le Sénat) ne sortent pas.
+
+---
 
 ## 🗳️ Votes d'un parlementaire
 
