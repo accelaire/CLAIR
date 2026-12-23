@@ -81,6 +81,24 @@ export default function ParlementairePage() {
           </div>
         </section>
 
+        {/* Cumul : code électoral, art. LO 141, LO 141-1 et LO 151 */}
+        <section id="cumul" className="mt-10 scroll-mt-20">
+          <h2 className="text-2xl font-bold">Peut-on être parlementaire et maire ?</h2>
+          <div className="mt-4 space-y-3 text-muted-foreground">
+            <p>
+              <strong className="text-foreground">Non, sauf pour un temps</strong> : depuis 2017, un député ou un
+              sénateur ne peut plus être maire ou adjoint, ni présider ou vice-présider une intercommunalité, un
+              département ou une région. Il peut rester simple conseiller, dans certaines limites.
+            </p>
+            <p>
+              <strong className="text-foreground">Le délai</strong> : élu maire, il a 30 jours pour faire cesser ce
+              cumul. Si l&apos;élection est contestée devant le juge, les 30 jours ne courent qu&apos;après le jugement
+              définitif. Il exerce les deux mandats jusque-là : c&apos;est pourquoi une fiche peut afficher
+              « Député et maire ».
+            </p>
+          </div>
+        </section>
+
         {/* Rôle */}
         <section className="mt-10">
           <h2 className="text-2xl font-bold">Le rôle</h2>

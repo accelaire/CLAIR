@@ -151,12 +151,12 @@ export function fonctionParlementaire({
  * Sous un titre au Gouvernement, « Mandat terminé » ne disait pas quel mandat :
  * la fiche de Sébastien Lecornu, Premier ministre, enchaînait avec « Mandat
  * terminé · dernier groupe ». Elle dit alors « Ancien sénateur » (#129).
- * Ailleurs, la mention ne change pas.
+ * De même sous une mairie (#198). Ailleurs, la mention ne change pas.
  *
  * @param libelle `fonctionParlementaire(…).libelle` d'un mandat terminé (« ancien sénateur »).
  */
-export function mentionFinDeMandat(libelle: string, auGouvernement: boolean, aUnGroupe: boolean): string {
-  const tete = auGouvernement ? libelle.charAt(0).toUpperCase() + libelle.slice(1) : 'Mandat terminé';
+export function mentionFinDeMandat(libelle: string, sousUnTitre: boolean, aUnGroupe: boolean): string {
+  const tete = sousUnTitre ? libelle.charAt(0).toUpperCase() + libelle.slice(1) : 'Mandat terminé';
   return aUnGroupe ? `${tete} · dernier groupe :` : tete;
 }
 

@@ -6,6 +6,7 @@ import { regrouperPostes, type FonctionGouvernementale } from '@/lib/gouvernemen
 import { EntreeParcours } from '@/components/gouvernements/parcours';
 import { FonctionsMandat, type FonctionItem } from './fonctions-mandat';
 import { BilanPosteLigne } from './bilan-poste';
+import { fonctionEtLieu, type MandatLocal } from '@/lib/mandats-locaux';
 
 export interface MandatParlementaireItem {
   /** Chambre du MANDAT, qui peut différer de celle de la fiche (député élu sénateur). */
@@ -45,11 +46,33 @@ function moisAnnee(date: string): string {
 }
 
 /**
+ * Un mandat local, entrée de la frise au même rang qu'un mandat parlementaire.
+ * Le répertoire ne donne que ceux en cours, avec le début de la période : un
+ * maire réélu y repart de la dernière élection, comme un député à chaque législature.
+ */
+function EntreeMandatLocal({ mandat }: { mandat: MandatLocal }) {
+  const { fonction, lieu } = fonctionEtLieu(mandat.libelle);
+  return (
+    <li className="relative">
+      <span className="absolute -left-[1.85rem] top-1.5 h-3 w-3 rounded-full border-2 border-muted-foreground bg-background ring-2 ring-background" aria-hidden />
+      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+        <span className="font-medium">{fonction}</span>
+        <span className="text-xs text-muted-foreground">
+          {mandat.debutMandat ? `${moisAnnee(mandat.debutMandat)} → en cours` : 'en cours'}
+        </span>
+      </div>
+      {lieu && <p className="mt-1 text-sm text-muted-foreground">{lieu}</p>}
+    </li>
+  );
+}
+
+/**
  * Bloc « Mandats » unifié : la frise des mandats parlementaires (une période par
  * législature AN / mandature Sénat, avec le groupe et la circonscription de
  * l'époque) sert de colonne vertébrale, et chaque fonction (commission, groupe
  * d'études, mission…) s'y range sous le mandat de sa chambre qui la recouvre
- * (`lib/fonctions-par-mandat`).
+ * (`lib/fonctions-par-mandat`). Les postes au gouvernement et les mandats locaux
+ * y sont des entrées à part entière.
  *
  * Dégrade proprement : sans frise, on rend les fonctions telles quelles.
  */
@@ -59,6 +82,7 @@ export function MandatsBlock({
   sexe,
   fonctions = [],
   fonctionsGouvernementales = [],
+  mandatsLocaux = [],
 }: {
   mandats: MandatParlementaireItem[];
   /** Chambre de la fiche : celle des mandats qui ne disent pas la leur. */
@@ -67,15 +91,17 @@ export function MandatsBlock({
   fonctions?: FonctionItem[];
   /** Postes ministériels et présidence : entrées de la frise, pas fonctions d'un mandat. */
   fonctionsGouvernementales?: FonctionGouvernementale[];
+  /** Mandats locaux en cours : entrées de la frise eux aussi. */
+  mandatsLocaux?: readonly MandatLocal[];
 }) {
   // Du plus récent au plus ancien. L'API trie par législature puis par
   // mandature : dans une frise qui mêle les deux chambres, cet ordre les
   // regrouperait au lieu de suivre le temps.
   const mandats = [...mandatsRecus].sort((a, b) => b.dateDebut.localeCompare(a.dateDebut));
-  // Une frise des deux chambres nomme la fonction de chaque période : sans
-  // cela, « XVe législature » et « Mandature 2020 » se suivent sans dire que
-  // l'une est un mandat de député et l'autre de sénateur.
-  const deuxChambres = new Set(mandats.map((m) => chambreDuMandat(m, chambre))).size > 1;
+  // Une frise des deux chambres, ou qui a des mandats locaux, nomme la fonction de
+  // chaque période : sans cela, « XVe législature » et « Mandature 2020 » (ou
+  // « Maire de Nice ») se suivent sans dire que l'une est un mandat de député.
+  const nommerLaFonction = mandatsLocaux.length > 0 || new Set(mandats.map((m) => chambreDuMandat(m, chambre))).size > 1;
 
   const entete = (
     <div className="flex items-center gap-2 mb-4">
@@ -85,7 +111,7 @@ export function MandatsBlock({
   );
 
   // Pas de frise exploitable → on garde le rendu simple des fonctions.
-  if (mandats.length === 0 && fonctionsGouvernementales.length === 0) {
+  if (mandats.length === 0 && fonctionsGouvernementales.length === 0 && mandatsLocaux.length === 0) {
     return (
       <div>
         {entete}
@@ -99,13 +125,15 @@ export function MandatsBlock({
   // Sans mandat parlementaire à qui les rattacher, les fonctions suivent la frise.
   const fonctionsSansMandat = fonctions.filter((_, j) => rattachement[j] === null);
 
-  // Mandats et fonctions gouvernementales dans une seule frise, du plus récent
-  // au plus ancien. Les dates des mandats sont des horodatages ISO, celles des
-  // postes des dates civiles : la comparaison de chaînes reste juste.
+  // Mandats, fonctions gouvernementales et mandats locaux dans une seule frise, du
+  // plus récent au plus ancien. Les dates des mandats sont des horodatages ISO, les
+  // autres des dates civiles : la comparaison de chaînes reste juste.
   // Les postes reconduits d'un gouvernement à l'autre font une seule entrée.
   const entrees = [
     ...mandats.map((m, i) => ({ type: 'mandat' as const, debut: m.dateDebut, m, i })),
     ...regrouperPostes(fonctionsGouvernementales).map((g) => ({ type: 'gouvernement' as const, debut: g.dateDebut, g })),
+    // Sans date connue, un mandat local est quand même en cours : en tête.
+    ...mandatsLocaux.map((l) => ({ type: 'local' as const, debut: l.debutMandat ?? '9999', l })),
   ].sort((a, b) => b.debut.localeCompare(a.debut));
 
   return (
@@ -123,6 +151,7 @@ export function MandatsBlock({
               </EntreeParcours>
             );
           }
+          if (e.type === 'local') return <EntreeMandatLocal key={e.l.id} mandat={e.l} />;
           const { m, i } = e;
           const couleur = m.groupe?.couleur || '#888';
           const enCours = !m.dateFin;
@@ -152,7 +181,7 @@ export function MandatsBlock({
               <div className={enCours ? '' : 'opacity-75'}>
                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                   <span className="font-medium">
-                    {deuxChambres && `${fonction(chambreMandat, sexe)} · `}
+                    {nommerLaFonction && `${fonction(chambreMandat, sexe)} · `}
                     {periodeLabel(m, chambreMandat)}
                   </span>
                   <span className="text-xs text-muted-foreground">

@@ -54,7 +54,9 @@ import { BasculeVue, type VueFiche } from '@/components/parlementaire/bascule-vu
 import { MandatsBlock } from '@/components/parlementaire/mandats-timeline';
 import { fonctionsEnVue, presideUneAssemblee } from '@/lib/fonctions-en-vue';
 import { fonctionEnCours, type FonctionGouvernementale } from '@/lib/gouvernements';
-import { TitresFiche, titresDeLaFiche } from '@/components/parlementaire/titres-fiche';
+import { TitresFiche } from '@/components/parlementaire/titres-fiche';
+import { titresDeLaFiche } from '@/lib/titres-fiche';
+import { fonctionsLocalesEnVue, sourceMandatsLocaux, type MandatsLocaux } from '@/lib/mandats-locaux';
 import {
   FiltreChambre,
   paramChambre,
@@ -134,6 +136,8 @@ export interface DeputeDetail {
   }>;
   // Déclarations HATVP, telles que la HATVP les liste aujourd'hui (sans le contenu)
   declarations?: DeclarationHatvp[];
+  // Mandats locaux en cours (Répertoire national des élus)
+  mandatsLocaux?: MandatsLocaux;
 }
 
 interface VoteItem {
@@ -621,6 +625,7 @@ export default function PageClient({
     mandats: depute.mandatsParlementaires,
   });
   const gouvernementEnCours = fonctionEnCours(depute.fonctionsGouvernementales, depute.sexe);
+  const maireOuPresident = fonctionsLocalesEnVue(depute.mandatsLocaux?.mandats).length > 0;
   // Les sources de la ligne d'en-tête : ses fonctions au Gouvernement viennent de
   // l'Assemblée (AMO30), leur bilan et ses questions reçues des deux chambres,
   // l'application de ses lois de LexImpact.
@@ -631,6 +636,7 @@ export default function PageClient({
     ...(aGouvernement ? [SOURCE_AN] : []),
     ...(questionsRecues || fonctionsGouvernement.some((f) => f.bilan) ? [SOURCE_AN, SOURCE_SENAT] : []),
     ...(applicationLois?.data.chefDeFile || applicationLois?.data.cosignataire ? [sourceLexImpact(applicationLois.source.url)] : []),
+    ...sourceMandatsLocaux(depute.mandatsLocaux),
   ];
 
   return (
@@ -680,7 +686,7 @@ export default function PageClient({
               présente d'abord le Premier ministre), puis la présidence de
               l'assemblée, d'une commission ou d'un groupe (sans elle, rien ne
               disait que Gérard Larcher préside le Sénat, #118). */}
-          <TitresFiche titres={titresDeLaFiche(gouvernementEnCours, fonctionsEnVue(depute.mandats ?? []))} />
+          <TitresFiche titres={titresDeLaFiche(gouvernementEnCours, fonctionsEnVue(depute.mandats ?? []), fonction, depute.mandatsLocaux?.mandats)} />
 
           {/* Groupe. Pour un mandat terminé, le groupe affiché est celui du dernier
               mandat : présenté seul, il laissait croire à un élu en exercice (David
@@ -692,7 +698,7 @@ export default function PageClient({
               députés « terminés » le 22 juillet 2026), pas la date réelle. */}
           {!fonction.enCours && (
             <p className="mt-2 text-sm text-muted-foreground">
-              {mentionFinDeMandat(fonction.libelle, !!gouvernementEnCours, !!depute.groupe)}
+              {mentionFinDeMandat(fonction.libelle, !!gouvernementEnCours || maireOuPresident, !!depute.groupe)}
             </p>
           )}
           {/* La ligne du groupe reste la même que pour un élu en exercice : le
@@ -802,7 +808,8 @@ export default function PageClient({
       {/* Mandats et fonctions */}
       {((depute.mandats?.length ?? 0) > 0 ||
         (depute.mandatsParlementaires?.length ?? 0) > 0 ||
-        (depute.fonctionsGouvernementales?.length ?? 0) > 0) && (
+        (depute.fonctionsGouvernementales?.length ?? 0) > 0 ||
+        (depute.mandatsLocaux?.mandats.length ?? 0) > 0) && (
         <div className="mb-8">
           {/* Mandats : frise des législatures + fonctions en commission rattachées */}
           <MandatsBlock
@@ -811,6 +818,7 @@ export default function PageClient({
             chambre="assemblee"
             fonctions={depute.mandats ?? []}
             fonctionsGouvernementales={depute.fonctionsGouvernementales ?? []}
+            mandatsLocaux={depute.mandatsLocaux?.mandats}
           />
         </div>
       )}
