@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
   casseDeLieu,
+  cleMandat,
   deCommune,
+  estFonctionExecutive,
   lireLigneRne,
+  lireRole,
   mandatsDuCandidat,
   ordonnerMandats,
   regrouperPersonnes,
-} from './mandats-locaux';
-import type { LigneRne } from './mandats-locaux';
+  trouverParlementaire,
+} from './rne';
+import type { LigneRne } from './rne';
 
 // Lignes réelles du Répertoire national des élus (mise à jour du 11/08/2026),
 // ramenées aux colonnes lues.
@@ -116,6 +120,7 @@ describe('mandatsDuCandidat', () => {
     sexe: 'M',
     dateNaissance: naissance,
     mandat: { type: 'maire', libelle, depuis: '2026-03-15' },
+    exercice: { famille: 'commune', role: 'maire', code: null, lieu: libelle.replace(/^Maire de /, '') },
   });
 
   it('rattache au niveau A sur nom, prénom et date', () => {
@@ -163,5 +168,100 @@ describe('ordonnerMandats', () => {
       { type: 'maire', libelle: "Maire d'Aguilcourt", depuis: '2026-03-21' },
     ]);
     expect(tries.map((m) => m.type)).toEqual(['maire', 'departement', 'conseil_municipal']);
+  });
+});
+
+describe('lireRole', () => {
+  it.each([
+    ['Maire', 'maire'],
+    ["Maire d'arrondissement", 'maire'],
+    ['Maire déléguée', 'maire_delegue'],
+    ['Maire honoraire', 'membre'],
+    ['5ème adjoint au Maire', 'adjoint'],
+    ['Première adjointe au maire', 'adjoint'],
+    ['Président du conseil départemental', 'president'],
+    ['3ème Vice-président du conseil départemental', 'vice_president'],
+    ['Première Vice-Présidente du conseil régional', 'vice_president'],
+    ["Vice-président de l'organe éxécutif", 'vice_president'],
+    ["Membre de l'organe exécutif", 'executif'],
+    // N'est pas l'exécutif du département : la loi ne l'interdit pas de cumul.
+    ['Président de commission du conseil départemental', 'membre'],
+    ['', 'membre'],
+  ])('%s → %s', (fonction, role) => expect(lireRole(fonction)).toBe(role));
+});
+
+describe('estFonctionExecutive', () => {
+  it('vise les exécutifs locaux, pas les simples sièges ni les autres mandats', () => {
+    expect(estFonctionExecutive({ famille: 'commune', role: 'adjoint' })).toBe(true);
+    expect(estFonctionExecutive({ famille: 'intercommunalite', role: 'vice_president' })).toBe(true);
+    expect(estFonctionExecutive({ famille: 'region', role: 'membre' })).toBe(false);
+    expect(estFonctionExecutive({ famille: 'francais_etranger', role: 'president' })).toBe(false);
+  });
+});
+
+describe('cleMandat', () => {
+  const vicePresident = (rang: string) =>
+    lireLigneRne('epci', {
+      ...identite('MOUGENOT', 'Paul', 'M', '1970-01-01'),
+      "Libellé de l'EPCI": 'Cc De La Champagne Picarde',
+      'N° SIREN': '240200469',
+      'Libellé de la fonction': `${rang} Vice-président du conseil communautaire`,
+    })!;
+
+  it('garde la même clé quand seul le rang change', () => {
+    expect(cleMandat(vicePresident('5eme').exercice)).toBe('intercommunalite:vice_president:240200469');
+    expect(cleMandat(vicePresident('3eme').exercice)).toBe(cleMandat(vicePresident('5eme').exercice));
+  });
+});
+
+describe("maire d'arrondissement", () => {
+  it('ne se confond jamais avec le maire de la ville', () => {
+    const ligne = lireLigneRne('ca', {
+      ...identite('COUMET', 'Jérôme', 'M', '1967-01-01'),
+      'Code de la commune': '75056',
+      'Libellé de la commune': 'Paris',
+      'Libellé du secteur': 'Paris 13Eme Secteur',
+      'Libellé de la fonction': "Maire d'arrondissement",
+      'Date de début de la fonction': '2026-04-05',
+    })!;
+    expect(ligne.mandat).toEqual({ type: 'arrondissement', libelle: "Maire d'arrondissement (Paris, 13e secteur)", depuis: '2026-04-05' });
+    expect(ligne.exercice.famille).toBe('arrondissement');
+    expect(cleMandat(ligne.exercice)).toBe('arrondissement:maire:75056-PARIS13ESECTEUR');
+  });
+});
+
+describe('trouverParlementaire', () => {
+  const conseiller = (nom: string, prenom: string, naissance: string): LigneRne => ({
+    nom,
+    prenom,
+    sexe: 'F',
+    dateNaissance: naissance,
+    mandat: { type: 'conseil_municipal', libelle: 'Conseillère municipale de Bordeaux', depuis: '2026-03-15' },
+    exercice: { famille: 'commune', role: 'membre', code: '33063', lieu: 'Bordeaux' },
+  });
+  const fiche = { nom: 'Martin (Gironde)', prenom: 'Alexandra', dateNaissance: new Date('1976-07-28') };
+  const index = regrouperPersonnes([conseiller('MARTIN', 'Alexandra', '1976-07-28')]);
+
+  it('passe par le nom que le répertoire donne au parlementaire', () => {
+    const connue = [{ nom: 'MARTIN', prenom: 'Alexandra', dateNaissance: '1976-07-28' }];
+    expect(trouverParlementaire(fiche, index, connue)).toMatchObject({ confiance: 'B', personne: { nom: 'MARTIN' } });
+  });
+
+  it("ne rapproche pas deux noms différents hors des fichiers du Parlement", () => {
+    expect(trouverParlementaire(fiche, index, [])).toBeNull();
+  });
+
+  it('ne rapproche pas un homonyme né un autre jour', () => {
+    const autre = { ...fiche, nom: 'Martin', dateNaissance: new Date('1968-10-25') };
+    const connue = [{ nom: 'MARTIN', prenom: 'Alexandra', dateNaissance: '1976-07-28' }];
+    expect(trouverParlementaire(autre, index, connue)).toBeNull();
+  });
+
+  it('ne tranche pas entre deux parlementaires possibles', () => {
+    const deux = [
+      { nom: 'MARTIN', prenom: 'Alexandra', dateNaissance: '1976-07-28' },
+      { nom: 'MARTIN DUPONT', prenom: 'Alexandra', dateNaissance: '1976-07-28' },
+    ];
+    expect(trouverParlementaire(fiche, index, deux)).toBeNull();
   });
 });
