@@ -1706,7 +1706,7 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
   // ---- Textes repris (#165) ----
   textes_repris_count: {
     type: 'threshold',
-    // 1 174 « reprend » + 2 283 « en partie » sur les dépôts des 15e à 17e
+    // 1 184 « reprend » + 2 300 « en partie » sur les dépôts des 15e à 17e
     // législatures, mesurés le 23/12/2026. Recalculés chaque nuit en entier :
     // une chute veut dire des textes déposés qu'on ne lit plus (gabarit de
     // l'AN changé), ou une table jamais remplie (`sync-textes-deposes --tous`).
