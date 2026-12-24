@@ -121,6 +121,16 @@ export function etatDInscription(o: { dateCessation?: string | null; sortiDuRegi
   return null;
 }
 
+/**
+ * Retrait d'une fiche, tel qu'on le constate : « Au répertoire le 26 août 2026,
+ * absente le 24 décembre 2026 ». La HATVP n'en publie ni la date ni la raison.
+ */
+export function retraitEnLettres(retireeLe: string, dernierePresenceLe: string | null | undefined): string {
+  return dernierePresenceLe
+    ? `Au répertoire le ${jourLocal(dernierePresenceLe)}, absente le ${jourLocal(retireeLe)}`
+    : `Absente du répertoire, constaté le ${jourLocal(retireeLe)}`;
+}
+
 /** Page de l'organisation sur le site de la HATVP. */
 export const lienHatvp = (identifiantNational: string): string =>
   `https://www.hatvp.fr/fiche-organisation/?organisation=${encodeURIComponent(identifiantNational)}`;

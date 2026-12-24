@@ -14,6 +14,7 @@ import { depensesDeLExercice, etatDInscription, exerciceEnLettres, lienHatvp, tr
 import { BarreDOnglets, PanneauDOnglet } from '@/components/gouvernements/onglets';
 import { ActiviteDeclaree, LobbyisteLogo, type Activite } from '@/components/lobbying';
 import { STALE_TIME_LISTE_MS } from '@/lib/liste-ssr';
+import { ActivitesRetirees } from './ActivitesRetirees';
 import { Relations } from './Relations';
 
 export interface ActivitesResponse {
@@ -58,6 +59,7 @@ export interface LobbyisteDetail {
   exercices?: Exercice[];
   clientsCount?: number;
   mandatsCount?: number;
+  activitesRetireesCount?: number;
   adresse: string | null;
   ville: string | null;
   siteWeb: string | null;
@@ -118,6 +120,8 @@ export default function PageClient({
     ...(nbClients > 0 ? [{ cle: 'clients', libelle: 'Clients', compte: nbClients.toLocaleString('fr-FR') }] : []),
     ...(nbMandats > 0 ? [{ cle: 'mandats', libelle: 'Mandats', compte: nbMandats.toLocaleString('fr-FR') }] : []),
   ];
+  const nbRetirees = data?.data.activitesRetireesCount ?? 0;
+  if (nbRetirees > 0) onglets.push({ cle: 'retirees', libelle: 'Retirées du répertoire', compte: nbRetirees.toLocaleString('fr-FR') });
   const { actif, choisir, barre } = useOngletAncre(onglets.map((o) => o.cle), 'activites');
 
   if (isLoading) {
@@ -216,7 +220,7 @@ export default function PageClient({
 
       {sortie && (
         <p className="mb-8 rounded-lg border bg-muted/30 p-4">
-          Cette organisation ne figure plus au répertoire. La HATVP ne publie plus ses déclarations, CLAIR ne les affiche donc pas.
+          Cette organisation ne figure plus au répertoire et la HATVP ne publie plus ses déclarations.
         </p>
       )}
 
@@ -232,15 +236,15 @@ export default function PageClient({
             )}
             {lobbyiste.siteWeb && (
               <p className="flex items-center gap-2">
-                <Globe className="h-4 w-4 text-muted-foreground" />
+                <Globe className="h-4 w-4 shrink-0 text-muted-foreground" />
                 <a
                   href={lobbyiste.siteWeb.startsWith('http') ? lobbyiste.siteWeb : `https://${lobbyiste.siteWeb}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-primary hover:underline flex items-center gap-1"
+                  className="text-primary hover:underline flex min-w-0 items-center gap-1"
                 >
-                  {lobbyiste.siteWeb}
-                  <ExternalLink className="h-3 w-3" />
+                  <span className="min-w-0 break-all">{lobbyiste.siteWeb}</span>
+                  <ExternalLink className="h-3 w-3 shrink-0" />
                 </a>
               </p>
             )}
@@ -293,6 +297,13 @@ export default function PageClient({
       </div>
 
       {exercices.length > 1 && <Exercices exercices={exercices} />}
+
+      {sortie && nbRetirees > 0 && (
+        <section>
+          <h2 className="mb-4 text-xl font-semibold">Déclarations qui ne figurent plus au répertoire ({nbRetirees.toLocaleString('fr-FR')})</h2>
+          <ActivitesRetirees id={id} declarant={lobbyiste.nom} visible desinscrite={Boolean(lobbyiste.dateCessation)} />
+        </section>
+      )}
 
       {!sortie && (
         <>
@@ -359,6 +370,11 @@ export default function PageClient({
           {nbMandats > 0 && (
             <Panneau cle="mandats" actif={actif} onglets={onglets.length}>
               <Relations id={id} cote="mandats" visible={actif === 'mandats'} />
+            </Panneau>
+          )}
+          {nbRetirees > 0 && (
+            <Panneau cle="retirees" actif={actif} onglets={onglets.length}>
+              <ActivitesRetirees id={id} declarant={lobbyiste.nom} visible={actif === 'retirees'} desinscrite={false} />
             </Panneau>
           )}
         </>

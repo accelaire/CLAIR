@@ -19,6 +19,7 @@ Les données viennent du répertoire des représentants d'intérêts de la HATVP
 | `GET` | `/api/v1/lobbying/activites/:fiche` | Une fiche d'activité, par son identifiant HATVP, avec tous ses `tiers` |
 | `GET` | `/api/v1/lobbying/:id` | Fiche d'une organisation, avec tous ses exercices et ses 50 activités les plus récentes ; `actionsCount` donne le total |
 | `GET` | `/api/v1/lobbying/:id/activites` | Toutes les activités d'une organisation, paginées, filtrables par `cible` et par date de publication |
+| `GET` | `/api/v1/lobbying/:id/activites?retirees=true` | À la place, les déclarations que la HATVP a retirées du répertoire et que CLAIR a gardées |
 | `GET` | `/api/v1/lobbying/:id/clients` | Clients déclarés par une organisation, paginés |
 | `GET` | `/api/v1/lobbying/:id/mandats` | Organisations inscrites qui la déclarent comme cliente, paginées |
 
@@ -36,7 +37,8 @@ Les anciennes adresses `/actions`, `/actions/recent` et `/:id/actions` rendent l
 - **Noms de personnes** : la HATVP ne demande pas le nom des personnes contactées. `objet`, `observation`, `ciblePrecision` et `actionPrecision` sont des textes libres, où l'organisation nomme parfois quelqu'un. CLAIR les reprend tels quels et n'en tire aucun lien.
 - **Pour le compte de** : `tiers` donne les organisations pour lesquelles l'activité est menée. Les listes n'en donnent que 10, `tiersCount` est leur nombre. `enPropre` est vrai si l'organisation agit aussi, ou seulement, pour elle-même.
 - **Clients** : `lobbyiste` est renseigné quand le client est lui-même inscrit. Le rapprochement se fait par identifiant national, jamais par nom.
-- **Périmètre** : les listes, les compteurs, la recherche et le sitemap ne portent que sur les organisations présentes au répertoire du jour. Une organisation qui n'y est plus répond encore sur `/:id`, avec `sortiDuRegistreLe` (la date où CLAIR l'a constaté) et sans ses déclarations. `dateCessation` et `motifCessation` donnent la désinscription publiée par la HATVP.
+- **Périmètre** : les listes, les compteurs, la recherche et le sitemap ne portent que sur les organisations présentes au répertoire du jour. Une organisation qui n'y est plus répond encore sur `/:id`, avec `sortiDuRegistreLe` (la date où CLAIR l'a constaté) et sans compteur ni exercice. `dateCessation` et `motifCessation` donnent la désinscription publiée par la HATVP.
+- **Déclarations retirées** : la HATVP retire des fiches du répertoire, environ cinq ans après une désinscription ou plus tôt, sans dire pourquoi. CLAIR garde celles qu'il a relevées. `retireeLe` est le jour où leur absence a été constatée, `dernierePresenceLe` le dernier jour où elles y figuraient, quand il est plus ancien que la veille. `activitesRetireesCount` en donne le nombre. Elles n'entrent dans aucune autre liste ni aucun autre compteur. Une saisie en double, encore publiée pour le même exercice, n'est pas servie.
 - **Champs dépréciés** d'une activité : `description`, `dateDebut`, `cible` et `cibleNom` (la première cible seulement), `texteVise`, `texteViseNom`. `resultat`, `budget`, `dateFin`, `parlementaireId` et `sourceUrl`, toujours vides, sont retirés.
 
 Paramètres et schémas de réponse : [explorateur de l'API](/api). La liste, les secteurs, les statistiques et `/activites` sont mis en cache 12 h.

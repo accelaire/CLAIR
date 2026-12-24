@@ -313,10 +313,10 @@ Tables ajoutées le 12 décembre 2026, comptées après le premier passage en pr
 
 | Modèle | Table | Lignes | Contenu |
 | :--- | :--- | ---: | :--- |
-| `Lobbyiste` | `lobbyistes` | 4 149 | Représentants d'intérêts, dont 168 sortis du répertoire (`sorti_du_registre_le`, la date du constat). Nom, `nom_usage`, `sigle`, catégorie officielle, désinscription (`date_cessation`, `motif_cessation`) ; copie de la tranche et de l'effectif du dernier exercice déclaré, pour les listes |
-| `ExerciceLobby` | `exercices_lobby` | 24 360 | Exercices comptables : tranche telle que publiée (`montant_libelle`) et ses bornes, effectif décimal, `sans_activite`, `defaut_declaration`. `id` est celui de la HATVP |
-| `ActiviteLobby` | `activites_lobby` | 113 437 | Une ligne par fiche d'activité : objet, observation, domaines, tous les responsables publics visés (`cibles`), décisions, actions menées, `tiers`. `id` est l'identifiant de la fiche à la HATVP |
-| `ClientLobby` | `clients_lobby` | 21 663 | Clients déclarés, reliés à leur propre fiche (`lobbyiste_id`) par identifiant national, jamais par nom |
+| `Lobbyiste` | `lobbyistes` | 4 149 | Représentants d'intérêts, dont 168 sortis du répertoire (`sorti_du_registre_le`, la date du constat). Nom, `nom_usage`, `sigle`, catégorie officielle, désinscription (`date_cessation`, `motif_cessation`) ; copie de la tranche et de l'effectif du dernier exercice déclaré, et `nb_activites`, pour les listes |
+| `ExerciceLobby` | `exercices_lobby` | 24 754 | Exercices comptables : tranche telle que publiée (`montant_libelle`) et ses bornes, effectif décimal, `sans_activite`, `defaut_declaration`. `id` est celui de la HATVP |
+| `ActiviteLobby` | `activites_lobby` | 114 178 | Une ligne par fiche d'activité : objet, observation, domaines, tous les responsables publics visés (`cibles`), décisions, actions menées, `tiers`. `id` est l'identifiant de la fiche à la HATVP. Une fiche retirée du répertoire est gardée et datée (`retiree_le`, `derniere_presence_le`) ; `masquee` dit pourquoi une fiche retirée n'est pas montrée (`doublon`, `demande`) |
+| `ClientLobby` | `clients_lobby` | 23 125 | Clients déclarés, reliés à leur propre fiche (`lobbyiste_id`) par identifiant national, jamais par nom |
 | `Secteur` | `secteurs` | 143 | Secteurs d'activité |
 | `LobbyisteSecteur` | `lobbyistes_secteurs` | 19 097 | Pivot lobbyiste ↔ secteur |
 | `ActionLobby`, `ActionSecteur`, `CibleType`, `ActionDescription` | `actions_lobby`, `actions_secteurs`, `cible_types`, `action_descriptions` | | Ancien modèle, remplacé par `activites_lobby` : ni lu ni écrit depuis décembre 2026, supprimé dans une migration à part |
@@ -409,7 +409,8 @@ L'API renvoie l'essentiel de la base, souvent la ligne entière sur les routes d
 | `lois_application` | `legislature`, `dossier_legifrance`, `an_dossier_uid`, `senat_signet`, `gouvernement_source`, `commission_organe_uid`, `commission_libelle`, `mots_cles` | L'API donne nos dossiers et notre gouvernement, pas les identifiants bruts de la source |
 | `hatvp_declarants` | `liaison`, et toute la personne quand elle n'est pas rattachée | Une personne sans fiche ni membre du Gouvernement n'est servie nulle part |
 | `hatvp_declarations` | `cle_source`, `departement`, `uuid_xml` ; `date_publication`, `document` et `contenu` hors déclaration publiée | `publication` dit l'état (publiée, consultable en préfecture, à venir, en cours) ; `document` est servi en adresse complète sur hatvp.fr |
-| `activites_lobby` | `empreinte` | Dit à l'ingestion si la fiche a changé |
+| `activites_lobby` | `empreinte`, `masquee`, et toute la fiche quand elle est masquée | Dit à l'ingestion si la fiche a changé ; motif de masquage |
+| `exercices_lobby`, `clients_lobby` | Les lignes retirées du répertoire (`retire_le`) | Gardées en base seulement |
 | `actions_lobby`, `actions_secteurs`, `cible_types`, `action_descriptions` | Tout | Ancien modèle du lobbying, remplacé par `activites_lobby` |
 | `mandats_locaux` | `cle`, `confiance`, `code_collectivite` hors commune, et les mandats clos (`disparu_le`) ou sous réserve (`reserve`) | Seuls les mandats dont `disparu_le` et `reserve` sont nuls sont servis (`codeInsee` pour une commune) |
 | `questions_attributions` | `ministere_ref` | Identifiant de ministère propre à chaque chambre (organe de l'Assemblée, ministère du Sénat) ; l'API donne le libellé et le poste |

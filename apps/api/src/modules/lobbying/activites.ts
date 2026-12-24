@@ -46,6 +46,8 @@ export const CHAMPS_ACTIVITE = {
   actionPrecision: true,
   enPropre: true,
   tiers: true,
+  retireeLe: true,
+  dernierePresenceLe: true,
   createdAt: true,
   updatedAt: true,
   exercice: { select: { dateDebut: true, dateFin: true } },

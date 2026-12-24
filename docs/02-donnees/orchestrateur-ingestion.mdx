@@ -157,7 +157,7 @@ En fin de batch, la CLI attend 120 s, puis appelle `POST /api/v1/homepage/warm` 
 | `parents-amendements.ts`, `metadonnees-amendements-senat.ts`, `article-vise-senat.ts` | Sous-amendements, discussions et article visé des amendements |
 | `sujet-generator.ts`, `sujet-links-generator.ts` | Sujets et leurs liens sortants |
 | `ia-enrichment.ts`, `parlementaire-enrichment.ts` | Enrichissement IA |
-| `registre-lobbying.ts` | Répertoire des représentants d'intérêts (HATVP) : organisations, exercices, activités, clients et secteurs, écrits par différence (lecture du fichier dans `sources/hatvp/repertoire.ts`) |
+| `registre-lobbying.ts` | Répertoire des représentants d'intérêts (HATVP) : organisations, exercices, activités, clients et secteurs, écrits par différence ; ce que la HATVP retire est daté, jamais effacé (lecture du fichier dans `sources/hatvp/repertoire.ts`) |
 | `declarations-hatvp.ts` | Déclarations HATVP des parlementaires et des membres du Gouvernement (liste et contenu des déclarations d'intérêts), écrites par différence en miroir de la HATVP ; rattachement à la fiche et au membre du Gouvernement |
 | `mandats-locaux.ts` | Mandats locaux des parlementaires (Répertoire national des élus et `ODSEN_MANDAT_LOCAL.csv` du Sénat), écrits par différence ; rapprochement à la fiche et réserves (lecture du répertoire partagée dans `sources/repertoire-elus/`) |
 | `senat-fonctions.ts`, `senat-dossier-commissions.ts` | Fonctions datées des sénateurs (bureau, commissions, groupes), présidences du Sénat, et saisines des commissions du Sénat |
