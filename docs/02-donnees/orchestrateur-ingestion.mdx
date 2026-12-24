@@ -28,7 +28,7 @@ Le passage **intraday** ne rafraîchit que ce qui change dans la journée : l'ag
   title="Déroulé du batch nocturne"
   chart={`flowchart TD
     A[Cron Railway] --> B[Événements institutionnels<br/>liste curée dans le code]
-    B --> C{Pour chacune des 37 sources,<br/>dans l'ordre}
+    B --> C{Pour chacune des 38 sources,<br/>dans l'ordre}
     C -->|ETag / Last-Modified inchangés| D[Ignorée<br/>sync_logs : skipped]
     C -->|changée, ou source « toujours »| E[Synchronisée<br/>sync_logs : started puis completed / failed]
     D --> C
@@ -48,7 +48,7 @@ La liste des repères de l'agenda (élections, bornes de session, suspensions, �
 
 ### 2. Les sources, dans cet ordre
 
-L'ordre suit les dépendances : les commissions avant les députés (dont les mandats pointent vers les commissions), les parlementaires avant les votes, les anciens sénateurs avant les scrutins (les votes historiques ont besoin de l'annuaire), les gouvernements après les parlementaires (un ministre est rattaché à sa fiche), le bilan des gouvernements après les dossiers, les scrutins et les débats qu'il lit, les questions au Gouvernement après le bilan (fiches, postes ministériels, et réponses en séance rattachées à leur poste), l'application des lois après les dossiers et les gouvernements auxquels elle rattache chaque loi, les déclarations HATVP après les parlementaires et les gouvernements auxquels elles rattachent chaque personne, les mandats locaux des parlementaires après les fiches auxquelles ils se rattachent, les membres du Gouvernement entendus en commission après les agendas des deux chambres, dont ils lisent l'ordre du jour, les pétitions après les commissions, les dossiers et l'agenda de l'Assemblée qui donnent leur parcours, les textes repris après les dossiers de l'Assemblée, qui donnent la référence du texte déposé, les candidatures en dernier (le rattachement d'un candidat à sa fiche lit le corpus).
+L'ordre suit les dépendances : les commissions avant les députés (dont les mandats pointent vers les commissions), les parlementaires avant les votes, les anciens sénateurs avant les scrutins (les votes historiques ont besoin de l'annuaire), les gouvernements après les parlementaires (un ministre est rattaché à sa fiche), le bilan des gouvernements après les dossiers, les scrutins et les débats qu'il lit, les questions au Gouvernement après le bilan (fiches, postes ministériels, et réponses en séance rattachées à leur poste), l'application des lois après les dossiers et les gouvernements auxquels elle rattache chaque loi, les déclarations HATVP après les parlementaires et les gouvernements auxquels elles rattachent chaque personne, les mandats locaux des parlementaires après les fiches auxquelles ils se rattachent, les membres du Gouvernement entendus en commission après les agendas des deux chambres, dont ils lisent l'ordre du jour, les pétitions après les commissions, les dossiers et l'agenda de l'Assemblée qui donnent leur parcours, les textes repris après les dossiers de l'Assemblée, qui donnent la référence du texte déposé, les preuves du lobbying après les amendements et le répertoire HATVP dont elles relisent les textes, les candidatures en dernier (le rattachement d'un candidat à sa fiche lit le corpus).
 
 1. `assemblee_nationale:commissions`
 2. `assemblee_nationale:deputes`
@@ -84,9 +84,10 @@ L'ordre suit les dépendances : les commissions avant les députés (dont les ma
 32. `clair:petitions_parcours`
 33. `clair:petitions_textes`
 34. `clair:textes_repris`
-35. `senat:videos`
-36. `assemblee_nationale:videos`
-37. `interieur:candidatures`
+35. `clair:preuves_lobbying`
+36. `senat:videos`
+37. `assemblee_nationale:videos`
+38. `interieur:candidatures`
 
 Le détail de chaque source est sur la page [Sources de données](/donnees/sources-de-donnees). Les résultats des élections et les mandats locaux des candidats ne sont dans aucun des deux batchs : ils se lancent à la main (voir [Commandes CLI](/donnees/commandes-cli)).
 
@@ -168,6 +169,7 @@ En fin de batch, la CLI attend 120 s, puis appelle `POST /api/v1/homepage/warm` 
 | `questions.ts`, `questions-liaison.ts` | Questions au Gouvernement des deux chambres, écrites par différence ; rattachement à la fiche de l'auteur, au poste ministériel et, pour une question au Gouvernement, à l'échange en séance (Assemblée par les types et l'ordre des prises de parole, Sénat par le texte publié) |
 | `textes-articles.ts` | Texte des articles des textes de l'Assemblée, amendés ou déposés |
 | `textes-repris.ts`, `textes-repris-regle.ts` | Textes repris : comparaison mot pour mot des propositions de loi déposées à l'Assemblée (`dossiers_reprises`), la règle à part, sans base ni réseau |
+| `preuves-lobbying.ts` | D'où vient le texte d'un amendement : import des citations, jumeaux et passages communs relus, vérification nocturne, dépublication |
 | `index-legi.ts` | Index de la base LEGI de la DILA (textes et articles de loi, pour les liens vers Légifrance) |
 | `a-la-une/` | « À la une au Parlement » : règles du score et du cycle de vie (`regles.ts`), collecte des signaux (`signaux.ts`), sources de presse écartées (`sources.ts`), vecteurs (`vecteurs.ts`), juge de rattachement (`juge.ts`), titre et chapô (`redaction.ts`), journal des appels (`journal.ts`), un passage (`index.ts`) |
 | `renvois-legi.ts` | Renvois au droit en vigueur dans le dispositif et l'exposé des amendements, et dans le titre des scrutins, rattachés à l'index LEGI (grammaire de `@tricoteuses/tisseuse`) |

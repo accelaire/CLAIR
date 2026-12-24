@@ -1,0 +1,51 @@
+{
+  "genere": "2026-12-24",
+  "registreHatvp": "2026-12-24",
+  "baseClair": "locale, amendements jusqu'au 2026-11-27, 17e législature et Sénat depuis 2023",
+  "fichiers": {
+    "acteurs.json": {
+      "lignes": 689,
+      "sha256": "d069e0c15b9502727ff2d17b05d311f56241ad66f44b8172f2da3b992d90e34e",
+      "octets": 112047
+    },
+    "sources_citees.json": {
+      "lignes": 14553,
+      "sha256": "849cafa412790fa500db8ef0347fb39c8283484f518a463db45a5918baca56ff",
+      "octets": 3978193
+    },
+    "jumeaux.json": {
+      "lignes": 12270,
+      "sha256": "912da5ceb53c7b37bc724427a606bddd2bd577dd261db8a36e4dd636d0d799c7",
+      "octets": 1942095
+    },
+    "concordances.json": {
+      "lignes": 1440,
+      "sha256": "ecd3ced880283a8568787ebc33fba3e417a19e4aee8aa60c312dba705b0e079c",
+      "octets": 1047650
+    },
+    "cas_de_test_citations.json": {
+      "lignes": 5176,
+      "sha256": "5fb2ee39577da5193e1fe81aeaec5ca930c2909f063267f5d002a1a639b23f58",
+      "octets": 1363144
+    }
+  },
+  "comptes": {
+    "amendementsCitants": 11891,
+    "dontActeurInscrit": 8791,
+    "acteurs": 678,
+    "acteursInscrits": 465,
+    "amendementsAvecJumeauCitant": 5912,
+    "dontAuteurDifferent": 4288,
+    "jumeauxParNiveau": {
+      "copie": 3669,
+      "mesure": 2580,
+      "officiel": 337
+    },
+    "concordancesPubliables": 1218,
+    "amendementsConcordants": 973,
+    "organisationsConcordantes": 127,
+    "amendementsTouches": 18411,
+    "organisationsInscritesTouchees": 537
+  },
+  "fichesSansCorrespondanceLocale": null
+}

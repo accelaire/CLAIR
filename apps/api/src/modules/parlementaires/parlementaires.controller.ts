@@ -17,6 +17,7 @@ import {
 } from './parlementaires.schema';
 import { ApiError } from '../../utils/errors';
 import { ROLES_AMENDEMENT, type RoleAmendement } from '../../utils/amendements-role';
+import { avecOrigine } from '../../utils/origine-texte';
 import { QuestionsService } from '../questions/questions.service';
 import { questionsParlementaireQuerySchema } from '../questions/questions.schema';
 import { NATURES_QUESTION, STATUTS_QUESTION } from '../questions/questions-stats';
@@ -531,7 +532,7 @@ function createParlementairesRoutes(forcedChambre?: Chambre): FastifyPluginAsync
           throw new ApiError(404, `${chambreLabel.slice(0, -1)} non trouvé`);
         }
 
-        return service.getParlementaireAmendements(parlementaire.id, {
+        const amendements = await service.getParlementaireAmendements(parlementaire.id, {
           page,
           limit,
           sort,
@@ -542,6 +543,7 @@ function createParlementairesRoutes(forcedChambre?: Chambre): FastifyPluginAsync
           dossier,
           role,
         });
+        return { ...amendements, data: await avecOrigine(fastify.prisma, amendements.data) };
       },
     });
 

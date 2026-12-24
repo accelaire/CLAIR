@@ -2295,6 +2295,59 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
     query: `SELECT COUNT(*)::int AS value FROM activites_lobby a JOIN lobbyistes l ON l.id = a.lobbyiste_id
             WHERE l.sorti_du_registre_le IS NOT NULL AND a.retiree_le IS NULL`,
   },
+  concordances_publiees_sens: {
+    type: 'invariant',
+    // Ce que l'API sert : un sens autre que « même mesure » ne se publie pas.
+    label: 'Passages communs publiés sans avoir été relus comme la même mesure',
+    min: 0,
+    max: 0,
+    query: `SELECT COUNT(*)::int AS value FROM concordances
+            WHERE sens = 'meme' AND relecture IS NULL OR sens NOT IN ('meme', 'voisin', 'oppose', 'bruit')`,
+  },
+  concordances_hors_exercice: {
+    type: 'invariant',
+    label: 'Passages communs dont l\'amendement n\'a pas été déposé pendant l\'exercice déclaré',
+    min: 0,
+    max: 0,
+    query: `SELECT COUNT(*)::int AS value FROM concordances c
+            JOIN activites_lobby a ON a.id = c.activite_id JOIN exercices_lobby e ON e.id = a.exercice_id JOIN amendements m ON m.id = c.amendement_id
+            WHERE c.sens = 'meme' AND c.retire_le IS NULL AND (m.date_depot::date BETWEEN e.date_debut AND e.date_fin) IS NOT TRUE`,
+  },
+  acteurs_cites_fiche_d_un_autre: {
+    type: 'invariant',
+    // « MEDEF » et « FNSEA » ont des homonymes : le lien se fait par identifiant.
+    label: 'Acteurs cités reliés à la fiche d\'une autre organisation, ou inscrits sans lien',
+    min: 0,
+    max: 0,
+    query: `SELECT COUNT(*)::int AS value FROM acteurs_cites a LEFT JOIN lobbyistes l ON l.id = a.lobbyiste_id
+            WHERE a.identifiant_national IS DISTINCT FROM l.identifiant_national`,
+  },
+  amendements_jumeaux_qui_ne_citent_rien: {
+    type: 'invariant',
+    label: 'Amendements jumeaux dont le jumeau ne cite aucune source',
+    min: 0,
+    max: 0,
+    query: `SELECT COUNT(*)::int AS value FROM amendements_jumeaux j
+            WHERE NOT EXISTS (SELECT 1 FROM amendements_sources s WHERE s.amendement_id = j.citant_id)`,
+  },
+  amendements_jumeaux_d_un_autre_dossier: {
+    type: 'invariant',
+    label: 'Amendements jumeaux de dossiers différents',
+    min: 0,
+    max: 0,
+    query: `SELECT COUNT(*)::int AS value FROM amendements_jumeaux j
+            JOIN amendements a ON a.id = j.amendement_id JOIN amendements b ON b.id = j.citant_id
+            WHERE a.dossier_id IS DISTINCT FROM b.dossier_id`,
+  },
+  preuves_lobbying_texte_change: {
+    type: 'invariant',
+    // Un texte modifié est normal ; beaucoup d'un coup, c'est une source cassée.
+    label: 'Plus de 5 % des citations ou passages communs retirés parce que le texte a changé',
+    min: 0,
+    max: 0,
+    query: `SELECT COALESCE(COUNT(*) FILTER (WHERE motif_retrait = 'texte_change') > 0.05 * COUNT(*), false)::int AS value
+            FROM (SELECT motif_retrait FROM amendements_sources UNION ALL SELECT motif_retrait FROM concordances WHERE sens = 'meme') p`,
+  },
   dossiers_count: {
     type: 'threshold',
     label: 'Nombre de dossiers législatifs',

@@ -6,9 +6,12 @@ import { FastifyPluginAsync } from 'fastify';
 import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { ApiError } from '../../utils/errors';
+import { preuvesOuvertes } from '../../utils/origine-texte';
 import { buildTextSearchCondition } from '../../utils/search';
 import { CHAMPS_ACTIVITE, parDecision, PLUS_RECENTES, TYPES_CIBLE, versActivite, type Secteurs } from './activites';
+import { comptesDesPreuves, preuvesRoutes } from './preuves.routes';
 import { ACTIVITE_AU_REGISTRE, ACTIVITE_RETIREE, AU_REGISTRE, periodeDePublication } from './registre';
+import { ID_JSON, PAGE_JSON, lobbyisteParamsSchema, pageQuerySchema, pagination } from './requetes';
 
 // Cache TTL: 12 hours
 const CACHE_TTL_12H = 43200;
@@ -27,16 +30,7 @@ const lobbyistesListQuerySchema = z.object({
   order: z.enum(['asc', 'desc']).default('asc'),
 });
 
-const lobbyisteParamsSchema = z.object({
-  id: z.string().uuid(),
-});
-
 const jourSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional();
-
-const pageQuerySchema = z.object({
-  page: z.coerce.number().int().positive().default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(20),
-});
 
 const activitesLobbyisteQuerySchema = pageQuerySchema.extend({
   cible: z.enum(TYPES_CIBLE).optional(),
@@ -93,20 +87,6 @@ function filtreActivites({ secteur, secteurs }: { secteur?: string; secteurs?: s
   };
 }
 
-function pagination(total: number, page: number, limit: number) {
-  const totalPages = Math.ceil(total / limit);
-  return { total, page, limit, totalPages, hasNext: page < totalPages, hasPrev: page > 1 };
-}
-
-const PAGE_JSON = {
-  page: { type: 'integer', minimum: 1, default: 1 },
-  limit: { type: 'integer', minimum: 1, maximum: 100, default: 20 },
-};
-const ID_JSON = {
-  type: 'object',
-  required: ['id'],
-  properties: { id: { type: 'string', format: 'uuid' } },
-};
 const PERIODE_JSON = {
   dateFrom: { type: 'string', format: 'date', description: 'Publiées à partir de cette date' },
   dateTo: { type: 'string', format: 'date', description: 'Publiées jusqu\'à cette date incluse' },
@@ -120,6 +100,8 @@ const DESCRIPTION_ACTIVITE =
   'Dépréciés, gardés pour compatibilité : `description`, `dateDebut`, `cible`, `cibleNom` (la première cible seulement), `texteVise`, `texteViseNom`.';
 
 export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
+  if (preuvesOuvertes()) await fastify.register(preuvesRoutes);
+
   const libellesDesSecteurs = async (): Promise<Secteurs> =>
     new Map((await fastify.prisma.secteur.findMany({ select: { id: true, label: true } })).map((s) => [s.id, s.label]));
 
@@ -377,6 +359,7 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
         ...champs,
         secteursList: secteurs.map((ls) => ({ slug: ls.secteur.id, label: ls.secteur.label })),
         activitesRetireesCount: comptes.activites,
+        ...(preuvesOuvertes() && (await comptesDesPreuves(fastify.prisma, id))),
       };
 
       // Hors du répertoire : le budget et les compteurs en base datent du dernier

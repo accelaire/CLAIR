@@ -15,6 +15,7 @@ import { BarreDOnglets, PanneauDOnglet } from '@/components/gouvernements/onglet
 import { ActiviteDeclaree, LobbyisteLogo, type Activite } from '@/components/lobbying';
 import { STALE_TIME_LISTE_MS } from '@/lib/liste-ssr';
 import { ActivitesRetirees } from './ActivitesRetirees';
+import { AmendementsCitants, Concordances } from './Preuves';
 import { Relations } from './Relations';
 
 export interface ActivitesResponse {
@@ -60,6 +61,8 @@ export interface LobbyisteDetail {
   clientsCount?: number;
   mandatsCount?: number;
   activitesRetireesCount?: number;
+  amendementsCitantsCount?: number;
+  concordancesCount?: number;
   adresse: string | null;
   ville: string | null;
   siteWeb: string | null;
@@ -115,8 +118,15 @@ export default function PageClient({
 
   const nbClients = data?.data.clientsCount ?? 0;
   const nbMandats = data?.data.mandatsCount ?? 0;
+  const nbCitants = data?.data.amendementsCitantsCount ?? 0;
+  const nbConcordances = data?.data.concordancesCount ?? 0;
+  const preuves = [
+    ...(nbCitants > 0 ? [{ cle: 'citants', libelle: 'Amendements qui la citent', compte: nbCitants.toLocaleString('fr-FR') }] : []),
+    ...(nbConcordances > 0 ? [{ cle: 'mot-pour-mot', libelle: 'Mot pour mot', compte: nbConcordances.toLocaleString('fr-FR') }] : []),
+  ];
   const onglets = [
     { cle: 'activites', libelle: 'Activités déclarées', compte: data?.data.actionsCount?.toLocaleString('fr-FR') },
+    ...preuves,
     ...(nbClients > 0 ? [{ cle: 'clients', libelle: 'Clients', compte: nbClients.toLocaleString('fr-FR') }] : []),
     ...(nbMandats > 0 ? [{ cle: 'mandats', libelle: 'Mandats', compte: nbMandats.toLocaleString('fr-FR') }] : []),
   ];
@@ -305,6 +315,19 @@ export default function PageClient({
         </section>
       )}
 
+      {sortie && nbCitants > 0 && (
+        <section className="mt-8">
+          <h2 className="mb-4 text-xl font-semibold">Amendements qui la citent ({nbCitants.toLocaleString('fr-FR')})</h2>
+          <AmendementsCitants id={id} visible />
+        </section>
+      )}
+      {sortie && nbConcordances > 0 && (
+        <section className="mt-8">
+          <h2 className="mb-4 text-xl font-semibold">Mot pour mot ({nbConcordances.toLocaleString('fr-FR')})</h2>
+          <Concordances id={id} visible />
+        </section>
+      )}
+
       {!sortie && (
         <>
           {onglets.length > 1 ? (
@@ -362,6 +385,16 @@ export default function PageClient({
               </div>
             )}
           </Panneau>
+          {nbCitants > 0 && (
+            <Panneau cle="citants" actif={actif} onglets={onglets.length}>
+              <AmendementsCitants id={id} visible={actif === 'citants'} />
+            </Panneau>
+          )}
+          {nbConcordances > 0 && (
+            <Panneau cle="mot-pour-mot" actif={actif} onglets={onglets.length}>
+              <Concordances id={id} visible={actif === 'mot-pour-mot'} />
+            </Panneau>
+          )}
           {nbClients > 0 && (
             <Panneau cle="clients" actif={actif} onglets={onglets.length}>
               <Relations id={id} cote="clients" visible={actif === 'clients'} />

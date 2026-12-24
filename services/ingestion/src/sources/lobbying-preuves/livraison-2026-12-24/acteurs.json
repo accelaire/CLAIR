@@ -1,0 +1,6129 @@
+[
+{
+"slug": "fnsea",
+"nom": "FNSEA",
+"identifiantNational": "784854937",
+"ecritures": [
+"FNSEA",
+"FNSEAA",
+"Fnsea",
+"Fnseaa",
+"Fédération Nationale des Syndicats d'Exploitants Agricoles",
+"Fédération nationale des syndicats d'exploitants agricoles"
+]
+},
+{
+"slug": "union-sociale-pour-l-habitat",
+"nom": "Union sociale pour l'habitat",
+"identifiantNational": "775697907",
+"ecritures": [
+"USH",
+"Union Sociale pour l'Habitat",
+"Union sociale de l'habitat",
+"Union sociale pour l'habitat"
+]
+},
+{
+"slug": "union-sociale-pour-l-habitat-outre-mer-ushom",
+"nom": "Union sociale pour l'habitat outre-mer (USHOM)",
+"identifiantNational": null,
+"ecritures": [
+"USHOM",
+"Union sociale de l'Habitat Outre-mer",
+"Union sociale pour l'habitat outre-mer",
+"Ushom"
+]
+},
+{
+"slug": "federation-des-acteurs-de-la-solidarite",
+"nom": "Fédération des acteurs de la solidarité",
+"identifiantNational": "308401090",
+"ecritures": [
+"FAS",
+"Fédération des acteurs de la solidarité",
+"Fédération des Acteurs de la Solidarité",
+"Fédération des Acteurs de la Solidarités",
+"Fédération des Acteurs de la solidarité",
+"Fédération des acteurs de la Solidarité",
+"Fédération des acteurs de la solidarité"
+]
+},
+{
+"slug": "fedom",
+"nom": "FEDOM",
+"identifiantNational": "393411855",
+"ecritures": [
+"FEDOM",
+"Fedom",
+"Fédération des Entreprises d'Outre Mer",
+"Fédération des Entreprises des Outre-mer",
+"Fédération des Entreprises d’Outre-mer",
+"Fédération des entreprises d'outre-mer",
+"Fédération des entreprises des Outre-mer",
+"Fédération des entreprises des outre-mer",
+"fédération des Entreprises des Outre-mer",
+"fédération des entreprises des Outre-mer"
+]
+},
+{
+"slug": "departements-de-france",
+"nom": "Départements de France",
+"identifiantNational": null,
+"ecritures": [
+"ADF",
+"Assemblée des départements de France",
+"Départements de France"
+]
+},
+{
+"slug": "france-urbaine",
+"nom": "France urbaine",
+"identifiantNational": null,
+"ecritures": [
+"Fr Urbaine",
+"France urbaine"
+]
+},
+{
+"slug": "association-des-maires-de-france-amf",
+"nom": "Association des maires de France (AMF)",
+"identifiantNational": null,
+"ecritures": [
+"AMF",
+"Association des Maire de France",
+"Association des maires de France",
+"Association des maires et présidents d'intercommunalité"
+]
+},
+{
+"slug": "association-des-maires-ruraux-de-france-amrf",
+"nom": "Association des maires ruraux de France (AMRF)",
+"identifiantNational": null,
+"ecritures": [
+"AMRF",
+"Amrf",
+"Association des maires ruraux",
+"maires ruraux de France"
+]
+},
+{
+"slug": "regions-de-france",
+"nom": "Régions de France",
+"identifiantNational": null,
+"ecritures": [
+"Régions de France"
+]
+},
+{
+"slug": "intercommunalites-de-france",
+"nom": "Intercommunalités de France",
+"identifiantNational": null,
+"ecritures": [
+"Intercommunalités de France"
+]
+},
+{
+"slug": "association-des-petites-villes-de-france-apvf",
+"nom": "Association des petites villes de France (APVF)",
+"identifiantNational": null,
+"ecritures": [
+"APVF",
+"Apvf",
+"Association des petites villes de France"
+]
+},
+{
+"slug": "villes-de-france",
+"nom": "Villes de France",
+"identifiantNational": null,
+"ecritures": [
+"Villes de France"
+]
+},
+{
+"slug": "association-nationale-des-elus-de-la-montagne-anem",
+"nom": "Association nationale des élus de la montagne (ANEM)",
+"identifiantNational": null,
+"ecritures": [
+"ANEM",
+"Anem",
+"Association nationale des élus de la montagne"
+]
+},
+{
+"slug": "association-nationale-des-elus-des-bassins-aneb",
+"nom": "Association nationale des élus des bassins (ANEB)",
+"identifiantNational": null,
+"ecritures": [
+"ANEB",
+"Aneb",
+"Association nationale des élus des bassins"
+]
+},
+{
+"slug": "association-nationale-des-elus-des-littoraux-anel",
+"nom": "Association nationale des élus des littoraux (ANEL)",
+"identifiantNational": null,
+"ecritures": [
+"ANEL",
+"Anel",
+"Association nationale des élus des littoraux",
+"Association nationale des élus du littoral"
+]
+},
+{
+"slug": "departements-solidaires",
+"nom": "Départements solidaires",
+"identifiantNational": null,
+"ecritures": [
+"Départements solidaires"
+]
+},
+{
+"slug": "terres-en-villes",
+"nom": "Terres en villes",
+"identifiantNational": null,
+"ecritures": [
+"Terres en villes"
+]
+},
+{
+"slug": "alliance-villes-emploi",
+"nom": "Alliance Villes Emploi",
+"identifiantNational": null,
+"ecritures": [
+"Alliance Villes Emploi"
+]
+},
+{
+"slug": "chambres-d-agriculture-france",
+"nom": "Chambres d'agriculture France",
+"identifiantNational": "180070047",
+"ecritures": [
+"Chambre d'agriculture France",
+"Chambres d'Agricultures France",
+"Chambres d'agriculture France",
+"Chambres d'agriculture de France",
+"Chambres d'agricultures de France"
+]
+},
+{
+"slug": "ess-france",
+"nom": "ESS France",
+"identifiantNational": "W751226598",
+"ecritures": [
+"ESS France"
+]
+},
+{
+"slug": "syndicat-des-energies-renouvelables-ser",
+"nom": "Syndicat des énergies renouvelables (SER)",
+"identifiantNational": "419710280",
+"ecritures": [
+"SER",
+"Syndicat des énergies renouvelables"
+]
+},
+{
+"slug": "conseil-national-des-barreaux",
+"nom": "Conseil national des barreaux",
+"identifiantNational": "391576964",
+"ecritures": [
+"CNB",
+"Conseil national des barreaux"
+]
+},
+{
+"slug": "unicef-france",
+"nom": "UNICEF France",
+"identifiantNational": "784671695",
+"ecritures": [
+"UNICEF",
+"UNICEF France",
+"Unicef"
+]
+},
+{
+"slug": "jeunes-agriculteurs",
+"nom": "Jeunes Agriculteurs",
+"identifiantNational": "784853970",
+"ecritures": [
+"JA",
+"Jeunes Agriculteurs"
+]
+},
+{
+"slug": "france-assos-sante",
+"nom": "France Assos Santé",
+"identifiantNational": "481370039",
+"ecritures": [
+"France Asso Santé",
+"France Assos Santé"
+]
+},
+{
+"slug": "collectif-handicaps",
+"nom": "Collectif Handicaps",
+"identifiantNational": "883234619",
+"ecritures": [
+"Collectif Handicap",
+"Collectif Handicaps"
+]
+},
+{
+"slug": "fondation-pour-le-logement-des-defavorises-ex-fondation-abbe-pierre",
+"nom": "Fondation pour le Logement des Défavorisés (ex-Fondation Abbé Pierre)",
+"identifiantNational": "345282016",
+"ecritures": [
+"FAP",
+"Fondation Abbé Pierre",
+"Fondation pour le Logement",
+"Fondation pour le Logement des Défavorisés",
+"Fondation pour le logement des personnes défavorisées"
+]
+},
+{
+"slug": "fnab",
+"nom": "FNAB",
+"identifiantNational": "394000236",
+"ecritures": [
+"FNAB",
+"Fnab",
+"Fédération Nationale d'Agriculture Biologique",
+"Fédération nationale de l'agriculture biologique"
+]
+},
+{
+"slug": "amorce",
+"nom": "Amorce",
+"identifiantNational": "347762114",
+"ecritures": [
+"AMORCE",
+"Amorce"
+]
+},
+{
+"slug": "federation-hospitaliere-de-france-fhf",
+"nom": "Fédération hospitalière de France (FHF)",
+"identifiantNational": "784546582",
+"ecritures": [
+"FHF",
+"Fédération hospitalière de France"
+]
+},
+{
+"slug": "udes",
+"nom": "UDES",
+"identifiantNational": "410168512",
+"ecritures": [
+"UDES",
+"Udes",
+"Union des employeurs de l'économie sociale et solidaire"
+]
+},
+{
+"slug": "conseil-national-de-l-ordre-des-experts-comptables",
+"nom": "Conseil national de l'ordre des experts-comptables",
+"identifiantNational": "775670003",
+"ecritures": [
+"CNOEC",
+"Cnoec",
+"Conseil national de l'ordre des experts-comptables",
+"Conseil supérieur de l'ordre des experts-comptables",
+"Ordre des experts-comptables"
+]
+},
+{
+"slug": "mutualite-francaise",
+"nom": "Mutualité Française",
+"identifiantNational": "304426240",
+"ecritures": [
+"FNMF",
+"Fnmf",
+"Fédération nationale de la Mutualité Française",
+"Mutualité Française"
+]
+},
+{
+"slug": "uniopss",
+"nom": "Uniopss",
+"identifiantNational": "775672223",
+"ecritures": [
+"UNIOPSS",
+"Union nationale interfédérale des œuvres et organismes privés non lucratifs sanitaires et sociaux",
+"Uniopss"
+]
+},
+{
+"slug": "france-universites",
+"nom": "France Universités",
+"identifiantNational": "504248626",
+"ecritures": [
+"France Universités"
+]
+},
+{
+"slug": "fnccr",
+"nom": "FNCCR",
+"identifiantNational": null,
+"ecritures": [
+"FNCCR",
+"Fnccr",
+"Fédération nationale des collectivités concédantes et régies"
+]
+},
+{
+"slug": "union-nationale-des-associations-intermediaires-unai",
+"nom": "Union nationale des associations intermédiaires (UNAI)",
+"identifiantNational": "484453360",
+"ecritures": [
+"UNAI",
+"Unai",
+"Union nationale des associations intermédiaires"
+]
+},
+{
+"slug": "maison-de-la-bio",
+"nom": "Maison de la Bio",
+"identifiantNational": "753847128",
+"ecritures": [
+"Maison de la Bio"
+]
+},
+{
+"slug": "reseau-action-climat",
+"nom": "Réseau Action Climat",
+"identifiantNational": "422466201",
+"ecritures": [
+"RAC",
+"Réseau Action Climat",
+"Réseau Action Climat France"
+]
+},
+{
+"slug": "addictions-france",
+"nom": "Addictions France",
+"identifiantNational": "775660087",
+"ecritures": [
+"Addictions France",
+"Association Addictions France",
+"France Addictions",
+"association Addiction France",
+"association Addictions France"
+]
+},
+{
+"slug": "cfdt",
+"nom": "CFDT",
+"identifiantNational": null,
+"ecritures": [
+"CFDT",
+"Cfdt",
+"Confédération française démocratique du travail"
+]
+},
+{
+"slug": "cgt",
+"nom": "CGT",
+"identifiantNational": null,
+"ecritures": [
+"CGT",
+"Confédération générale du travail"
+]
+},
+{
+"slug": "force-ouvriere",
+"nom": "Force ouvrière",
+"identifiantNational": null,
+"ecritures": [
+"Force Ouvrière",
+"Force ouvrière"
+]
+},
+{
+"slug": "unsa",
+"nom": "UNSA",
+"identifiantNational": null,
+"ecritures": [
+"UNSA",
+"Unsa"
+]
+},
+{
+"slug": "cfe-cgc",
+"nom": "CFE-CGC",
+"identifiantNational": null,
+"ecritures": [
+"CFE-CGC"
+]
+},
+{
+"slug": "fsu",
+"nom": "FSU",
+"identifiantNational": null,
+"ecritures": [
+"FSU"
+]
+},
+{
+"slug": "snetap-fsu",
+"nom": "SNETAP-FSU",
+"identifiantNational": null,
+"ecritures": [
+"SNETAP",
+"SNETAP-FSU",
+"Snetap",
+"Syndicat national de l'enseignement technique agricole public"
+]
+},
+{
+"slug": "snupfen-solidaires",
+"nom": "SNUPFEN-Solidaires",
+"identifiantNational": null,
+"ecritures": [
+"SNUPFEN",
+"Snupfen",
+"Snupfen-Solidaires"
+]
+},
+{
+"slug": "federation-nationale-des-samu-sociaux",
+"nom": "Fédération nationale des Samu sociaux",
+"identifiantNational": null,
+"ecritures": [
+"FNSS",
+"Fnss",
+"Fédération Nationale des Samu Sociaux"
+]
+},
+{
+"slug": "samusocial-de-paris",
+"nom": "Samusocial de Paris",
+"identifiantNational": null,
+"ecritures": [
+"Samu social de Paris",
+"Samusocial de Paris"
+]
+},
+{
+"slug": "mouvement-des-regies",
+"nom": "Mouvement des Régies",
+"identifiantNational": null,
+"ecritures": [
+"Mouvement des Régies"
+]
+},
+{
+"slug": "cnape",
+"nom": "CNAPE",
+"identifiantNational": "784411951",
+"ecritures": [
+"CNAPE",
+"Cnape"
+]
+},
+{
+"slug": "medef",
+"nom": "MEDEF",
+"identifiantNational": "784668618",
+"ecritures": [
+"MEDEF",
+"Medef",
+"Mouvement des entreprises de France"
+]
+},
+{
+"slug": "association-pour-le-droit-de-mourir-dans-la-dignite-admd",
+"nom": "Association pour le droit de mourir dans la dignité (ADMD)",
+"identifiantNational": "321581340",
+"ecritures": [
+"ADMD",
+"Admd",
+"Association pour le Droit de Mourir",
+"Association pour le Droit de Mourir dans la Dignité",
+"Association pour le droit à mourir dans la dignité"
+]
+},
+{
+"slug": "coorace",
+"nom": "Coorace",
+"identifiantNational": null,
+"ecritures": [
+"COORACE",
+"Coorace"
+]
+},
+{
+"slug": "unccas",
+"nom": "Unccas",
+"identifiantNational": null,
+"ecritures": [
+"UNCCAS",
+"Unccas",
+"Union nationale des centres communaux d'action sociale",
+"Union nationale des centres communaux et intercommunaux d'action sociale"
+]
+},
+{
+"slug": "action-sante-mondiale",
+"nom": "Action Santé Mondiale",
+"identifiantNational": "521296202",
+"ecritures": [
+"Action Santé Mondiale"
+]
+},
+{
+"slug": "cnaoc",
+"nom": "CNAOC",
+"identifiantNational": "321410078",
+"ecritures": [
+"CNAOC",
+"Cnaoc",
+"Confédération Nationale des Appellations d'Origine Contrôlée",
+"Confédération nationale des producteurs de vins et eaux de vie de vin à appellations d'origine contrôlées"
+]
+},
+{
+"slug": "gepso",
+"nom": "Gepso",
+"identifiantNational": "351181748",
+"ecritures": [
+"GEPSO",
+"GEPSo",
+"Gepso"
+]
+},
+{
+"slug": "inec",
+"nom": "INEC",
+"identifiantNational": "790867493",
+"ecritures": [
+"INEC",
+"Inec",
+"Institut national de l'économie circulaire"
+]
+},
+{
+"slug": "reseau-cocagne",
+"nom": "Réseau Cocagne",
+"identifiantNational": null,
+"ecritures": [
+"Cocagne",
+"Réseau Cocagne"
+]
+},
+{
+"slug": "france-assureurs",
+"nom": "France Assureurs",
+"identifiantNational": "784409013",
+"ecritures": [
+"France Assureurs"
+]
+},
+{
+"slug": "negoa",
+"nom": "NégoA",
+"identifiantNational": "332276898",
+"ecritures": [
+"Fédération des entreprises du négoce agricole",
+"Negoa",
+"NégoA"
+]
+},
+{
+"slug": "emmaus-france",
+"nom": "Emmaüs France",
+"identifiantNational": null,
+"ecritures": [
+"Emmaus France",
+"Emmaüs",
+"Emmaüs France"
+]
+},
+{
+"slug": "fehap",
+"nom": "FEHAP",
+"identifiantNational": "775666209",
+"ecritures": [
+"FEHAP",
+"Fehap"
+]
+},
+{
+"slug": "unea",
+"nom": "UNEA",
+"identifiantNational": "411811938",
+"ecritures": [
+"UNEA",
+"Unea"
+]
+},
+{
+"slug": "mgen",
+"nom": "MGEN",
+"identifiantNational": "775685399",
+"ecritures": [
+"MGEN",
+"Mgen"
+]
+},
+{
+"slug": "mouvement-impact-france",
+"nom": "Mouvement Impact France",
+"identifiantNational": "520067786",
+"ecritures": [
+"Impact France",
+"Mouvement Impact France"
+]
+},
+{
+"slug": "fondation-pour-la-nature-et-l-homme",
+"nom": "Fondation pour la Nature et l'Homme",
+"identifiantNational": "412884454",
+"ecritures": [
+"FNH",
+"Fondation pour la Nature et l'Homme",
+"Fondation pour la nature et pour l'homme"
+]
+},
+{
+"slug": "territoires-zero-chomeur-de-longue-duree",
+"nom": "Territoires zéro chômeur de longue durée",
+"identifiantNational": "824524144",
+"ecritures": [
+"TZCLD",
+"Territoires zéro chômeur de longue durée",
+"Tzcld"
+]
+},
+{
+"slug": "les-restos-du-coeur",
+"nom": "Les Restos du Cœur",
+"identifiantNational": "339863417",
+"ecritures": [
+"Restaurants du Cœur",
+"Resto du Coeur",
+"Resto du Cœur",
+"Restos du Coeur",
+"Restos du Cœur"
+]
+},
+{
+"slug": "federation-francaise-du-batiment-ffb",
+"nom": "Fédération française du bâtiment (FFB)",
+"identifiantNational": "784668642",
+"ecritures": [
+"FFB",
+"Fédération française du bâtiment"
+]
+},
+{
+"slug": "france-generosites",
+"nom": "France générosités",
+"identifiantNational": "497918375",
+"ecritures": [
+"France générosités"
+]
+},
+{
+"slug": "conseil-national-de-l-ordre-des-medecins",
+"nom": "Conseil national de l'Ordre des médecins",
+"identifiantNational": "784302846",
+"ecritures": [
+"CNOM",
+"Cnom",
+"Conseil national de l'Ordre des médecins",
+"Conseil national de l'Ordre national des médecins",
+"Ordre des médecins",
+"Ordre national des médecins"
+]
+},
+{
+"slug": "fedene",
+"nom": "FEDENE",
+"identifiantNational": "384882577",
+"ecritures": [
+"FEDENE",
+"Fedene"
+]
+},
+{
+"slug": "capeb",
+"nom": "CAPEB",
+"identifiantNational": "775682107",
+"ecritures": [
+"CAPEB",
+"Capeb",
+"Confédération de l'Artisanat et des Petites Entreprises du Bâtiment"
+]
+},
+{
+"slug": "canopee",
+"nom": "Canopée",
+"identifiantNational": "842504235",
+"ecritures": [
+"Canopée",
+"Canopée Forêts vivantes"
+]
+},
+{
+"slug": "federation-francaise-des-telecoms",
+"nom": "Fédération française des télécoms",
+"identifiantNational": "502086325",
+"ecritures": [
+"FFTélécoms",
+"Fédération Française des Télécoms"
+]
+},
+{
+"slug": "collectif-anti-mafia-massimu-susini",
+"nom": "Collectif anti-mafia Massimu Susini",
+"identifiantNational": null,
+"ecritures": [
+"Massimu Susini"
+]
+},
+{
+"slug": "gart",
+"nom": "GART",
+"identifiantNational": null,
+"ecritures": [
+"GART",
+"Gart",
+"Groupement des autorités responsables de transport"
+]
+},
+{
+"slug": "ffigia",
+"nom": "FFIGIA",
+"identifiantNational": "835112780",
+"ecritures": [
+"FFIGIA",
+"Ffigia"
+]
+},
+{
+"slug": "fnedt",
+"nom": "FNEDT",
+"identifiantNational": "784450835",
+"ecritures": [
+"FNEDT",
+"Fnedt",
+"Fédération des Entrepreneurs des Territoires",
+"Fédération nationale Entrepreneurs des territoires"
+]
+},
+{
+"slug": "intersyndicale-de-l-irsn",
+"nom": "Intersyndicale de l'IRSN",
+"identifiantNational": null,
+"ecritures": [
+"intersyndicale de l'IRSN"
+]
+},
+{
+"slug": "fub",
+"nom": "FUB",
+"identifiantNational": "407676253",
+"ecritures": [
+"FUB",
+"Fédération française des usagers de bicyclette",
+"Fédération française des usagers de la bicyclette"
+]
+},
+{
+"slug": "ugess",
+"nom": "UGESS",
+"identifiantNational": "W691084600",
+"ecritures": [
+"UGESS",
+"Ugess",
+"Union nationale des Groupements des épiceries sociales et solidaires"
+]
+},
+{
+"slug": "coordination-rurale",
+"nom": "Coordination rurale",
+"identifiantNational": "401348552",
+"ecritures": [
+"Coordination Rurale"
+]
+},
+{
+"slug": "alda",
+"nom": "Alda",
+"identifiantNational": null,
+"ecritures": [
+"Alda"
+]
+},
+{
+"slug": "federation-addiction",
+"nom": "Fédération Addiction",
+"identifiantNational": "529049421",
+"ecritures": [
+"Fédération Addiction"
+]
+},
+{
+"slug": "fair",
+"nom": "FAIR",
+"identifiantNational": "409218765",
+"ecritures": [
+"FAIR",
+"FAIR Finansol",
+"Fair"
+]
+},
+{
+"slug": "face-a-l-inceste",
+"nom": "Face à l'inceste",
+"identifiantNational": "494917164",
+"ecritures": [
+"Face à l'inceste"
+]
+},
+{
+"slug": "ufc-que-choisir",
+"nom": "UFC-Que Choisir",
+"identifiantNational": "784672495",
+"ecritures": [
+"UFC",
+"UFC - Que Choisir",
+"UFC Que Choisir",
+"UFC-Que Choisir",
+"UFC-Que-Choisir"
+]
+},
+{
+"slug": "union-sport-cycle",
+"nom": "Union Sport & Cycle",
+"identifiantNational": "824397038",
+"ecritures": [
+"Union Sport & Cycle",
+"Union Sport et Cycle"
+]
+},
+{
+"slug": "agriparis-seine",
+"nom": "AgriParis Seine",
+"identifiantNational": "923923916",
+"ecritures": [
+"AgriParis Seine",
+"AgriParisSeine"
+]
+},
+{
+"slug": "convergence-animaux-politique",
+"nom": "Convergence Animaux Politique",
+"identifiantNational": "W911002178",
+"ecritures": [
+"Convergence Animaux Politique"
+]
+},
+{
+"slug": "mouvement-sol-monnaies-locales",
+"nom": "Mouvement Sol (monnaies locales)",
+"identifiantNational": "509005286",
+"ecritures": [
+"Mouvement Sol"
+]
+},
+{
+"slug": "fnath",
+"nom": "FNATH",
+"identifiantNational": "776399164",
+"ecritures": [
+"Association des accidentés de la vie",
+"FNATH",
+"Fnath"
+]
+},
+{
+"slug": "one",
+"nom": "ONE",
+"identifiantNational": "528967714",
+"ecritures": [
+"ONE",
+"ONE France"
+]
+},
+{
+"slug": "transport-environnement-france",
+"nom": "Transport & Environnement France",
+"identifiantNational": "889176467",
+"ecritures": [
+"T & E France",
+"T&E",
+"T&E France",
+"Transport & Environnement",
+"Transport et Environnement"
+]
+},
+{
+"slug": "union-des-fabricants-unifab",
+"nom": "Union des fabricants (Unifab)",
+"identifiantNational": "784668709",
+"ecritures": [
+"UNIFAB",
+"Unifab"
+]
+},
+{
+"slug": "crim-halt",
+"nom": "CRIM'HALT",
+"identifiantNational": null,
+"ecritures": [
+"CRIM'HALT",
+"Crim'Halt",
+"Crim'halt"
+]
+},
+{
+"slug": "cg-scop",
+"nom": "CG Scop",
+"identifiantNational": "784853632",
+"ecritures": [
+"CG SCOP",
+"CG Scop",
+"CGScop",
+"Confédération générale des Scop"
+]
+},
+{
+"slug": "association-nationale-des-supporters",
+"nom": "Association nationale des supporters",
+"identifiantNational": null,
+"ecritures": [
+"Association Nationale des Supporters"
+]
+},
+{
+"slug": "u2p",
+"nom": "U2P",
+"identifiantNational": "349681098",
+"ecritures": [
+"U2P",
+"Union des entreprises de proximité"
+]
+},
+{
+"slug": "coordination-des-employeurs-publics-territoriaux",
+"nom": "Coordination des employeurs publics territoriaux",
+"identifiantNational": null,
+"ecritures": [
+"Coordination des employeurs publics territoriaux"
+]
+},
+{
+"slug": "max-havelaar-france",
+"nom": "Max Havelaar France",
+"identifiantNational": "388118549",
+"ecritures": [
+"Max Havelaar",
+"Max Havelaar France"
+]
+},
+{
+"slug": "reseau-des-centres-de-sante-communautaire",
+"nom": "Réseau des centres de santé communautaire",
+"identifiantNational": null,
+"ecritures": [
+"Réseau des Centres de Santé Communautaire"
+]
+},
+{
+"slug": "societe-protectrice-des-animaux-spa",
+"nom": "Société protectrice des animaux (SPA)",
+"identifiantNational": "775691991",
+"ecritures": [
+"SPA",
+"Société protectrice des animaux"
+]
+},
+{
+"slug": "association-nationale-des-tiers-lieux",
+"nom": "Association nationale des tiers-lieux",
+"identifiantNational": null,
+"ecritures": [
+"Association nationale des Tiers-lieux"
+]
+},
+{
+"slug": "ordre-national-des-infirmiers",
+"nom": "Ordre national des infirmiers",
+"identifiantNational": "511026965",
+"ecritures": [
+"Conseil national de l'Ordre des infirmiers",
+"Ordre national des infirmiers"
+]
+},
+{
+"slug": "sncf",
+"nom": "SNCF",
+"identifiantNational": null,
+"ecritures": [
+"SNCF",
+"Sncf"
+]
+},
+{
+"slug": "atd-quart-monde",
+"nom": "ATD Quart Monde",
+"identifiantNational": "775663149",
+"ecritures": [
+"ATD Quart Monde",
+"association ATD Quart Monde",
+"association ATD Quart monde"
+]
+},
+{
+"slug": "wwf-france",
+"nom": "WWF France",
+"identifiantNational": "302518667",
+"ecritures": [
+"WWF",
+"WWF France"
+]
+},
+{
+"slug": "coordination-sud",
+"nom": "Coordination SUD",
+"identifiantNational": null,
+"ecritures": [
+"Coordination SUD"
+]
+},
+{
+"slug": "ffec",
+"nom": "FFEC",
+"identifiantNational": "520603978",
+"ecritures": [
+"FFEC",
+"Ffec",
+"Fédération Française des Entreprises de Crèches",
+"Fédération française des entreprises de crèches"
+]
+},
+{
+"slug": "plastalliance",
+"nom": "Plastalliance",
+"identifiantNational": "483207387",
+"ecritures": [
+"European Plastics Alliance",
+"Plastalliance"
+]
+},
+{
+"slug": "mountain-wilderness",
+"nom": "Mountain Wilderness",
+"identifiantNational": "387488471",
+"ecritures": [
+"Mountain Wilderness"
+]
+},
+{
+"slug": "collectif-secpa",
+"nom": "Collectif SECPa",
+"identifiantNational": null,
+"ecritures": [
+"Collectif SECPa"
+]
+},
+{
+"slug": "reserves-naturelles-de-france",
+"nom": "Réserves naturelles de France",
+"identifiantNational": null,
+"ecritures": [
+"Réserves Naturelles de France"
+]
+},
+{
+"slug": "fncidff",
+"nom": "FNCIDFF",
+"identifiantNational": "784315277",
+"ecritures": [
+"FNCIDFF",
+"Fncidff",
+"Fédération nationale des CIDFF",
+"Fédération nationale des centres d'information sur les droits des femmes"
+]
+},
+{
+"slug": "andeva",
+"nom": "Andeva",
+"identifiantNational": null,
+"ecritures": [
+"ANDEVA",
+"Andeva",
+"Association Nationale de Défense des Victimes de l'Amiante"
+]
+},
+{
+"slug": "union-nationale-des-missions-locales-unml",
+"nom": "Union nationale des missions locales (UNML)",
+"identifiantNational": null,
+"ecritures": [
+"UNML",
+"Union nationale des Missions Locales",
+"Unml"
+]
+},
+{
+"slug": "fnade",
+"nom": "FNADE",
+"identifiantNational": "784360182",
+"ecritures": [
+"FNADE",
+"Fnade"
+]
+},
+{
+"slug": "federation-francaise-des-diabetiques",
+"nom": "Fédération française des diabétiques",
+"identifiantNational": "784578528",
+"ecritures": [
+"Fédération Française des Diabétiques",
+"Fédération des Diabétiques"
+]
+},
+{
+"slug": "mutualite-sociale-agricole-msa",
+"nom": "Mutualité sociale agricole (MSA)",
+"identifiantNational": "302990445",
+"ecritures": [
+"CCMSA",
+"Ccmsa",
+"MSA",
+"Mutualité Sociale Agricole"
+]
+},
+{
+"slug": "greenpeace-france",
+"nom": "Greenpeace France",
+"identifiantNational": "350149530",
+"ecritures": [
+"Green Peace",
+"GreenPeace",
+"Greenpeace"
+]
+},
+{
+"slug": "coalition-eau",
+"nom": "Coalition Eau",
+"identifiantNational": null,
+"ecritures": [
+"Coalition eau"
+]
+},
+{
+"slug": "federation-des-acteurs-du-velo-en-entreprise-fave",
+"nom": "Fédération des acteurs du vélo en entreprise (FAVE)",
+"identifiantNational": null,
+"ecritures": [
+"FAVE",
+"Fave",
+"Fédération des Acteurs du Vélo en Entreprise"
+]
+},
+{
+"slug": "federation-nationale-des-sapeurs-pompiers-de-france",
+"nom": "Fédération nationale des sapeurs-pompiers de France",
+"identifiantNational": "784450199",
+"ecritures": [
+"FNSPF",
+"Fnspf",
+"Fédération Nationale des Sapeurs Pompiers de France",
+"Fédération nationale des sapeurs-pompiers de France"
+]
+},
+{
+"slug": "ile-de-france-mobilites",
+"nom": "Île-de-France Mobilités",
+"identifiantNational": null,
+"ecritures": [
+"Ile-de-France Mobilités",
+"Île-de-France Mobilités"
+]
+},
+{
+"slug": "e-enfance",
+"nom": "e-Enfance",
+"identifiantNational": null,
+"ecritures": [
+"E-enfance",
+"e-Enfance"
+]
+},
+{
+"slug": "unicem",
+"nom": "Unicem",
+"identifiantNational": "784717043",
+"ecritures": [
+"UNICEM",
+"Unicem"
+]
+},
+{
+"slug": "confederation-des-buralistes",
+"nom": "Confédération des buralistes",
+"identifiantNational": "784359796",
+"ecritures": [
+"Confédération des Buralistes",
+"Confédération nationale des buralistes"
+]
+},
+{
+"slug": "cniv",
+"nom": "CNIV",
+"identifiantNational": null,
+"ecritures": [
+"CNIV",
+"Cniv",
+"Comité national des interprofessions des vins à appellation d'origine et à indication géographique"
+]
+},
+{
+"slug": "collectif-alerte",
+"nom": "Collectif Alerte",
+"identifiantNational": null,
+"ecritures": [
+"Collectif Alerte"
+]
+},
+{
+"slug": "soliha",
+"nom": "Soliha",
+"identifiantNational": "784579724",
+"ecritures": [
+"SOLIHA",
+"Soliha"
+]
+},
+{
+"slug": "institut-pour-la-justice",
+"nom": "Institut pour la Justice",
+"identifiantNational": null,
+"ecritures": [
+"Institut pour la Justice"
+]
+},
+{
+"slug": "oui-au-train-de-nuit",
+"nom": "Oui au train de nuit",
+"identifiantNational": null,
+"ecritures": [
+"Oui au train de nuit"
+]
+},
+{
+"slug": "stopvog",
+"nom": "StopVOG",
+"identifiantNational": null,
+"ecritures": [
+"STOPVOG",
+"Stop VOG",
+"Stop aux violences obstétricales et gynécologiques",
+"StopVOG",
+"Stopvog"
+]
+},
+{
+"slug": "france-velo",
+"nom": "France Vélo",
+"identifiantNational": null,
+"ecritures": [
+"France vélo"
+]
+},
+{
+"slug": "reseau-velo-et-marche",
+"nom": "Réseau Vélo et Marche",
+"identifiantNational": null,
+"ecritures": [
+"Réseau Vélo & Marche",
+"Réseau vélo et marche"
+]
+},
+{
+"slug": "reseau-haies-france",
+"nom": "Réseau Haies France",
+"identifiantNational": null,
+"ecritures": [
+"Réseau Haies France"
+]
+},
+{
+"slug": "cnl",
+"nom": "CNL",
+"identifiantNational": "775681265",
+"ecritures": [
+"CNL",
+"Confédération Nationale du Logement"
+]
+},
+{
+"slug": "cpme",
+"nom": "CPME",
+"identifiantNational": "303215016",
+"ecritures": [
+"CPME",
+"Confédération des petites et moyennes entreprises",
+"Cpme"
+]
+},
+{
+"slug": "unaf",
+"nom": "Unaf",
+"identifiantNational": null,
+"ecritures": [
+"UNAF",
+"Unaf",
+"Union Nationale des Associations familiales"
+]
+},
+{
+"slug": "oxfam-france",
+"nom": "Oxfam France",
+"identifiantNational": "349889154",
+"ecritures": [
+"Oxfam"
+]
+},
+{
+"slug": "une-voie-pour-tous",
+"nom": "Une voie pour tous",
+"identifiantNational": null,
+"ecritures": [
+"UVPT",
+"Une voie pour tous",
+"Uvpt"
+]
+},
+{
+"slug": "upsa",
+"nom": "UPSA",
+"identifiantNational": "803247956",
+"ecritures": [
+"UPSA",
+"Upsa"
+]
+},
+{
+"slug": "reclaim-finance",
+"nom": "Reclaim Finance",
+"identifiantNational": "879939171",
+"ecritures": [
+"Reclaim Finance"
+]
+},
+{
+"slug": "hartmann-france",
+"nom": "Hartmann France",
+"identifiantNational": "778740001",
+"ecritures": [
+"Hartmann France"
+]
+},
+{
+"slug": "ligue-contre-le-cancer",
+"nom": "Ligue contre le cancer",
+"identifiantNational": "775664717",
+"ecritures": [
+"Ligue contre le Cancer",
+"Ligue nationale contre le cancer"
+]
+},
+{
+"slug": "pollinis",
+"nom": "Pollinis",
+"identifiantNational": "W751214814",
+"ecritures": [
+"POLLINIS",
+"Pollinis"
+]
+},
+{
+"slug": "one-voice",
+"nom": "One Voice",
+"identifiantNational": "419697990",
+"ecritures": [
+"One Voice",
+"OneVoice"
+]
+},
+{
+"slug": "l214",
+"nom": "L214",
+"identifiantNational": "503960643",
+"ecritures": [
+"L-214",
+"L214",
+"association L214"
+]
+},
+{
+"slug": "alliance-contre-le-tabac",
+"nom": "Alliance contre le tabac",
+"identifiantNational": null,
+"ecritures": [
+"Alliance contre le Tabac"
+]
+},
+{
+"slug": "ctip",
+"nom": "CTIP",
+"identifiantNational": "338261019",
+"ecritures": [
+"CTIP",
+"Ctip"
+]
+},
+{
+"slug": "un-bout-des-medias",
+"nom": "Un Bout des Médias",
+"identifiantNational": null,
+"ecritures": [
+"Un Bout des Médias"
+]
+},
+{
+"slug": "generationlibre",
+"nom": "GenerationLibre",
+"identifiantNational": null,
+"ecritures": [
+"GenerationLibre",
+"Génération Libre"
+]
+},
+{
+"slug": "syndeac",
+"nom": "SYNDEAC",
+"identifiantNational": null,
+"ecritures": [
+"SYNDEAC",
+"Syndeac"
+]
+},
+{
+"slug": "unafo",
+"nom": "Unafo",
+"identifiantNational": null,
+"ecritures": [
+"UNAFO",
+"Unafo"
+]
+},
+{
+"slug": "samu-urgences-de-france",
+"nom": "Samu-Urgences de France",
+"identifiantNational": null,
+"ecritures": [
+"SAMU-Urgences de France"
+]
+},
+{
+"slug": "france-hydro-electricite",
+"nom": "France Hydro Électricité",
+"identifiantNational": null,
+"ecritures": [
+"France Hydro Électricité",
+"France Hydroélectricité"
+]
+},
+{
+"slug": "transparency-international-france",
+"nom": "Transparency International France",
+"identifiantNational": "425138393",
+"ecritures": [
+"Transparency International",
+"Transparency International France",
+"Transparency international France"
+]
+},
+{
+"slug": "sfap",
+"nom": "SFAP",
+"identifiantNational": null,
+"ecritures": [
+"SFAP",
+"Sfap",
+"Société française d'accompagnement et de soins palliatifs"
+]
+},
+{
+"slug": "secours-catholique",
+"nom": "Secours Catholique",
+"identifiantNational": "775666696",
+"ecritures": [
+"Secours Catholique"
+]
+},
+{
+"slug": "miramap",
+"nom": "MIRAMAP",
+"identifiantNational": null,
+"ecritures": [
+"MIRAMAP",
+"Miramap"
+]
+},
+{
+"slug": "fnsafer",
+"nom": "FNSafer",
+"identifiantNational": null,
+"ecritures": [
+"FNSAFER",
+"FNSafer",
+"Fnsafer",
+"Fédération Nationale des Safer"
+]
+},
+{
+"slug": "reneta",
+"nom": "RENETA",
+"identifiantNational": null,
+"ecritures": [
+"RENETA",
+"Reneta"
+]
+},
+{
+"slug": "agter",
+"nom": "aGter",
+"identifiantNational": null,
+"ecritures": [
+"Agter",
+"aGter"
+]
+},
+{
+"slug": "association-des-communes-minieres-de-france",
+"nom": "Association des communes minières de France",
+"identifiantNational": null,
+"ecritures": [
+"Association des Communes minières de France"
+]
+},
+{
+"slug": "convergence-infirmiere",
+"nom": "Convergence infirmière",
+"identifiantNational": null,
+"ecritures": [
+"Convergence Infirmière"
+]
+},
+{
+"slug": "tissons-la-solidarite",
+"nom": "Tissons la solidarité",
+"identifiantNational": null,
+"ecritures": [
+"Tissons la Solidarité"
+]
+},
+{
+"slug": "renaloo",
+"nom": "Renaloo",
+"identifiantNational": "W751187465",
+"ecritures": [
+"Renaloo"
+]
+},
+{
+"slug": "syndicat-de-la-famille",
+"nom": "Syndicat de la famille",
+"identifiantNational": null,
+"ecritures": [
+"Syndicat de la famille"
+]
+},
+{
+"slug": "association-des-jeunes-elus-de-france",
+"nom": "Association des jeunes élus de France",
+"identifiantNational": null,
+"ecritures": [
+"AJEF",
+"Ajef",
+"Association des jeunes élus de France"
+]
+},
+{
+"slug": "comite-national-de-la-conchyliculture",
+"nom": "Comité national de la conchyliculture",
+"identifiantNational": null,
+"ecritures": [
+"Comité National de la Conchyliculture"
+]
+},
+{
+"slug": "fntr",
+"nom": "FNTR",
+"identifiantNational": "775671746",
+"ecritures": [
+"FNTR",
+"Fntr",
+"Fédération Nationale des Transporteurs Routiers",
+"Fédération Nationale des Transports Routiers"
+]
+},
+{
+"slug": "afac-agroforesteries",
+"nom": "AFAC-Agroforesteries",
+"identifiantNational": null,
+"ecritures": [
+"AFAC-Agroforesteries",
+"Afac-Agroforesteries"
+]
+},
+{
+"slug": "rte",
+"nom": "RTE",
+"identifiantNational": "444619258",
+"ecritures": [
+"RTE"
+]
+},
+{
+"slug": "enedis",
+"nom": "Enedis",
+"identifiantNational": "444608442",
+"ecritures": [
+"ENEDIS",
+"Enedis"
+]
+},
+{
+"slug": "fnogec",
+"nom": "FNOGEC",
+"identifiantNational": null,
+"ecritures": [
+"FNOGEC",
+"Fnogec",
+"Fédération des OGEC",
+"Fédération nationale des OGEC"
+]
+},
+{
+"slug": "federation-des-socios-de-france",
+"nom": "Fédération des socios de France",
+"identifiantNational": null,
+"ecritures": [
+"Fédération des Socios de France"
+]
+},
+{
+"slug": "pole-inpact",
+"nom": "Pôle InPACT",
+"identifiantNational": null,
+"ecritures": [
+"pôle Inpact"
+]
+},
+{
+"slug": "alliance-des-medicaments-abordables",
+"nom": "Alliance des médicaments abordables",
+"identifiantNational": "493174825",
+"ecritures": [
+"ALMA",
+"Alliance des Médicaments Abordables",
+"Alliance des médicaments matures",
+"Alma",
+"GEMME",
+"Gemme"
+]
+},
+{
+"slug": "cause-majeur",
+"nom": "Cause Majeur !",
+"identifiantNational": null,
+"ecritures": [
+"Cause Majeur"
+]
+},
+{
+"slug": "animal-cross",
+"nom": "Animal Cross",
+"identifiantNational": "W744000257",
+"ecritures": [
+"Animal Cross"
+]
+},
+{
+"slug": "sos-periscolaire",
+"nom": "SOS Périscolaire",
+"identifiantNational": null,
+"ecritures": [
+"SOS Périscolaire"
+]
+},
+{
+"slug": "la-cimade",
+"nom": "La Cimade",
+"identifiantNational": null,
+"ecritures": [
+"Cimade",
+"La Cimade"
+]
+},
+{
+"slug": "fsicpa",
+"nom": "FSICPA",
+"identifiantNational": null,
+"ecritures": [
+"FSICPA",
+"Fsicpa"
+]
+},
+{
+"slug": "federation-nationale-des-orthophonistes",
+"nom": "Fédération nationale des orthophonistes",
+"identifiantNational": "775685274",
+"ecritures": [
+"Fédération Nationale des Orthophonistes"
+]
+},
+{
+"slug": "ligue-nationale-de-basket",
+"nom": "Ligue nationale de basket",
+"identifiantNational": "342305596",
+"ecritures": [
+"Ligue nationale de basket"
+]
+},
+{
+"slug": "ligue-nationale-de-rugby",
+"nom": "Ligue nationale de rugby",
+"identifiantNational": null,
+"ecritures": [
+"Ligue Nationale de Rugby"
+]
+},
+{
+"slug": "gites-de-france",
+"nom": "Gîtes de France",
+"identifiantNational": "784412447",
+"ecritures": [
+"Gîtes de France"
+]
+},
+{
+"slug": "cefiec",
+"nom": "CEFIEC",
+"identifiantNational": null,
+"ecritures": [
+"CEFIEC",
+"Cefiec"
+]
+},
+{
+"slug": "hexatrust",
+"nom": "Hexatrust",
+"identifiantNational": null,
+"ecritures": [
+"Hexatrust"
+]
+},
+{
+"slug": "habitat-et-humanisme",
+"nom": "Habitat et Humanisme",
+"identifiantNational": null,
+"ecritures": [
+"Habitat & Humanisme",
+"Habitat et Humanisme",
+"Habitat&Humanisme"
+]
+},
+{
+"slug": "atmo-france",
+"nom": "Atmo France",
+"identifiantNational": "H839568991",
+"ecritures": [
+"ATMO France",
+"Atmo France"
+]
+},
+{
+"slug": "grandir-sans-cancer",
+"nom": "Grandir sans cancer",
+"identifiantNational": null,
+"ecritures": [
+"Grandir Sans Cancer"
+]
+},
+{
+"slug": "irrigants-de-france",
+"nom": "Irrigants de France",
+"identifiantNational": null,
+"ecritures": [
+"Irrigants de France"
+]
+},
+{
+"slug": "forum-refugies",
+"nom": "Forum réfugiés",
+"identifiantNational": null,
+"ecritures": [
+"Forum réfugiés"
+]
+},
+{
+"slug": "france-terre-d-asile",
+"nom": "France terre d'asile",
+"identifiantNational": "784547507",
+"ecritures": [
+"FTDA",
+"France Terre d'Asile",
+"France Terre d'asile",
+"France Terre d’Asile",
+"France terre d'asile",
+"France terre d’asile",
+"Ftda"
+]
+},
+{
+"slug": "medecins-sans-frontieres",
+"nom": "Médecins sans frontières",
+"identifiantNational": null,
+"ecritures": [
+"Médecins Sans Frontières"
+]
+},
+{
+"slug": "medecins-du-monde",
+"nom": "Médecins du Monde",
+"identifiantNational": "321018749",
+"ecritures": [
+"Médecins du Monde"
+]
+},
+{
+"slug": "amref-france",
+"nom": "AMREF France",
+"identifiantNational": null,
+"ecritures": [
+"AMREF",
+"Amref"
+]
+},
+{
+"slug": "fnaafp-csf",
+"nom": "Fnaafp-CSF",
+"identifiantNational": null,
+"ecritures": [
+"FNAAFP-CSF"
+]
+},
+{
+"slug": "admr",
+"nom": "ADMR",
+"identifiantNational": null,
+"ecritures": [
+"ADMR",
+"Admr"
+]
+},
+{
+"slug": "adedom",
+"nom": "Adédom",
+"identifiantNational": null,
+"ecritures": [
+"ADEDOM",
+"Adedom"
+]
+},
+{
+"slug": "una",
+"nom": "UNA",
+"identifiantNational": null,
+"ecritures": [
+"UNA"
+]
+},
+{
+"slug": "syndicat-des-avocats-de-france",
+"nom": "Syndicat des avocats de France",
+"identifiantNational": null,
+"ecritures": [
+"Syndicat des avocats de France"
+]
+},
+{
+"slug": "syndicat-de-la-magistrature",
+"nom": "Syndicat de la magistrature",
+"identifiantNational": null,
+"ecritures": [
+"Syndicat de la Magistrature"
+]
+},
+{
+"slug": "attac",
+"nom": "Attac",
+"identifiantNational": "420077562",
+"ecritures": [
+"Attac"
+]
+},
+{
+"slug": "federation-nationale-droit-au-logement",
+"nom": "Fédération nationale Droit au logement",
+"identifiantNational": null,
+"ecritures": [
+"Droit au Logement"
+]
+},
+{
+"slug": "fepl-federation-des-elus-des-epl",
+"nom": "FEPL (Fédération des élus des EPL)",
+"identifiantNational": null,
+"ecritures": [
+"Fédération des élus des entreprises publiques locales"
+]
+},
+{
+"slug": "agpb",
+"nom": "AGPB",
+"identifiantNational": "784669095",
+"ecritures": [
+"AGPB",
+"Agpb",
+"Association générale des producteurs de blé"
+]
+},
+{
+"slug": "fnb-bovine",
+"nom": "FNB (bovine)",
+"identifiantNational": "378479984",
+"ecritures": [
+"FNB",
+"Fédération Nationale Bovine",
+"Fédération nationale bovine"
+]
+},
+{
+"slug": "action-logement",
+"nom": "Action Logement",
+"identifiantNational": "824581623",
+"ecritures": [
+"Action Logement"
+]
+},
+{
+"slug": "sherpa",
+"nom": "Sherpa",
+"identifiantNational": "443232897",
+"ecritures": [
+"Association Sherpa",
+"Sherpa",
+"association Sherpa"
+]
+},
+{
+"slug": "msd-france",
+"nom": "MSD France",
+"identifiantNational": "417890589",
+"ecritures": [
+"MSD"
+]
+},
+{
+"slug": "novartis",
+"nom": "Novartis",
+"identifiantNational": "410349070",
+"ecritures": [
+"Novartis"
+]
+},
+{
+"slug": "stop-homophobie",
+"nom": "STOP homophobie",
+"identifiantNational": null,
+"ecritures": [
+"STOP homophobie"
+]
+},
+{
+"slug": "fncuma",
+"nom": "FNCUMA",
+"identifiantNational": "784263790",
+"ecritures": [
+"FNCUMA",
+"Fncuma",
+"Fédération nationale des CUMA"
+]
+},
+{
+"slug": "radio-france",
+"nom": "Radio France",
+"identifiantNational": "326094471",
+"ecritures": [
+"Radio France"
+]
+},
+{
+"slug": "fondation-apprentis-d-auteuil",
+"nom": "Fondation Apprentis d'Auteuil",
+"identifiantNational": "775688799",
+"ecritures": [
+"Apprentis d'Auteuil",
+"Fondation des Apprentis d’Auteuil"
+]
+},
+{
+"slug": "armee-du-salut",
+"nom": "Armée du Salut",
+"identifiantNational": null,
+"ecritures": [
+"Armée du Salut"
+]
+},
+{
+"slug": "andea",
+"nom": "ANdÉA",
+"identifiantNational": null,
+"ecritures": [
+"ANdÉA"
+]
+},
+{
+"slug": "federation-des-scot",
+"nom": "Fédération des SCoT",
+"identifiantNational": null,
+"ecritures": [
+"Fédération des SCOT"
+]
+},
+{
+"slug": "federation-des-oph",
+"nom": "Fédération des OPH",
+"identifiantNational": "428437529",
+"ecritures": [
+"Fédération des OPH",
+"Fédération des Offices Public de l'Habitat",
+"Fédération des Offices Publics de l'Habitat"
+]
+},
+{
+"slug": "i4ce",
+"nom": "I4CE",
+"identifiantNational": "500201983",
+"ecritures": [
+"I4CE"
+]
+},
+{
+"slug": "kiabi",
+"nom": "Kiabi",
+"identifiantNational": "312347362",
+"ecritures": [
+"Kiabi"
+]
+},
+{
+"slug": "medadom",
+"nom": "Medadom",
+"identifiantNational": null,
+"ecritures": [
+"Medadom"
+]
+},
+{
+"slug": "snjv",
+"nom": "SNJV",
+"identifiantNational": "509632964",
+"ecritures": [
+"SNJV",
+"Snjv",
+"Syndicat national du jeu vidéo"
+]
+},
+{
+"slug": "synea",
+"nom": "SYNEA",
+"identifiantNational": "H698201801",
+"ecritures": [
+"SYNEA",
+"Synea"
+]
+},
+{
+"slug": "snroc",
+"nom": "SNROC",
+"identifiantNational": "417820768",
+"ecritures": [
+"SNROC",
+"Snroc"
+]
+},
+{
+"slug": "entreprises-locales-d-energie-ele",
+"nom": "Entreprises locales d'énergie (ELE)",
+"identifiantNational": "880881347",
+"ecritures": [
+"ELE"
+]
+},
+{
+"slug": "anticor",
+"nom": "Anticor",
+"identifiantNational": "533081782",
+"ecritures": [
+"Anticor"
+]
+},
+{
+"slug": "umih",
+"nom": "UMIH",
+"identifiantNational": "784357857",
+"ecritures": [
+"UMIH",
+"Umih",
+"Union des Métiers et des Industries de l'hôtellerie"
+]
+},
+{
+"slug": "biomerieux",
+"nom": "Biomérieux",
+"identifiantNational": "673620399",
+"ecritures": [
+"Biomérieux",
+"bioMérieux"
+]
+},
+{
+"slug": "ciwf-france",
+"nom": "CIWF France",
+"identifiantNational": "808396907",
+"ecritures": [
+"CIWF",
+"Ciwf"
+]
+},
+{
+"slug": "terega",
+"nom": "Teréga",
+"identifiantNational": "095580841",
+"ecritures": [
+"TEREGA",
+"Terega",
+"Teréga"
+]
+},
+{
+"slug": "totalenergies",
+"nom": "TotalEnergies",
+"identifiantNational": "542051180",
+"ecritures": [
+"TotalEnergies"
+]
+},
+{
+"slug": "ffmkr",
+"nom": "FFMKR",
+"identifiantNational": "784451031",
+"ecritures": [
+"FFMKR",
+"Ffmkr",
+"Fédération Française des Masseurs-Kinésithérapeutes"
+]
+},
+{
+"slug": "fnbois",
+"nom": "FNBois",
+"identifiantNational": "784178014",
+"ecritures": [
+"Fédération nationale du bois"
+]
+},
+{
+"slug": "ufml-s",
+"nom": "UFML-S",
+"identifiantNational": "943660084",
+"ecritures": [
+"UFML-S"
+]
+},
+{
+"slug": "spect",
+"nom": "SPECT",
+"identifiantNational": "488972969",
+"ecritures": [
+"SPECT",
+"Spect",
+"Syndicat des producteurs et créateurs de programmes audiovisuels"
+]
+},
+{
+"slug": "familles-rurales",
+"nom": "Familles rurales",
+"identifiantNational": "784672792",
+"ecritures": [
+"Familles Rurales"
+]
+},
+{
+"slug": "incyte-biosciences-france",
+"nom": "Incyte Biosciences France",
+"identifiantNational": "788825982",
+"ecritures": [
+"Incyte Biosciences"
+]
+},
+{
+"slug": "microsoft-france",
+"nom": "Microsoft France",
+"identifiantNational": "327733184",
+"ecritures": [
+"Microsoft"
+]
+},
+{
+"slug": "chambre-nationale-des-commissaires-de-justice",
+"nom": "Chambre nationale des commissaires de justice",
+"identifiantNational": "784403453",
+"ecritures": [
+"Chambre nationale des commissaires de justice"
+]
+},
+{
+"slug": "fnadepa",
+"nom": "FNADEPA",
+"identifiantNational": null,
+"ecritures": [
+"FNADEPA",
+"Fnadepa"
+]
+},
+{
+"slug": "fnat",
+"nom": "FNAT",
+"identifiantNational": null,
+"ecritures": [
+"Fédération nationale des associations tutélaires"
+]
+},
+{
+"slug": "declic",
+"nom": "Déclic",
+"identifiantNational": "921316691",
+"ecritures": [
+"Déclic Collectif"
+]
+},
+{
+"slug": "greenlobby",
+"nom": "Greenlobby",
+"identifiantNational": "H397650161",
+"ecritures": [
+"Green Lobby",
+"Greenlobby"
+]
+},
+{
+"slug": "lysios",
+"nom": "Lysios",
+"identifiantNational": "447525452",
+"ecritures": [
+"Lysios"
+]
+},
+{
+"slug": "boury-tallon-associes",
+"nom": "Boury Tallon & Associés",
+"identifiantNational": "502999626",
+"ecritures": [
+"Boury Tallon"
+]
+},
+{
+"slug": "sidaction",
+"nom": "Sidaction",
+"identifiantNational": "398945543",
+"ecritures": [
+"Sidaction"
+]
+},
+{
+"slug": "aides",
+"nom": "AIDES",
+"identifiantNational": "349496174",
+"ecritures": [
+"AIDES",
+"association Aides"
+]
+},
+{
+"slug": "union-des-aeroports-francais",
+"nom": "Union des aéroports français",
+"identifiantNational": "784855223",
+"ecritures": [
+"Union des aéroports Français"
+]
+},
+{
+"slug": "lpo",
+"nom": "LPO",
+"identifiantNational": "784263287",
+"ecritures": [
+"LPO"
+]
+},
+{
+"slug": "prophil",
+"nom": "Prophil",
+"identifiantNational": "794117630",
+"ecritures": [
+"Prophil"
+]
+},
+{
+"slug": "utp",
+"nom": "UTP",
+"identifiantNational": "784408643",
+"ecritures": [
+"UTP",
+"Union des Transports Publics et Ferroviaires"
+]
+},
+{
+"slug": "sol-alternatives-agroecologiques-et-solidaires",
+"nom": "SOL, Alternatives agroécologiques et solidaires",
+"identifiantNational": "322720624",
+"ecritures": [
+"SOL"
+]
+},
+{
+"slug": "federation-nationale-des-producteurs-de-lait-fnpl",
+"nom": "Fédération nationale des producteurs de lait (FNPL)",
+"identifiantNational": "428435176",
+"ecritures": [
+"FNPL",
+"Fnpl",
+"Fédération nationale des producteurs de lait"
+]
+},
+{
+"slug": "chambre-d-agriculture-du-gers",
+"nom": "Chambre d'agriculture du Gers",
+"identifiantNational": "183200021",
+"ecritures": [
+"Chambre d'Agriculture du Gers"
+]
+},
+{
+"slug": "syndicat-des-producteurs-independants-spi",
+"nom": "Syndicat des producteurs indépendants (SPI)",
+"identifiantNational": "314185737",
+"ecritures": [
+"SPI",
+"Syndicat des Producteurs Indépendants"
+]
+},
+{
+"slug": "federation-syntec",
+"nom": "Fédération Syntec",
+"identifiantNational": "784179426",
+"ecritures": [
+"Fédération Syntec"
+]
+},
+{
+"slug": "uimm",
+"nom": "UIMM",
+"identifiantNational": "784717191",
+"ecritures": [
+"UIMM",
+"Uimm",
+"Union des Industries et Métiers de la Métallurgie"
+]
+},
+{
+"slug": "collectif-iae-insertion-par-l-activite-economique",
+"nom": "Collectif IAE (insertion par l'activité économique)",
+"identifiantNational": null,
+"ecritures": [
+"Collectif IAE"
+]
+},
+{
+"slug": "collectif-des-associations-citoyennes",
+"nom": "Collectif des associations citoyennes",
+"identifiantNational": null,
+"ecritures": [
+"Collectif des Associations Citoyennes",
+"Collectif des associations citoyennes"
+]
+},
+{
+"slug": "democratie-ouverte",
+"nom": "Démocratie ouverte",
+"identifiantNational": "803774033",
+"ecritures": [
+"Démocratie ouverte"
+]
+},
+{
+"slug": "fondation-villages-d-enfance-ensemble",
+"nom": "Fondation Villages d'Enfance Ensemble",
+"identifiantNational": null,
+"ecritures": [
+"Fondation Village d'Enfants Ensemble",
+"Fondation Villages d'Enfance Ensemble"
+]
+},
+{
+"slug": "alliance-ecologique-et-sociale-aes",
+"nom": "Alliance écologique et sociale (AES)",
+"identifiantNational": null,
+"ecritures": [
+"Alliance Écologique et Sociale"
+]
+},
+{
+"slug": "snrl",
+"nom": "SNRL",
+"identifiantNational": null,
+"ecritures": [
+"SNRL",
+"Snrl"
+]
+},
+{
+"slug": "les-locales",
+"nom": "Les Locales",
+"identifiantNational": null,
+"ecritures": [
+"Les Locales"
+]
+},
+{
+"slug": "cnra",
+"nom": "CNRA",
+"identifiantNational": null,
+"ecritures": [
+"CNRA",
+"Cnra",
+"Confédération nationale des radios associatives"
+]
+},
+{
+"slug": "coalition-feministe-pour-une-loi-integrale",
+"nom": "Coalition féministe pour une loi intégrale",
+"identifiantNational": null,
+"ecritures": [
+"Coalition Féministe Loi Intégrale",
+"Coalition féministe et enfantiste",
+"Coalition féministe et infantiste"
+]
+},
+{
+"slug": "collectif-reemploi",
+"nom": "Collectif Réemploi",
+"identifiantNational": null,
+"ecritures": [
+"Collectif Réemploi"
+]
+},
+{
+"slug": "federez",
+"nom": "FedeRez",
+"identifiantNational": null,
+"ecritures": [
+"FedeRez"
+]
+},
+{
+"slug": "snpi-syndicat-national-des-professionnels-infirmiers",
+"nom": "SNPI (Syndicat national des professionnels infirmiers)",
+"identifiantNational": null,
+"ecritures": [
+"SNPI",
+"Snpi",
+"Syndicat National des Professionnels Infirmiers"
+]
+},
+{
+"slug": "installons-des-paysans",
+"nom": "Installons des paysans",
+"identifiantNational": null,
+"ecritures": [
+"Installons des paysans"
+]
+},
+{
+"slug": "sngm-guides-de-montagne",
+"nom": "SNGM (guides de montagne)",
+"identifiantNational": null,
+"ecritures": [
+"Syndicat national des guides de montagne"
+]
+},
+{
+"slug": "clean-cities-campaign",
+"nom": "Clean Cities Campaign",
+"identifiantNational": null,
+"ecritures": [
+"Clean Cities Campaign"
+]
+},
+{
+"slug": "respire",
+"nom": "Respire",
+"identifiantNational": null,
+"ecritures": [
+"association Respire"
+]
+},
+{
+"slug": "jalmalv",
+"nom": "Jalmalv",
+"identifiantNational": null,
+"ecritures": [
+"Jalmalv"
+]
+},
+{
+"slug": "federation-des-conservatoires-d-espaces-naturels",
+"nom": "Fédération des conservatoires d'espaces naturels",
+"identifiantNational": null,
+"ecritures": [
+"Fédération des Conservatoires d'espaces naturels"
+]
+},
+{
+"slug": "federation-nationale-des-arts-de-la-rue",
+"nom": "Fédération nationale des arts de la rue",
+"identifiantNational": null,
+"ecritures": [
+"Fédération nationale des Arts de la rue"
+]
+},
+{
+"slug": "syndicat-des-cirques-et-compagnies-de-creation",
+"nom": "Syndicat des cirques et compagnies de création",
+"identifiantNational": "423462779",
+"ecritures": [
+"Syndicat des cirques et compagnies de création"
+]
+},
+{
+"slug": "corect",
+"nom": "CoReCT",
+"identifiantNational": null,
+"ecritures": [
+"CoReCT",
+"Collectif pour le Rééquilibrage des Commissions Titres-restaurant"
+]
+},
+{
+"slug": "chambres-regionales-de-l-ess-cress",
+"nom": "Chambres régionales de l'ESS (CRESS)",
+"identifiantNational": null,
+"ecritures": [
+"Chambres Régionales de l'ESS"
+]
+},
+{
+"slug": "papillons-blancs-en-champagne",
+"nom": "Papillons Blancs en Champagne",
+"identifiantNational": null,
+"ecritures": [
+"Papillons Blancs en Champagne"
+]
+},
+{
+"slug": "association-nationale-des-gens-du-voyage-citoyens-angvc",
+"nom": "Association nationale des gens du voyage citoyens (ANGVC)",
+"identifiantNational": null,
+"ecritures": [
+"ANGVC",
+"Angvc",
+"Association Nationale des Gens du Voyage Citoyens"
+]
+},
+{
+"slug": "stop-fast-fashion",
+"nom": "Stop Fast Fashion",
+"identifiantNational": null,
+"ecritures": [
+"Stop Fast Fashion"
+]
+},
+{
+"slug": "siceco",
+"nom": "SICECO",
+"identifiantNational": null,
+"ecritures": [
+"SICECO",
+"Siceco"
+]
+},
+{
+"slug": "empreintes",
+"nom": "Empreintes",
+"identifiantNational": null,
+"ecritures": [
+"association Empreintes"
+]
+},
+{
+"slug": "collectif-ec-2027",
+"nom": "Collectif EC 2027",
+"identifiantNational": null,
+"ecritures": [
+"collectif EC 2027"
+]
+},
+{
+"slug": "wind-ship",
+"nom": "Wind Ship",
+"identifiantNational": null,
+"ecritures": [
+"Wind Ship"
+]
+},
+{
+"slug": "ligue-nationale-de-cyclisme",
+"nom": "Ligue nationale de cyclisme",
+"identifiantNational": null,
+"ecritures": [
+"Ligue nationale de cyclisme"
+]
+},
+{
+"slug": "federation-francaise-de-football",
+"nom": "Fédération française de football",
+"identifiantNational": "303742480",
+"ecritures": [
+"Fédération française de football"
+]
+},
+{
+"slug": "synavi",
+"nom": "SYNAVI",
+"identifiantNational": null,
+"ecritures": [
+"SYNAVI",
+"Synavi",
+"Syndicat national des arts vivants"
+]
+},
+{
+"slug": "filmm",
+"nom": "FILMM",
+"identifiantNational": "353156268",
+"ecritures": [
+"FILMM",
+"Filmm",
+"Syndicat national des Fabricants d'Isolants en Laines Minérales Manufacturées"
+]
+},
+{
+"slug": "actia",
+"nom": "ACTIA",
+"identifiantNational": null,
+"ecritures": [
+"ACTIA",
+"Actia"
+]
+},
+{
+"slug": "association-des-iles-du-ponant",
+"nom": "Association des îles du Ponant",
+"identifiantNational": null,
+"ecritures": [
+"Association des Îles du Ponant"
+]
+},
+{
+"slug": "observatoire-du-validisme-en-politique",
+"nom": "Observatoire du validisme en politique",
+"identifiantNational": null,
+"ecritures": [
+"Observatoire du validisme en politique"
+]
+},
+{
+"slug": "handeo",
+"nom": "Handéo",
+"identifiantNational": null,
+"ecritures": [
+"Handeo",
+"Handéo"
+]
+},
+{
+"slug": "femmes-divorcees-victimes-de-la-solidarite-fiscale",
+"nom": "Femmes divorcées victimes de la solidarité fiscale",
+"identifiantNational": null,
+"ecritures": [
+"Femmes divorcées victimes de la solidarité fiscale"
+]
+},
+{
+"slug": "mouvement-intersyndical-des-biologistes-medicaux",
+"nom": "Mouvement intersyndical des biologistes médicaux",
+"identifiantNational": null,
+"ecritures": [
+"Mouvement intersyndical des biologistes médicaux"
+]
+},
+{
+"slug": "syndicat-de-la-juridiction-administrative-sja",
+"nom": "Syndicat de la juridiction administrative (SJA)",
+"identifiantNational": null,
+"ecritures": [
+"SJA"
+]
+},
+{
+"slug": "itab",
+"nom": "ITAB",
+"identifiantNational": null,
+"ecritures": [
+"ITAB",
+"Institut technique de l'agriculture biologique",
+"Itab"
+]
+},
+{
+"slug": "prom-haies-nouvelle-aquitaine",
+"nom": "Prom'Haies Nouvelle-Aquitaine",
+"identifiantNational": null,
+"ecritures": [
+"Prom'Haies"
+]
+},
+{
+"slug": "kairos-affaires-publiques",
+"nom": "Kairos Affaires publiques",
+"identifiantNational": null,
+"ecritures": [
+"Kairos Affaires publiques"
+]
+},
+{
+"slug": "federation-nationale-des-gardes-champetres",
+"nom": "Fédération nationale des gardes champêtres",
+"identifiantNational": null,
+"ecritures": [
+"Fédération Nationale des Gardes Champêtres de France"
+]
+},
+{
+"slug": "youcare",
+"nom": "YouCare",
+"identifiantNational": null,
+"ecritures": [
+"YouCare"
+]
+},
+{
+"slug": "argos-42",
+"nom": "Argos 42",
+"identifiantNational": "924667645",
+"ecritures": [
+"ARGOS 42"
+]
+},
+{
+"slug": "synalaf",
+"nom": "SYNALAF",
+"identifiantNational": null,
+"ecritures": [
+"SYNALAF",
+"Synalaf"
+]
+},
+{
+"slug": "quota-climat",
+"nom": "Quota Climat",
+"identifiantNational": null,
+"ecritures": [
+"Quota Climat"
+]
+},
+{
+"slug": "syndicat-des-independants-et-des-tpe",
+"nom": "Syndicat des indépendants et des TPE",
+"identifiantNational": "399894716",
+"ecritures": [
+"Syndicat des indépendants et des TPE"
+]
+},
+{
+"slug": "association-des-maires-d-ile-de-france",
+"nom": "Association des maires d'Île-de-France",
+"identifiantNational": null,
+"ecritures": [
+"Association des Maires d'Île-de-France",
+"Association des maires d'Ile-de-France"
+]
+},
+{
+"slug": "synprefh",
+"nom": "SYNPREFH",
+"identifiantNational": null,
+"ecritures": [
+"SYNPREFH",
+"Synprefh"
+]
+},
+{
+"slug": "andea-ecoles-d-art",
+"nom": "ANdÉA (écoles d'art)",
+"identifiantNational": null,
+"ecritures": [
+"Association nationale des écoles supérieures d'art"
+]
+},
+{
+"slug": "l-alternative-syndicat-etudiant",
+"nom": "L'Alternative (syndicat étudiant)",
+"identifiantNational": null,
+"ecritures": [
+"syndicat étudiant l'Alternative"
+]
+},
+{
+"slug": "federation-nationale-des-maisons-des-potes",
+"nom": "Fédération nationale des Maisons des Potes",
+"identifiantNational": null,
+"ecritures": [
+"Maisons des Potes"
+]
+},
+{
+"slug": "federation-du-commerce-cooperatif-et-associe-fca",
+"nom": "Fédération du commerce coopératif et associé (FCA)",
+"identifiantNational": "784410292",
+"ecritures": [
+"Fédération du commerce coopératif et associé"
+]
+},
+{
+"slug": "lyleoo",
+"nom": "Lyléoo",
+"identifiantNational": null,
+"ecritures": [
+"LYLEOO",
+"Lyleoo"
+]
+},
+{
+"slug": "cnajmj",
+"nom": "CNAJMJ",
+"identifiantNational": "387871148",
+"ecritures": [
+"CNAJMJ",
+"Cnajmj",
+"Conseil national des administrateurs judiciaires et des mandataires judiciaires"
+]
+},
+{
+"slug": "institut-sapiens",
+"nom": "Institut Sapiens",
+"identifiantNational": null,
+"ecritures": [
+"Institut Sapiens"
+]
+},
+{
+"slug": "federation-professionnelle-de-cyclologistique",
+"nom": "Fédération professionnelle de cyclologistique",
+"identifiantNational": null,
+"ecritures": [
+"cyclo-logistique",
+"cyclologistique"
+]
+},
+{
+"slug": "association-des-acteurs-du-velo-public-aavp",
+"nom": "Association des acteurs du vélo public (AAVP)",
+"identifiantNational": "917614208",
+"ecritures": [
+"AAVP",
+"Aavp",
+"Association des acteurs du vélo public"
+]
+},
+{
+"slug": "fncaue",
+"nom": "FNCAUE",
+"identifiantNational": null,
+"ecritures": [
+"FNCAUE",
+"Fncaue",
+"Fédération nationale des CAUE"
+]
+},
+{
+"slug": "collectif-pour-l-enfance",
+"nom": "Collectif pour l'enfance",
+"identifiantNational": null,
+"ecritures": [
+"Collectif pour l'Enfance"
+]
+},
+{
+"slug": "reseau-cetaces",
+"nom": "Réseau-Cétacés",
+"identifiantNational": null,
+"ecritures": [
+"Réseau-Cétacés"
+]
+},
+{
+"slug": "collectif-angle-mort",
+"nom": "Collectif Angle Mort",
+"identifiantNational": null,
+"ecritures": [
+"collectif Angle Mort"
+]
+},
+{
+"slug": "beam-alliance",
+"nom": "BEAM Alliance",
+"identifiantNational": null,
+"ecritures": [
+"BEAM Alliance"
+]
+},
+{
+"slug": "interco-976",
+"nom": "Interco'976",
+"identifiantNational": null,
+"ecritures": [
+"Interco'976"
+]
+},
+{
+"slug": "helio-advisory",
+"nom": "Hélio Advisory",
+"identifiantNational": null,
+"ecritures": [
+"Helio Advisory"
+]
+},
+{
+"slug": "sfedt",
+"nom": "SFEDT",
+"identifiantNational": null,
+"ecritures": [
+"SFEDT",
+"Sfedt"
+]
+},
+{
+"slug": "fnmji",
+"nom": "FNMJI",
+"identifiantNational": null,
+"ecritures": [
+"FNMJI",
+"Fnmji"
+]
+},
+{
+"slug": "label-vie",
+"nom": "Label Vie",
+"identifiantNational": null,
+"ecritures": [
+"Label Vie"
+]
+},
+{
+"slug": "gmh-restauration-de-monuments-historiques",
+"nom": "GMH (restauration de monuments historiques)",
+"identifiantNational": null,
+"ecritures": [
+"Groupement des Entreprises de Restauration de Monuments Historiques"
+]
+},
+{
+"slug": "chd-coordination-humanitaire-et-developpement",
+"nom": "CHD (Coordination humanitaire et développement)",
+"identifiantNational": "391296589",
+"ecritures": [
+"CHD",
+"Coordination Humanitaire et Développement"
+]
+},
+{
+"slug": "ecole-pour-tous",
+"nom": "École pour tous",
+"identifiantNational": null,
+"ecritures": [
+"#écolepourtous"
+]
+},
+{
+"slug": "effy",
+"nom": "Effy",
+"identifiantNational": null,
+"ecritures": [
+"Effy"
+]
+},
+{
+"slug": "federation-des-centres-sociaux",
+"nom": "Fédération des centres sociaux",
+"identifiantNational": null,
+"ecritures": [
+"Fédération des centres sociaux"
+]
+},
+{
+"slug": "afg-gaz",
+"nom": "AFG (gaz)",
+"identifiantNational": null,
+"ecritures": [
+"Association Française du gaz"
+]
+},
+{
+"slug": "bloom",
+"nom": "Bloom",
+"identifiantNational": null,
+"ecritures": [
+"BLOOM"
+]
+},
+{
+"slug": "federation-label-rouge-igp-et-stg-fedelis",
+"nom": "Fédération Label Rouge, IGP et STG (Fedelis)",
+"identifiantNational": "512585241",
+"ecritures": [
+"FedeLIS",
+"Fédération Label Rouge IG et STG"
+]
+},
+{
+"slug": "confederation-generale-de-roquefort",
+"nom": "Confédération générale de Roquefort",
+"identifiantNational": "776722795",
+"ecritures": [
+"Confédération Générale du Roquefort"
+]
+},
+{
+"slug": "collectif-mentorat",
+"nom": "Collectif Mentorat",
+"identifiantNational": null,
+"ecritures": [
+"Collectif Mentorat"
+]
+},
+{
+"slug": "article-1",
+"nom": "Article 1",
+"identifiantNational": null,
+"ecritures": [
+"Collectif Mentorat et Article 1"
+]
+},
+{
+"slug": "syndicat-national-des-exploitants-d-helicopteres",
+"nom": "Syndicat national des exploitants d'hélicoptères",
+"identifiantNational": null,
+"ecritures": [
+"Syndicat National des Exploitants d'Hélicoptères"
+]
+},
+{
+"slug": "snesup-fsu",
+"nom": "SNESUP-FSU",
+"identifiantNational": null,
+"ecritures": [
+"SNESUP-FSU"
+]
+},
+{
+"slug": "jet-d-encre",
+"nom": "Jet d'Encre",
+"identifiantNational": null,
+"ecritures": [
+"Jet d'Encre"
+]
+},
+{
+"slug": "confederation-du-nautisme-et-de-la-plaisance",
+"nom": "Confédération du nautisme et de la plaisance",
+"identifiantNational": null,
+"ecritures": [
+"Confédération du Nautisme et de la Plaisance"
+]
+},
+{
+"slug": "maisons-des-adolescents-anmda",
+"nom": "Maisons des adolescents (ANMDA)",
+"identifiantNational": null,
+"ecritures": [
+"ANMDA",
+"Anmda",
+"Association Nationale des Maisons des Adolescents"
+]
+},
+{
+"slug": "ufisc",
+"nom": "UFISC",
+"identifiantNational": null,
+"ecritures": [
+"UFISC",
+"Ufisc"
+]
+},
+{
+"slug": "les-boites-a-velo",
+"nom": "Les Boîtes à vélo",
+"identifiantNational": "850611302",
+"ecritures": [
+"boîtes à vélo"
+]
+},
+{
+"slug": "unicoque",
+"nom": "Unicoque",
+"identifiantNational": null,
+"ecritures": [
+"coopérative Unicoque"
+]
+},
+{
+"slug": "habitat-reversible-et-mobile-federation",
+"nom": "Habitat réversible et mobile (fédération)",
+"identifiantNational": null,
+"ecritures": [
+"Fédération de l'habitat réversible et mobile"
+]
+},
+{
+"slug": "avise",
+"nom": "Avise",
+"identifiantNational": null,
+"ecritures": [
+"AVISE"
+]
+},
+{
+"slug": "ciaaf",
+"nom": "CIAAF",
+"identifiantNational": null,
+"ecritures": [
+"CIAAF",
+"Ciaaf",
+"Collectif inter-associatif des aidants familiaux"
+]
+},
+{
+"slug": "ville-banlieue",
+"nom": "Ville & Banlieue",
+"identifiantNational": null,
+"ecritures": [
+"Ville & Banlieue"
+]
+},
+{
+"slug": "knauf-insulation",
+"nom": "Knauf Insulation",
+"identifiantNational": null,
+"ecritures": [
+"Knauf Insulation"
+]
+},
+{
+"slug": "paz",
+"nom": "PAZ",
+"identifiantNational": null,
+"ecritures": [
+"association PAZ"
+]
+},
+{
+"slug": "sites-monuments",
+"nom": "Sites & Monuments",
+"identifiantNational": null,
+"ecritures": [
+"Sites et Monuments"
+]
+},
+{
+"slug": "deroute-des-routes",
+"nom": "Déroute des routes",
+"identifiantNational": null,
+"ecritures": [
+"Déroute des Routes"
+]
+},
+{
+"slug": "unite-magistrats",
+"nom": "Unité Magistrats",
+"identifiantNational": null,
+"ecritures": [
+"syndicat Unité magistrats"
+]
+},
+{
+"slug": "afilog",
+"nom": "Afilog",
+"identifiantNational": null,
+"ecritures": [
+"AFILOG",
+"Afilog"
+]
+},
+{
+"slug": "sgdl",
+"nom": "SGDL",
+"identifiantNational": null,
+"ecritures": [
+"SGDL",
+"Sgdl"
+]
+},
+{
+"slug": "snics-fsu",
+"nom": "SNICS-FSU",
+"identifiantNational": null,
+"ecritures": [
+"SNICS-FSU"
+]
+},
+{
+"slug": "vaincre-la-mucoviscidose",
+"nom": "Vaincre la mucoviscidose",
+"identifiantNational": null,
+"ecritures": [
+"Vaincre la Mucoviscidose"
+]
+},
+{
+"slug": "federation-des-parcs-naturels-regionaux",
+"nom": "Fédération des parcs naturels régionaux",
+"identifiantNational": null,
+"ecritures": [
+"Fédération des parcs naturels régionaux"
+]
+},
+{
+"slug": "communes-forestieres",
+"nom": "Communes forestières",
+"identifiantNational": null,
+"ecritures": [
+"Fédération nationale des Communes Forestières"
+]
+},
+{
+"slug": "federation-nationale-des-scot",
+"nom": "Fédération nationale des SCoT",
+"identifiantNational": null,
+"ecritures": [
+"Fédération nationale des SCOT"
+]
+},
+{
+"slug": "forum-vies-mobiles",
+"nom": "Forum Vies Mobiles",
+"identifiantNational": null,
+"ecritures": [
+"Forum Vies Mobiles"
+]
+},
+{
+"slug": "trainline",
+"nom": "Trainline",
+"identifiantNational": null,
+"ecritures": [
+"Trainline"
+]
+},
+{
+"slug": "observatoire-international-des-prisons-oip",
+"nom": "Observatoire international des prisons (OIP)",
+"identifiantNational": null,
+"ecritures": [
+"OIP",
+"Observatoire International des Prisons"
+]
+},
+{
+"slug": "federation-des-cooperatives-d-hlm",
+"nom": "Fédération des coopératives d'HLM",
+"identifiantNational": null,
+"ecritures": [
+"Fédération des coopératives d'HLM"
+]
+},
+{
+"slug": "snspp-pats",
+"nom": "SNSPP-PATS",
+"identifiantNational": null,
+"ecritures": [
+"SNSPP-PATS"
+]
+},
+{
+"slug": "coordination-francaise-pour-le-lobby-europeen-des-femmes-clef",
+"nom": "Coordination française pour le lobby européen des femmes (CLEF)",
+"identifiantNational": null,
+"ecritures": [
+"CLEF"
+]
+},
+{
+"slug": "sncf-reseau",
+"nom": "SNCF Réseau",
+"identifiantNational": "412280737",
+"ecritures": [
+"SNCF Réseau"
+]
+},
+{
+"slug": "sncf-voyageurs",
+"nom": "SNCF Voyageurs",
+"identifiantNational": "519037584",
+"ecritures": [
+"SNCF Voyageurs"
+]
+},
+{
+"slug": "cfdt-sante-sociaux",
+"nom": "CFDT Santé-Sociaux",
+"identifiantNational": null,
+"ecritures": [
+"CFDT Santé-Sociaux"
+]
+},
+{
+"slug": "cfdt-agri-agro",
+"nom": "CFDT Agri-Agro",
+"identifiantNational": null,
+"ecritures": [
+"CFDT Agri-Agro"
+]
+},
+{
+"slug": "cfdt-cheminots",
+"nom": "CFDT Cheminots",
+"identifiantNational": null,
+"ecritures": [
+"CFDT Cheminots",
+"CFDT-Cheminots"
+]
+},
+{
+"slug": "cfdt-defense",
+"nom": "CFDT Défense",
+"identifiantNational": null,
+"ecritures": [
+"CFDT Défense"
+]
+},
+{
+"slug": "cfdt-fgte",
+"nom": "CFDT FGTE",
+"identifiantNational": null,
+"ecritures": [
+"CFDT FGTE",
+"CFDT-FGTE",
+"FTGE-CFDT"
+]
+},
+{
+"slug": "sea-unsa",
+"nom": "SEA-UNSA",
+"identifiantNational": null,
+"ecritures": [
+"SEA-UNSA"
+]
+},
+{
+"slug": "fnme-cgt",
+"nom": "FNME-CGT",
+"identifiantNational": null,
+"ecritures": [
+"FNME-CGT",
+"fédération CGT Mines-Energie"
+]
+},
+{
+"slug": "snap-cgt",
+"nom": "SNAP-CGT",
+"identifiantNational": null,
+"ecritures": [
+"SNAP CGT",
+"Syndicat national des Artistes Plasticien·ne·s"
+]
+},
+{
+"slug": "cif-comite-infirmier-francais",
+"nom": "CIF (Comité infirmier français)",
+"identifiantNational": null,
+"ecritures": [
+"CIF"
+]
+},
+{
+"slug": "sma-musiques-actuelles",
+"nom": "SMA (musiques actuelles)",
+"identifiantNational": "498650050",
+"ecritures": [
+"SMA",
+"Syndicat des musiques actuelles"
+]
+},
+{
+"slug": "cipa-aquaculture",
+"nom": "CIPA (aquaculture)",
+"identifiantNational": "419222971",
+"ecritures": [
+"CIPA",
+"Cipa",
+"Comité interprofessionnel des produits de l'aquaculture"
+]
+},
+{
+"slug": "nexem",
+"nom": "Nexem",
+"identifiantNational": "817664659",
+"ecritures": [
+"NEXEM",
+"Nexem",
+"Nexem et"
+]
+},
+{
+"slug": "france-nature-environnement",
+"nom": "France Nature Environnement",
+"identifiantNational": "784263303",
+"ecritures": [
+"FNE",
+"France Nature Environnement",
+"France Nature environnement",
+"France nature environnement"
+]
+},
+{
+"slug": "confederation-paysanne",
+"nom": "Confédération paysanne",
+"identifiantNational": "383316916",
+"ecritures": [
+"Confédération Paysanne",
+"Confédération paysanne"
+]
+},
+{
+"slug": "mouvement-associatif",
+"nom": "Mouvement associatif",
+"identifiantNational": "430349100",
+"ecritures": [
+"Mouvement Associatif",
+"Mouvement associatif"
+]
+},
+{
+"slug": "federation-des-entreprises-d-insertion",
+"nom": "Fédération des entreprises d’insertion",
+"identifiantNational": "352766463",
+"ecritures": [
+"FEI",
+"Fédération des Entreprises d'Insertion",
+"Fédération des entreprises d'insertion",
+"Fédération des entreprises d’insertion",
+"fédération des entreprises d’insertion"
+]
+},
+{
+"slug": "chantier-ecole",
+"nom": "Chantier Ecole",
+"identifiantNational": "414982140",
+"ecritures": [
+"Chantier Ecole",
+"Chantier école",
+"chantier Ecole"
+]
+},
+{
+"slug": "apf-france-handicap",
+"nom": "APF France handicap",
+"identifiantNational": "775688732",
+"ecritures": [
+"APF",
+"APF France Handicap",
+"APF France handicap",
+"APF France-Handicap"
+]
+},
+{
+"slug": "centre-francais-des-fonds-et-fondations",
+"nom": "Centre Français des Fonds et Fondations",
+"identifiantNational": "444560080",
+"ecritures": [
+"Centre Français des Fonds et Fondations",
+"Centre Français des fonds et fondations",
+"Centre français des Fonds et Fondations",
+"Centre français des fonds et fondations"
+]
+},
+{
+"slug": "grdf",
+"nom": "GRDF",
+"identifiantNational": "444786511",
+"ecritures": [
+"GRDF",
+"Grdf"
+]
+},
+{
+"slug": "cci-france",
+"nom": "CCI France",
+"identifiantNational": "187500020",
+"ecritures": [
+"CCI France"
+]
+},
+{
+"slug": "mobilians",
+"nom": "Mobilians",
+"identifiantNational": "775688450",
+"ecritures": [
+"MOBILIANS",
+"Mobilians"
+]
+},
+{
+"slug": "fapil",
+"nom": "Fapil",
+"identifiantNational": "387602170",
+"ecritures": [
+"FAPIL",
+"Fapil"
+]
+},
+{
+"slug": "cooperation-agricole",
+"nom": "Coopération Agricole",
+"identifiantNational": "784179665",
+"ecritures": [
+"Coopération Agricole",
+"Coopération agricole"
+]
+},
+{
+"slug": "leem",
+"nom": "LEEM",
+"identifiantNational": "784668543",
+"ecritures": [
+"Entreprises du médicament",
+"LEEM",
+"Leem"
+]
+},
+{
+"slug": "syndicat-general-des-vignerons-de-la-champagne",
+"nom": "Syndicat Général des Vignerons de la Champagne",
+"identifiantNational": "780385860",
+"ecritures": [
+"Syndicat Général des Vignerons de la Champagne",
+"Syndicat général des vignerons de la Champagne"
+]
+},
+{
+"slug": "sirti",
+"nom": "SIRTI",
+"identifiantNational": "434834057",
+"ecritures": [
+"SIRTI",
+"Sirti"
+]
+},
+{
+"slug": "synabio",
+"nom": "Synabio",
+"identifiantNational": "453150641",
+"ecritures": [
+"Synabio"
+]
+},
+{
+"slug": "enerplan",
+"nom": "Enerplan",
+"identifiantNational": "344808902",
+"ecritures": [
+"Enerplan"
+]
+},
+{
+"slug": "reseau-civam",
+"nom": "Réseau CIVAM",
+"identifiantNational": "775682230",
+"ecritures": [
+"Réseau CIVAM",
+"Réseau Civam",
+"Réseau Civam, et"
+]
+},
+{
+"slug": "union-des-industries-textiles",
+"nom": "Union des Industries Textiles",
+"identifiantNational": "784357352",
+"ecritures": [
+"UIT",
+"Union des Industries Textiles"
+]
+},
+{
+"slug": "unicancer",
+"nom": "Unicancer",
+"identifiantNational": "314559139",
+"ecritures": [
+"UNICANCER",
+"Unicancer"
+]
+},
+{
+"slug": "france-hydrogene",
+"nom": "France Hydrogène",
+"identifiantNational": "419636303",
+"ecritures": [
+"France Hydrogène"
+]
+},
+{
+"slug": "ensemble-pour-le-dab",
+"nom": "Ensemble pour le DAB+",
+"identifiantNational": "921864757",
+"ecritures": [
+"Ensemble pour le DAB+"
+]
+},
+{
+"slug": "union-de-syndicats-de-pharmaciens-d-officine",
+"nom": "Union de syndicats de pharmaciens d’officine",
+"identifiantNational": "442322053",
+"ecritures": [
+"UPSO",
+"USPO",
+"Union de syndicats de pharmaciens d’officine",
+"Union des syndicats de pharmaciens d'officine",
+"Union des syndicats de pharmaciens d’officine",
+"Upso",
+"Uspo"
+]
+},
+{
+"slug": "bureau-de-la-radio",
+"nom": "Bureau de la Radio",
+"identifiantNational": "512363433",
+"ecritures": [
+"Bureau de la Radio"
+]
+},
+{
+"slug": "france-digitale",
+"nom": "France Digitale",
+"identifiantNational": "791772445",
+"ecritures": [
+"France Digitale"
+]
+},
+{
+"slug": "terre-de-liens",
+"nom": "Terre de Liens",
+"identifiantNational": "480509645",
+"ecritures": [
+"Terre de Liens",
+"Terre de liens"
+]
+},
+{
+"slug": "filiere-francaise-de-la-mobilite-inclusive-solidaire-et-durable",
+"nom": "Filière Française de la Mobilité Inclusive, Solidaire et Durable",
+"identifiantNational": "880859707",
+"ecritures": [
+"FFMISD",
+"Ffmisd",
+"Filière Française de la Mobilité Inclusive Solidaire et Durable",
+"Filière Française de la Mobilité Inclusive, Solidaire et Durable",
+"Filière Française de la mobilité inclusive solidaire et durable",
+"Filière française de la mobilité inclusive, solidaire et durable"
+]
+},
+{
+"slug": "france-renouvelables",
+"nom": "France Renouvelables",
+"identifiantNational": "432446649",
+"ecritures": [
+"France Renouvelable",
+"France Renouvelables",
+"France renouvelable",
+"France renouvelables"
+]
+},
+{
+"slug": "union-des-maisons-et-marques-de-vin",
+"nom": "Union des maisons et marques de vin",
+"identifiantNational": "434848578",
+"ecritures": [
+"UMVIN",
+"Umvin",
+"Union des maisons et marques de vin"
+]
+},
+{
+"slug": "citeo",
+"nom": "Citeo",
+"identifiantNational": "388380073",
+"ecritures": [
+"Citeo"
+]
+},
+{
+"slug": "fondation-des-femmes",
+"nom": "Fondation des femmes",
+"identifiantNational": "818414385",
+"ecritures": [
+"Fondation des Femmes",
+"Fondation des femmes"
+]
+},
+{
+"slug": "valorem",
+"nom": "Valorem",
+"identifiantNational": "395388739",
+"ecritures": [
+"Valorem"
+]
+},
+{
+"slug": "fnsea-45",
+"nom": "FNSEA 45",
+"identifiantNational": "775513393",
+"ecritures": [
+"FNSEA 45"
+]
+},
+{
+"slug": "zero-waste-france",
+"nom": "Zero Waste France",
+"identifiantNational": "422203026",
+"ecritures": [
+"Zero Waste France",
+"Zéro Waste France",
+"association Zero Waste France"
+]
+},
+{
+"slug": "action-contre-la-faim",
+"nom": "Action contre la Faim",
+"identifiantNational": "318990892",
+"ecritures": [
+"ACF",
+"Action contre la Faim",
+"Action contre la faim"
+]
+},
+{
+"slug": "cma-france",
+"nom": "CMA France",
+"identifiantNational": "187500046",
+"ecritures": [
+"CMA France"
+]
+},
+{
+"slug": "cniel",
+"nom": "CNIEL",
+"identifiantNational": "300817954",
+"ecritures": [
+"CNIEL",
+"Cniel"
+]
+},
+{
+"slug": "ratp",
+"nom": "RATP",
+"identifiantNational": "775663438",
+"ecritures": [
+"RATP",
+"Ratp"
+]
+},
+{
+"slug": "snadom",
+"nom": "SNADOM",
+"identifiantNational": "752162982",
+"ecritures": [
+"SNADOM",
+"Snadom",
+"Syndicat national des associations d'assistance à domicile",
+"Syndicat national des associations d’assistance à domicile"
+]
+},
+{
+"slug": "federation-nationale-des-courses-hippiques",
+"nom": "Fédération Nationale des Courses Hippiques",
+"identifiantNational": "417924701",
+"ecritures": [
+"Fédération Nationale des Courses Hippiques",
+"Fédération nationale des courses hippiques"
+]
+},
+{
+"slug": "surfrider-foundation-europe",
+"nom": "Surfrider Foundation Europe",
+"identifiantNational": "388734220",
+"ecritures": [
+"Surfrider Foundation Europe"
+]
+},
+{
+"slug": "confederation-des-grossistes-de-france",
+"nom": "Confédération des Grossistes de France",
+"identifiantNational": "784669152",
+"ecritures": [
+"CGF",
+"Confédération des Grossistes de France",
+"Confédération des Grossistes de France",
+"Confédération des grossistes de France"
+]
+},
+{
+"slug": "union-nationale-des-producteurs-de-granulats",
+"nom": "Union nationale des producteurs de granulats",
+"identifiantNational": "434788972",
+"ecritures": [
+"UNPG",
+"Union nationale des producteurs de granulats",
+"Unpg"
+]
+},
+{
+"slug": "federation-nationale-des-travaux-publics",
+"nom": "Fédération Nationale des Travaux Publics",
+"identifiantNational": "784359788",
+"ecritures": [
+"FNTP",
+"Fntp",
+"Fédération Nationale des Travaux Publics",
+"Fédération nationale des Travaux publics",
+"Fédération nationale des travaux publics"
+]
+},
+{
+"slug": "clcv",
+"nom": "CLCV",
+"identifiantNational": "W751024223",
+"ecritures": [
+"CLCV",
+"Clcv"
+]
+},
+{
+"slug": "fadear",
+"nom": "FADEAR",
+"identifiantNational": "349902536",
+"ecritures": [
+"FADEAR",
+"Fadear"
+]
+},
+{
+"slug": "soroa",
+"nom": "SOROA",
+"identifiantNational": "921033700",
+"ecritures": [
+"SOROA",
+"Soroa"
+]
+},
+{
+"slug": "fhp",
+"nom": "FHP",
+"identifiantNational": "439676578",
+"ecritures": [
+"FHP",
+"Fédération de l'Hospitalisation privée",
+"Fédération de l'hospitalisation privée"
+]
+},
+{
+"slug": "vignerons-independants-de-france",
+"nom": "Vignerons Indépendants de France",
+"identifiantNational": "419902887",
+"ecritures": [
+"Vignerons Indépendants de France"
+]
+},
+{
+"slug": "federation-nationale-solidarites-femmes",
+"nom": "Fédération nationale solidarités femmes",
+"identifiantNational": "325347045",
+"ecritures": [
+"FNSF",
+"Fnsf",
+"Fédération Nationale Solidarité Femmes",
+"Fédération nationale solidarité femmes",
+"Fédération nationale solidarités femmes",
+"la Fédération nationale solidarité femmes"
+]
+},
+{
+"slug": "maison-des-vins-et-des-spiritueux",
+"nom": "Maison des Vins et des Spiritueux",
+"identifiantNational": "443059746",
+"ecritures": [
+"Maison des Vins & Spiritueux",
+"Maison des Vins et des Spiritueux",
+"Maison des Vins et des spiritueux",
+"Maison des vins et des spiritueux"
+]
+},
+{
+"slug": "scpp",
+"nom": "SCPP",
+"identifiantNational": "333147122",
+"ecritures": [
+"SCPP",
+"Scpp",
+"Société Civile des Producteurs Phonographiques"
+]
+},
+{
+"slug": "conseil-national-de-l-ordre-des-architectes",
+"nom": "Conseil national de l’Ordre des architectes",
+"identifiantNational": "784356354",
+"ecritures": [
+"CNOA",
+"Cnoa",
+"Conseil national de l'ordre des architectes",
+"Conseil national de l’Ordre des Architectes",
+"Conseil national de l’Ordre des architectes"
+]
+},
+{
+"slug": "humanite-et-biodiversite",
+"nom": "Humanité et Biodiversité",
+"identifiantNational": "398015651",
+"ecritures": [
+"Humanité et Biodiversité",
+"Humanités et Biodiversité"
+]
+},
+{
+"slug": "fedesap",
+"nom": "Fédésap",
+"identifiantNational": "504917717",
+"ecritures": [
+"FEDESAP",
+"Fedesap",
+"Fédération française de services à la personne et de proximité",
+"Fédération française des services à la personne et de proximité",
+"Fédésap"
+]
+},
+{
+"slug": "federation-des-mutuelles-de-france",
+"nom": "Fédération des Mutuelles de France",
+"identifiantNational": "784411068",
+"ecritures": [
+"Fédération des Mutuelles de France",
+"Fédération des Mutuelles de France"
+]
+},
+{
+"slug": "cifog",
+"nom": "CIFOG",
+"identifiantNational": "412222044",
+"ecritures": [
+"CIFOG",
+"Cifog"
+]
+},
+{
+"slug": "nourrir",
+"nom": "Nourrir",
+"identifiantNational": "529351876",
+"ecritures": [
+"Collectif Nourrir",
+"Collectif nourrir",
+"collectif Nourrir"
+]
+},
+{
+"slug": "conseil-national-des-etablissements-thermaux",
+"nom": "Conseil National des Etablissements Thermaux",
+"identifiantNational": "444282537",
+"ecritures": [
+"CNETh",
+"Conseil National des Etablissements Thermaux",
+"Conseil national des établissements thermaux"
+]
+},
+{
+"slug": "avecsante",
+"nom": "AVECsanté",
+"identifiantNational": "W584000066",
+"ecritures": [
+"AVECsanté"
+]
+},
+{
+"slug": "france-gaz",
+"nom": "France gaz",
+"identifiantNational": "784854820",
+"ecritures": [
+"France Gaz",
+"France gaz"
+]
+},
+{
+"slug": "amis-de-la-terre",
+"nom": "Amis de la Terre",
+"identifiantNational": "309266773",
+"ecritures": [
+"Amis de la Terre",
+"Les Amis de la Terre"
+]
+},
+{
+"slug": "confederation-des-syndicats-medicaux-francais",
+"nom": "Confédération des syndicats médicaux français",
+"identifiantNational": "784311672",
+"ecritures": [
+"CSMF",
+"Confédération des syndicats médicaux français",
+"Csmf"
+]
+},
+{
+"slug": "cdc-habitat",
+"nom": "CDC Habitat",
+"identifiantNational": "470801168",
+"ecritures": [
+"CDC Habitat"
+]
+},
+{
+"slug": "france-gaz-liquide",
+"nom": "France Gaz Liquide",
+"identifiantNational": "784855033",
+"ecritures": [
+"France Gaz Liquide",
+"France Gaz Liquides",
+"France gaz liquides"
+]
+},
+{
+"slug": "federation-des-industries-du-cinema-de-l-audiovisuel-et-du-multimedia",
+"nom": "Fédération des industries du cinéma, de l’audiovisuel et du multimédia",
+"identifiantNational": "784358699",
+"ecritures": [
+"FICAM",
+"Ficam",
+"Fédération des industries du Cinéma, de l'Audiovisuel et du Multimédia",
+"Fédération des industries du Cinéma, de l’Audiovisuel et du Multimédia",
+"Fédération des industries du cinéma, de l’audiovisuel et du multimédia"
+]
+},
+{
+"slug": "association-francaise-des-societes-de-placement-immobilier",
+"nom": "Association française des sociétés de placement immobilier",
+"identifiantNational": "304248669",
+"ecritures": [
+"ASPIM",
+"Aspim",
+"Association française des Sociétés de Placement Immobilier",
+"Association française des sociétés de placement immobilier"
+]
+},
+{
+"slug": "mutualite-francaise-bourgogne-franche-comte",
+"nom": "Mutualité Française Bourgogne-Franche-Comté",
+"identifiantNational": "325412930",
+"ecritures": [
+"Mutualité Française Bourgogne-Franche-Comté"
+]
+},
+{
+"slug": "union-nationale-des-infirmiers-en-pratique-avancee",
+"nom": "Union Nationale des Infirmiers en Pratique Avancée",
+"identifiantNational": "848437208",
+"ecritures": [
+"IPA",
+"UNIPA",
+"Union Nationale des Infirmiers en Pratique Avancée",
+"Union nationale des infirmiers en pratique avancée",
+"Unipa"
+]
+},
+{
+"slug": "france-invest",
+"nom": "France Invest",
+"identifiantNational": "349165779",
+"ecritures": [
+"France Invest"
+]
+},
+{
+"slug": "jeunes-agriculteurs-centre-val-de-loire",
+"nom": "Jeunes Agriculteurs Centre-Val de Loire",
+"identifiantNational": "389241050",
+"ecritures": [
+"Jeunes Agriculteurs Centre-Val de Loire"
+]
+},
+{
+"slug": "edf",
+"nom": "EDF",
+"identifiantNational": "552081317",
+"ecritures": [
+"EDF"
+]
+},
+{
+"slug": "numeum",
+"nom": "Numeum",
+"identifiantNational": "384719001",
+"ecritures": [
+"NUMEUM",
+"Numeum"
+]
+},
+{
+"slug": "ufe",
+"nom": "UFE",
+"identifiantNational": "432492007",
+"ecritures": [
+"UFE",
+"Union Française de l'électricité",
+"Union Française de l’Électricité"
+]
+},
+{
+"slug": "armateurs-de-france",
+"nom": "Armateurs de France",
+"identifiantNational": "784357600",
+"ecritures": [
+"Armateurs de France"
+]
+},
+{
+"slug": "union-de-la-cooperation-forestiere-francaise",
+"nom": "Union de la Coopération Forestière Française",
+"identifiantNational": "417921103",
+"ecritures": [
+"UCFF",
+"Ucff",
+"Union de la Coopération Forestière Française",
+"Union de la coopération forestière française"
+]
+},
+{
+"slug": "federation-des-ascenseurs",
+"nom": "Fédération des ascenseurs",
+"identifiantNational": "342394251",
+"ecritures": [
+"Fédération des Ascenseurs",
+"Fédération des ascenseurs"
+]
+},
+{
+"slug": "serb",
+"nom": "SERB",
+"identifiantNational": "552005241",
+"ecritures": [
+"SERB",
+"Serb"
+]
+},
+{
+"slug": "santeclair",
+"nom": "SantéClair",
+"identifiantNational": "428704977",
+"ecritures": [
+"SantéClair"
+]
+},
+{
+"slug": "association-pour-le-soutien-du-theatre-prive",
+"nom": "Association pour le Soutien du Théâtre Privé",
+"identifiantNational": "784396426",
+"ecritures": [
+"ASTP",
+"Association pour le Soutien au Théâtre Privé",
+"Association pour le Soutien du Théâtre Privé",
+"Astp"
+]
+},
+{
+"slug": "stellantis",
+"nom": "Stellantis",
+"identifiantNational": "879786085",
+"ecritures": [
+"Stellantis"
+]
+},
+{
+"slug": "biogaran",
+"nom": "Biogaran",
+"identifiantNational": "405113598",
+"ecritures": [
+"Biogaran"
+]
+},
+{
+"slug": "otre",
+"nom": "OTRE",
+"identifiantNational": "434428470",
+"ecritures": [
+"OTRE",
+"Organisation des transporteurs routiers européens",
+"Otre"
+]
+},
+{
+"slug": "fdsea-67",
+"nom": "FDSEA 67",
+"identifiantNational": "778867788",
+"ecritures": [
+"FDSEA 67"
+]
+},
+{
+"slug": "union-nationale-de-l-apiculture-francaise",
+"nom": "Union Nationale de l’Apiculture Française",
+"identifiantNational": "323658203",
+"ecritures": [
+"Union Nationale de l’Apiculture Française"
+]
+},
+{
+"slug": "fepem",
+"nom": "Fepem",
+"identifiantNational": "784204786",
+"ecritures": [
+"FEPEM",
+"Fepem"
+]
+},
+{
+"slug": "quatre-pattes",
+"nom": "Quatre Pattes",
+"identifiantNational": "891433799",
+"ecritures": [
+"Quatre Pattes"
+]
+},
+{
+"slug": "ugvc",
+"nom": "UGVC",
+"identifiantNational": "538656539",
+"ecritures": [
+"UGVC",
+"Ugvc"
+]
+},
+{
+"slug": "commerce-equitable-france",
+"nom": "Commerce équitable France",
+"identifiantNational": "439018334",
+"ecritures": [
+"Commerce Équitable France",
+"Commerce équitable France"
+]
+},
+{
+"slug": "college-de-la-medecine-generale",
+"nom": "Collège de la Médecine Générale",
+"identifiantNational": "529370512",
+"ecritures": [
+"Collège de la Médecine Générale"
+]
+},
+{
+"slug": "engie",
+"nom": "Engie",
+"identifiantNational": "542107651",
+"ecritures": [
+"ENGIE",
+"Engie"
+]
+},
+{
+"slug": "fesac",
+"nom": "Fesac",
+"identifiantNational": "484376678",
+"ecritures": [
+"Fesac"
+]
+},
+{
+"slug": "caisse-centrale-de-reassurance",
+"nom": "caisse centrale de réassurance",
+"identifiantNational": "388202533",
+"ecritures": [
+"CCR",
+"caisse centrale de réassurance"
+]
+},
+{
+"slug": "federation-nationale-des-artisans-du-taxi",
+"nom": "Fédération Nationale des Artisans du Taxi",
+"identifiantNational": "784491672",
+"ecritures": [
+"Fédération Nationale des Artisans du Taxi",
+"Fédération Nationale des Artisans du Taxi"
+]
+},
+{
+"slug": "fransylva",
+"nom": "Fransylva",
+"identifiantNational": "784359978",
+"ecritures": [
+"Fransylva"
+]
+},
+{
+"slug": "csiam",
+"nom": "CSIAM",
+"identifiantNational": "784717126",
+"ecritures": [
+"CSIAM",
+"Chambre syndicale internationale de l’automobile et du motocycle",
+"Csiam"
+]
+},
+{
+"slug": "planning-familial",
+"nom": "Planning Familial",
+"identifiantNational": "775660004",
+"ecritures": [
+"Planning Familial"
+]
+},
+{
+"slug": "institut-de-liaisons-des-entreprises-de-consommation",
+"nom": "Institut de liaisons des entreprises de consommation",
+"identifiantNational": "784671075",
+"ecritures": [
+"ILEC",
+"Ilec",
+"Institut de liaisons des entreprises de consommation"
+]
+},
+{
+"slug": "federation-bancaire-francaise",
+"nom": "Fédération bancaire française",
+"identifiantNational": "434987582",
+"ecritures": [
+"FBF",
+"Fédération Bancaire Française",
+"Fédération bancaire française"
+]
+},
+{
+"slug": "federation-du-commerce-et-de-la-distribution",
+"nom": "Fédération du commerce et de la distribution",
+"identifiantNational": "784855876",
+"ecritures": [
+"FCD",
+"Fédération du Commerce et de la Distribution",
+"Fédération du commerce et de la distribution",
+"la Fédération du commerce et de la distribution"
+]
+},
+{
+"slug": "adan",
+"nom": "ADAN",
+"identifiantNational": "881258206",
+"ecritures": [
+"ADAN",
+"Adan",
+"Association pour le Développement des Actifs Numériques"
+]
+},
+{
+"slug": "federation-francaise-de-golf",
+"nom": "Fédération Française de Golf",
+"identifiantNational": "784663189",
+"ecritures": [
+"Fédération Française de Golf"
+]
+},
+{
+"slug": "federation-nationale-de-l-automobile",
+"nom": "Fédération Nationale de l’Automobile",
+"identifiantNational": "418874277",
+"ecritures": [
+"Fédération Nationale de l'Automobile",
+"Fédération Nationale de l’Automobile"
+]
+},
+{
+"slug": "federation-nationale-des-infirmiers",
+"nom": "Fédération nationale des infirmiers",
+"identifiantNational": "302999024",
+"ecritures": [
+"FNI",
+"Fédération Nationale des Infirmiers",
+"Fédération nationale des infirmiers"
+]
+},
+{
+"slug": "fairmat",
+"nom": "Fairmat",
+"identifiantNational": "890762867",
+"ecritures": [
+"Fairmat"
+]
+},
+{
+"slug": "syndicat-national-de-la-restauration-collective",
+"nom": "Syndicat national de la restauration collective",
+"identifiantNational": "422475962",
+"ecritures": [
+"SNRC",
+"Snrc",
+"Syndicat national de la restauration collective"
+]
+},
+{
+"slug": "mirakl",
+"nom": "Mirakl",
+"identifiantNational": "530897990",
+"ecritures": [
+"Mirakl"
+]
+},
+{
+"slug": "air-france-klm",
+"nom": "Air France KLM",
+"identifiantNational": "552043002",
+"ecritures": [
+"Air France KLM"
+]
+},
+{
+"slug": "eurodom",
+"nom": "Eurodom",
+"identifiantNational": "W751091637",
+"ecritures": [
+"EURODOM",
+"Eurodom"
+]
+},
+{
+"slug": "alpa",
+"nom": "ALPA",
+"identifiantNational": "339337255",
+"ecritures": [
+"ALPA",
+"Alpa"
+]
+},
+{
+"slug": "solidarite-paysans",
+"nom": "Solidarité Paysans",
+"identifiantNational": "W931000558",
+"ecritures": [
+"Solidarité Paysans"
+]
+},
+{
+"slug": "fnil",
+"nom": "FNIL",
+"identifiantNational": "784357741",
+"ecritures": [
+"FNIL",
+"Fnil"
+]
+},
+{
+"slug": "blablacar",
+"nom": "Blablacar",
+"identifiantNational": "491904546",
+"ecritures": [
+"BlaBlaCar",
+"Blablacar"
+]
+},
+{
+"slug": "france-datacenter",
+"nom": "France Datacenter",
+"identifiantNational": "534233887",
+"ecritures": [
+"France DataCenter",
+"France Datacenter",
+"France datacenter"
+]
+},
+{
+"slug": "medfrance",
+"nom": "MedFrance",
+"identifiantNational": "815339619",
+"ecritures": [
+"MedFrance",
+"Medfrance"
+]
+},
+{
+"slug": "ekhoscenes",
+"nom": "Ekhoscènes",
+"identifiantNational": "349470641",
+"ecritures": [
+"Ekhoscènes"
+]
+},
+{
+"slug": "g5-sante",
+"nom": "G5 Santé",
+"identifiantNational": "489472829",
+"ecritures": [
+"G5 Santé"
+]
+},
+{
+"slug": "ignes",
+"nom": "IGNES",
+"identifiantNational": "529759268",
+"ecritures": [
+"IGNES",
+"Ignes"
+]
+},
+{
+"slug": "restau-co",
+"nom": "Restau’Co",
+"identifiantNational": "493809586",
+"ecritures": [
+"Restau’Co",
+"réseau Restau’Co"
+]
+},
+{
+"slug": "france-industrie",
+"nom": "France Industrie",
+"identifiantNational": "840718597",
+"ecritures": [
+"France Industrie"
+]
+},
+{
+"slug": "agipharm",
+"nom": "AGIPHARM",
+"identifiantNational": "401255468",
+"ecritures": [
+"AGIPHARM",
+"Agipharm"
+]
+},
+{
+"slug": "lumen-influence",
+"nom": "Lumen influence",
+"identifiantNational": "948508718",
+"ecritures": [
+"Lumen influence"
+]
+},
+{
+"slug": "valobat",
+"nom": "Valobat",
+"identifiantNational": "902722172",
+"ecritures": [
+"Valobat"
+]
+},
+{
+"slug": "fondation-brigitte-bardot",
+"nom": "Fondation Brigitte Bardot",
+"identifiantNational": "350394136",
+"ecritures": [
+"Fondation Brigitte Bardot"
+]
+},
+{
+"slug": "adie",
+"nom": "Adie",
+"identifiantNational": "352216873",
+"ecritures": [
+"Adie"
+]
+},
+{
+"slug": "adlc",
+"nom": "ADLC",
+"identifiantNational": "W751231518",
+"ecritures": [
+"ADLC",
+"Adlc"
+]
+},
+{
+"slug": "union-des-professionnels-du-cbd",
+"nom": "Union des professionnels du CBD",
+"identifiantNational": "901026005",
+"ecritures": [
+"UPCBD",
+"Union de Professionnels du CBD",
+"Union des professionnels du CBD",
+"Upcbd"
+]
+},
+{
+"slug": "british-american-tobacco-france",
+"nom": "British American Tobacco France",
+"identifiantNational": "303765630",
+"ecritures": [
+"British American Tobacco France"
+]
+},
+{
+"slug": "france-gaz-renouvelables",
+"nom": "France Gaz Renouvelables",
+"identifiantNational": "H967846231",
+"ecritures": [
+"France Gaz Renouvelables",
+"France gaz renouvelables"
+]
+},
+{
+"slug": "afnic",
+"nom": "AFNIC",
+"identifiantNational": "414757567",
+"ecritures": [
+"AFNIC",
+"Afnic"
+]
+},
+{
+"slug": "comite-national-contre-le-tabagisme",
+"nom": "Comité national contre le tabagisme",
+"identifiantNational": "784287328",
+"ecritures": [
+"CNCT",
+"Cnct",
+"Comité national contre le tabagisme"
+]
+},
+{
+"slug": "afnum",
+"nom": "AFNUM",
+"identifiantNational": "438608630",
+"ecritures": [
+"AFNUM",
+"Afnum"
+]
+},
+{
+"slug": "association-vegetarienne-de-france",
+"nom": "Association Végétarienne de France",
+"identifiantNational": "414697763",
+"ecritures": [
+"Association Végétarienne de France"
+]
+},
+{
+"slug": "federation-nationale-des-opticiens-de-france",
+"nom": "Fédération Nationale des Opticiens de France",
+"identifiantNational": "431288224",
+"ecritures": [
+"Fédération Nationale des Opticiens de France"
+]
+},
+{
+"slug": "uncgfl",
+"nom": "UNCGFL",
+"identifiantNational": "785688458",
+"ecritures": [
+"UNCGFL",
+"Uncgfl"
+]
+},
+{
+"slug": "unhaj",
+"nom": "UNHAJ",
+"identifiantNational": "784362824",
+"ecritures": [
+"UNHAJ",
+"Unhaj",
+"l’UNHAJ"
+]
+},
+{
+"slug": "federation-de-la-mode-circulaire",
+"nom": "Fédération de la Mode Circulaire",
+"identifiantNational": "H806431435",
+"ecritures": [
+"Fédération de la Mode Circulaire",
+"Fédération de la mode circulaire"
+]
+},
+{
+"slug": "institut-des-avocats-conseils-fiscaux",
+"nom": "Institut des Avocats Conseils Fiscaux",
+"identifiantNational": "784856924",
+"ecritures": [
+"Institut des Avocats Conseils Fiscaux"
+]
+},
+{
+"slug": "japan-tobacco-international",
+"nom": "Japan Tobacco International",
+"identifiantNational": "308146430",
+"ecritures": [
+"Japan Tobacco International"
+]
+},
+{
+"slug": "jeunes-agriculteurs-de-l-eure",
+"nom": "jeunes agriculteurs de l’Eure",
+"identifiantNational": "432872232",
+"ecritures": [
+"jeunes agriculteurs de l’Eure"
+]
+},
+{
+"slug": "federation-francaise-du-batiment-grand-paris",
+"nom": "Fédération française du Bâtiment Grand Paris",
+"identifiantNational": "784718033",
+"ecritures": [
+"Fédération Française du Bâtiment Grand Paris",
+"Fédération française du Bâtiment Grand Paris"
+]
+},
+{
+"slug": "federation-francaise-du-batiment-des-yvelines",
+"nom": "Fédération Française du Bâtiment des Yvelines",
+"identifiantNational": "785048752",
+"ecritures": [
+"FFB 78",
+"Fédération Française du Bâtiment des Yvelines"
+]
+},
+{
+"slug": "federation-francaise-des-spiritueux",
+"nom": "Fédération française des spiritueux",
+"identifiantNational": "438144107",
+"ecritures": [
+"FFS",
+"Fédération Française des Spiritueux",
+"Fédération française des spiritueux"
+]
+},
+{
+"slug": "confederation-nationale-de-l-elevage",
+"nom": "Confédération nationale de l’élevage",
+"identifiantNational": "378479877",
+"ecritures": [
+"CNE",
+"Confédération nationale de l'élevage",
+"Confédération nationale de l’élevage"
+]
+},
+{
+"slug": "association-pour-la-protection-des-programmes-sportifs",
+"nom": "Association pour la Protection des Programmes Sportifs",
+"identifiantNational": "H352669118",
+"ecritures": [
+"APPS",
+"Apps",
+"Association pour la Protection des Programmes Sportifs",
+"association pour la protection des programmes sportifs"
+]
+},
+{
+"slug": "terre-d-abeilles",
+"nom": "Terre d'abeilles",
+"identifiantNational": "508396041",
+"ecritures": [
+"Terre d'Abeilles",
+"Terre d'abeilles"
+]
+},
+{
+"slug": "association-francaise-du-rail",
+"nom": "Association Française du Rail",
+"identifiantNational": "518239504",
+"ecritures": [
+"Association Française du Rail",
+"Association Française du rail"
+]
+},
+{
+"slug": "conseil-national-de-l-ordre-des-sages-femmes",
+"nom": "Conseil national de l’ordre des sages-femmes",
+"identifiantNational": "784401549",
+"ecritures": [
+"Conseil national de l’Ordre des sages-femmes",
+"Conseil national de l’ordre des sages-femmes"
+]
+},
+{
+"slug": "association-francaise-des-compostables-biosources",
+"nom": "Association Française des Compostables Biosourcés",
+"identifiantNational": "501608681",
+"ecritures": [
+"AFCB",
+"Afcb",
+"Association Française des Compostables Biosourcés"
+]
+},
+{
+"slug": "afpc",
+"nom": "AFPC",
+"identifiantNational": "898881735",
+"ecritures": [
+"AFPC",
+"Afpc",
+"Association Française des Producteurs de Cannabinoïdes",
+"Association française des producteurs de cannabinoïdes"
+]
+},
+{
+"slug": "chambre-d-agriculture-du-loiret",
+"nom": "Chambre d'agriculture du Loiret",
+"identifiantNational": "184500031",
+"ecritures": [
+"Chambre d'agriculture du Loiret"
+]
+},
+{
+"slug": "syndicat-de-l-industrie-du-diagnostic-in-vitro",
+"nom": "Syndicat de l’Industrie du Diagnostic In Vitro",
+"identifiantNational": "502725955",
+"ecritures": [
+"SIDIV",
+"Sidiv",
+"Syndicat de l’Industrie du Diagnostic In Vitro"
+]
+},
+{
+"slug": "opella",
+"nom": "Opella",
+"identifiantNational": "889238267",
+"ecritures": [
+"Opella"
+]
+},
+{
+"slug": "suez",
+"nom": "Suez",
+"identifiantNational": "901644989",
+"ecritures": [
+"Suez"
+]
+},
+{
+"slug": "alliance-francaise-des-places-de-marches",
+"nom": "Alliance Française des Places de Marchés",
+"identifiantNational": "922347315",
+"ecritures": [
+"AFPDM",
+"Afpdm",
+"Alliance Française des Places de Marchés"
+]
+},
+{
+"slug": "alliance-maladies-rares",
+"nom": "Alliance maladies rares",
+"identifiantNational": "432502839",
+"ecritures": [
+"Alliance maladies rares"
+]
+},
+{
+"slug": "anepf",
+"nom": "ANEPF",
+"identifiantNational": "753529510",
+"ecritures": [
+"ANEPF",
+"Anepf"
+]
+},
+{
+"slug": "sacd",
+"nom": "SACD",
+"identifiantNational": "784406936",
+"ecritures": [
+"SACD",
+"Sacd",
+"Société des auteurs et compositeurs dramatiques"
+]
+},
+{
+"slug": "ecomaison",
+"nom": "Ecomaison",
+"identifiantNational": "538495870",
+"ecritures": [
+"Ecomaison"
+]
+},
+{
+"slug": "aorif",
+"nom": "AORIF",
+"identifiantNational": "322097858",
+"ecritures": [
+"AORIF",
+"Aorif"
+]
+},
+{
+"slug": "unplv",
+"nom": "UNPLV",
+"identifiantNational": "W751216334",
+"ecritures": [
+"UNPLV",
+"Unplv"
+]
+},
+{
+"slug": "bioethanol-france",
+"nom": "Bioéthanol France",
+"identifiantNational": "784178113",
+"ecritures": [
+"Bioéthanol France"
+]
+},
+{
+"slug": "bpifrance",
+"nom": "Bpifrance",
+"identifiantNational": "320252489",
+"ecritures": [
+"Bpifrance"
+]
+},
+{
+"slug": "reseau-vrac-et-reemploi",
+"nom": "Réseau Vrac et Réemploi",
+"identifiantNational": "819515925",
+"ecritures": [
+"Réseau Vrac et Réemploi"
+]
+},
+{
+"slug": "croix-rouge-francaise",
+"nom": "Croix-Rouge française",
+"identifiantNational": "W751004076",
+"ecritures": [
+"Croix-Rouge française"
+]
+},
+{
+"slug": "sncf-gares-connexions",
+"nom": "SNCF Gares & Connexions",
+"identifiantNational": "507523801",
+"ecritures": [
+"SNCF Gares & Connexions"
+]
+},
+{
+"slug": "snitem",
+"nom": "Snitem",
+"identifiantNational": "307330845",
+"ecritures": [
+"Snitem"
+]
+},
+{
+"slug": "reagjir",
+"nom": "ReAGJIR",
+"identifiantNational": "519548184",
+"ecritures": [
+"ReAGJIR"
+]
+},
+{
+"slug": "alliance-du-commerce",
+"nom": "Alliance du Commerce",
+"identifiantNational": "W751224240",
+"ecritures": [
+"Alliance du Commerce"
+]
+},
+{
+"slug": "qare",
+"nom": "Qare",
+"identifiantNational": "823634910",
+"ecritures": [
+"Qare"
+]
+},
+{
+"slug": "enercoop",
+"nom": "ENERCOOP",
+"identifiantNational": "484223094",
+"ecritures": [
+"ENERCOOP",
+"Enercoop"
+]
+},
+{
+"slug": "pernod-ricard",
+"nom": "Pernod Ricard",
+"identifiantNational": "582041943",
+"ecritures": [
+"Pernod Ricard"
+]
+},
+{
+"slug": "osez-le-feminisme",
+"nom": "Osez le féminisme",
+"identifiantNational": "518740295",
+"ecritures": [
+"Osez le féminisme"
+]
+},
+{
+"slug": "otre-centre-val-de-loire",
+"nom": "OTRE Centre-Val de Loire",
+"identifiantNational": "775369168",
+"ecritures": [
+"OTRE Centre-Val de Loire"
+]
+},
+{
+"slug": "syndicat-de-l-architecture",
+"nom": "Syndicat de l'architecture",
+"identifiantNational": "508888716",
+"ecritures": [
+"Syndicat de l'architecture"
+]
+},
+{
+"slug": "conseil-superieur-du-notariat",
+"nom": "Conseil Supérieur du Notariat",
+"identifiantNational": "784350134",
+"ecritures": [
+"Conseil Supérieur du Notariat"
+]
+},
+{
+"slug": "aliapur",
+"nom": "Aliapur",
+"identifiantNational": "440874139",
+"ecritures": [
+"Aliapur"
+]
+},
+{
+"slug": "syndicat-de-la-presse-independante-d-information-en-ligne",
+"nom": "Syndicat de la presse indépendante d'information en ligne",
+"identifiantNational": "790593479",
+"ecritures": [
+"SPIIL",
+"Spiil",
+"Syndicat de la presse indépendante d'information en ligne"
+]
+},
+{
+"slug": "medtech-in-france",
+"nom": "MedTech in France",
+"identifiantNational": "W921003279",
+"ecritures": [
+"MedTech in France"
+]
+},
+{
+"slug": "air-liquide",
+"nom": "Air Liquide",
+"identifiantNational": "552096281",
+"ecritures": [
+"Air Liquide"
+]
+},
+{
+"slug": "coenove",
+"nom": "Coénove",
+"identifiantNational": "802338681",
+"ecritures": [
+"Coénove"
+]
+},
+{
+"slug": "federation-du-btp-de-l-ain",
+"nom": "fédération du BTP de l'Ain",
+"identifiantNational": "779310986",
+"ecritures": [
+"Fédération du BTP de l'Ain",
+"fédération du BTP de l'Ain"
+]
+},
+{
+"slug": "federation-btp-loire",
+"nom": "Fédération BTP Loire",
+"identifiantNational": "302848122",
+"ecritures": [
+"Fédération BTP Loire"
+]
+},
+{
+"slug": "conference-des-directeurs-des-ecoles-francaises-d-ingenieurs",
+"nom": "Conférence des directeurs des écoles françaises d’ingénieurs",
+"identifiantNational": "518147202",
+"ecritures": [
+"Conférence des directeurs des écoles françaises d’ingénieurs"
+]
+},
+{
+"slug": "federation-des-entreprises-et-entrepreneurs-de-france",
+"nom": "Fédération des Entreprises et Entrepreneurs de France",
+"identifiantNational": "404685091",
+"ecritures": [
+"Fédération des Entreprises et Entrepreneurs de France"
+]
+},
+{
+"slug": "federation-francaise-des-geiq",
+"nom": "Fédération Française des GEIQ",
+"identifiantNational": "398533257",
+"ecritures": [
+"Fédération Française des GEIQ"
+]
+},
+{
+"slug": "inter-lgbt",
+"nom": "Inter-LGBT",
+"identifiantNational": "521317057",
+"ecritures": [
+"Inter-LGBT"
+]
+},
+{
+"slug": "irsn",
+"nom": "IRSN",
+"identifiantNational": "440546018",
+"ecritures": [
+"IRSN",
+"Irsn"
+]
+},
+{
+"slug": "institut-veblen",
+"nom": "Institut Veblen",
+"identifiantNational": "530932391",
+"ecritures": [
+"Institut Veblen"
+]
+},
+{
+"slug": "unapei",
+"nom": "UNAPEI",
+"identifiantNational": "784412215",
+"ecritures": [
+"UNAPEI",
+"Unapei"
+]
+},
+{
+"slug": "cci-lozere",
+"nom": "CCI Lozère",
+"identifiantNational": "184800027",
+"ecritures": [
+"CCI Lozère"
+]
+},
+{
+"slug": "federation-nationale-des-centres-de-sante",
+"nom": "Fédération Nationale des Centres de Santé",
+"identifiantNational": "378755060",
+"ecritures": [
+"FNCS",
+"Fncs",
+"Fédération Nationale des Centres de Santé",
+"fédération nationale des centres de santé"
+]
+},
+{
+"slug": "hopital-foch",
+"nom": "hôpital Foch",
+"identifiantNational": "408457299",
+"ecritures": [
+"hôpital Foch"
+]
+},
+{
+"slug": "union-nationale-des-entreprises-du-paysage",
+"nom": "Union Nationale des Entreprises du Paysage",
+"identifiantNational": "303970156",
+"ecritures": [
+"UNEP",
+"Unep",
+"Union Nationale des Entreprises du Paysage"
+]
+},
+{
+"slug": "union-nationale-des-etudiants-de-france",
+"nom": "Union nationale des étudiants de France",
+"identifiantNational": "447810037",
+"ecritures": [
+"UNEF",
+"Unef",
+"Union nationale des étudiants de France"
+]
+},
+{
+"slug": "union-nationale-et-syndicale-des-sages-femmes",
+"nom": "Union Nationale et Syndicale des Sages-Femmes",
+"identifiantNational": "753233758",
+"ecritures": [
+"Union Nationale et Syndicale des Sages-Femmes"
+]
+},
+{
+"slug": "gifas",
+"nom": "GIFAS",
+"identifiantNational": "784668394",
+"ecritures": [
+"GIFAS",
+"Gifas"
+]
+},
+{
+"slug": "france-televisions",
+"nom": "France Télévisions",
+"identifiantNational": "432766947",
+"ecritures": [
+"France Télévisions"
+]
+},
+{
+"slug": "fp2e",
+"nom": "FP2E",
+"identifiantNational": "784717068",
+"ecritures": [
+"FP2E"
+]
+},
+{
+"slug": "fpi",
+"nom": "FPI",
+"identifiantNational": "784312332",
+"ecritures": [
+"FPI"
+]
+},
+{
+"slug": "biocoop",
+"nom": "Biocoop",
+"identifiantNational": "382891752",
+"ecritures": [
+"Biocoop"
+]
+},
+{
+"slug": "foot-unis",
+"nom": "Foot Unis",
+"identifiantNational": "900469651",
+"ecritures": [
+"Foot Unis"
+]
+},
+{
+"slug": "we-coop",
+"nom": "WE COOP",
+"identifiantNational": "314974361",
+"ecritures": [
+"WE COOP"
+]
+},
+{
+"slug": "en-verite",
+"nom": "En Vérité",
+"identifiantNational": "H441475525",
+"ecritures": [
+"collectif En Vérité"
+]
+},
+{
+"slug": "fondation-du-patrimoine",
+"nom": "Fondation du patrimoine",
+"identifiantNational": "413812827",
+"ecritures": [
+"Fondation du patrimoine"
+]
+},
+{
+"slug": "forvia",
+"nom": "FORVIA",
+"identifiantNational": "542005376",
+"ecritures": [
+"FORVIA",
+"Forvia"
+]
+},
+{
+"slug": "france-active",
+"nom": "France Active",
+"identifiantNational": "344891668",
+"ecritures": [
+"France Active"
+]
+},
+{
+"slug": "biocodex",
+"nom": "Biocodex",
+"identifiantNational": "562064600",
+"ecritures": [
+"Biocodex"
+]
+},
+{
+"slug": "boehringer-ingelheim-france",
+"nom": "Boehringer Ingelheim France",
+"identifiantNational": "337280226",
+"ecritures": [
+"Boehringer Ingelheim France"
+]
+},
+{
+"slug": "avere",
+"nom": "AVERE",
+"identifiantNational": "381166792",
+"ecritures": [
+"AVERE",
+"Avere"
+]
+},
+{
+"slug": "fnrt",
+"nom": "FNRT",
+"identifiantNational": "379455041",
+"ecritures": [
+"FNRT",
+"Fnrt"
+]
+},
+{
+"slug": "fnmr",
+"nom": "FNMR",
+"identifiantNational": "784311847",
+"ecritures": [
+"FNMR",
+"Fnmr"
+]
+},
+{
+"slug": "fnehad",
+"nom": "FNEHAD",
+"identifiantNational": "390290997",
+"ecritures": [
+"FNEHAD",
+"Fnehad"
+]
+},
+{
+"slug": "fesic",
+"nom": "FESIC",
+"identifiantNational": "308185081",
+"ecritures": [
+"FESIC",
+"Fesic"
+]
+},
+{
+"slug": "hy24",
+"nom": "Hy24",
+"identifiantNational": "904275070",
+"ecritures": [
+"Hy24"
+]
+},
+{
+"slug": "groupement-des-industriels-et-fabricants-de-l-optique",
+"nom": "Groupement des Industriels et Fabricants de l’Optique",
+"identifiantNational": "784358012",
+"ecritures": [
+"Groupement des Industriels et Fabricants de l’Optique"
+]
+},
+{
+"slug": "federation-nationale-des-metiers-du-stationnement",
+"nom": "Fédération Nationale des Métiers du Stationnement",
+"identifiantNational": "421832247",
+"ecritures": [
+"Fédération Nationale des Métiers du Stationnement"
+]
+},
+{
+"slug": "carbon-gap",
+"nom": "Carbon Gap",
+"identifiantNational": "H326567377",
+"ecritures": [
+"Carbon Gap"
+]
+},
+{
+"slug": "federation-nationale-des-editeurs-de-films",
+"nom": "Fédération Nationale des Éditeurs de Films",
+"identifiantNational": "784358327",
+"ecritures": [
+"FNEF",
+"Fnef",
+"Fédération Nationale des Éditeurs de Films"
+]
+},
+{
+"slug": "association-des-utilisateurs-de-transport-de-fret",
+"nom": "Association des Utilisateurs de Transport de Fret",
+"identifiantNational": "393985890",
+"ecritures": [
+"Association des Utilisateurs de Transport de Fret"
+]
+},
+{
+"slug": "ccfd-terre-solidaire",
+"nom": "CCFD Terre Solidaire",
+"identifiantNational": "775664527",
+"ecritures": [
+"CCFD Terre Solidaire"
+]
+},
+{
+"slug": "cavb",
+"nom": "CAVB",
+"identifiantNational": "502523335",
+"ecritures": [
+"CAVB",
+"Cavb"
+]
+},
+{
+"slug": "association-des-responsables-de-coproprietes",
+"nom": "Association des Responsables de Copropriétés",
+"identifiantNational": "353681505",
+"ecritures": [
+"Association des Responsables de Copropriétés"
+]
+},
+{
+"slug": "federation-des-industries-electriques-electroniques-et-de-communication",
+"nom": "Fédération des Industries Électriques, Électroniques et de Communication",
+"identifiantNational": "775688443",
+"ecritures": [
+"Fédération des Industries Électriques, Électroniques et de Communication"
+]
+},
+{
+"slug": "institut-de-la-transition-fonciere",
+"nom": "Institut de la transition foncière",
+"identifiantNational": "923786503",
+"ecritures": [
+"Institut de la transition foncière"
+]
+},
+{
+"slug": "institut-pasteur",
+"nom": "Institut Pasteur",
+"identifiantNational": "775684897",
+"ecritures": [
+"Institut Pasteur"
+]
+},
+{
+"slug": "federation-francaise-du-transport-de-personnes-sur-reservation",
+"nom": "Fédération française du transport de personnes sur réservation",
+"identifiantNational": "W751223237",
+"ecritures": [
+"FFTPR",
+"Fftpr",
+"Fédération française du transport de personnes sur réservation"
+]
+},
+{
+"slug": "jeunes-agriculteurs-du-cher",
+"nom": "Jeunes Agriculteurs du Cher",
+"identifiantNational": "775021660",
+"ecritures": [
+"Jeunes Agriculteurs du Cher"
+]
+},
+{
+"slug": "jeunes-agriculteurs-des-vosges",
+"nom": "Jeunes Agriculteurs des Vosges",
+"identifiantNational": "319748265",
+"ecritures": [
+"Jeunes Agriculteurs des Vosges"
+]
+},
+{
+"slug": "federation-des-exportateurs-de-vins-et-spiritueux-de-france",
+"nom": "Fédération des exportateurs de vins et spiritueux de France",
+"identifiantNational": "434848776",
+"ecritures": [
+"FEVS",
+"Fevs",
+"la Fédération des exportateurs de vins et spiritueux de France"
+]
+},
+{
+"slug": "proteger-l-enfant",
+"nom": "Protéger l’enfant",
+"identifiantNational": "H684276714",
+"ecritures": [
+"association Protéger l’enfant"
+]
+},
+{
+"slug": "jimmy",
+"nom": "Jimmy",
+"identifiantNational": "892884099",
+"ecritures": [
+"Jimmy"
+]
+},
+{
+"slug": "federation-batiment-et-travaux-publics-des-vosges",
+"nom": "Fédération Bâtiment et Travaux publics des Vosges",
+"identifiantNational": "783440621",
+"ecritures": [
+"Fédération Bâtiment et Travaux publics des Vosges"
+]
+},
+{
+"slug": "association-nationale-des-directeurs-des-ressources-humaines",
+"nom": "Association nationale des directeurs des ressources humaines",
+"identifiantNational": "784414187",
+"ecritures": [
+"ANDRH",
+"Andrh",
+"Association nationale des directeurs des ressources humaines"
+]
+},
+{
+"slug": "maif",
+"nom": "MAIF",
+"identifiantNational": "775709702",
+"ecritures": [
+"MAIF",
+"Maif"
+]
+},
+{
+"slug": "febea",
+"nom": "FEBEA",
+"identifiantNational": "784717167",
+"ecritures": [
+"FEBEA",
+"Febea"
+]
+},
+{
+"slug": "fdj-united",
+"nom": "FDJ United",
+"identifiantNational": "315065292",
+"ecritures": [
+"FDJ United"
+]
+},
+{
+"slug": "fage",
+"nom": "FAGE",
+"identifiantNational": "397834425",
+"ecritures": [
+"FAGE",
+"Fage"
+]
+},
+{
+"slug": "chambre-des-metiers-et-de-l-artisanat-d-auvergne-rhone-alpes",
+"nom": "chambre des métiers et de l'artisanat d'Auvergne-Rhône-Alpes",
+"identifiantNational": "130027956",
+"ecritures": [
+"chambre des métiers et de l'artisanat d'Auvergne-Rhône-Alpes"
+]
+},
+{
+"slug": "chambre-de-commerce-et-d-industrie-de-region-paris-ile-de-france",
+"nom": "Chambre de commerce et d’industrie de région Paris Île-de-France",
+"identifiantNational": "130017270",
+"ecritures": [
+"Chambre de commerce et d’industrie de région Paris Île-de-France"
+]
+},
+{
+"slug": "chambre-d-agriculture-du-tarn",
+"nom": "Chambre d’agriculture du Tarn",
+"identifiantNational": "188100044",
+"ecritures": [
+"Chambre d’agriculture du Tarn"
+]
+},
+{
+"slug": "octopus-energy-france",
+"nom": "Octopus Energy France",
+"identifiantNational": "803248467",
+"ecritures": [
+"Octopus Energy France"
+]
+},
+{
+"slug": "entreprises-du-voyage",
+"nom": "Entreprises du Voyage",
+"identifiantNational": "784717522",
+"ecritures": [
+"EDV",
+"Entreprises du Voyage"
+]
+},
+{
+"slug": "ordre-nationale-des-pedicures-podologues",
+"nom": "Ordre nationale des pédicures-podologues",
+"identifiantNational": "493318661",
+"ecritures": [
+"Ordre nationale des pédicures-podologues"
+]
+},
+{
+"slug": "charge-france",
+"nom": "Charge France",
+"identifiantNational": "W751278021",
+"ecritures": [
+"Charge France"
+]
+},
+{
+"slug": "petits-freres-des-pauvres",
+"nom": "Petits Frères des Pauvres",
+"identifiantNational": "775680259",
+"ecritures": [
+"Petits Frères des Pauvres"
+]
+},
+{
+"slug": "entreprises-fluviales-de-france",
+"nom": "Entreprises Fluviales de France",
+"identifiantNational": "784179913",
+"ecritures": [
+"Entreprises Fluviales de France"
+]
+},
+{
+"slug": "energie-partagee",
+"nom": "Energie partagée",
+"identifiantNational": "529402406",
+"ecritures": [
+"Energie partagée"
+]
+},
+{
+"slug": "electra",
+"nom": "ELECTRA",
+"identifiantNational": "891624884",
+"ecritures": [
+"ELECTRA",
+"Electra"
+]
+},
+{
+"slug": "chirurgiens-dentistes-de-france",
+"nom": "Chirurgiens-Dentistes de France",
+"identifiantNational": "784717514",
+"ecritures": [
+"Chirurgiens-Dentistes de France"
+]
+},
+{
+"slug": "quadrature-du-net",
+"nom": "Quadrature du Net",
+"identifiantNational": "791842560",
+"ecritures": [
+"Quadrature du Net"
+]
+},
+{
+"slug": "ecov",
+"nom": "Ecov",
+"identifiantNational": "808203467",
+"ecritures": [
+"Ecov"
+]
+},
+{
+"slug": "rassemblement-des-opticiens-de-france",
+"nom": "Rassemblement des Opticiens de France",
+"identifiantNational": "479951832",
+"ecritures": [
+"Rassemblement des Opticiens de France"
+]
+},
+{
+"slug": "arp",
+"nom": "ARP",
+"identifiantNational": "342566130",
+"ecritures": [
+"ARP"
+]
+},
+{
+"slug": "cler",
+"nom": "Cler",
+"identifiantNational": "352400436",
+"ecritures": [
+"CLER",
+"Cler",
+"réseau Cler"
+]
+},
+{
+"slug": "sacem",
+"nom": "Sacem",
+"identifiantNational": "775675739",
+"ecritures": [
+"Sacem"
+]
+},
+{
+"slug": "roche-diagnostics-france",
+"nom": "Roche Diagnostics France",
+"identifiantNational": "380484766",
+"ecritures": [
+"Roche Diagnostics France"
+]
+},
+{
+"slug": "sesame-it",
+"nom": "Sesame IT",
+"identifiantNational": "832787477",
+"ecritures": [
+"Sesame IT"
+]
+},
+{
+"slug": "sell",
+"nom": "SELL",
+"identifiantNational": "480242494",
+"ecritures": [
+"SELL",
+"Sell"
+]
+},
+{
+"slug": "culture-viandes",
+"nom": "Culture Viandes",
+"identifiantNational": "892428723",
+"ecritures": [
+"Culture Viandes"
+]
+},
+{
+"slug": "sicos",
+"nom": "SICOS",
+"identifiantNational": "784668444",
+"ecritures": [
+"SICOS",
+"Sicos"
+]
+},
+{
+"slug": "shopopop",
+"nom": "SHOPOPOP",
+"identifiantNational": "813952082",
+"ecritures": [
+"SHOPOPOP",
+"Shopopop"
+]
+},
+{
+"slug": "cooperation-maritime",
+"nom": "Coopération maritime",
+"identifiantNational": "775577810",
+"ecritures": [
+"Coopération maritime"
+]
+},
+{
+"slug": "amarenco",
+"nom": "Amarenco",
+"identifiantNational": "537509333",
+"ecritures": [
+"Amarenco"
+]
+},
+{
+"slug": "sporsora",
+"nom": "Sporsora",
+"identifiantNational": "420523425",
+"ecritures": [
+"Sporsora"
+]
+},
+{
+"slug": "cnaol",
+"nom": "CNAOL",
+"identifiantNational": "514642578",
+"ecritures": [
+"CNAOL",
+"Cnaol"
+]
+},
+{
+"slug": "synam",
+"nom": "Synam",
+"identifiantNational": "H513999108",
+"ecritures": [
+"Synam"
+]
+},
+{
+"slug": "synadiet",
+"nom": "Synadiet",
+"identifiantNational": "351015557",
+"ecritures": [
+"Synadiet",
+"Syndicat National des Compléments Alimentaires"
+]
+},
+{
+"slug": "syndicat-des-entreprises-de-tour-operating",
+"nom": "Syndicat des Entreprises de Tour-Operating",
+"identifiantNational": "798928685",
+"ecritures": [
+"SETO",
+"Seto",
+"le Syndicat des Entreprises de Tour-Operating"
+]
+},
+{
+"slug": "syndicat-du-conseil-des-relations-publics",
+"nom": "syndicat du conseil des relations publics",
+"identifiantNational": "419999271",
+"ecritures": [
+"SCRP",
+"Scrp",
+"syndicat du conseil des relations publics"
+]
+},
+{
+"slug": "syndicat-des-audioprothesistes",
+"nom": "Syndicat des Audioprothésistes",
+"identifiantNational": "495353096",
+"ecritures": [
+"Syndicat des Audioprothésistes"
+]
+},
+{
+"slug": "conseil-national-de-l-ordre-des-masseurs-kinesitherapeutes",
+"nom": "Conseil national de l’ordre des masseurs-kinésithérapeutes",
+"identifiantNational": "493355754",
+"ecritures": [
+"Conseil national de l’ordre des masseurs-kinésithérapeutes"
+]
+},
+{
+"slug": "conseil-national-des-greffiers-des-tribunaux-de-commerce",
+"nom": "Conseil national des greffiers des tribunaux de commerce",
+"identifiantNational": "784412389",
+"ecritures": [
+"Conseil national des greffiers des tribunaux de commerce"
+]
+},
+{
+"slug": "syndicat-national-des-professions-du-chien-et-du-chat",
+"nom": "Syndicat National des Professions du Chien et du Chat",
+"identifiantNational": "382110799",
+"ecritures": [
+"Syndicat National des Professions du Chien et du Chat"
+]
+},
+{
+"slug": "syntec-ingenierie",
+"nom": "Syntec-Ingénierie",
+"identifiantNational": "384718839",
+"ecritures": [
+"Syntec-Ingénierie"
+]
+},
+{
+"slug": "synom",
+"nom": "Synom",
+"identifiantNational": "H125066752",
+"ecritures": [
+"Synom"
+]
+},
+{
+"slug": "synofdes",
+"nom": "Synofdes",
+"identifiantNational": "507405496",
+"ecritures": [
+"Synofdes"
+]
+},
+{
+"slug": "tlf-overseas",
+"nom": "TLF Overseas",
+"identifiantNational": "306896200",
+"ecritures": [
+"TLF Overseas"
+]
+},
+{
+"slug": "confederation-nationale-de-l-equipement-et-du-foyer",
+"nom": "Confédération nationale de l'équipement et du foyer",
+"identifiantNational": "894964345",
+"ecritures": [
+"Confédération nationale de l'équipement et du foyer"
+]
+},
+{
+"slug": "confederation-francaise-des-retraites",
+"nom": "Confédération française des retraités",
+"identifiantNational": "W751149511",
+"ecritures": [
+"Confédération française des retraités"
+]
+},
+{
+"slug": "confederation-des-acteurs-du-tourisme",
+"nom": "Confédération des acteurs du tourisme",
+"identifiantNational": "H747842583",
+"ecritures": [
+"CAT",
+"Confédération des acteurs du tourisme"
+]
+},
+{
+"slug": "commissariat-a-l-energie-atomique-et-aux-energies-alternatives",
+"nom": "Commissariat à l’énergie atomique et aux énergies alternatives",
+"identifiantNational": "775685019",
+"ecritures": [
+"CEA",
+"Commissariat à l’énergie atomique et aux énergies alternatives"
+]
+},
+{
+"slug": "umicc",
+"nom": "UMICC",
+"identifiantNational": "924492572",
+"ecritures": [
+"UMICC",
+"Umicc"
+]
+},
+{
+"slug": "ufimh",
+"nom": "UFIMH",
+"identifiantNational": "784178493",
+"ecritures": [
+"UFIMH",
+"Ufimh"
+]
+},
+{
+"slug": "agea",
+"nom": "AGEA",
+"identifiantNational": "784702524",
+"ecritures": [
+"AGEA",
+"Agea"
+]
+},
+{
+"slug": "afen",
+"nom": "AFEN",
+"identifiantNational": "W751273928",
+"ecritures": [
+"AFEN",
+"Afen"
+]
+},
+{
+"slug": "afd",
+"nom": "AFD",
+"identifiantNational": "775665599",
+"ecritures": [
+"AFD"
+]
+},
+{
+"slug": "afaia",
+"nom": "AFAÏA",
+"identifiantNational": "342498110",
+"ecritures": [
+"AFAÏA"
+]
+},
+{
+"slug": "union-du-mareyage-francais",
+"nom": "Union du Mareyage Français",
+"identifiantNational": "784204018",
+"ecritures": [
+"UMF",
+"Union du Mareyage Français"
+]
+},
+{
+"slug": "college-national-d-audioprothese",
+"nom": "Collège National d’Audioprothèse",
+"identifiantNational": "410146773",
+"ecritures": [
+"Collège National d’Audioprothèse"
+]
+},
+{
+"slug": "union-des-ports-de-france",
+"nom": "Union des Ports de France",
+"identifiantNational": "319617635",
+"ecritures": [
+"Union des Ports de France"
+]
+},
+{
+"slug": "union-nationale-des-producteurs-de-pommes-de-terre",
+"nom": "Union Nationale des Producteurs de Pommes de Terre",
+"identifiantNational": "442553509",
+"ecritures": [
+"Union Nationale des Producteurs de Pommes de Terre"
+]
+},
+{
+"slug": "union-nationale-patronale-des-prothesistes-dentaires",
+"nom": "Union Nationale Patronale des Prothésistes Dentaires",
+"identifiantNational": "784227779",
+"ecritures": [
+"UNPPD",
+"Union Nationale Patronale des Prothésistes Dentaires",
+"Unppd"
+]
+},
+{
+"slug": "union-nationale-des-organismes-d-assurance-maladie-complementaire",
+"nom": "Union nationale des organismes d’assurance maladie complémentaire",
+"identifiantNational": "488509191",
+"ecritures": [
+"Union nationale des organismes d’assurance maladie complémentaire"
+]
+},
+{
+"slug": "union-nationale-des-industries-du-taxi",
+"nom": "Union Nationale des Industries du Taxi",
+"identifiantNational": "H994152392",
+"ecritures": [
+"Union Nationale des Industries du Taxi"
+]
+},
+{
+"slug": "ush-pays-de-la-loire",
+"nom": "USH Pays de la Loire",
+"identifiantNational": "350044350",
+"ecritures": [
+"USH Pays de la Loire"
+]
+},
+{
+"slug": "verso-energy",
+"nom": "Verso energy",
+"identifiantNational": "897428074",
+"ecritures": [
+"Verso energy"
+]
+},
+{
+"slug": "vin-et-societe",
+"nom": "Vin et Société",
+"identifiantNational": "500328570",
+"ecritures": [
+"Vin et Société"
+]
+}
+]

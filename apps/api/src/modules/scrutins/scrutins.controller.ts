@@ -11,6 +11,7 @@ import { buildTextSearchCondition } from '../../utils/search';
 import { INTERVENTIONS_DE_FOND, jourDeSeanceSenat, journeeDeSeance } from '../../utils/interventions';
 import { defensesDesAmendements, numeroCite } from './defense-amendement';
 import { METADONNEES_AMENDEMENT_SELECT, avecNombreDeSousAmendements } from '../../utils/amendements';
+import { avecOrigine } from '../../utils/origine-texte';
 import { RENVOIS_SELECT, avecRenvois, renvoisDesResumes, renvoisDuTitre } from '../../utils/renvois-legi';
 import {
   avecGroupeDuJour,
@@ -816,7 +817,7 @@ export const scrutinsRoutes: FastifyPluginAsync = async (fastify) => {
           renvoisResume: (await renvoisDesResumes(fastify.prisma, 'scrutin', scrutin.id, { resume: scrutin.resumeIA })).resume,
           // Chaque amendement porte la prise où il a été défendu, quand le
           // compte rendu permet de la reconnaître.
-          amendements: (await avecNombreDeSousAmendements(fastify.prisma, scrutin.amendements.map(avecRenvois))).map((a) => {
+          amendements: (await avecOrigine(fastify.prisma, await avecNombreDeSousAmendements(fastify.prisma, scrutin.amendements.map(avecRenvois)))).map((a) => {
             const defense = defenses.get(a.id);
             return { ...a, defense: defense ? truncateContenu(defense) : null };
           }),

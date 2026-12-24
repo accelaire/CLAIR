@@ -46,7 +46,7 @@ Diagrammes entité-relation de la base, générés depuis [`apps/api/prisma/sche
 
 ## 🗺️ Vue d'ensemble des relations
 
-Les 98 relations entre tables, sans les colonnes. Les 12 tables sans clé étrangère (`evenements_institutionnels`, `candidats_mandats_locaux`, `legi_textes`, `legi_articles`, `textes_senat`, `resumes_renvois`, `sync_logs`, `source_states`, `feedbacks`, `une_passages`, `embeddings`, `llm_appels`) n'y figurent pas ; elles sont détaillées plus bas.
+Les 106 relations entre tables, sans les colonnes. Les 12 tables sans clé étrangère (`evenements_institutionnels`, `candidats_mandats_locaux`, `legi_textes`, `legi_articles`, `textes_senat`, `resumes_renvois`, `sync_logs`, `source_states`, `feedbacks`, `une_passages`, `embeddings`, `llm_appels`) n'y figurent pas ; elles sont détaillées plus bas.
 
 <Mermaid
   title="Toutes les relations"
@@ -123,6 +123,14 @@ Les 98 relations entre tables, sans les colonnes. Les 12 tables sans clé étran
     exercices_lobby ||--o{ activites_lobby : "exercice_id"
     lobbyistes ||--o{ clients_lobby : "cabinet_id"
     lobbyistes |o--o{ clients_lobby : "lobbyiste_id"
+    lobbyistes |o--o| acteurs_cites : "lobbyiste_id"
+    acteurs_cites ||--o{ ecritures_acteurs : "acteur_id"
+    amendements ||--o{ amendements_sources : "amendement_id"
+    acteurs_cites ||--o{ amendements_sources : "acteur_id"
+    amendements ||--o{ amendements_jumeaux : "amendement_id"
+    amendements ||--o{ amendements_jumeaux : "citant_id"
+    activites_lobby ||--o{ concordances : "activite_id"
+    amendements ||--o{ concordances : "amendement_id"
     lobbyistes ||--o{ lobbyistes_secteurs : "lobbyiste_id"
     secteurs ||--o{ lobbyistes_secteurs : "secteur_id"
     interventions ||--o{ intervention_scrutin : "intervention_id"
@@ -1234,6 +1242,83 @@ Une étape d'agenda pointe vers sa réunion (`reunions`), une étape « rapport 
     lobbyistes |o--o{ clients_lobby : "lobbyiste_id"
     lobbyistes ||--o{ lobbyistes_secteurs : "lobbyiste_id"
     secteurs ||--o{ lobbyistes_secteurs : "secteur_id"
+`}
+/>
+
+## D'où vient le texte d'un amendement
+
+Chaque lien pointe vers un amendement (`amendements`) : l'acteur que son auteur cite, relié à sa fiche (`lobbyistes`) s'il est au répertoire, un amendement de même texte qui en cite un, une fiche d'activité (`activites_lobby`) qui partage un passage avec lui.
+
+<Mermaid
+  title="D'où vient le texte d'un amendement"
+  chart={`erDiagram
+    acteurs_cites {
+        text id PK
+        text nom
+        text identifiant_national UK  "nullable"
+        text lobbyiste_id FK, UK  "nullable"
+        timestamp retire_le  "nullable"
+        text motif_retrait  "nullable"
+        timestamp created_at
+        timestamp updated_at
+    }
+    ecritures_acteurs {
+        text texte PK
+        text acteur_id FK
+        timestamp created_at
+        timestamp updated_at
+    }
+    amendements_sources {
+        text id PK
+        text amendement_id FK
+        text acteur_id FK
+        text relation
+        text phrase
+        text nom_tel_quel  "nullable"
+        text methode
+        timestamp retire_le  "nullable"
+        text motif_retrait  "nullable"
+        timestamp created_at
+        timestamp updated_at
+    }
+    amendements_jumeaux {
+        text id PK
+        text amendement_id FK
+        text citant_id FK
+        text niveau
+        float recouvrement
+        text methode
+        timestamp retire_le  "nullable"
+        text motif_retrait  "nullable"
+        timestamp created_at
+        timestamp updated_at
+    }
+    concordances {
+        text id PK
+        text activite_id FK
+        text amendement_id FK
+        text champ_hatvp
+        text passage_hatvp
+        text champ_amendement
+        text passage_amendement
+        int mots_propres
+        int nb_organisations
+        text sens  "nullable"
+        text relecture  "nullable"
+        text methode
+        timestamp retire_le  "nullable"
+        text motif_retrait  "nullable"
+        timestamp created_at
+        timestamp updated_at
+    }
+    lobbyistes |o--o| acteurs_cites : "lobbyiste_id"
+    acteurs_cites ||--o{ ecritures_acteurs : "acteur_id"
+    amendements ||--o{ amendements_sources : "amendement_id"
+    acteurs_cites ||--o{ amendements_sources : "acteur_id"
+    amendements ||--o{ amendements_jumeaux : "amendement_id"
+    amendements ||--o{ amendements_jumeaux : "citant_id"
+    activites_lobby ||--o{ concordances : "activite_id"
+    amendements ||--o{ concordances : "amendement_id"
 `}
 />
 

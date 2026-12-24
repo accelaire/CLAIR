@@ -11,6 +11,7 @@ import { ApiError } from '../../utils/errors';
 import { buildMultiFieldSearchCondition } from '../../utils/search';
 import { buildJournalOfficielUrl } from '../../utils/journal-officiel';
 import { METADONNEES_AMENDEMENT_SELECT, avecNombreDeSousAmendements } from '../../utils/amendements';
+import { avecOrigine } from '../../utils/origine-texte';
 import { RENVOIS_SELECT, avecRenvois, renvoisDesResumes } from '../../utils/renvois-legi';
 import { GROUPE_DE_L_AMENDEMENT } from '../../utils/groupe-epoque';
 import { GouvernementsService } from '../gouvernements/gouvernements.service';
@@ -293,7 +294,10 @@ export const dossiersRoutes: FastifyPluginAsync = async (fastify) => {
 
       const cacheKey = `dossiers:detail:${uid}`;
       const cached = await fastify.redis.get(cacheKey);
-      if (cached) return JSON.parse(cached);
+      if (cached) {
+        const detail = JSON.parse(cached);
+        return { ...detail, amendements: await avecOrigine(fastify.prisma, detail.amendements) };
+      }
 
       const dossier = await fastify.prisma.dossierLegislatif.findUnique({
         where: { uid },
@@ -590,7 +594,7 @@ export const dossiersRoutes: FastifyPluginAsync = async (fastify) => {
       };
 
       await fastify.redis.setex(cacheKey, CACHE_TTL_1H, JSON.stringify(result));
-      return result;
+      return { ...result, amendements: await avecOrigine(fastify.prisma, result.amendements) };
     },
   });
 
@@ -769,7 +773,10 @@ export const dossiersRoutes: FastifyPluginAsync = async (fastify) => {
       const cacheKey = `dossiers:${uid}:amendements:${page}:${limit}:${voted ?? 'all'}:${groupe ?? 'all'}:${sortValue ?? 'all'}`
         + `:${racines ? 'racines' : 'tous'}:${parentId ?? '-'}:${discussionCommune ?? '-'}:${discussionIdentique ?? '-'}:${chambre ?? '-'}:${amendement ?? '-'}`;
       const cached = await fastify.redis.get(cacheKey);
-      if (cached) return JSON.parse(cached);
+      if (cached) {
+        const liste = JSON.parse(cached);
+        return { ...liste, data: await avecOrigine(fastify.prisma, liste.data) };
+      }
 
       const dossier = await fastify.prisma.dossierLegislatif.findUnique({
         where: { uid },
@@ -864,7 +871,7 @@ export const dossiersRoutes: FastifyPluginAsync = async (fastify) => {
       };
 
       await fastify.redis.setex(cacheKey, CACHE_TTL_1H, JSON.stringify(result));
-      return result;
+      return { ...result, data: await avecOrigine(fastify.prisma, result.data) };
     },
   });
 };

@@ -3865,6 +3865,10 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
       //      derniers jours, puis la comparaison de tous les dépôts. Après les
       //      dossiers AN, qui donnent la référence du texte déposé.
       'clair:textes_repris',
+      // 11e. D'où vient le texte d'un amendement : retire les citations et les
+      //      passages communs dont le texte a changé. Après les amendements des
+      //      deux chambres et le répertoire HATVP.
+      'clair:preuves_lobbying',
       // 12. Vidéos Sénat (scraping videos.senat.fr — lie les replays aux séances)
       'senat:videos',
       // 12. Vidéos AN (videos.assemblee-nationale.fr — séances + commissions)
@@ -4424,6 +4428,20 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
             await prisma.syncLog.update({
               where: { id: syncLog.id },
               data: { metadata: { depots, reprises } as unknown as Prisma.InputJsonValue },
+            });
+            break;
+          }
+
+          case 'clair:preuves_lobbying': {
+            const { verifierPreuves } = await import('./preuves-lobbying.js');
+            const preuves = await verifierPreuves();
+            syncResult = {
+              created: 0,
+              updated: preuves.sources.retirees + preuves.sources.retablies + preuves.concordances.retirees + preuves.concordances.retablies,
+            };
+            await prisma.syncLog.update({
+              where: { id: syncLog.id },
+              data: { metadata: preuves as unknown as Prisma.InputJsonValue },
             });
             break;
           }

@@ -3225,6 +3225,66 @@ program
     }
   });
 
+program
+  .command('importer-preuves-lobbying')
+  .option('--dossier <chemin>', 'Livraison à importer (défaut : celle du dépôt)')
+  .option('--dry-run', 'Compter sans écrire')
+  .description("Importer les sources citées, amendements jumeaux et passages communs avec les déclarations HATVP (après une synchro du lobbying)")
+  .action(async (options: { dossier?: string; dryRun?: boolean }) => {
+    try {
+      const { importerPreuves, verifierPreuves } = await import('./workers/preuves-lobbying.js');
+      const { DOSSIER_LIVRAISON, lireLivraison } = await import('./sources/lobbying-preuves/livraison.js');
+      const { ecarts, ...comptes } = await importerPreuves(await lireLivraison(options.dossier ?? DOSSIER_LIVRAISON), { dryRun: options.dryRun });
+      for (const [nom, c] of Object.entries(comptes)) console.log(`${nom} : ${c.attendus} livrés, ${c.crees} créés, ${c.modifies} modifiés, ${c.inchanges} inchangés, ${c.absents} en base mais absents de la livraison`);
+      for (const [nom, liste] of Object.entries(ecarts)) console.log(`${nom} : ${liste.length}${liste.length > 0 ? ` (${liste.slice(0, 20).join(', ')}${liste.length > 20 ? '…' : ''})` : ''}`);
+      if (!options.dryRun) console.log('vérification :', JSON.stringify(await verifierPreuves()));
+      process.exit(0);
+    } catch (error) {
+      logger.error({ error: errorMessage(error) }, 'importer-preuves-lobbying failed');
+      process.exit(1);
+    }
+  });
+
+program
+  .command('verifier-preuves-lobbying')
+  .description("Retirer les citations et passages communs dont le texte a changé, rétablir ceux dont il est revenu (chaque nuit par le smart-sync)")
+  .action(async () => {
+    try {
+      const { verifierPreuves } = await import('./workers/preuves-lobbying.js');
+      console.log(JSON.stringify(await verifierPreuves(), null, 2));
+      process.exit(0);
+    } catch (error) {
+      logger.error({ error: errorMessage(error) }, 'verifier-preuves-lobbying failed');
+      process.exit(1);
+    }
+  });
+
+program
+  .command('depublier-preuve-lobbying')
+  .argument('<type>', 'acteur (toutes ses mentions), source, jumeau ou concordance')
+  .option('--amendement <uid>', "Uid de l'amendement qui affiche le lien")
+  .option('--acteur <slug>', "Identifiant de l'acteur cité (« fnsea »)")
+  .option('--fiche <identifiant>', "Fiche d'activité HATVP (concordances)")
+  .option('--motif <texte>', 'Raison du retrait, gardée en base')
+  .option('--retablir', 'Republier')
+  .description("Dépublier un lien de « D'où vient ce texte ? », sur demande de rectification")
+  .action(async (type: string, options: { amendement?: string; acteur?: string; fiche?: string; motif?: string; retablir?: boolean }) => {
+    try {
+      const types = ['acteur', 'source', 'jumeau', 'concordance'] as const;
+      const connu = types.find((t) => t === type);
+      if (!connu) throw new Error(`Type inconnu : ${type} (attendu : ${types.join(', ')})`);
+      const motif = options.motif?.trim();
+      if (!options.retablir && !motif) throw new Error('--motif est obligatoire pour dépublier');
+      const { depublierPreuve } = await import('./workers/preuves-lobbying.js');
+      const n = await depublierPreuve({ type: connu, amendement: options.amendement, acteur: options.acteur, fiche: options.fiche }, options.retablir ? null : motif!);
+      console.log(`${n} lien(s) ${options.retablir ? 'republié(s)' : 'dépublié(s)'}`);
+      process.exit(0);
+    } catch (error) {
+      logger.error({ error: errorMessage(error) }, 'depublier-preuve-lobbying failed');
+      process.exit(1);
+    }
+  });
+
 // =============================================================================
 // COMMANDES: application des lois (G3, #126)
 // =============================================================================
