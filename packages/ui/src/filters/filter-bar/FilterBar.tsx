@@ -36,10 +36,12 @@ export type FilterBarProps = {
    */
   summary?: ReactNode;
   /**
-   * Sur grand écran, la recherche prend place dans la rangée des filtres au lieu d'occuper seule
-   * une ligne au-dessus (apps/web, liste des scrutins).
+   * Sur grand écran, la recherche prend place dans la rangée des filtres (par défaut, comme dans
+   * apps/web). `false` : elle occupe seule une ligne au-dessus.
    */
   searchInline?: boolean;
+  /** Plafonne la recherche à 260 px sur grand écran, quand les filtres sont nombreux. */
+  searchLimited?: boolean;
 };
 
 /** « 1 filtre actif », « 3 filtres actifs ». */
@@ -60,7 +62,8 @@ export const FilterBar = ({
   onReset,
   label = "Filtres",
   summary,
-  searchInline = false,
+  searchInline = true,
+  searchLimited = false,
 }: FilterBarProps) => {
   const [opened, { open, close }] = useDisclosure(false);
   const count = activeCount ?? activeFilters.length;
@@ -68,7 +71,11 @@ export const FilterBar = ({
 
   return (
     <section className={classes.root} aria-label={label}>
-      <div className={classes.bar} data-search-inline={searchInline || undefined}>
+      <div
+        className={classes.bar}
+        data-search-inline={searchInline || undefined}
+        data-search-limited={searchLimited || undefined}
+      >
         {search ? <div className={classes.search}>{search}</div> : null}
         <div className={classes.filters}>{children}</div>
         <div className={classes.mobileOnly}>
@@ -77,9 +84,10 @@ export const FilterBar = ({
             icon={<SlidersHorizontal />}
             aria-expanded={opened}
             aria-haspopup="dialog"
+            className={classes.ouvrir}
             onClick={open}
           >
-            {label}
+            Filtres
             {count > 0 ? (
               <>
                 <span className={`${classes.count} clair-chiffres`} aria-hidden="true">

@@ -11,7 +11,6 @@ import type {
 import {
   Button,
   buildHref,
-  ChambreSwitch,
   Container,
   EmptyState,
   ErrorState,
@@ -22,6 +21,7 @@ import {
   SearchInput,
   useNavigation,
 } from "@clair/ui";
+import { ChambreSelect } from "../shared/filtres/ChambreSelect.tsx";
 import { libelleLegislature } from "../shared/parlementaires/chambre.ts";
 import type { ScreenProps } from "../shared/types.ts";
 import { cheminParlementaires, libelleSession } from "./format.ts";
@@ -186,7 +186,7 @@ export const GroupesListeScreen = ({ params: rawParams, initialData }: GroupesLi
         }
         onReset={() => update({ chambre: "" })}
       >
-        <ChambreSwitch value={params.chambre} onChange={(chambre) => update({ chambre })} />
+        <ChambreSelect value={params.chambre} onChange={(chambre) => update({ chambre })} />
       </FilterBar>
 
       <div className={classes.results}>

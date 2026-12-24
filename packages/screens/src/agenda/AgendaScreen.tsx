@@ -5,7 +5,6 @@ import type { AgendaResponse } from "@clair/data";
 import {
   type ActiveFilter,
   buildHref,
-  ChambreSwitch,
   Container,
   ErrorState,
   FilterBar,
@@ -15,6 +14,7 @@ import {
   useNavigation,
 } from "@clair/ui";
 import { NativeSelect } from "@mantine/core";
+import { ChambreSelect } from "../shared/filtres/ChambreSelect.tsx";
 import { pluriel } from "../shared/reunions/reunions.ts";
 import type { ScreenProps } from "../shared/types.ts";
 import classes from "./AgendaScreen.module.css";
@@ -107,9 +107,7 @@ export const AgendaScreen = ({ params: rawParams, initialData, aujourdhui }: Age
         description={
           <>
             <p className={classes.lead}>
-              Réunions de commission, séances publiques et grandes échéances de l'Assemblée
-              nationale et du Sénat.
-              {data ? <> {resumeDuMois(data)}.</> : null}
+              {data ? resumeDuMois(data) : "Chargement..."} — Assemblée nationale & Sénat
             </p>
             <p className={classes.sources}>
               Sources :{" "}
@@ -131,12 +129,7 @@ export const AgendaScreen = ({ params: rawParams, initialData, aujourdhui }: Age
         activeFilters={actifs}
         onReset={() => update({ chambre: "", type: "" })}
       >
-        <ChambreSwitch
-          value={params.chambre}
-          onChange={(chambre) => update({ chambre })}
-          withBoth
-          compact
-        />
+        <ChambreSelect value={params.chambre} onChange={(chambre) => update({ chambre })} />
         <NativeSelect
           label="Type"
           value={params.type}

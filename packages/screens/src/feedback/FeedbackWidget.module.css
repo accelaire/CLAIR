@@ -16,9 +16,13 @@
   }
 }
 
-.declencheur {
+.declencheur[data-variant] {
+  width: calc(var(--clair-espacement-8v) + var(--clair-espacement-2v));
+  height: calc(var(--clair-espacement-8v) + var(--clair-espacement-2v));
+  border: var(--clair-trait-defaut);
+  color: var(--clair-texte-mention);
   border-radius: var(--clair-rayon-pilule);
-  box-shadow: var(--clair-ombre-md);
+  box-shadow: var(--clair-ombre-sm);
   background: var(--clair-fond-surface);
 }
 

@@ -8,6 +8,6 @@
 }
 
 .toggle svg {
-  width: var(--clair-texte-lg-taille);
-  height: var(--clair-texte-lg-taille);
+  width: var(--clair-texte-h4-taille);
+  height: var(--clair-texte-h4-taille);
 }

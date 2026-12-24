@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--clair-espacement-4v);
-  padding-block: var(--clair-espacement-6v);
+  padding-bottom: var(--clair-espacement-2v);
 }
 
 .top {
@@ -22,7 +22,7 @@
 .heading {
   display: flex;
   flex-direction: column;
-  gap: var(--clair-espacement-3v);
+  gap: var(--clair-espacement-2v);
   min-width: 0;
 }
 
@@ -35,13 +35,6 @@
   overflow-wrap: anywhere;
 }
 
-@media (min-width: 768px) {
-  .title {
-    font-size: var(--clair-texte-h1-taille);
-    line-height: var(--clair-texte-h1-interligne);
-  }
-}
-
 .badges {
   display: flex;
   flex-wrap: wrap;
@@ -49,14 +42,14 @@
 }
 
 .description {
-  max-width: var(--clair-rupture-md);
   margin: 0;
-  font-size: var(--clair-texte-lg-taille);
-  line-height: var(--clair-texte-lg-interligne);
+  font-size: var(--clair-texte-md-taille);
+  line-height: var(--clair-texte-md-interligne);
   color: var(--clair-texte-mention);
 }
 
-.description > p {
+/* Sans spécificité : un écran garde la main sur la marge de ses paragraphes. */
+:where(.description > p) {
   margin: 0;
 }
 

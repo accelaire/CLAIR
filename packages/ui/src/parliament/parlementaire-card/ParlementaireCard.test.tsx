@@ -19,7 +19,7 @@ describe("ParlementaireCard", () => {
       <ParlementaireCard parlementaire={deputeExemple} chambre="assemblee" href="/fiche" />,
     );
     expect(getByText("ECO")).toBeInTheDocument();
-    expect(getByText("Exemple-sur-Mer (99), 1re circonscription")).toBeInTheDocument();
+    expect(getByText("Exemple-sur-Mer (99)")).toBeInTheDocument();
   });
 
   it("donne le département d'un sénateur, sans numéro de circonscription", () => {

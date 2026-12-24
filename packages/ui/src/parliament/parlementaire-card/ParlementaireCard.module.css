@@ -19,6 +19,60 @@
   gap: var(--clair-espacement-3v);
 }
 
+/* Carte de liste : photo de 64 px à gauche, nom, groupe et circonscription empilés à droite. */
+.root:not([data-compact]) .card {
+  justify-content: center;
+  gap: var(--clair-espacement-1v);
+  min-height: calc(var(--clair-espacement-16v) + var(--clair-espacement-8v));
+  padding-left: calc(var(--clair-espacement-16v) + var(--clair-espacement-8v));
+  box-shadow: none;
+}
+
+.root:not([data-compact]) .card:hover {
+  border-color: var(--clair-fond-action);
+  box-shadow: var(--clair-ombre-md);
+}
+
+.root:not([data-compact]) .identity > :first-child {
+  width: var(--clair-espacement-16v);
+  min-width: var(--clair-espacement-16v);
+  height: var(--clair-espacement-16v);
+  position: absolute;
+  top: 50%;
+  left: var(--clair-espacement-4v);
+  transform: translateY(-50%);
+}
+
+.root:not([data-compact]) .details {
+  gap: var(--clair-espacement-1v);
+}
+
+.root:not([data-compact]) .circonscription {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+}
+
+.groupe {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-2v);
+  margin: 0;
+  color: var(--clair-texte-mention);
+}
+
+/* Couleur du groupe (donnée) ; le sigle est toujours écrit à côté. */
+.pastille {
+  flex-shrink: 0;
+  width: var(--clair-espacement-2v);
+  height: var(--clair-espacement-2v);
+  border-radius: var(--clair-rayon-pilule);
+  background: var(--groupe-couleur);
+}
+
 /* Nom et badge de fonction sur une ligne, le badge passe dessous si la place manque. */
 .nom {
   display: flex;

@@ -128,7 +128,7 @@ describe("ScrutinsListeScreen, filtres et états", () => {
       routes: routes(),
       pathname: "/scrutins",
     });
-    const mode = await findByLabelText("Mode de scrutin");
+    const mode = await findByLabelText("Type de vote");
     fireEvent.change(mode, { target: { value: "motion" } });
     await waitFor(() => expect(visited).toContain("/scrutins?type=motion"));
     const theme = getByLabelText("Thématique");

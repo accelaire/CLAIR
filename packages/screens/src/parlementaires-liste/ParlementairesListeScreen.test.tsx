@@ -85,15 +85,27 @@ describe("ParlementairesListeScreen", () => {
     expect(await findByRole("button", { name: "Réessayer" })).toBeInTheDocument();
   });
 
-  it("écrit le groupe et le tri dans l'URL, en revenant à la première page", async () => {
+  it("écrit le groupe dans l'URL, en gardant le tri et en revenant à la première page", async () => {
     const { findByRole, getByLabelText, visited } = renderScreen(
-      <ParlementairesListeScreen chambre="assemblee" params={{ page: "2" }} />,
+      <ParlementairesListeScreen chambre="assemblee" params={{ page: "2", tri: "presence" }} />,
       { pathname: "/deputes", routes },
     );
     await findByRole("option", { name: "EXE (2)" });
     fireEvent.change(getByLabelText("Groupe politique"), { target: { value: "exemple" } });
-    fireEvent.change(getByLabelText("Trier par"), { target: { value: "presence" } });
-    expect(visited).toEqual(["/deputes?groupe=exemple", "/deputes?tri=presence"]);
+    expect(visited).toEqual(["/deputes?groupe=exemple&tri=presence"]);
+  });
+
+  it("n'affiche les cases qu'en mode comparaison", async () => {
+    const { findByRole, getByRole, queryByRole } = renderScreen(
+      <ParlementairesListeScreen chambre="assemblee" />,
+      { pathname: "/deputes", routes },
+    );
+    await findByRole("link", { name: /Camille Exemple/ });
+    expect(queryByRole("checkbox")).toBeNull();
+    fireEvent.click(getByRole("button", { name: "Comparer des députés" }));
+    expect(getByRole("checkbox", { name: /Comparer Camille Exemple/ })).toBeInTheDocument();
+    fireEvent.click(getByRole("button", { name: "Quitter la comparaison" }));
+    expect(queryByRole("checkbox")).toBeNull();
   });
 
   it("garde la sélection du comparateur dans l'URL", async () => {

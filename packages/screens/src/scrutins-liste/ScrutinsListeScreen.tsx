@@ -14,7 +14,6 @@ import {
   Button,
   buildDateRangePresets,
   buildHref,
-  ChambreSwitch,
   Container,
   DateRangePicker,
   type DateRangePreset,
@@ -32,6 +31,7 @@ import {
   useNavigation,
 } from "@clair/ui";
 import { NativeSelect } from "@mantine/core";
+import { ChambreSelect } from "../shared/filtres/ChambreSelect.tsx";
 import {
   legislatureLabel,
   NATURES_VOTE,
@@ -241,11 +241,11 @@ export const ScrutinsListeScreen = ({
 
       <FilterBar
         label="Filtrer les scrutins"
-        searchInline
+        searchLimited
         search={
           <SearchInput
             aria-label="Rechercher un scrutin"
-            placeholder="Rechercher un scrutin…"
+            placeholder="Rechercher un scrutin"
             value={params.search}
             debounceMs={300}
             onChange={(search) => update({ search })}
@@ -254,20 +254,27 @@ export const ScrutinsListeScreen = ({
         activeFilters={actifs}
         onReset={() => update(SANS_FILTRE)}
       >
-        <ChambreSwitch value={params.chambre} onChange={(chambre) => update({ chambre })} compact />
+        <ChambreSelect
+          className={classes.filtre}
+          value={params.chambre}
+          onChange={(chambre) => update({ chambre })}
+          toutes="Chambre"
+        />
         <NativeSelect
-          label="Mode de scrutin"
+          className={classes.filtre}
+          label="Type de vote"
           value={params.type}
           onChange={(event) => {
             const valeur = event.currentTarget.value;
             update({ type: TYPES_FILTRABLES.find((type) => type === valeur) ?? "" });
           }}
           data={[
-            { value: "", label: "Tous les modes" },
+            { value: "", label: "Type de vote" },
             ...TYPES_FILTRABLES.map((type) => ({ value: type, label: TYPES_VOTE[type] ?? type })),
           ]}
         />
         <NativeSelect
+          className={classes.filtre}
           label="Objet du vote"
           value={params.nature}
           onChange={(event) => {
@@ -275,7 +282,7 @@ export const ScrutinsListeScreen = ({
             update({ nature: NATURES_FILTRABLES.find((nature) => nature === valeur) ?? "" });
           }}
           data={[
-            { value: "", label: "Tous les objets" },
+            { value: "", label: "Objet du vote" },
             ...NATURES_FILTRABLES.map((nature) => ({
               value: nature,
               label: NATURES_VOTE[nature] ?? nature,
@@ -283,6 +290,7 @@ export const ScrutinsListeScreen = ({
           ]}
         />
         <NativeSelect
+          className={classes.filtre}
           label="Motions de censure"
           value={params.censure}
           onChange={(event) => {
@@ -290,7 +298,7 @@ export const ScrutinsListeScreen = ({
             update({ censure: CENSURES_FILTRABLES.find((censure) => censure === valeur) ?? "" });
           }}
           data={[
-            { value: "", label: "Tous les scrutins" },
+            { value: "", label: "Motions de censure" },
             ...CENSURES_FILTRABLES.map((censure) => ({
               value: censure,
               label: CENSURE_LIBELLES[censure],
@@ -298,11 +306,12 @@ export const ScrutinsListeScreen = ({
           ]}
         />
         <NativeSelect
+          className={classes.filtre}
           label="Thématique"
           value={params.tag}
           onChange={(event) => update({ tag: event.currentTarget.value })}
           data={[
-            { value: "", label: "Toutes les thématiques" },
+            { value: "", label: "Thématique" },
             ...(tags.data?.data ?? []).map((tag) => ({
               value: tag.name,
               label: `${majuscule(tag.name)} (${tag.count.toLocaleString("fr-FR")})`,
@@ -314,6 +323,7 @@ export const ScrutinsListeScreen = ({
         />
         <DateRangePicker
           label="Période"
+          placeholder="Période"
           value={{ from: params.dateFrom || null, to: params.dateTo || null }}
           onChange={changePeriode}
           presets={[...periodesPresets, ...buildDateRangePresets()]}
@@ -330,7 +340,7 @@ export const ScrutinsListeScreen = ({
           />
         ) : page && page.items.length > 0 ? (
           <>
-            <p className={classes.count} aria-live="polite">
+            <p className="clair-visually-hidden" aria-live="polite">
               {pluriel(page.total, "scrutin")}
               {aDesFiltres(params) ? " correspondant aux filtres" : ""}
             </p>

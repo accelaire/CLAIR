@@ -66,15 +66,13 @@ describe("ParlementairesListeScreen, variantes", () => {
     expect(await screen.findByText(/^1 sénateur — Session 2025$/)).toBeVisible();
   });
 
-  it("change de chambre par l'interrupteur", async () => {
-    const { visited } = renderScreen(<ParlementairesListeScreen chambre="assemblee" />, {
+  it("ouvre le mode comparaison par l'adresse ?compare=true", async () => {
+    renderScreen(<ParlementairesListeScreen chambre="assemblee" params={{ compare: "true" }} />, {
       pathname: "/deputes",
       routes: { "/deputes": listeExemple, "/deputes/groupes": groupesExemple },
     });
-    await screen.findByRole("link", { name: /Camille Exemple/ });
-    fireEvent.click(screen.getByRole("radio", { name: /Assemblée nationale/ }));
-    fireEvent.click(screen.getByRole("radio", { name: "Sénat" }));
-    expect(visited).toEqual(["/senateurs"]);
+    expect(await screen.findByRole("checkbox", { name: /Camille Exemple/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Quitter la comparaison" })).toBeInTheDocument();
   });
 
   it("décoche un élu du comparateur et bloque au-delà du maximum", async () => {

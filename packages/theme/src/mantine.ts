@@ -106,6 +106,10 @@ export const theme = createTheme({
     lg: em(breakpoints.lg),
     xl: em(breakpoints.xl),
   },
+  // Champs de 42 px en texte de 16 px, comme dans apps/web (`px-4 py-2`).
+  components: {
+    Input: { defaultProps: { size: "md" } },
+  },
   focusRing: "auto",
   cursorType: "pointer",
 });

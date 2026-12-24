@@ -1,5 +1,5 @@
 .page {
-  padding-block: var(--clair-espacement-6v) var(--clair-espacement-16v);
+  padding-block: var(--clair-espacement-8v);
 }
 
 .chiffresEntete,
@@ -13,10 +13,22 @@
 }
 
 .sources {
-  margin-top: var(--clair-espacement-2v);
-  font-size: var(--clair-texte-sm-taille);
-  line-height: var(--clair-texte-sm-interligne);
+  margin-top: var(--clair-espacement-1v);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
   color: var(--clair-texte-mention);
+}
+
+.sources a {
+  color: inherit;
+}
+
+.sources a:hover {
+  color: var(--clair-texte-defaut);
+}
+
+.sources svg {
+  display: none;
 }
 
 .onglets {

@@ -1,5 +1,10 @@
 .page {
-  padding-block: var(--clair-espacement-6v) var(--clair-espacement-16v);
+  padding-block: var(--clair-espacement-8v);
+}
+
+/* 32 px entre l'en-tête de page et les onglets, comme dans apps/web. */
+.page > :first-child {
+  margin-bottom: var(--clair-espacement-6v);
 }
 
 .lead,
@@ -16,7 +21,17 @@
 }
 
 .sources {
-  margin-top: var(--clair-espacement-2v);
+  margin-top: var(--clair-espacement-1v);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+}
+
+.sources a {
+  color: inherit;
+}
+
+.sources a:hover {
+  color: var(--clair-texte-defaut);
 }
 
 .onglet {

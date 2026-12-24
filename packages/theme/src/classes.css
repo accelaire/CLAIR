@@ -22,10 +22,26 @@
 }
 
 /*
- * Contour des champs Mantine (TextInput, Select, DatePicker…) : la bordure forte, à 3:1 sur les
- * fonds (WCAG 1.4.11), au lieu des gris de Mantine (1,5:1). Même spécificité que la règle de
- * Mantine, chargée après elle.
+ * Contour des champs Mantine (TextInput, Select, DatePicker…) : la bordure par défaut du site,
+ * comme dans apps/web. Même spécificité que la règle de Mantine, chargée après elle.
  */
 [data-mantine-color-scheme] .mantine-Input-wrapper[data-variant="default"] {
-  --input-bd: var(--clair-bordure-forte);
+  --input-bd: var(--clair-bordure-defaut);
+  --input-bg: var(--clair-fond-page);
+  --input-padding: var(--clair-espacement-4v);
+}
+
+/* Listes déroulantes natives : chevron simple gris de apps/web, au lieu du double chevron. */
+.mantine-NativeSelect-section[data-position="right"] > svg {
+  display: none;
+}
+
+.mantine-NativeSelect-section[data-position="right"]::after {
+  content: "";
+  width: var(--clair-espacement-4v);
+  height: var(--clair-espacement-4v);
+  background: var(--clair-texte-mention);
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    center / contain no-repeat;
 }

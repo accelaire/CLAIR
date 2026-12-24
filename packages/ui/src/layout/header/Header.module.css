@@ -3,7 +3,8 @@
   top: 0;
   z-index: 100;
   border-bottom: var(--clair-trait-defaut);
-  background: var(--clair-fond-page);
+  background: color-mix(in srgb, var(--clair-fond-page) 60%, transparent);
+  backdrop-filter: blur(8px);
 }
 
 .inner {
@@ -26,7 +27,6 @@
 
 .desktopNav {
   display: none;
-  flex: 1;
 }
 
 @media (min-width: 768px) {
@@ -52,22 +52,16 @@
   font-family: inherit;
   align-items: center;
   gap: var(--clair-espacement-1v);
-  padding-block: var(--clair-espacement-2v);
+  padding: var(--clair-espacement-2v) 0;
   font-size: var(--clair-texte-sm-taille);
-  font-weight: var(--clair-texte-h6-graisse);
+  line-height: var(--clair-texte-sm-interligne);
+  font-weight: 500;
   color: var(--clair-texte-mention);
   text-decoration: none;
 }
 
-.navItem:hover,
-.navItem[data-active],
-.navItem[aria-current="page"] {
+.navItem:hover {
   color: var(--clair-texte-defaut);
-}
-
-.navItem[aria-current="page"] {
-  text-decoration: underline;
-  text-underline-offset: var(--clair-espacement-2v);
 }
 
 .chevron {
@@ -78,7 +72,7 @@
 .actions {
   display: flex;
   align-items: center;
-  gap: var(--clair-espacement-2v);
+  gap: var(--clair-espacement-3v);
 }
 
 .iconLink {
@@ -94,18 +88,19 @@
 }
 
 .iconLink svg {
-  width: var(--clair-texte-lg-taille);
-  height: var(--clair-texte-lg-taille);
+  width: var(--clair-texte-h4-taille);
+  height: var(--clair-texte-h4-taille);
 }
 
 .cta {
   display: none;
-  padding: var(--clair-espacement-2v) var(--clair-espacement-4v);
+  padding: calc(var(--clair-espacement-1v) * 1.5) var(--clair-espacement-4v);
   border-radius: var(--clair-rayon-lg);
   background: var(--clair-fond-action);
   color: var(--clair-texte-sur-action);
   font-size: var(--clair-texte-sm-taille);
-  font-weight: var(--clair-texte-h6-graisse);
+  line-height: var(--clair-texte-sm-interligne);
+  font-weight: 500;
   text-decoration: none;
 }
 
@@ -125,6 +120,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  color: var(--clair-texte-mention);
 }
 
 @media (min-width: 768px) {

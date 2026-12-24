@@ -6,13 +6,12 @@
 
 .bar {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   gap: var(--clair-espacement-3v);
 }
 
 .search {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-width: 0;
 }
 
@@ -27,6 +26,11 @@
   gap: var(--clair-espacement-2v) var(--clair-espacement-3v);
 }
 
+.ouvrir[data-variant] {
+  border: var(--clair-trait-defaut);
+  color: var(--clair-texte-defaut);
+}
+
 .summary {
   margin: 0;
   font-size: var(--clair-texte-sm-taille);
@@ -38,8 +42,26 @@
   display: none;
 }
 
+/*
+ * Libellés des champs : comme dans apps/web, le premier choix (« Tous les groupes ») ou le texte
+ * indicatif les remplace à l'écran. Ils restent dans la page, lus par les lecteurs d'écran.
+ */
+.bar :global(.mantine-InputWrapper-label) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Grand écran (md) : filtres en ligne, plus de tiroir. */
 @media (min-width: 768px) {
+  .bar {
+    flex-wrap: wrap;
+  }
+
   .filters {
     display: flex;
     flex-wrap: wrap;
@@ -62,6 +84,14 @@
 
   .bar[data-search-inline] .search {
     flex: 1 1 calc(var(--clair-espacement-16v) * 3);
+  }
+
+  .bar[data-search-limited] .search {
+    max-width: 16.25rem;
+  }
+
+  .bar[data-search-inline] {
+    align-items: center;
   }
 }
 

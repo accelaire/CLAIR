@@ -14,6 +14,8 @@ export type SectionHeaderProps = {
   seeAllHref?: string;
   /** Libellé visible du lien. */
   seeAllLabel?: string;
+  /** Classe ajoutée au lien (l'accueil en fait un bouton plein). */
+  seeAllClassName?: string;
   /** Identifiant du titre, pour une ancre ou un `aria-labelledby`. */
   id?: string;
 };
@@ -29,6 +31,7 @@ export const SectionHeader = ({
   description,
   seeAllHref,
   seeAllLabel = "Voir tout",
+  seeAllClassName,
   id,
 }: SectionHeaderProps) => {
   const Heading = level === 3 ? "h3" : "h2";
@@ -41,7 +44,10 @@ export const SectionHeader = ({
         {description ? <div className={classes.description}>{description}</div> : null}
       </div>
       {seeAllHref ? (
-        <Link href={seeAllHref} className={classes.seeAll}>
+        <Link
+          href={seeAllHref}
+          className={[classes.seeAll, seeAllClassName].filter(Boolean).join(" ")}
+        >
           {seeAllLabel}
           <span className="clair-visually-hidden"> : {title}</span>
           <ArrowRight className={classes.arrow} aria-hidden="true" />

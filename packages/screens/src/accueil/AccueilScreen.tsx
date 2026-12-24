@@ -121,13 +121,18 @@ const Recherche = () => {
         <div className={classes.rechercheChamp}>
           <SearchInput
             aria-label="Rechercher un député, un département, un scrutin"
-            placeholder="Député, département, scrutin…"
+            placeholder="Rechercher un député, un département, un scrutin..."
             name="q"
             value={terme}
             onChange={setTerme}
           />
         </div>
-        <Button type="submit" icon={<ArrowRight />} iconPosition="end">
+        <Button
+          type="submit"
+          className={classes.rechercheBouton}
+          icon={<ArrowRight />}
+          iconPosition="end"
+        >
           {/* En mobile, seule la flèche reste visible : le bouton tient sur la ligne du champ. */}
           <span className={classes.rechercheLibelle}>Rechercher</span>
         </Button>
@@ -189,6 +194,7 @@ export const AccueilScreen = ({ initialData }: AccueilScreenProps) => {
           description="Les prochaines séances et réunions confirmées"
           seeAllHref="/agenda"
           seeAllLabel="Voir l'agenda complet"
+          seeAllClassName={classes.voirTout}
         />
         <ProchainementAuParlement
           upcoming={data?.upcoming}
@@ -207,6 +213,7 @@ export const AccueilScreen = ({ initialData }: AccueilScreenProps) => {
             description="Quelques-uns des derniers dossiers abordés au Parlement"
             seeAllHref="/dossiers"
             seeAllLabel="Voir tous les dossiers"
+            seeAllClassName={classes.voirTout}
           />
           <ul className={classes.grille}>
             {dossiers.map((dossier) => (
@@ -241,20 +248,33 @@ export const AccueilScreen = ({ initialData }: AccueilScreenProps) => {
             </p>
           </div>
           <div className={classes.actions}>
-            <Button href="/methodologie" variant="secondaire">
+            <Button
+              href="/methodologie"
+              variant="secondaire"
+              className={`${classes.bouton} ${classes.surBleu}`}
+            >
               Voir la méthodologie
             </Button>
-            <Button href={GITHUB_URL} external>
+            <Button href={GITHUB_URL} external className={classes.bouton}>
               Voir sur Github
             </Button>
-            <Button href={CONTRIBUTION_GUIDE_URL} external variant="tertiaire">
+            <Button
+              href={CONTRIBUTION_GUIDE_URL}
+              external
+              variant="tertiaire"
+              className={`${classes.bouton} ${classes.contourBlanc}`}
+            >
               Guide de contribution
             </Button>
           </div>
         </Container>
       </section>
 
-      <Container as="section" className={classes.section} aria-labelledby="accueil-usages">
+      <Container
+        as="section"
+        className={`${classes.section} ${classes.sectionLarge}`}
+        aria-labelledby="accueil-usages"
+      >
         <p className={classes.surtitre}>À quoi sert CLAIR ?</p>
         <h2 id="accueil-usages" className={classes.sectionTitre}>
           Consultez les votes, facilement
@@ -263,13 +283,14 @@ export const AccueilScreen = ({ initialData }: AccueilScreenProps) => {
           Fini les données dispersées et les interfaces illisibles. CLAIR agrège et simplifie
           l'information politique pour vous.
         </p>
-        <ul className={classes.grille}>
+        <ul className={`${classes.grille} ${classes.usages}`}>
           {FONCTIONNALITES.map((fonctionnalite) => {
             const Icone = ICONES[fonctionnalite.id];
             return (
               <Card
                 key={fonctionnalite.id}
                 as="li"
+                className={classes.usage}
                 padding="lg"
                 href={fonctionnalite.href}
                 title={fonctionnalite.titre}
@@ -290,7 +311,11 @@ export const AccueilScreen = ({ initialData }: AccueilScreenProps) => {
         </ul>
       </Container>
 
-      <Container as="section" className={classes.section} aria-labelledby="accueil-comprendre">
+      <Container
+        as="section"
+        className={`${classes.section} ${classes.sectionLarge}`}
+        aria-labelledby="accueil-comprendre"
+      >
         <div className={classes.comprendre}>
           <div>
             <span className={classes.pastilleDouce} aria-hidden="true">
@@ -303,16 +328,19 @@ export const AccueilScreen = ({ initialData }: AccueilScreenProps) => {
               Des guides courts et clairs pour comprendre le Parlement, les scrutins, le lobbying et
               tous les rouages de la démocratie.
             </p>
-            <Button href="/guide">Voir les guides pratiques</Button>
+            <Button href="/guide" className={classes.bouton}>
+              Voir les guides pratiques
+            </Button>
           </div>
           <ul className={classes.themes}>
             {THEMES_COMPRENDRE.map((theme) => (
               <li key={theme.href}>
                 <h3 className={classes.themeTitre}>{theme.titre}</h3>
                 <p className={classes.themeTexte}>{theme.description}</p>
-                <Link href={theme.href}>
+                <Link href={theme.href} className={classes.themeLien}>
                   En savoir plus
                   <span className="clair-visually-hidden"> : {theme.titre}</span>
+                  <ArrowRight className={classes.icone} aria-hidden="true" />
                 </Link>
               </li>
             ))}
@@ -322,30 +350,32 @@ export const AccueilScreen = ({ initialData }: AccueilScreenProps) => {
 
       <Container
         as="section"
-        size="etroit"
-        className={classes.section}
+        className={`${classes.section} ${classes.sectionLarge}`}
         aria-labelledby="accueil-faq"
       >
-        <h2 id="accueil-faq" className={classes.faqTitre}>
-          Questions fréquentes
-        </h2>
-        <p className={classes.faqIntro}>
-          Si la vôtre n'y figure pas, contactez-nous directement à{" "}
-          <Link href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</Link>
-        </p>
-        <Faq
-          defaultOpened={[0]}
-          items={QUESTIONS_FREQUENTES.map(({ question, paragraphes }) => ({
-            question,
-            answer: (
-              <div className={classes.reponse}>
-                {paragraphes.map((morceaux) => (
-                  <Paragraphe key={JSON.stringify(morceaux)} morceaux={morceaux} />
-                ))}
-              </div>
-            ),
-          }))}
-        />
+        <hr className={classes.separateur} />
+        <div className={classes.faq}>
+          <h2 id="accueil-faq" className={classes.faqTitre}>
+            Questions fréquentes
+          </h2>
+          <p className={classes.faqIntro}>
+            Si la vôtre n'y figure pas, contactez-nous directement à{" "}
+            <Link href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</Link>
+          </p>
+          <Faq
+            defaultOpened={[0]}
+            items={QUESTIONS_FREQUENTES.map(({ question, paragraphes }) => ({
+              question,
+              answer: (
+                <div className={classes.reponse}>
+                  {paragraphes.map((morceaux) => (
+                    <Paragraphe key={JSON.stringify(morceaux)} morceaux={morceaux} />
+                  ))}
+                </div>
+              ),
+            }))}
+          />
+        </div>
       </Container>
 
       <Container as="section" className={classes.section} aria-labelledby="accueil-soutenir">
@@ -359,7 +389,13 @@ export const AccueilScreen = ({ initialData }: AccueilScreenProps) => {
               nous permet de rester indépendants.
             </p>
           </div>
-          <Button href="/soutenir">Faire un don</Button>
+          <Button
+            href="/soutenir"
+            variant="secondaire"
+            className={`${classes.bouton} ${classes.surBleu}`}
+          >
+            Faire un don
+          </Button>
         </div>
       </Container>
     </div>

@@ -60,18 +60,16 @@ describe("ListeFiltres", () => {
     const { changements } = rendre({ periode: "2025" });
     expect(screen.queryByRole("button", { name: /Retirer le filtre/ })).toBeNull();
     const session = screen.getByLabelText("Session");
-    expect(screen.getByRole("option", { name: "Session 2025 (en cours)" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Session 2025 (actuelle)" })).toBeInTheDocument();
     fireEvent.change(session, { target: { value: "2024" } });
     fireEvent.change(session, { target: { value: "2025" } });
     fireEvent.change(screen.getByLabelText("Groupe politique"), {
       target: { value: "exemple" },
     });
-    fireEvent.change(screen.getByLabelText("Trier par"), { target: { value: "presence" } });
     expect(changements).toEqual([
       { periode: "2024", groupe: "" },
       { periode: "", groupe: "" },
       { groupe: "exemple" },
-      { tri: "presence" },
     ]);
   });
 

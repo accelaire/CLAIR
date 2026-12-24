@@ -1,4 +1,6 @@
 import type { FooterProps, HeaderProps } from "@clair/ui";
+import { Heart } from "lucide-react";
+import { createElement } from "react";
 
 /**
  * Rubriques de l'en-tête, par rôle comme dans apps/web (components/layout/header.tsx, master) :
@@ -47,8 +49,7 @@ export const DOCS_URL = "https://docs.clair.vote";
 
 /** Pied de page (même contenu que apps/web components/layout/footer.tsx). */
 export const footer: Omit<FooterProps, "social"> = {
-  tagline:
-    "Plateforme citoyenne de transparence politique. Données 100 % publiques, 0 % d'opinion.",
+  tagline: "Plateforme citoyenne de transparence politique. Données 100% publiques, 0% d'opinion.",
   columns: [
     {
       title: "Explorer",
@@ -67,7 +68,7 @@ export const footer: Omit<FooterProps, "social"> = {
     {
       title: "Ressources",
       links: [
-        { label: "Nous soutenir", href: "/soutenir" },
+        { label: "Nous soutenir", href: "/soutenir", accent: true, icon: createElement(Heart) },
         { label: "À propos", href: "/a-propos" },
         { label: "Méthodologie", href: "/methodologie" },
         { label: "Contact", href: "/contact" },

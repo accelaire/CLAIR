@@ -14,7 +14,6 @@ import {
   buildHref,
   Card,
   ChambreBadge,
-  ChambreSwitch,
   Container,
   EmptyState,
   ErrorState,
@@ -28,6 +27,7 @@ import {
 import { Checkbox, NativeSelect } from "@mantine/core";
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
+import { ChambreSelect } from "../shared/filtres/ChambreSelect.tsx";
 import type { ScreenProps } from "../shared/types.ts";
 import classes from "./CommissionsListeScreen.module.css";
 import { TYPES_COMMISSION, typeCommission } from "./libelles.ts";
@@ -161,9 +161,11 @@ export const CommissionsListeScreen = ({
         description={
           <>
             <p className={classes.lead}>
-              Les commissions permanentes, d'enquête et spéciales, les délégations, missions et
-              groupes de l'Assemblée nationale et du Sénat : leurs membres, leurs réunions et les
-              textes dont elles sont saisies.
+              {query.data
+                ? `${commissions.length.toLocaleString("fr-FR")} commission${commissions.length > 1 ? "s" : ""}`
+                : "—"}
+              {params.historique ? " (toutes, incl. passées)" : " actives"} — Assemblée nationale &
+              Sénat
             </p>
             <p className={classes.sources}>
               Sources :{" "}
@@ -194,12 +196,7 @@ export const CommissionsListeScreen = ({
         activeFilters={actifs}
         onReset={() => update({ chambre: "", type: "", historique: false })}
       >
-        <ChambreSwitch
-          value={params.chambre}
-          onChange={(chambre) => update({ chambre })}
-          withBoth
-          compact
-        />
+        <ChambreSelect value={params.chambre} onChange={(chambre) => update({ chambre })} />
         <NativeSelect
           label="Type d'organe"
           value={params.type}
@@ -233,7 +230,7 @@ export const CommissionsListeScreen = ({
           />
         ) : sections.length > 0 ? (
           <>
-            <p className={classes.count} aria-live="polite">
+            <p className="clair-visually-hidden" aria-live="polite">
               {commissions.length.toLocaleString("fr-FR")} organe
               {commissions.length > 1 ? "s" : ""}
               {params.historique ? " (actifs et passés)" : " actifs"}

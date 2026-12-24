@@ -40,7 +40,7 @@ export const ClassementsScreen = ({ params: rawParams }: ClassementsScreenProps)
         description={
           <>
             <p className={classes.lead}>
-              Comparez l'activité des parlementaires et des groupes politiques.
+              Comparez l'activité des parlementaires et des groupes politiques
             </p>
             <p className={classes.sources}>
               Indicateurs calculés par CLAIR à partir des données officielles, mis à jour chaque

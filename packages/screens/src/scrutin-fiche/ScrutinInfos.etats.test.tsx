@@ -87,7 +87,7 @@ describe("ScrutinInfos", () => {
       />,
     );
     expect(queryByText("Vote demandé par")).toBeNull();
-    expect(queryByText("Mode de scrutin")).toBeNull();
+    expect(queryByText("Type de vote")).toBeNull();
     expect(queryByText("Objet du vote")).toBeNull();
     expect(queryByText("Thématiques")).toBeNull();
     expect(queryByRole("link", { name: /Voir sur/ })).toBeNull();

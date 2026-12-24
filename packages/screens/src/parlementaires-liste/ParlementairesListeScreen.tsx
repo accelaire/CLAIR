@@ -14,7 +14,6 @@ import {
 import {
   Button,
   buildHref,
-  ChambreSwitch,
   Container,
   EmptyState,
   ErrorState,
@@ -25,6 +24,8 @@ import {
   ParlementaireCard,
   useNavigation,
 } from "@clair/ui";
+import { GitCompareArrows, X } from "lucide-react";
+import { useState } from "react";
 import {
   CHAMBRE_CONFIG,
   circonscriptionLisible,
@@ -116,6 +117,10 @@ export const ParlementairesListeScreen = ({
     });
   const choisir = (slugs: string[]) => aller({ ...filtres, comparer: slugs });
 
+  // Le comparateur s'ouvre par son bouton, par `?compare=true` ou par une sélection dans l'URL.
+  const [modeComparaison, setModeComparaison] = useState(params.compare === "true");
+  const comparaison = modeComparaison || filtres.comparer.length > 0;
+
   const page = liste.data ? pageOf(liste.data) : null;
   const pageHref = (numero: number) =>
     buildHref(pathname, parlementairesListeParamsOf({ ...filtres, page: numero }, chambre));
@@ -144,7 +149,7 @@ export const ParlementairesListeScreen = ({
                 {config.source.label}
               </Link>
               <span aria-hidden="true"> · </span>
-              <Link href="/comprendre/parlementaire">Comprendre les statistiques</Link>
+              <Link href="/comprendre/parlementaire">Comprendre les stats</Link>
               {chambre === "assemblee" ? (
                 <>
                   <span aria-hidden="true"> · </span>
@@ -172,18 +177,27 @@ export const ParlementairesListeScreen = ({
           </>
         }
         actions={
-          <ChambreSwitch
-            value={chambre}
-            withBoth={false}
-            compact
-            legend="Chambre affichée"
-            hideLegend
-            onChange={(valeur) => {
-              if (valeur && valeur !== chambre) navigate(CHAMBRE_CONFIG[valeur].chemin);
+          <Button
+            variant="secondaire"
+            icon={comparaison ? <X /> : <GitCompareArrows />}
+            aria-pressed={comparaison}
+            className={comparaison ? undefined : classes.comparer}
+            onClick={() => {
+              setModeComparaison(!comparaison);
+              if (filtres.comparer.length > 0) choisir([]);
             }}
-          />
+          >
+            {comparaison ? "Quitter la comparaison" : `Comparer des ${config.pluriel}`}
+          </Button>
         }
       />
+
+      {comparaison ? (
+        <p className={classes.aide}>
+          <GitCompareArrows aria-hidden="true" />
+          Mode comparaison actif — Cochez « Comparer » sur 2 à {MAX_COMPARAISON} {config.pluriel}
+        </p>
+      ) : null}
 
       <ListeFiltres
         chambre={chambre}
@@ -193,11 +207,6 @@ export const ParlementairesListeScreen = ({
         onChange={changer}
         onReset={reinitialiser}
       />
-
-      <p className={classes.aide}>
-        Cochez « Comparer » sur deux à {MAX_COMPARAISON} fiches pour comparer leurs votes et leurs
-        statistiques.
-      </p>
 
       <section aria-label={`Liste des ${config.pluriel}`} className={classes.resultats}>
         {liste.isPending ? (
@@ -219,7 +228,7 @@ export const ParlementairesListeScreen = ({
           />
         ) : page ? (
           <>
-            <p className={classes.compte} role="status">
+            <p className="clair-visually-hidden" role="status">
               {formatNombre(page.total)} résultat{page.total > 1 ? "s" : ""}
               {page.totalPages > 1 ? ` — page ${page.page} sur ${page.totalPages}` : null}
             </p>
@@ -237,7 +246,7 @@ export const ParlementairesListeScreen = ({
                       circonscription: circonscriptionLisible(elu.circonscription),
                     }}
                     href={`${config.chemin}/${elu.slug}`}
-                    selectable
+                    selectable={comparaison}
                     selected={selectionne}
                     selectionDisabled={!selectionne && filtres.comparer.length >= MAX_COMPARAISON}
                     onSelectedChange={(coche) =>

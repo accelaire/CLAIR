@@ -1,7 +1,7 @@
 /* Mise en page commune aux pages éditoriales (à propos, méthodologie, comprendre, guide…). */
 
 .page {
-  padding-block: var(--clair-espacement-6v) var(--clair-espacement-16v);
+  padding-block: var(--clair-espacement-12v);
 }
 
 .section {

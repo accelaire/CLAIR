@@ -1,6 +1,6 @@
 .footer {
   border-top: var(--clair-trait-defaut);
-  background: var(--clair-fond-neutre);
+  background: color-mix(in srgb, var(--clair-fond-neutre) 30%, transparent);
 }
 
 .inner {
@@ -11,7 +11,7 @@
 
 .top {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: var(--clair-espacement-4v);
 }
@@ -24,9 +24,10 @@
 }
 
 .tagline {
-  max-width: calc(var(--clair-espacement-12v) * 7);
+  max-width: calc(var(--clair-espacement-16v) * 5);
   margin: var(--clair-espacement-2v) 0 0;
   font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
   color: var(--clair-texte-mention);
 }
 
@@ -40,6 +41,7 @@
 
 .socialLink {
   display: inline-flex;
+  line-height: 0;
   padding: var(--clair-espacement-2v);
   border: var(--clair-trait-defaut);
   border-radius: var(--clair-rayon-lg);
@@ -57,32 +59,23 @@
 
 .columns {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--clair-espacement-4v);
   margin-top: var(--clair-espacement-8v);
 }
 
-/* Une colonne sur mobile, deux sur tablette, trois au-delà (écrasées à 375 px auparavant). */
-@media (min-width: 640px) {
+/* Toujours trois colonnes, y compris sur mobile, comme dans apps/web. */
+@media (min-width: 768px) {
   .columns {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--clair-espacement-8v);
   }
-}
-
-@media (min-width: 1024px) {
-  .columns {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-.top {
-  flex-wrap: wrap;
 }
 
 .columnTitle {
   margin: 0;
   font-size: var(--clair-texte-sm-taille);
   font-weight: var(--clair-texte-h6-graisse);
+  line-height: var(--clair-texte-sm-interligne);
   color: var(--clair-texte-titre);
 }
 
@@ -98,7 +91,7 @@
 .link {
   display: inline-flex;
   align-items: center;
-  gap: var(--clair-espacement-1v);
+  gap: 0.375rem;
   font-size: var(--clair-texte-sm-taille);
   color: var(--clair-texte-mention);
   text-decoration: none;
@@ -106,6 +99,15 @@
 
 .link:hover {
   color: var(--clair-texte-defaut);
+}
+
+/* Seul lien de don présent sur toutes les pages : en couleur d'action, comme dans apps/web. */
+.link[data-accent] {
+  color: var(--clair-fond-action);
+  font-weight: 500;
+}
+
+.link[data-accent]:hover {
   text-decoration: underline;
 }
 
@@ -119,9 +121,23 @@
   padding-top: var(--clair-espacement-6v);
   border-top: var(--clair-trait-defaut);
   font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
   color: var(--clair-texte-mention);
+  text-align: center;
+}
+
+@media (min-width: 768px) {
+  .bottom {
+    text-align: left;
+  }
 }
 
 .source {
   color: var(--clair-texte-mention);
+}
+
+/* Pas d'icône « nouvel onglet » dans le pied de page ; la mention reste lue par les lecteurs d'écran. */
+.link > svg,
+.source > svg {
+  display: none;
 }

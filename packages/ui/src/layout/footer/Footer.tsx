@@ -2,7 +2,14 @@ import type { ReactNode } from "react";
 import { Link } from "../../core/link/Link.tsx";
 import classes from "./Footer.module.css";
 
-export type FooterLink = { label: string; href: string; external?: boolean; icon?: ReactNode };
+export type FooterLink = {
+  label: string;
+  href: string;
+  external?: boolean;
+  icon?: ReactNode;
+  /** Met le lien en avant, en couleur d'action (« Nous soutenir »). */
+  accent?: boolean;
+};
 export type FooterColumn = { title: string; links: FooterLink[] };
 
 export type FooterProps = {
@@ -68,7 +75,12 @@ export const Footer = ({
             <ul className={classes.links}>
               {column.links.map((link) => (
                 <li key={link.href}>
-                  <Link href={link.href} external={link.external} className={classes.link}>
+                  <Link
+                    href={link.href}
+                    external={link.external}
+                    className={classes.link}
+                    data-accent={link.accent || undefined}
+                  >
                     {link.icon ? <span aria-hidden="true">{link.icon}</span> : null}
                     {link.label}
                   </Link>

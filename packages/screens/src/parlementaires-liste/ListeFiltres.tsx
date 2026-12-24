@@ -1,10 +1,10 @@
 "use client";
 
 import type { Chambre, GroupeOption } from "@clair/data";
-import { type ActiveFilter, FilterBar, SearchInput, SortSelect } from "@clair/ui";
+import { type ActiveFilter, FilterBar, SearchInput } from "@clair/ui";
 import { NativeSelect } from "@mantine/core";
 import { CHAMBRE_CONFIG } from "../shared/parlementaires/chambre.ts";
-import { estTri, type ParlementairesListeFiltres, TRIS } from "./params.ts";
+import type { ParlementairesListeFiltres } from "./params.ts";
 
 /** Période proposée dans le filtre (législature ou session). */
 export type PeriodeOption = { valeur: string; label: string };
@@ -20,11 +20,10 @@ type ListeFiltresProps = {
   onReset: () => void;
 };
 
-const OPTIONS_TRI = Object.entries(TRIS).map(([value, { label }]) => ({ value, label }));
-
 /**
  * Barre de filtres de la liste : recherche (nom, département, circonscription), groupe, période
- * (s'il y en a plusieurs en base) et tri. Chaque changement passe par l'URL.
+ * (s'il y en a plusieurs en base). Chaque changement passe par l'URL. Le tri de l'URL (`?tri=`)
+ * reste lu, sans menu : apps/web n'en a pas.
  */
 export const ListeFiltres = ({
   chambre,
@@ -70,14 +69,28 @@ export const ListeFiltres = ({
       onReset={onReset}
       search={
         <SearchInput
-          label={`Rechercher un ${config.singulier}`}
-          placeholder="Nom, département ou circonscription"
+          aria-label={`Rechercher un ${config.singulier}`}
+          placeholder={`Rechercher un ${config.singulier}...`}
           value={filtres.recherche}
           debounceMs={300}
           onChange={(recherche) => onChange({ recherche: recherche.trim() })}
         />
       }
     >
+      {periodes.length > 1 ? (
+        <NativeSelect
+          label={chambre === "senat" ? "Session" : "Législature"}
+          value={filtres.periode || periodeCourante}
+          onChange={(event) => {
+            const valeur = event.currentTarget.value;
+            onChange({ periode: valeur === periodeCourante ? "" : valeur, groupe: "" });
+          }}
+          data={periodes.map((periode, index) => ({
+            value: periode.valeur,
+            label: index === 0 ? `${periode.label} (actuelle)` : periode.label,
+          }))}
+        />
+      ) : null}
       <NativeSelect
         label="Groupe politique"
         value={filtres.groupe}
@@ -89,27 +102,6 @@ export const ListeFiltres = ({
             label: `${groupe.nom} (${groupe.membresCount})`,
           })),
         ]}
-      />
-      {periodes.length > 1 ? (
-        <NativeSelect
-          label={chambre === "senat" ? "Session" : "Législature"}
-          value={filtres.periode || periodeCourante}
-          onChange={(event) => {
-            const valeur = event.currentTarget.value;
-            onChange({ periode: valeur === periodeCourante ? "" : valeur, groupe: "" });
-          }}
-          data={periodes.map((periode, index) => ({
-            value: periode.valeur,
-            label: index === 0 ? `${periode.label} (en cours)` : periode.label,
-          }))}
-        />
-      ) : null}
-      <SortSelect
-        value={filtres.tri}
-        options={OPTIONS_TRI}
-        onChange={(tri) => {
-          if (estTri(tri)) onChange({ tri });
-        }}
       />
     </FilterBar>
   );

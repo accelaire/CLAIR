@@ -33,6 +33,15 @@ describe("PageHeader", () => {
     expect(getByRole("button", { name: "Partager" })).toBeInTheDocument();
   });
 
+  it("n'affiche le fil d'Ariane qu'à partir de trois niveaux", () => {
+    const { queryByRole, rerender } = renderWithProviders(
+      <PageHeader title="Scrutins" breadcrumb={chemin.slice(0, 2)} />,
+    );
+    expect(queryByRole("navigation", { name: "Fil d'Ariane" })).toBeNull();
+    rerender(<PageHeader title="Scrutin n° 1234" breadcrumb={chemin} />);
+    expect(queryByRole("navigation", { name: "Fil d'Ariane" })).toBeInTheDocument();
+  });
+
   it("n'affiche pas de fil d'Ariane sans chemin", () => {
     const { queryByRole } = renderWithProviders(<PageHeader title="Scrutins" />);
     expect(queryByRole("navigation", { name: "Fil d'Ariane" })).toBeNull();

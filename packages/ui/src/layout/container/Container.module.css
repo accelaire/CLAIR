@@ -9,9 +9,3 @@
 .container[data-size="etroit"] {
   max-width: var(--clair-rupture-md);
 }
-
-@media (min-width: 768px) {
-  .container {
-    padding-inline: var(--clair-espacement-6v);
-  }
-}

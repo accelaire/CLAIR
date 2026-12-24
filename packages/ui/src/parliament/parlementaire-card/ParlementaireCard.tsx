@@ -2,10 +2,11 @@
 
 import type { Circonscription, GroupeResume, ParlementaireListItem } from "@clair/data";
 import { Checkbox } from "@mantine/core";
+import type { CSSProperties } from "react";
 import { Badge, type BadgeTone } from "../../core/badge/Badge.tsx";
 import { Card, type CardHeading } from "../../core/card/Card.tsx";
 import type { Chambre } from "../../core/chambre-badge/ChambreBadge.tsx";
-import { GroupeBadge } from "../groupe-badge/GroupeBadge.tsx";
+import { couleurGroupe, GroupeBadge } from "../groupe-badge/GroupeBadge.tsx";
 import { ParlementaireAvatar } from "../parlementaire-avatar/ParlementaireAvatar.tsx";
 import classes from "./ParlementaireCard.module.css";
 
@@ -19,7 +20,7 @@ export type ParlementaireCardData = Pick<ParlementaireListItem, "prenom" | "nom"
 
 export type ParlementaireCardProps = {
   parlementaire: ParlementaireCardData;
-  /** Chambre du mandat : règle le libellé du statut et de la circonscription. */
+  /** Chambre du mandat : règle le libellé du statut. */
   chambre: Chambre;
   /** Adresse de la fiche : le nom est l'unique lien de la carte. */
   href: string;
@@ -48,20 +49,12 @@ export type ParlementaireCardProps = {
   titleAs?: CardHeading;
 };
 
-const ordinal = (numero: number) => (numero === 1 ? "1re" : `${numero}e`);
-
-/** « Exemple-sur-Mer (99), 1re circonscription » pour un député, « Exemple-sur-Mer (99) » sinon. */
-const libelleCirconscription = (
-  circonscription: NonNullable<ParlementaireCardData["circonscription"]>,
-  chambre: Chambre,
-) => {
-  const lieu = circonscription.departement
-    ? `${circonscription.nom} (${circonscription.departement})`
-    : circonscription.nom;
-  return chambre === "assemblee" && circonscription.numero > 0
-    ? `${lieu}, ${ordinal(circonscription.numero)} circonscription`
-    : lieu;
-};
+/** « Exemple-sur-Mer (99) », comme dans apps/web. */
+const libelleCirconscription = ({
+  nom,
+  departement,
+}: NonNullable<ParlementaireCardData["circonscription"]>) =>
+  departement ? `${nom} (${departement})` : nom;
 
 const statutParDefaut = (parlementaire: ParlementaireCardData, chambre: Chambre) => {
   if (parlementaire.actif !== false) return null;
@@ -98,7 +91,24 @@ export const ParlementaireCard = ({
   const details =
     groupe || circonscription || statutAffiche ? (
       <div className={classes.details}>
-        {groupe ? (
+        {groupe && !compact ? (
+          <p className={classes.groupe} title={groupe.nomComplet ?? undefined}>
+            <span
+              className={classes.pastille}
+              style={
+                { "--groupe-couleur": couleurGroupe(groupe.nom, groupe.couleur) } as CSSProperties
+              }
+              aria-hidden="true"
+            />
+            <span>
+              {groupe.nom}
+              {groupe.nomComplet && groupe.nomComplet !== groupe.nom ? (
+                <span className="clair-visually-hidden">, {groupe.nomComplet}</span>
+              ) : null}
+            </span>
+          </p>
+        ) : null}
+        {groupe && compact ? (
           <GroupeBadge
             sigle={groupe.nom}
             nom={groupe.nomComplet}
@@ -107,9 +117,7 @@ export const ParlementaireCard = ({
           />
         ) : null}
         {circonscription ? (
-          <p className={classes.circonscription}>
-            {libelleCirconscription(circonscription, chambre)}
-          </p>
+          <p className={classes.circonscription}>{libelleCirconscription(circonscription)}</p>
         ) : null}
         {statutAffiche ? (
           <Badge tone="neutre" size="sm">

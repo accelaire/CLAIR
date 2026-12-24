@@ -6,7 +6,6 @@ import {
   type ActiveFilter,
   Button,
   buildHref,
-  ChambreSwitch,
   Container,
   DateRangePicker,
   DossierCard,
@@ -22,6 +21,7 @@ import {
   useNavigation,
 } from "@clair/ui";
 import { NativeSelect } from "@mantine/core";
+import { ChambreSelect } from "../shared/filtres/ChambreSelect.tsx";
 import type { ScreenProps } from "../shared/types.ts";
 import classes from "./DossiersListeScreen.module.css";
 import {
@@ -169,7 +169,7 @@ export const DossiersListeScreen = ({
         search={
           <SearchInput
             aria-label="Rechercher un dossier"
-            placeholder="Rechercher un dossier…"
+            placeholder="Rechercher un dossier..."
             value={params.search}
             debounceMs={300}
             onChange={(search) => update({ search })}
@@ -178,7 +178,7 @@ export const DossiersListeScreen = ({
         activeFilters={actifs}
         onReset={reset}
       >
-        <ChambreSwitch value={params.chambre} onChange={(chambre) => update({ chambre })} compact />
+        <ChambreSelect value={params.chambre} onChange={(chambre) => update({ chambre })} />
         <NativeSelect
           label="État"
           value={params.etat}
@@ -201,7 +201,7 @@ export const DossiersListeScreen = ({
             });
           }}
           data={[
-            { value: "", label: "Toutes les origines" },
+            { value: "", label: "Origine du texte" },
             ...ORIGINES_FILTRABLES.map((origine) => ({
               value: origine,
               label: ORIGINE_LIBELLES[origine],
@@ -225,6 +225,7 @@ export const DossiersListeScreen = ({
         ) : null}
         <DateRangePicker
           label="Date de dépôt"
+          placeholder="Période"
           value={{ from: params.dateFrom || null, to: params.dateTo || null }}
           onChange={({ from, to }) => update({ dateFrom: from ?? "", dateTo: to ?? "" })}
         />
@@ -240,7 +241,7 @@ export const DossiersListeScreen = ({
           />
         ) : page && page.items.length > 0 ? (
           <>
-            <p className={classes.count} aria-live="polite">
+            <p className="clair-visually-hidden" aria-live="polite">
               {page.total.toLocaleString("fr-FR")} dossier{page.total > 1 ? "s" : ""}
               {aDesFiltres(params) ? " correspondant aux filtres" : ""}
             </p>

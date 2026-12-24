@@ -156,7 +156,9 @@ export const Header = ({
             className={classes.burger}
             opened={opened}
             onClick={toggle}
-            size="sm"
+            size={20}
+            lineSize={2}
+            color="var(--clair-texte-mention)"
             aria-label={opened ? "Fermer le menu" : "Ouvrir le menu"}
             aria-expanded={opened}
           />

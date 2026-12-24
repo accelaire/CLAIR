@@ -1,7 +1,7 @@
 "use client";
 
 import { Accordion } from "@mantine/core";
-import { ChevronDown } from "lucide-react";
+import { Minus, Plus } from "lucide-react";
 import type { ReactNode } from "react";
 import classes from "./Faq.module.css";
 
@@ -36,9 +36,15 @@ export const Faq = ({
   const opened = defaultOpened.map(itemValue);
   const common = {
     order: headingLevel,
-    chevron: <ChevronDown aria-hidden="true" />,
+    chevron: (
+      <span className={classes.pastille} aria-hidden="true">
+        <Plus className={classes.plus} />
+        <Minus className={classes.moins} />
+      </span>
+    ),
+    // Le signe change avec l'état : pas de rotation.
+    disableChevronRotation: true,
     classNames: {
-      root: classes.root,
       item: classes.item,
       control: classes.control,
       label: classes.label,

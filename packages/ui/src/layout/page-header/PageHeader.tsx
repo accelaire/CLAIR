@@ -7,7 +7,10 @@ export type PageHeaderProps = {
   title: ReactNode;
   /** Chapeau : une ou deux phrases qui disent ce que montre la page. */
   description?: ReactNode;
-  /** Fil d'Ariane, de l'accueil à la page courante incluse. */
+  /**
+   * Fil d'Ariane, de l'accueil à la page courante incluse. Affiché à partir de trois niveaux : une
+   * page de premier niveau (« Accueil › Députés ») n'en a pas, comme dans apps/web.
+   */
   breadcrumb?: BreadcrumbItem[];
   /** Badges de statut ou de catégorie, sous le titre (composant `Badge`). */
   badges?: ReactNode;
@@ -27,7 +30,7 @@ export const PageHeader = ({
   actions,
 }: PageHeaderProps) => (
   <header className={classes.header}>
-    {breadcrumb && breadcrumb.length > 0 ? <Breadcrumb items={breadcrumb} /> : null}
+    {breadcrumb && breadcrumb.length > 2 ? <Breadcrumb items={breadcrumb} /> : null}
     <div className={classes.top}>
       <div className={classes.heading}>
         <h1 className={classes.title}>{title}</h1>
