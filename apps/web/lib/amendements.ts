@@ -1,3 +1,5 @@
+import type { SourceCitee } from './origine-texte';
+
 // =============================================================================
 // Normalisation des statuts d'amendements (AN + Sénat)
 //
@@ -133,6 +135,12 @@ export interface MetadonneesAmendement {
   amendementParentId?: string | null;
   amendementParent?: { id: string; uid: string; numero: string; auteurLibelle: string | null } | null;
   sousAmendementsCount?: number;
+  /** D'où vient ce texte : organisations que l'auteur cite dans l'exposé. */
+  sources?: SourceCitee[];
+  /** Amendements de même texte dont l'auteur cite une source. */
+  jumeauxCitantsCount?: number;
+  /** Activités déclarées à la HATVP qui partagent un passage avec lui. */
+  concordancesCount?: number;
 }
 
 /**

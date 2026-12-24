@@ -9,6 +9,7 @@ import { DiscussionsEtSousAmendements, SousAmendementDe } from '@/components/Ame
 import { amendementHref, libelleAlinea, type MetadonneesAmendement } from '@/lib/amendements';
 import type { RenvoiDroit } from '@/lib/texte-amendement';
 import { ContenuAmendement } from '@/components/ContenuAmendement';
+import { OrigineDuTexte } from '@/components/lobbying/OrigineDuTexte';
 import type { InterventionScrutin } from './scrutin-debats-tab';
 
 export interface AmendementDetail extends MetadonneesAmendement {
@@ -131,6 +132,7 @@ export function ScrutinAmendementsTab({
                   seanceHref={seanceHrefDe?.(a.defense) ?? null}
                 />
               )}
+              <OrigineDuTexte amendement={a} />
             </div>
 
             {isOpen && (

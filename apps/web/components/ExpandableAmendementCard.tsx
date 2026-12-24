@@ -6,6 +6,7 @@ import { ChevronDown, ChevronRight, ChevronUp, FileText, Vote } from 'lucide-rea
 import { AmendementSortBadge } from '@/components/AmendementSortBadge';
 import { DiscussionsEtSousAmendements, SousAmendementDe } from '@/components/AmendementSeance';
 import { ContenuAmendement, contenuAmendementDepasse } from '@/components/ContenuAmendement';
+import { OrigineDuTexte } from '@/components/lobbying/OrigineDuTexte';
 import { amendementHref, ancreAmendement, libelleAlinea, type MetadonneesAmendement } from '@/lib/amendements';
 import { dossierTitreCourtLisible } from '@/lib/dossiers';
 import { scrutinHref } from '@/lib/scrutin-url';
@@ -109,6 +110,8 @@ export function ExpandableAmendementCard({ amendement, showAuteur, dossierUid, s
           )}
         </button>
       )}
+
+      <OrigineDuTexte amendement={amendement} />
 
       {(scrutins.length > 0 || dossierLie) && (
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">

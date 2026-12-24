@@ -7,6 +7,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { ChevronDown, CornerDownRight } from 'lucide-react';
 import { api } from '@/lib/api';
 import { AmendementSortBadge } from '@/components/AmendementSortBadge';
+import { CitationsDuJumeau, JumeauxCitants, useOrigineDuTexte } from '@/components/lobbying/OrigineDuTexte';
 import {
   amendementHref,
   libelleAlinea,
@@ -86,7 +87,7 @@ export function SousAmendementDe({
   );
 }
 
-type Liste = 'sous' | 'commune' | 'identique';
+type Liste = 'sous' | 'commune' | 'identique' | 'jumeaux';
 
 interface AmendementLie {
   id: string;
@@ -107,13 +108,16 @@ interface AmendementLie {
  * Les listes se chargent à l'ouverture, depuis le dossier de l'amendement : un
  * identifiant de discussion n'existe qu'au sein d'un dossier et d'une chambre.
  * Sans dossier connu, les badges restent informatifs.
+ *
+ * Un amendement identique dont l'auteur cite une source le dit sur sa ligne ;
+ * ceux de même texte que l'assemblée n'a pas déclarés identiques suivent.
  */
 export function DiscussionsEtSousAmendements({
   amendement,
   dossierUid,
   enTete,
 }: {
-  amendement: MetadonneesAmendement & { id: string };
+  amendement: MetadonneesAmendement & { id: string; uid?: string };
   dossierUid?: string | null;
   /**
    * Placé en tête de la ligne des badges, qui passent à la ligne quand la
@@ -122,8 +126,10 @@ export function DiscussionsEtSousAmendements({
   enTete?: React.ReactNode;
 }) {
   const [ouverte, setOuverte] = useState<Liste | null>(null);
+  const { uid } = amendement;
 
   const nbSous = amendement.sousAmendementsCount ?? 0;
+  const nbJumeaux = amendement.jumeauxCitantsCount ?? 0;
   const boutons: Array<{ cle: Liste; libelle: string; titre?: string }> = [];
   if (nbSous > 0) {
     boutons.push({ cle: 'sous', libelle: `${nbSous} sous-amendement${nbSous > 1 ? 's' : ''}` });
@@ -139,8 +145,15 @@ export function DiscussionsEtSousAmendements({
   if (amendement.idDiscussionIdentique) {
     boutons.push({
       cle: 'identique',
-      libelle: 'Amendements identiques',
+      libelle: nbJumeaux > 0 ? 'Amendements identiques, source citée' : 'Amendements identiques',
       titre: 'D\'autres amendements proposent la même rédaction : ils sont mis aux voix ensemble.',
+    });
+  }
+  if (nbJumeaux > 0 && !amendement.idDiscussionIdentique) {
+    boutons.push({
+      cle: 'jumeaux',
+      libelle: `Même texte : ${nbJumeaux} ${nbJumeaux > 1 ? 'citent' : 'cite'} une source`,
+      titre: 'D\'autres amendements du dossier ont le même texte, et leur auteur dit de qui il vient.',
     });
   }
   if (boutons.length === 0) return enTete ? <div className="mt-3">{enTete}</div> : null;
@@ -150,7 +163,7 @@ export function DiscussionsEtSousAmendements({
       <div className="flex flex-wrap items-center gap-2">
         {enTete}
         {boutons.map((b) =>
-          dossierUid ? (
+          dossierUid || b.cle === 'jumeaux' ? (
             <button
               key={b.cle}
               type="button"
@@ -177,7 +190,8 @@ export function DiscussionsEtSousAmendements({
           ),
         )}
       </div>
-      {ouverte && dossierUid && (
+      {uid && ouverte === 'jumeaux' && <JumeauxCitants uid={uid} />}
+      {ouverte && ouverte !== 'jumeaux' && dossierUid && (
         <AmendementsLies dossierUid={dossierUid} liste={ouverte} amendement={amendement} />
       )}
     </div>
@@ -201,9 +215,11 @@ function AmendementsLies({
   amendement,
 }: {
   dossierUid: string;
-  liste: Liste;
-  amendement: MetadonneesAmendement & { id: string };
+  liste: Exclude<Liste, 'jumeaux'>;
+  amendement: MetadonneesAmendement & { id: string; uid?: string };
 }) {
+  const avecJumeaux = liste === 'identique' && (amendement.jumeauxCitantsCount ?? 0) > 0;
+  const { data: origine } = useOrigineDuTexte(amendement.uid, avecJumeaux);
   const params =
     liste === 'sous'
       ? { parentId: amendement.id }
@@ -229,69 +245,91 @@ function AmendementsLies({
     return <p className="mt-2 text-xs text-muted-foreground">Liste indisponible.</p>;
   }
 
-  const reste = (data?.pages[0]?.meta.total ?? 0) - amendements.length;
+  const total = data?.pages[0]?.meta.total ?? 0;
+  const reste = total - amendements.length;
+  const jumeaux = new Map(avecJumeaux ? origine?.jumeauxCitants.map((j) => [j.uid, j]) : []);
+  const citants = amendements.filter((a) => jumeaux.has(a.uid)).length;
+  const ailleurs = [...jumeaux.keys()].filter((u) => !amendements.some((a) => a.uid === u));
   return (
-    <ul className="mt-2 divide-y divide-border rounded-lg border bg-muted/30">
-      {amendements.map((a) => {
-        const alinea = libelleAlinea(a);
-        const lui = a.id === amendement.id;
-        const description = (
-          <>
-            <span className="font-mono font-medium group-hover:text-primary group-hover:underline">n&deg;{a.numero}</span>
-            {lui && <span className="ml-1.5 text-xs text-muted-foreground">(celui-ci)</span>}
-            {(a.articleVise || alinea) && (
-              <span className="ml-1.5 text-xs text-muted-foreground">
-                {[a.articleVise, alinea].filter(Boolean).join(', ')}
-              </span>
-            )}
-            {premierAuteur(a.auteurLibelle) && (
-              <span className="block text-xs text-muted-foreground line-clamp-1">{premierAuteur(a.auteurLibelle)}</span>
-            )}
-          </>
-        );
-        return (
-          // Le vote et le sort passent sous la description quand la place
-          // manque, au lieu de l'écraser en colonne d'un mot.
-          <li
-            key={a.id}
-            className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2 text-sm ${lui ? 'bg-primary/5' : ''}`}
-          >
-            {lui ? (
-              <div className="min-w-0 flex-1 basis-40">{description}</div>
-            ) : (
-              <LienAmendement
-                dossierUid={dossierUid}
-                uid={a.uid}
-                className="group min-w-0 flex-1 basis-40"
-              >
-                {description}
-              </LienAmendement>
-            )}
-            <div className="ml-auto flex flex-shrink-0 items-center gap-2">
-              {a.scrutins?.map((s) => (
-                <Link key={s.id} href={scrutinHref(s)} className="whitespace-nowrap text-xs text-primary hover:underline">
-                  vote n&deg;{s.numero}
-                </Link>
-              ))}
-              <AmendementSortBadge sort={a.sort} />
-            </div>
-          </li>
-        );
-      })}
-      {reste > 0 && (
-        <li className="px-3 py-2">
-          <button
-            type="button"
-            onClick={() => fetchNextPage()}
-            disabled={!hasNextPage || isFetchingNextPage}
-            className="text-xs text-primary hover:underline disabled:text-muted-foreground disabled:no-underline"
-          >
-            {isFetchingNextPage
-              ? 'Chargement…'
-              : `Afficher les ${Math.min(reste, LIMITE)} suivants (${reste} restant${reste > 1 ? 's' : ''})`}
-          </button>
-        </li>
+    <>
+      {citants > 0 && reste === 0 && (
+        <p className="mt-2 text-sm">
+          {citants} des {total} amendements identiques {citants > 1 ? 'citent' : 'cite'} une source.
+        </p>
       )}
-    </ul>
+      <ul className="mt-2 divide-y divide-border rounded-lg border bg-muted/30">
+        {amendements.map((a) => {
+          const alinea = libelleAlinea(a);
+          const lui = a.id === amendement.id;
+          const description = (
+            <>
+              <span className="font-mono font-medium group-hover:text-primary group-hover:underline">n&deg;{a.numero}</span>
+              {lui && <span className="ml-1.5 text-xs text-muted-foreground">(celui-ci)</span>}
+              {(a.articleVise || alinea) && (
+                <span className="ml-1.5 text-xs text-muted-foreground">
+                  {[a.articleVise, alinea].filter(Boolean).join(', ')}
+                </span>
+              )}
+              {premierAuteur(a.auteurLibelle) && (
+                <span className="block text-xs text-muted-foreground line-clamp-1">{premierAuteur(a.auteurLibelle)}</span>
+              )}
+            </>
+          );
+          return (
+            // Le vote et le sort passent sous la description quand la place
+            // manque, au lieu de l'écraser en colonne d'un mot.
+            <li
+              key={a.id}
+              className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2 text-sm ${lui ? 'bg-primary/5' : ''}`}
+            >
+              {lui ? (
+                <div className="min-w-0 flex-1 basis-40">{description}</div>
+              ) : (
+                <LienAmendement
+                  dossierUid={dossierUid}
+                  uid={a.uid}
+                  className="group min-w-0 flex-1 basis-40"
+                >
+                  {description}
+                </LienAmendement>
+              )}
+              <div className="ml-auto flex flex-shrink-0 items-center gap-2">
+                {a.scrutins?.map((s) => (
+                  <Link key={s.id} href={scrutinHref(s)} className="whitespace-nowrap text-xs text-primary hover:underline">
+                    vote n&deg;{s.numero}
+                  </Link>
+                ))}
+                <AmendementSortBadge sort={a.sort} />
+              </div>
+              {jumeaux.has(a.uid) && (
+                <div className="basis-full">
+                  <CitationsDuJumeau sources={jumeaux.get(a.uid)!.sources} />
+                </div>
+              )}
+            </li>
+          );
+        })}
+        {reste > 0 && (
+          <li className="px-3 py-2">
+            <button
+              type="button"
+              onClick={() => fetchNextPage()}
+              disabled={!hasNextPage || isFetchingNextPage}
+              className="text-xs text-primary hover:underline disabled:text-muted-foreground disabled:no-underline"
+            >
+              {isFetchingNextPage
+                ? 'Chargement…'
+                : `Afficher les ${Math.min(reste, LIMITE)} suivants (${reste} restant${reste > 1 ? 's' : ''})`}
+            </button>
+          </li>
+        )}
+      </ul>
+      {amendement.uid && ailleurs.length > 0 && reste === 0 && (
+        <>
+          <p className="mt-3 text-sm">Même texte, hors de ce groupe :</p>
+          <JumeauxCitants uid={amendement.uid} seulement={ailleurs} />
+        </>
+      )}
+    </>
   );
 }
