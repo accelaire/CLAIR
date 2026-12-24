@@ -997,6 +997,44 @@ export default function MethodologiePage() {
         </div>
       </div>
 
+      {/* Mandats locaux (#198) : workers/mandats-locaux.ts, sources/repertoire-elus/. */}
+      <div id="mandats-locaux" className="mx-auto mt-16 max-w-4xl scroll-mt-20">
+        <h2 className="flex items-center gap-2 text-2xl font-bold">
+          <Landmark className="h-6 w-6" />
+          Mandats locaux
+        </h2>
+        <p className="mt-4 text-muted-foreground">
+          Les fiches des députés et des sénateurs, en exercice ou anciens, montrent leurs mandats locaux en cours : maire,
+          conseiller municipal, départemental, régional… Ils viennent du Répertoire national des élus, que le ministère de
+          l&apos;Intérieur publie chaque trimestre sous Licence Ouverte.
+        </p>
+
+        <div className="mt-8 space-y-6">
+          <div className="rounded-lg border p-6">
+            <h3 className="font-semibold">Ce que CLAIR montre, et ce qu&apos;il écarte</h3>
+            <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
+              <li>
+                <strong>À qui appartient un mandat</strong> : le nom, le prénom et la date de naissance doivent correspondre.
+                Jamais le nom seul. Au moindre doute, le mandat n&apos;est pas montré.
+              </li>
+              <li>
+                <strong>Le répertoire est en retard sur les démissions</strong>, parfois de plusieurs mois. CLAIR écarte donc
+                un mandat que le Sénat dit terminé, ou qu&apos;il ne confirme pas, pour un sénateur en exercice, et une
+                fonction qu&apos;un député devait quitter en entrant à l&apos;Assemblée. La fiche donne la date du fichier lu.
+              </li>
+              <li>
+                <strong>La date de début est celle du mandat en cours</strong>, pas une ancienneté : un maire réélu en 2026 y
+                repart de 2026.
+              </li>
+              <li>
+                <strong>Pas d&apos;historique</strong> : le répertoire ne contient que les mandats en cours. Les
+                députés-maires d&apos;avant 2017 n&apos;y sont pas.
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
       {/* Agenda : ce que CLAIR ajoute aux agendas des deux chambres (workers/auditions-gouvernement.ts, actesSurPeriode). */}
       <div id="agenda" className="mx-auto mt-16 max-w-4xl scroll-mt-20">
         <h2 className="flex items-center gap-2 text-2xl font-bold">

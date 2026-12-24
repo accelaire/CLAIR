@@ -44,6 +44,12 @@ export interface SignatureEditorialeInput {
    * font ainsi régénérer la fiche concernée, et elle seule.
    */
   fonctionsHorsChambre?: { uid: string; dateDebut: Date; dateFin: Date | null }[];
+  /**
+   * Mairie ou présidence locale en cours (`cle` de `mandats_locaux`, #198) : la
+   * prendre ou la quitter fait régénérer la fiche. Sans date : le répertoire ne
+   * donne que celle du mandat en cours.
+   */
+  fonctionsLocales?: { cle: string }[];
 }
 
 /**
@@ -80,6 +86,7 @@ export function signatureEditoriale(p: SignatureEditorialeInput): string {
     .map(f => [f.uid, f.dateDebut.getUTCFullYear(), f.dateFin?.getUTCFullYear() ?? ''].join(':'))
     .sort()
     .join(',');
+  const locales = (p.fonctionsLocales ?? []).map(f => f.cle).sort().join(',');
   return computeContentHash(
     `v${PROMPT_PARLEMENTAIRE_VERSION}`,
     p.nom,
@@ -91,6 +98,7 @@ export function signatureEditoriale(p: SignatureEditorialeInput): string {
     p.circonscription ? `${p.circonscription.departement ?? ''}-${p.circonscription.numero ?? ''}` : '',
     mandats,
     ...(fonctions ? [`fonctions:${fonctions}`] : []),
+    ...(locales ? [`locales:${locales}`] : []),
   );
 }
 

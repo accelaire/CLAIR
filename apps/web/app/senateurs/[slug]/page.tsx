@@ -10,6 +10,7 @@ import { REVALIDATE_LISTE_S } from '@/lib/liste-ssr';
 import { PersonJsonLd, BreadcrumbJsonLd } from '@/components/seo/JsonLd';
 import { descriptionParlementaire, fonctionParlementaire } from '@/lib/meta-parlementaire';
 import { fonctionEnCours } from '@/lib/gouvernements';
+import { fonctionAvecMandatLocal } from '@/lib/mandats-locaux';
 import PageClient from './PageClient';
 import type { SenateurDetail, PageVotes } from './PageClient';
 import { FicheEluProvisoire, titreElu } from './FicheEluProvisoire';
@@ -140,7 +141,7 @@ export async function generateMetadata({
   // Une fonction au Gouvernement en cours passe avant le mandat : le lecteur
   // qui cherche le Premier ministre doit le reconnaître dans le résultat.
   const gouvernement = fonctionEnCours(data.fonctionsGouvernementales, data.sexe);
-  const libelle = gouvernement ? `${gouvernement.dansUnTitre}, ${fonction.libelle}` : fonction.libelle;
+  const libelle = gouvernement ? `${gouvernement.dansUnTitre}, ${fonction.libelle}` : fonctionAvecMandatLocal(fonction, data.mandatsLocaux?.mandats);
   const title = `${fullName}, ${libelle} — votes et activité`;
 
   const description = descriptionParlementaire({

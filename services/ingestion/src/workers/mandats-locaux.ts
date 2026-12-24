@@ -350,3 +350,34 @@ export async function syncMandatsLocaux(
   );
   return rapport;
 }
+
+/**
+ * Fonction locale à mettre en avant : maire d'une commune, présidence d'un
+ * département, d'une région ou d'une collectivité à statut particulier. Même
+ * règle que `fonctionsLocalesEnVue` du site (`apps/web/lib/mandats-locaux.ts`).
+ */
+export function estFonctionLocaleEnVue(m: { famille: string; role: string }): boolean {
+  return (m.role === 'maire' && m.famille === 'commune')
+    || (m.role === 'president' && ['departement', 'region', 'collectivite'].includes(m.famille));
+}
+
+/**
+ * Les fonctions locales publiées et en vue, par fiche : dans le prompt de la
+ * fiche IA et dans son empreinte. Les autres mandats n'y sont pas : un texte
+ * qui les citerait deviendrait faux sans que rien ne le régénère.
+ */
+export async function chargerFonctionsLocalesEnVue(
+  prisma: Pick<PrismaClient, 'mandatLocal'>,
+): Promise<Map<string, { cle: string; libelle: string }[]>> {
+  const lignes = await prisma.mandatLocal.findMany({
+    where: { disparuLe: null, reserve: null, role: { in: ['maire', 'president'] } },
+    select: { parlementaireId: true, cle: true, famille: true, role: true, libelle: true },
+    orderBy: [{ parlementaireId: 'asc' }, { cle: 'asc' }],
+  });
+  const parFiche = new Map<string, { cle: string; libelle: string }[]>();
+  for (const { parlementaireId, cle, libelle, ...m } of lignes) {
+    if (!estFonctionLocaleEnVue(m)) continue;
+    parFiche.set(parlementaireId, [...(parFiche.get(parlementaireId) ?? []), { cle, libelle }]);
+  }
+  return parFiche;
+}
