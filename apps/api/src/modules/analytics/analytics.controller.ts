@@ -6,7 +6,7 @@
 import { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { INTERVENTIONS_DE_FOND } from '../../utils/interventions';
-import { ACTION_AU_REGISTRE, AU_REGISTRE } from '../lobbying/registre';
+import { ACTIVITE_AU_REGISTRE, AU_REGISTRE } from '../lobbying/registre';
 
 // Cache TTL: 12 hours (analytics data doesn't change frequently)
 const CACHE_TTL_12H = 43200;
@@ -86,8 +86,8 @@ export const analyticsRoutes: FastifyPluginAsync = async (fastify) => {
             : undefined,
         }),
         fastify.prisma.lobbyiste.count({ where: AU_REGISTRE }),
-        fastify.prisma.actionLobby.count({
-          where: { ...ACTION_AU_REGISTRE, ...(dateFrom && { dateDebut: { gte: dateFrom } }) },
+        fastify.prisma.activiteLobby.count({
+          where: { ...ACTIVITE_AU_REGISTRE, ...(dateFrom && { datePublication: { gte: dateFrom } }) },
         }),
         fastify.prisma.groupePolitique.count({ where: { actif: true } }),
         fastify.prisma.intervention.count({

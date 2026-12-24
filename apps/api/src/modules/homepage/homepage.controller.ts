@@ -9,7 +9,8 @@ import { isStrictlyInternalRequest } from '../../utils/internal-auth';
 import { INTERVENTIONS_DE_FOND } from '../../utils/interventions';
 import { debutDuJourAParis } from '../../utils/jour-paris';
 import { dernieresEtapes } from '../petitions/petitions.service';
-import { ACTION_AU_REGISTRE, AU_REGISTRE } from '../lobbying/registre';
+import { ACTIVITE_AU_REGISTRE, AU_REGISTRE } from '../lobbying/registre';
+import { PLUS_RECENTES } from '../lobbying/activites';
 
 // Cache 27h — survit au sync (CRON 5h, durée max ~2h) + marge
 // Le cache est renouvelé activement par l'ingestion après chaque sync
@@ -186,7 +187,7 @@ export const homepageRoutes: FastifyPluginAsync = async (fastify) => {
         fastify.prisma.parlementaire.count({ where: { chambre: 'senat' } }),
         fastify.prisma.scrutin.count(),
         fastify.prisma.lobbyiste.count({ where: AU_REGISTRE }),
-        fastify.prisma.actionLobby.count({ where: ACTION_AU_REGISTRE }),
+        fastify.prisma.activiteLobby.count({ where: ACTIVITE_AU_REGISTRE }),
         fastify.prisma.intervention.count({ where: INTERVENTIONS_DE_FOND }),
         fastify.prisma.amendement.count(),
         fastify.prisma.dossierLegislatif.count({ where: { scrutins: { some: {} } } }),
@@ -230,16 +231,16 @@ export const homepageRoutes: FastifyPluginAsync = async (fastify) => {
           orderBy: [{ date: 'desc' }, { numero: 'desc' }],
           take: 6,
         }),
-        fastify.prisma.actionLobby.findMany({
-          where: ACTION_AU_REGISTRE,
+        fastify.prisma.activiteLobby.findMany({
+          where: ACTIVITE_AU_REGISTRE,
           select: {
-            id: true, cible: true, dateDebut: true, exerciceDebut: true, exerciceFin: true,
-            actionDescription: { select: { texte: true } },
+            id: true, objet: true, ciblesTypes: true, datePublication: true,
+            exercice: { select: { dateDebut: true, dateFin: true } },
             lobbyiste: {
               select: { id: true, nom: true, type: true, secteur: true, siteWeb: true },
             },
           },
-          orderBy: [{ dateDebut: 'desc' }, { id: 'asc' }],
+          orderBy: PLUS_RECENTES,
           take: 6,
         }),
         fastify.prisma.dossierLegislatif.findMany({
@@ -318,9 +319,13 @@ export const homepageRoutes: FastifyPluginAsync = async (fastify) => {
         petitionsAuParlement,
         recentScrutins,
         recentActions: recentActions.map((a) => ({
-          ...a,
-          description: a.actionDescription.texte,
-          actionDescription: undefined,
+          id: a.id,
+          description: a.objet,
+          cible: a.ciblesTypes[0] ?? null,
+          dateDebut: a.datePublication,
+          exerciceDebut: a.exercice.dateDebut,
+          exerciceFin: a.exercice.dateFin,
+          lobbyiste: a.lobbyiste,
         })),
         trendingDossiers: trendingDossiers.map((d) => {
           const vs = statsMap.get(d.id) || { adopte: 0, rejete: 0 };
