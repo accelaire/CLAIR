@@ -23,9 +23,9 @@ const statsExplained = [
   },
   {
     icon: Briefcase,
-    title: 'Activités distinctes',
+    title: 'Activités déclarées',
     description:
-      'Les activités déclarées à la HATVP. Une même activité déclarée sur plusieurs exercices n\u2019est comptée qu\u2019une fois.',
+      'Les fiches d\u2019activité publiées par la HATVP. Une organisation en remplit une par activité et par exercice.',
   },
   {
     icon: Users,
@@ -69,15 +69,16 @@ export default function LobbyingComprendrePage() {
             <div className="rounded-lg border bg-card p-4">
               <h3 className="font-semibold">Activités de lobbying</h3>
               <p className="mt-2 text-sm text-muted-foreground">
-                Une fiche par activité et par exercice : son objet, le type de responsable public
-                visé, le type de décision visée. Ni la date ni la personne rencontrée.
+                Une fiche par activité et par exercice : son objet, les responsables publics et les
+                décisions visés, les actions menées. La date de l&apos;action n&apos;est pas publiée.
               </p>
             </div>
             <div className="rounded-lg border bg-card p-4">
-              <h3 className="font-semibold">Cibles</h3>
+              <h3 className="font-semibold">Responsables publics visés</h3>
               <p className="mt-2 text-sm text-muted-foreground">
-                Le type de responsable visé : parlementaires, ministres, conseillers, administration.
-                La HATVP ne publie jamais le nom de la personne contactée.
+                Un ou plusieurs types de responsables : parlementaires, ministres, conseillers, administration.
+                Le répertoire ne demande pas le nom de la personne contactée. Certaines organisations
+                le citent dans l&apos;objet ou l&apos;observation, qu&apos;elles rédigent librement.
               </p>
             </div>
             <div className="rounded-lg border bg-card p-4">

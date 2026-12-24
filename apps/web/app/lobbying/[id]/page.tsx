@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { fetchFromApi, fetchRessource } from '@/lib/api-server';
-import { TYPES_LOBBYISTE } from '@/lib/lobbying';
+import { etatDInscription, TYPES_LOBBYISTE } from '@/lib/lobbying';
 import { LobbyistJsonLd, BreadcrumbJsonLd } from '@/components/seo/JsonLd';
 import PageClient from './PageClient';
-import type { ActionsResponse, LobbyisteDetail } from './PageClient';
+import type { ActivitesResponse, LobbyisteDetail } from './PageClient';
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://clair.vote';
 
@@ -35,12 +35,13 @@ export async function generateMetadata({
   const typeLabel = data.categorieLibelle ?? (data.type ? TYPES_LOBBYISTE[data.type] : null);
 
   const parts = [
-    data.nom,
+    data.nomUsage ? `${data.nom} (${data.nomUsage})` : data.nom,
     typeLabel,
     data.secteur ? `Secteur : ${data.secteur}` : null,
     data.actionsCount
-      ? `${data.actionsCount.toLocaleString('fr-FR')} activité${data.actionsCount > 1 ? 's distinctes déclarées' : ' déclarée'}`
+      ? `${data.actionsCount.toLocaleString('fr-FR')} activité${data.actionsCount > 1 ? 's déclarées' : ' déclarée'}`
       : null,
+    etatDInscription(data),
     'Données HATVP sur CLAIR.vote.',
   ];
   const description = parts.filter(Boolean).join('. ');
@@ -77,7 +78,7 @@ export default async function LobbyisteDetailPage({
   // `null` que sur un vrai 404 de l'API, jamais sur une panne.
   if (!data) notFound();
 
-  const actions = await fetchFromApi<ActionsResponse>(`/lobbying/${params.id}/actions?page=1&limit=20`);
+  const activites = await fetchFromApi<ActivitesResponse>(`/lobbying/${params.id}/activites?page=1&limit=20`);
 
   return (
     <>
@@ -110,7 +111,7 @@ export default async function LobbyisteDetailPage({
           />
         </>
       )}
-      <PageClient initialData={response ?? undefined} initialActions={actions ?? undefined} />
+      <PageClient initialData={response ?? undefined} initialActivites={activites ?? undefined} />
     </>
   );
 }

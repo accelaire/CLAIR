@@ -202,9 +202,10 @@ export default function MethodologiePage() {
                 <p className="font-medium text-foreground">Données collectées :</p>
                 <ul className="mt-2 list-inside list-disc space-y-1">
                   <li><strong>Représentants d&apos;intérêts</strong> : entreprises, associations, cabinets de conseil, syndicats</li>
-                  <li><strong>Activités de lobbying</strong> : objet des activités déclarées</li>
-                  <li><strong>Cibles</strong> : type de responsable public visé, jamais une personne nommée</li>
+                  <li><strong>Activités de lobbying</strong> : objet, observation, décisions visées, actions menées, et organisations pour le compte desquelles l&apos;activité est menée</li>
+                  <li><strong>Responsables publics visés</strong> : tous les types déclarés (parlementaires, ministères, collectivités...). Le répertoire ne demande aucun nom</li>
                   <li><strong>Moyens déclarés</strong> : tranche de dépenses et effectif, par exercice</li>
+                  <li><strong>Clients</strong> : organisations pour lesquelles un représentant d&apos;intérêts déclare agir</li>
                 </ul>
               </div>
               <div className="mt-4 rounded-lg bg-amber-50 dark:bg-amber-950/30 p-4 border border-amber-200 dark:border-amber-900">
@@ -213,16 +214,14 @@ export default function MethodologiePage() {
                   Les chiffres affichés sur CLAIR peuvent différer de ceux du site HATVP. Cela s&apos;explique par notre méthodologie :
                 </p>
                 <ul className="mt-2 list-inside list-disc space-y-1 text-amber-700 dark:text-amber-500">
-                  <li><strong>Activités distinctes</strong> : une même activité, déclarée avec le même objet sur plusieurs exercices, n&apos;est comptée qu&apos;une fois dans CLAIR. La HATVP compte une fiche par exercice.</li>
+                  <li><strong>Activités déclarées</strong> : CLAIR compte une activité par fiche publiée par la HATVP. Une même activité déclarée sur trois exercices compte donc trois fois.</li>
                   <li><strong>Dernière déclaration</strong> : la tranche de dépenses et l&apos;effectif affichés sont ceux du dernier exercice dont le montant est publié. La HATVP publie une tranche, jamais un montant exact : CLAIR n&apos;additionne pas ces tranches.</li>
                   <li><strong>Dates</strong> : la date d&apos;une activité est celle de la publication de la déclaration. La HATVP ne publie pas la date de l&apos;action.</li>
-                  <li><strong>Organisations inscrites</strong> : une organisation absente du répertoire du jour n&apos;est plus affichée.</li>
-                  <li><strong>Historique complet</strong> : CLAIR conserve l&apos;historique depuis 2018, alors que HATVP peut n&apos;afficher que les données récentes ou agrégées.</li>
+                  <li><strong>Objet et observation</strong> : textes rédigés par l&apos;organisation, repris tels quels. Si elle y nomme quelqu&apos;un, c&apos;est sa déclaration : CLAIR ne la vérifie pas et n&apos;en tire aucun lien vers la fiche d&apos;un élu.</li>
+                  <li><strong>Organisations inscrites</strong> : une organisation absente du répertoire du jour sort des listes et des compteurs. Sa page indique sa date de désinscription, ou à défaut la date où CLAIR a constaté son absence.</li>
+                  <li><strong>Clients</strong> : un client est relié à sa propre page par son identifiant national, jamais par son nom. Beaucoup d&apos;organisations portent le même.</li>
                   <li><strong>Entités distinctes</strong> : Les branches régionales d&apos;organisations (ex: Chambres de métiers départementales) sont comptées séparément si elles ont des identifiants HATVP distincts.</li>
                 </ul>
-                <p className="mt-2 text-amber-700 dark:text-amber-500">
-                  Cette approche offre une <strong>transparence maximale</strong> sur l&apos;évolution du lobbying dans le temps.
-                </p>
               </div>
             </div>
           </div>
@@ -286,7 +285,7 @@ export default function MethodologiePage() {
                 <strong>Questions au Gouvernement</strong> : Synchronisation quotidienne
               </li>
               <li>
-                <strong>Lobbying (HATVP)</strong> : Synchronisation hebdomadaire
+                <strong>Lobbying (HATVP)</strong> : Synchronisation quotidienne
               </li>
               <li>
                 <strong>Commissions et réunions</strong> : Synchronisation biquotidienne
@@ -519,7 +518,7 @@ export default function MethodologiePage() {
             <h3 className="font-semibold">Activité de lobbying</h3>
             <p className="mt-2 text-sm text-muted-foreground">
               Activité déclarée à la HATVP par un représentant d&apos;intérêts : son objet,
-              le type de responsable public visé et l&apos;exercice concerné.
+              les responsables publics visés et l&apos;exercice concerné.
             </p>
           </div>
         </div>

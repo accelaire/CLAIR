@@ -106,7 +106,7 @@ const faqItems = [
   },
   {
     question: 'À quelle fréquence les données sont-elles mises à jour ?',
-    answer: 'Les votes, interventions et amendements sont synchronisés quotidiennement. Les données de lobbying (HATVP) sont mises à jour de façon hebdomadaire. Un léger délai de 24 à 48h peut exister entre la publication des données par les sources officielles et leur apparition sur CLAIR.',
+    answer: 'Les votes, interventions, amendements et données de lobbying (HATVP) sont synchronisés quotidiennement. Un léger délai de 24 à 48h peut exister entre la publication des données par les sources officielles et leur apparition sur CLAIR.',
   },
   {
     question: 'Qui est derrière le projet CLAIR ?',
@@ -126,7 +126,7 @@ const statItems = [
   { key: 'interventions', label: 'Interventions', href: '/deputes' },
   { key: 'amendements', label: 'Amendements', href: '/scrutins' },
   { key: 'lobbyistes', label: 'Lobbyistes', href: '/lobbying' },
-  { key: 'actionsLobby', label: 'Actions lobby', href: '/lobbying' },
+  { key: 'actionsLobby', label: 'Activités de lobbying', href: '/lobbying' },
 ] as const;
 
 const comprendreTopics = [

@@ -62,3 +62,65 @@ export function publicationEnLettres(
   const exercice = exerciceEnLettres(debut, fin);
   return `Publiée le ${jourLocal(datePublication)}${exercice ? `, pour l’${exercice}` : ''}`;
 }
+
+/** Exercice sans tranche publiée : ce qu'on peut en dire, sans rien supposer. */
+export function depensesDeLExercice(
+  e: { montantLibelle: string | null; fin: string; sansActivite: boolean; defautDeclaration: boolean },
+  aujourdhui: string,
+): string {
+  const tranche = trancheEnLettres(e.montantLibelle);
+  if (tranche) return tranche;
+  if (e.defautDeclaration) return 'non déclaré';
+  if (e.sansActivite) return 'aucune activité déclarée';
+  return e.fin.slice(0, 10) >= aujourdhui ? 'pas encore déclaré' : 'aucune tranche publiée';
+}
+
+export interface Cible {
+  type: string;
+  /** Catégorie de responsables publics, telle que la HATVP la publie. */
+  responsable: string;
+  /** Ministère, autorité ou collectivité. */
+  organisme: string | null;
+}
+
+/** Types de responsables publics visés, dans l'ordre d'affichage. */
+export const TYPES_CIBLE: Record<string, string> = {
+  parlementaire: 'Parlement',
+  ministre: 'Gouvernement',
+  presidence: 'Présidence de la République',
+  autorite: 'Autorités indépendantes',
+  administration: 'Administration',
+  collectivite: 'Collectivités',
+  autre: 'Autre',
+};
+
+/** La HATVP écrit « Autres : à préciser » ; la précision, quand il y en a une, est un texte libre à part. */
+const A_PRECISER = /^Autres\s*:\s*à préciser$/i;
+
+/**
+ * Les responsables publics visés, un groupe par type : « Gouvernement : Premier
+ * ministre, Logement ». Le libellé de la HATVP (« Député, sénateur,
+ * collaborateur du Président… ») n'est repris que s'il dit plus que le type.
+ */
+export function ciblesParType(cibles: readonly Cible[]): Array<{ type: string; libelle: string; details: string[] }> {
+  return Object.entries(TYPES_CIBLE).flatMap(([type, libelle]) => {
+    const duType = cibles.filter((c) => c.type === type);
+    if (duType.length === 0) return [];
+    const details = duType.flatMap((c) => {
+      if (c.organisme) return A_PRECISER.test(c.organisme) ? ['autre'] : [c.organisme];
+      return type === 'parlementaire' || type === 'presidence' ? [] : [c.responsable];
+    });
+    return [{ type, libelle, details: [...new Set(details)] }];
+  });
+}
+
+/** « désinscrite le 31 décembre 2020 », ou « absente du répertoire, constaté le 24 décembre 2026 » ; `null` si elle est inscrite. */
+export function etatDInscription(o: { dateCessation?: string | null; sortiDuRegistreLe?: string | null }): string | null {
+  if (o.dateCessation) return `Désinscrite du répertoire le ${jourLocal(o.dateCessation)}`;
+  if (o.sortiDuRegistreLe) return `Absente du répertoire, constaté le ${jourLocal(o.sortiDuRegistreLe)}`;
+  return null;
+}
+
+/** Page de l'organisation sur le site de la HATVP. */
+export const lienHatvp = (identifiantNational: string): string =>
+  `https://www.hatvp.fr/fiche-organisation/?organisation=${encodeURIComponent(identifiantNational)}`;
