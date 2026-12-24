@@ -27,6 +27,8 @@ export interface SourceConfig {
    * laisser le check échouer chaque nuit sur une URL qui ne répondra jamais.
    */
   alwaysSync?: boolean;
+  /** Avec `alwaysSync` : pas plus d'une fois tous les N jours. */
+  intervalleJours?: number;
 }
 
 export interface FreshnessCheckResult {
@@ -308,6 +310,16 @@ export const SOURCES: Record<string, SourceConfig> = {
     url: 'https://www.hatvp.fr/le-repertoire/',
     alwaysSync: true,
   },
+  'clair:concordances': {
+    source: 'clair',
+    dataType: 'concordances',
+    // Calculé depuis la base : les passages communs aux déclarations HATVP et
+    // aux amendements, rangés dans la file de relecture. Une à deux minutes et
+    // tout le texte des amendements à lire : une fois par semaine suffit.
+    url: 'https://www.hatvp.fr/le-repertoire/',
+    alwaysSync: true,
+    intervalleJours: 7,
+  },
   'assemblee_nationale:videos': {
     source: 'assemblee_nationale',
     dataType: 'videos',
@@ -390,9 +402,12 @@ export async function checkSourceFreshness(
 
   // Sources sans signal de fraîcheur : inutile de tenter un HEAD qui échouera.
   if (config.alwaysSync) {
-    logger.info({ sourceKey }, 'Source sans signal de fraîcheur, sync systématique');
+    // Une demi-journée de marge : la synchro ne part pas à la minute près.
+    const attente = ((config.intervalleJours ?? 0) - 0.5) * 24 * 3600 * 1000;
+    const hasChanged = !previousState?.lastSyncAt || Date.now() - previousState.lastSyncAt.getTime() >= attente;
+    logger.info({ sourceKey, hasChanged }, 'Source sans signal de fraîcheur');
     return {
-      hasChanged: true,
+      hasChanged,
       currentEtag: null,
       currentLastModified: null,
       previousEtag: previousState?.lastEtag || null,

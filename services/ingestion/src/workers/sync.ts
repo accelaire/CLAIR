@@ -3869,6 +3869,9 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
       //      passages communs dont le texte a changé. Après les amendements des
       //      deux chambres et le répertoire HATVP.
       'clair:preuves_lobbying',
+      // 11f. Passages communs à relire, une fois par semaine. Après la
+      //      vérification : un verdict dont le texte a changé repart en relecture.
+      'clair:concordances',
       // 12. Vidéos Sénat (scraping videos.senat.fr — lie les replays aux séances)
       'senat:videos',
       // 12. Vidéos AN (videos.assemblee-nationale.fr — séances + commissions)
@@ -4442,6 +4445,17 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
             await prisma.syncLog.update({
               where: { id: syncLog.id },
               data: { metadata: preuves as unknown as Prisma.InputJsonValue },
+            });
+            break;
+          }
+
+          case 'clair:concordances': {
+            const { rechercherConcordances } = await import('./concordances-candidates.js');
+            const candidats = await rechercherConcordances();
+            syncResult = { created: candidats.nouveaux, updated: candidats.aRejuger + candidats.modifies + candidats.abandonnes };
+            await prisma.syncLog.update({
+              where: { id: syncLog.id },
+              data: { metadata: candidats as unknown as Prisma.InputJsonValue },
             });
             break;
           }
