@@ -3,13 +3,14 @@
 import { Suspense, useMemo } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { Search, ChevronDown, Building2, Briefcase, TrendingUp, Users, Loader2, Calendar, ArrowRight } from 'lucide-react';
+import { Search, ChevronDown, Building2, Briefcase, Users, Loader2, Calendar, ArrowRight } from 'lucide-react';
 import { DidacticielTooltip } from '@/components/ui/didacticiel-tooltip';
 import { api } from '@/lib/api';
 import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
 import { useUrlFilters } from '@/hooks/useUrlFilters';
 import { aucunFiltre, STALE_TIME_LISTE_MS } from '@/lib/liste-ssr';
 import { LobbyisteLogo } from '@/components/lobbying';
+import { exerciceEnLettres, publicationEnLettres, trancheEnLettres, TYPES_LOBBYISTE } from '@/lib/lobbying';
 import { FilterBar } from '@/components/FilterBar';
 import { MultiSelectFilter } from '@/components/MultiSelectFilter';
 
@@ -25,8 +26,12 @@ interface Lobbyiste {
   type: string | null;
   secteur: string | null;
   siteWeb: string | null;
-  budgetAnnuel: number | null;
-  nbLobbyistes: number | null;
+  categorieLibelle?: string | null;
+  budgetLibelle?: string | null;
+  exerciceDebut?: string | null;
+  exerciceFin?: string | null;
+  effectifDeclare?: number | null;
+  defautDeclaration?: boolean;
   actionsCount: number;
   secteursList?: SecteurRef[];
 }
@@ -48,6 +53,8 @@ interface ActionRecente {
   cible: string | null;
   cibleNom: string | null;
   dateDebut: string | null;
+  exerciceDebut?: string | null;
+  exerciceFin?: string | null;
   texteVise: string | null;
   texteViseNom: string | null;
   secteursList?: SecteurRef[];
@@ -58,22 +65,7 @@ interface ActionRecente {
     secteur: string | null;
     siteWeb: string | null;
   };
-  parlementaire: {
-    id: string;
-    slug: string;
-    nom: string;
-    prenom: string;
-    groupe: { nom: string; couleur: string | null } | null;
-  } | null;
 }
-
-const typeLabels: Record<string, { label: string; icon: typeof Building2 }> = {
-  entreprise: { label: 'Entreprise', icon: Building2 },
-  association: { label: 'Association', icon: Users },
-  cabinet: { label: 'Cabinet de conseil', icon: Briefcase },
-  syndicat: { label: 'Syndicat', icon: Users },
-  organisation_pro: { label: 'Organisation professionnelle', icon: Briefcase },
-};
 
 const cibleLabels: Record<string, string> = {
   parlementaire: 'Parlement',
@@ -82,22 +74,6 @@ const cibleLabels: Record<string, string> = {
   collectivite: 'Collectivités',
   autorite: 'AAI/API',
   administration: 'Administration',
-};
-
-const formatDate = (date: string | null): string => {
-  if (!date) return '';
-  return new Date(date).toLocaleDateString('fr-FR', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-};
-
-const formatBudget = (budget: number | null): string => {
-  if (!budget) return '-';
-  if (budget >= 1000000) return `${(budget / 1000000).toFixed(1)}M€`;
-  if (budget >= 1000) return `${(budget / 1000).toFixed(0)}k€`;
-  return `${budget}€`;
 };
 
 // Extraire le secteur entre crochets de la description
@@ -255,11 +231,11 @@ function LobbyingPageContent({ initialLobbyistes, initialPage = 1 }: PageClientP
 
       {/* Stats cards */}
       {statsData && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-8">
+        <div className="grid gap-4 sm:grid-cols-3 mb-8">
           <div className="rounded-lg border bg-card p-4">
             <div className="flex items-center gap-2 text-muted-foreground mb-1">
               <Building2 className="h-4 w-4" />
-              <span className="text-sm">Lobbyistes</span>
+              <span className="text-sm">Organisations inscrites</span>
               <DidacticielTooltip
                 content="Représentants d'intérêts enregistrés auprès de la HATVP."
                 learnMoreHref="/comprendre/lobbying"
@@ -270,24 +246,13 @@ function LobbyingPageContent({ initialLobbyistes, initialPage = 1 }: PageClientP
           <div className="rounded-lg border bg-card p-4">
             <div className="flex items-center gap-2 text-muted-foreground mb-1">
               <Briefcase className="h-4 w-4" />
-              <span className="text-sm">Actions déclarées</span>
+              <span className="text-sm">Activités distinctes</span>
               <DidacticielTooltip
-                content="Chaque rencontre ou communication déclarée, comptée par exercice fiscal."
+                content="Activités de lobbying déclarées à la HATVP. Une même activité déclarée sur plusieurs exercices n'est comptée qu'une fois."
                 learnMoreHref="/comprendre/lobbying"
               />
             </div>
             <p className="text-2xl font-bold">{statsData.totalActions.toLocaleString('fr-FR')}</p>
-          </div>
-          <div className="rounded-lg border bg-card p-4">
-            <div className="flex items-center gap-2 text-muted-foreground mb-1">
-              <TrendingUp className="h-4 w-4" />
-              <span className="text-sm">Budget total déclaré</span>
-              <DidacticielTooltip
-                content="Somme des budgets annuels déclarés. Montants déclaratifs par tranches."
-                learnMoreHref="/comprendre/lobbying"
-              />
-            </div>
-            <p className="text-2xl font-bold">{formatBudget(statsData.budgetTotal)}</p>
           </div>
           <div className="rounded-lg border bg-card p-4">
             <div className="flex items-center gap-2 text-muted-foreground mb-1">
@@ -309,13 +274,13 @@ function LobbyingPageContent({ initialLobbyistes, initialPage = 1 }: PageClientP
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
             <h2 className="text-lg font-semibold flex items-center gap-2">
               <Briefcase className="h-5 w-5 text-primary" />
-              Dernières actions déclarées
+              Dernières activités publiées
             </h2>
             <Link
               href="/lobbying/actions"
               className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
             >
-              Voir toutes les actions
+              Voir toutes les activités
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
@@ -343,8 +308,8 @@ function LobbyingPageContent({ initialLobbyistes, initialPage = 1 }: PageClientP
                     )}
                     {action.dateDebut && (
                       <span className="flex items-center gap-1 text-muted-foreground text-xs">
-                        <Calendar className="h-3 w-3" />
-                        {formatDate(action.dateDebut)}
+                        <Calendar className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        {publicationEnLettres(action.dateDebut, action.exerciceDebut, action.exerciceFin)}
                       </span>
                     )}
                   </div>
@@ -353,22 +318,6 @@ function LobbyingPageContent({ initialLobbyistes, initialPage = 1 }: PageClientP
                   <p className="font-medium line-clamp-2 mb-3 flex-1">
                     {cleanDescription || 'Objet non précisé'}
                   </p>
-
-                  {/* Parlementaire ciblé */}
-                  {action.parlementaire && (
-                    <div className="mb-3 flex items-center gap-1.5 text-xs">
-                      <span
-                        className="h-2 w-2 rounded-full shrink-0"
-                        style={{ backgroundColor: action.parlementaire.groupe?.couleur || '#888' }}
-                      />
-                      <span className="font-medium">{action.parlementaire.prenom} {action.parlementaire.nom}</span>
-                      {action.parlementaire.groupe && (
-                        <span className="text-muted-foreground truncate">
-                          ({action.parlementaire.groupe.nom})
-                        </span>
-                      )}
-                    </div>
-                  )}
 
                   {/* Lobbyiste (acteur) */}
                   <div className="flex items-center justify-between pt-3 border-t border-border mt-auto">
@@ -421,7 +370,7 @@ function LobbyingPageContent({ initialLobbyistes, initialPage = 1 }: PageClientP
             className="w-full appearance-none rounded-lg border bg-background px-4 py-2 pr-10 focus:outline-none focus:ring-2 focus:ring-primary"
           >
             <option value="">Tous les types</option>
-            {Object.entries(typeLabels).map(([key, { label }]) => (
+            {Object.entries(TYPES_LOBBYISTE).map(([key, label]) => (
               <option key={key} value={key}>{label}</option>
             ))}
           </select>
@@ -457,10 +406,10 @@ function LobbyingPageContent({ initialLobbyistes, initialPage = 1 }: PageClientP
           >
             <option value="nom-asc">Nom (A → Z)</option>
             <option value="nom-desc">Nom (Z → A)</option>
-            <option value="budget-asc">Budget (croissant)</option>
-            <option value="budget-desc">Budget (décroissant)</option>
-            <option value="actions-asc">Nombre d&apos;actions (croissant)</option>
-            <option value="actions-desc">Nombre d&apos;actions (décroissant)</option>
+            <option value="budget-asc">Dépenses déclarées (croissant)</option>
+            <option value="budget-desc">Dépenses déclarées (décroissant)</option>
+            <option value="actions-asc">Nombre d&apos;activités (croissant)</option>
+            <option value="actions-desc">Nombre d&apos;activités (décroissant)</option>
           </select>
           <ChevronDown className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground pointer-events-none" />
         </div>
@@ -494,7 +443,10 @@ function LobbyingPageContent({ initialLobbyistes, initialPage = 1 }: PageClientP
 
           <div className="space-y-3">
             {lobbyistes.map((lobbyiste) => {
-              const typeConfig = typeLabels[lobbyiste.type || ''];
+              const categorie = lobbyiste.categorieLibelle ?? TYPES_LOBBYISTE[lobbyiste.type || ''];
+              const tranche = trancheEnLettres(lobbyiste.budgetLibelle);
+              const exercice = exerciceEnLettres(lobbyiste.exerciceDebut, lobbyiste.exerciceFin);
+              const effectif = lobbyiste.effectifDeclare ?? null;
 
               return (
                 <Link
@@ -502,17 +454,17 @@ function LobbyingPageContent({ initialLobbyistes, initialPage = 1 }: PageClientP
                   href={`/lobbying/${lobbyiste.id}`}
                   className="block rounded-lg border bg-card p-4 transition-all hover:border-primary hover:shadow-md"
                 >
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-3 sm:flex-nowrap">
                     {/* Logo */}
                     <LobbyisteLogo siteWeb={lobbyiste.siteWeb} nom={lobbyiste.nom} size="md" />
 
                     {/* Infos principales */}
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 flex-1 basis-3/4 sm:basis-0">
                       <h3 className="font-semibold truncate">{lobbyiste.nom}</h3>
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-sm text-muted-foreground">
-                        {typeConfig && (
-                          <span className="px-2 py-0.5 bg-muted rounded text-xs shrink-0">
-                            {typeConfig.label}
+                        {categorie && (
+                          <span className="px-2 py-0.5 bg-muted rounded text-xs max-w-full">
+                            {categorie}
                           </span>
                         )}
                         <span className="truncate">
@@ -524,21 +476,25 @@ function LobbyingPageContent({ initialLobbyistes, initialPage = 1 }: PageClientP
                     </div>
 
                     {/* Stats */}
-                    <div className="flex items-center gap-3 sm:gap-4 text-sm shrink-0">
-                      <div className="text-center">
-                        <p className={`font-semibold ${lobbyiste.budgetAnnuel ? 'text-primary' : 'text-muted-foreground'}`}>
-                          {lobbyiste.budgetAnnuel ? formatBudget(lobbyiste.budgetAnnuel) : 'N.D.'}
-                        </p>
-                        <p className="text-xs text-muted-foreground">Budget</p>
-                      </div>
-                      <div className="text-center">
+                    <div className="flex flex-wrap items-start gap-x-4 gap-y-2 text-sm sm:shrink-0 sm:justify-end">
+                      {(tranche || lobbyiste.defautDeclaration) && (
+                        <div className="sm:text-right">
+                          <p className="font-semibold">{tranche ?? 'non déclaré'}</p>
+                          <p className="text-xs text-muted-foreground">
+                            Dépenses{tranche && exercice ? `, ${exercice}` : ''}
+                          </p>
+                        </div>
+                      )}
+                      <div className="sm:text-right">
                         <p className="font-semibold">{lobbyiste.actionsCount.toLocaleString('fr-FR')}</p>
-                        <p className="text-xs text-muted-foreground">Actions</p>
+                        <p className="text-xs text-muted-foreground">
+                          Activité{lobbyiste.actionsCount > 1 ? 's' : ''}
+                        </p>
                       </div>
-                      {lobbyiste.nbLobbyistes && lobbyiste.nbLobbyistes > 0 && (
-                        <div className="text-center hidden sm:block">
-                          <p className="font-semibold">{lobbyiste.nbLobbyistes.toLocaleString('fr-FR')}</p>
-                          <p className="text-xs text-muted-foreground">Lobbyistes</p>
+                      {effectif !== null && (
+                        <div className="hidden text-right sm:block">
+                          <p className="font-semibold">{effectif.toLocaleString('fr-FR')}</p>
+                          <p className="text-xs text-muted-foreground">Effectif</p>
                         </div>
                       )}
                     </div>

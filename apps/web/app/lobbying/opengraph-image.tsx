@@ -15,7 +15,7 @@ export default async function Image() {
         badge='Lobbying'
         badgeColor='#f59e0b'
         titre='Lobbying'
-        sousTitre="Les représentants d'intérêts déclarés à la HATVP : budgets, secteurs, actions menées."
+        sousTitre="Les représentants d'intérêts déclarés à la HATVP : dépenses, secteurs, activités déclarées."
       />
     ),
     {

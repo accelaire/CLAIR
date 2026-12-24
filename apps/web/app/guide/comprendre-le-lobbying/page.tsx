@@ -5,7 +5,7 @@ import { Briefcase } from 'lucide-react';
 export const metadata: Metadata = {
   title: 'Comprendre le lobbying',
   description:
-    'Parcours guidé pour explorer les représentants d\u2019intérêts et leurs actions sur CLAIR.',
+    'Parcours guidé pour explorer les représentants d\u2019intérêts et leurs activités sur CLAIR.',
 };
 
 const steps = [
@@ -19,7 +19,7 @@ const steps = [
     step: 2,
     title: 'Lire les statistiques générales',
     description:
-      'En haut de page, quatre indicateurs : nombre de lobbyistes enregistrés, actions déclarées, budget total déclaré, et nombre de secteurs d\u2019activité représentés.',
+      'En haut de page, trois indicateurs : nombre d\u2019organisations inscrites, nombre d\u2019activités distinctes déclarées, et nombre de secteurs d\u2019activité représentés.',
   },
   {
     step: 3,
@@ -31,13 +31,13 @@ const steps = [
     step: 4,
     title: 'Consulter une fiche lobbyiste',
     description:
-      'Cliquez sur un lobbyiste pour voir ses détails : budget annuel, nombre de lobbyistes employés, actions déclarées, et cibles contactées.',
+      'Cliquez sur une organisation pour voir sa dernière déclaration : tranche de dépenses, effectif, activités déclarées, et type de responsables publics visés.',
   },
   {
     step: 5,
-    title: 'Croiser avec les parlementaires',
+    title: 'Lire les dates et les cibles',
     description:
-      'Les actions de lobbying mentionnent souvent le parlementaire ciblé. Cliquez sur son nom pour accéder directement à sa fiche et voir l\u2019ensemble de son activité.',
+      'La HATVP publie le type de responsable public visé (un parlementaire, un membre du Gouvernement...), jamais le nom de la personne rencontrée. La date affichée est celle de la publication de la déclaration : la date de l\u2019action n\u2019est pas publiée.',
   },
 ];
 
@@ -51,7 +51,7 @@ export default function ComprendreLeLobbyingPage() {
         </h1>
         <p className="mt-4 text-muted-foreground">
           En 5 étapes, apprenez à explorer les représentants d&apos;intérêts et leurs
-          actions de lobbying sur CLAIR.
+          activités de lobbying sur CLAIR.
         </p>
 
         <div className="mt-10 space-y-6">

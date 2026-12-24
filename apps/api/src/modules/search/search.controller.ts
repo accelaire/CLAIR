@@ -5,6 +5,7 @@ import { buildParlementaireSearchCondition } from '../../utils/search';
 import { fuzzySearchCandidates, FuzzyCandidate, fuzzySearchGeneric, GenericFuzzyCandidate } from '../../utils/fuzzy-search';
 import { GouvernementsService } from '../gouvernements/gouvernements.service';
 import { ROLES_PERSONNE, comptesParRole, meilleur, rechercherPersonnes } from './personnes';
+import { AU_REGISTRE } from '../lobbying/registre';
 
 // `deputes` et `senateurs` : la recherche par chambre d'avant les personnes,
 // gardée telle quelle pour les clients de l'API (anciens sur `inclureAnciens`).
@@ -242,12 +243,13 @@ async function searchWithDatabase(
     searchExact(
       asSearchDelegate(fastify.prisma.lobbyiste),
       {
+        ...AU_REGISTRE,
         OR: [
           { nom: { contains: searchTerm, mode: 'insensitive' as const } },
           { secteur: { contains: searchTerm, mode: 'insensitive' as const } },
         ],
       },
-      { id: true, nom: true, type: true, secteur: true, budgetAnnuel: true, nbLobbyistes: true, ville: true },
+      { id: true, nom: true, type: true, categorieLibelle: true, secteur: true, budgetAnnuel: true, budgetLibelle: true, exerciceDebut: true, exerciceFin: true, effectifDeclare: true, nbLobbyistes: true, ville: true },
       undefined,
       pg('lobbyistes').skip, pg('lobbyistes').take,
       (l: SearchRow) => ({ ...l, _type: 'lobbyiste' as const }),

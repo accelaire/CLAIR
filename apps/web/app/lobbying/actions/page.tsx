@@ -3,13 +3,13 @@
 import { Suspense, useMemo } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import Image from 'next/image';
-import { Search, ChevronDown, Building2, Briefcase, Users, Loader2, Calendar, ArrowLeft, ArrowRight } from 'lucide-react';
+import { Search, ChevronDown, Briefcase, Loader2, Calendar, ArrowLeft, ArrowRight } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
 import { useUrlFilters, useUrlDateRange } from '@/hooks/useUrlFilters';
 import { DateRangePicker } from '@/components/DateRangePicker';
 import { LobbyisteLogo } from '@/components/lobbying';
+import { publicationEnLettres, TYPES_LOBBYISTE } from '@/lib/lobbying';
 import { FilterBar } from '@/components/FilterBar';
 import { MultiSelectFilter } from '@/components/MultiSelectFilter';
 
@@ -19,24 +19,18 @@ interface ActionLobby {
   cible: string | null;
   cibleNom: string | null;
   dateDebut: string | null;
-  dateFin: string | null;
+  exerciceDebut?: string | null;
+  exerciceFin?: string | null;
   texteVise: string | null;
   texteViseNom: string | null;
   lobbyiste: {
     id: string;
     nom: string;
     type: string | null;
+    categorieLibelle?: string | null;
     secteur: string | null;
     siteWeb: string | null;
   };
-  parlementaire: {
-    id: string;
-    slug: string;
-    nom: string;
-    prenom: string;
-    photoUrl: string | null;
-    groupe: { nom: string; couleur: string | null } | null;
-  } | null;
 }
 
 interface ActionsResponse {
@@ -50,14 +44,6 @@ interface ActionsResponse {
   };
 }
 
-const typeLabels: Record<string, { label: string; icon: typeof Building2 }> = {
-  entreprise: { label: 'Entreprise', icon: Building2 },
-  association: { label: 'Association', icon: Users },
-  cabinet: { label: 'Cabinet de conseil', icon: Briefcase },
-  syndicat: { label: 'Syndicat', icon: Users },
-  organisation_pro: { label: 'Organisation professionnelle', icon: Briefcase },
-};
-
 const cibleLabels: Record<string, string> = {
   parlementaire: 'Parlement',
   ministre: 'Gouvernement',
@@ -65,15 +51,6 @@ const cibleLabels: Record<string, string> = {
   collectivite: 'Collectivités',
   autorite: 'AAI/API',
   administration: 'Administration',
-};
-
-const formatDate = (date: string | null): string => {
-  if (!date) return '';
-  return new Date(date).toLocaleDateString('fr-FR', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
 };
 
 // Extraire le secteur entre crochets de la description
@@ -203,9 +180,9 @@ function ActionsPageContent() {
           <ArrowLeft className="h-4 w-4" />
           Retour au lobbying
         </Link>
-        <h1 className="text-3xl font-bold">Actions de lobbying</h1>
+        <h1 className="text-3xl font-bold">Activités de lobbying</h1>
         <p className="mt-2 text-muted-foreground">
-          Toutes les actions de lobbying déclarées auprès de la HATVP
+          Toutes les activités de lobbying déclarées auprès de la HATVP
         </p>
       </div>
 
@@ -218,7 +195,7 @@ function ActionsPageContent() {
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <input
               type="text"
-              placeholder="Rechercher une action, un lobbyiste..."
+              placeholder="Rechercher une activité, une organisation..."
               value={filters.search}
               onChange={(e) => setFilter('search', e.target.value)}
               className="w-full rounded-lg border bg-background pl-10 pr-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary"
@@ -285,8 +262,8 @@ function ActionsPageContent() {
             }}
             className="w-full appearance-none rounded-lg border bg-background px-4 py-2 pr-10 focus:outline-none focus:ring-2 focus:ring-primary"
           >
-            <option value="dateDebut-desc">Date (récentes en premier)</option>
-            <option value="dateDebut-asc">Date (anciennes en premier)</option>
+            <option value="dateDebut-desc">Publication (récentes en premier)</option>
+            <option value="dateDebut-asc">Publication (anciennes en premier)</option>
             <option value="lobbyiste-asc">Lobbyiste (A → Z)</option>
             <option value="lobbyiste-desc">Lobbyiste (Z → A)</option>
           </select>
@@ -297,7 +274,7 @@ function ActionsPageContent() {
         <DateRangePicker
           value={dateRange}
           onChange={setDateRange}
-          placeholder="Filtrer par période"
+          placeholder="Filtrer par date de publication"
         />
       </FilterBar>
 
@@ -317,7 +294,7 @@ function ActionsPageContent() {
       {/* Error */}
       {error && (
         <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-destructive">
-          Une erreur est survenue lors du chargement des actions.
+          Une erreur est survenue lors du chargement des activités.
         </div>
       )}
 
@@ -325,12 +302,12 @@ function ActionsPageContent() {
       {actions.length > 0 && (
         <>
           <div className="mb-4 text-sm text-muted-foreground">
-            {total} action{total > 1 ? 's' : ''} de lobbying
+            {total.toLocaleString('fr-FR')} activité{total > 1 ? 's' : ''} distincte{total > 1 ? 's' : ''}
           </div>
 
           <div className="space-y-3">
             {actions.map((action) => {
-              const typeConfig = typeLabels[action.lobbyiste.type || ''];
+              const categorie = action.lobbyiste.categorieLibelle ?? TYPES_LOBBYISTE[action.lobbyiste.type || ''];
               const { secteur, cleanDescription } = extractSecteur(action.description || '');
 
               return (
@@ -356,8 +333,8 @@ function ActionsPageContent() {
                         )}
                         {action.dateDebut && (
                           <span className="flex items-center gap-1 text-muted-foreground text-xs">
-                            <Calendar className="h-3 w-3" />
-                            {formatDate(action.dateDebut)}
+                            <Calendar className="h-3 w-3 shrink-0" aria-hidden="true" />
+                            {publicationEnLettres(action.dateDebut, action.exerciceDebut, action.exerciceFin)}
                           </span>
                         )}
                       </div>
@@ -381,38 +358,6 @@ function ActionsPageContent() {
                         </p>
                       )}
 
-                      {/* Parlementaire ciblé */}
-                      {action.parlementaire && (
-                        <div className="inline-flex items-center gap-2 p-2 rounded bg-muted/50 w-fit">
-                          <div className="relative h-8 w-8 flex-shrink-0 overflow-hidden rounded-full bg-muted">
-                            {action.parlementaire.photoUrl ? (
-                              <Image
-                                src={action.parlementaire.photoUrl}
-                                alt={`${action.parlementaire.prenom} ${action.parlementaire.nom}`}
-                                fill
-                                className="object-cover"
-                                unoptimized
-                              />
-                            ) : (
-                              <Users className="absolute inset-0 m-auto h-4 w-4 text-muted-foreground" />
-                            )}
-                          </div>
-                          <div>
-                            <p className="text-sm font-medium">
-                              {action.parlementaire.prenom} {action.parlementaire.nom}
-                            </p>
-                            {action.parlementaire.groupe && (
-                              <p className="text-xs text-muted-foreground flex items-center gap-1">
-                                <span
-                                  className="h-2 w-2 rounded-full"
-                                  style={{ backgroundColor: action.parlementaire.groupe.couleur || '#888' }}
-                                />
-                                {action.parlementaire.groupe.nom}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                      )}
                     </div>
 
                     {/* Lobbyiste */}
@@ -421,12 +366,12 @@ function ActionsPageContent() {
                       <div className="min-w-0 flex-1">
                         <p className="font-semibold truncate">{action.lobbyiste.nom}</p>
                         <div className="flex flex-wrap items-center gap-1 mt-0.5">
-                          {typeConfig && (
+                          {categorie && (
                             <span className="text-xs text-muted-foreground">
-                              {typeConfig.label}
+                              {categorie}
                             </span>
                           )}
-                          {typeConfig && action.lobbyiste.secteur && (
+                          {categorie && action.lobbyiste.secteur && (
                             <span className="text-xs text-muted-foreground">-</span>
                           )}
                           {action.lobbyiste.secteur && (
@@ -454,7 +399,7 @@ function ActionsPageContent() {
             )}
             {!hasNextPage && actions.length > 0 && (
               <p className="text-sm text-muted-foreground">
-                Toutes les actions ont été chargées
+                Toutes les activités ont été chargées
               </p>
             )}
           </div>
@@ -465,7 +410,7 @@ function ActionsPageContent() {
       {!isLoading && !error && actions.length === 0 && (
         <div className="text-center py-12">
           <Briefcase className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-          <p className="text-muted-foreground">Aucune action trouvée</p>
+          <p className="text-muted-foreground">Aucune activité trouvée</p>
           {(filters.search || filters.cible || filters.texteVise || filters.secteurs) && (
             <button
               onClick={() => setFilters({ search: '', cible: '', texteVise: '', secteurs: '' })}

@@ -1,0 +1,64 @@
+/**
+ * Mise en mots du répertoire des représentants d'intérêts (HATVP).
+ *
+ * La HATVP ne publie jamais un montant, seulement une tranche (« ≥ 50 000 € et
+ * < 75 000 € »), et jamais la date d'une action, seulement celle où la fiche
+ * d'activité a été publiée et l'exercice sur lequel elle porte.
+ */
+
+const ESPACES = /[\s\u00a0\u202f]/g;
+const euros = (n: number): string => `${n.toLocaleString('fr-FR')} €`;
+
+/**
+ * Tranche de dépenses en toutes lettres. Un libellé que l'on ne sait pas lire
+ * est rendu tel que la HATVP l'a publié, jamais réduit à un montant.
+ */
+export function trancheEnLettres(libelle: string | null | undefined): string | null {
+  if (!libelle) return null;
+  const compact = libelle.replace(ESPACES, '').replace(/euros/gi, '€').replace(/>=/g, '≥');
+  const m = /^(?:≥(\d+)€)?(?:et)?(?:<(\d+)€)?$/.exec(compact);
+  const min = m?.[1] ? Number(m[1]) : null;
+  const max = m?.[2] ? Number(m[2]) : null;
+  if (min !== null && max !== null) return `entre ${euros(min)} et ${euros(max)}`;
+  if (max !== null) return `moins de ${euros(max)}`;
+  if (min !== null) {
+    return min >= 1_000_000 && min % 1_000_000 === 0
+      ? `${min / 1_000_000} million${min > 1_000_000 ? 's' : ''} d’euros ou plus`
+      : `${euros(min)} ou plus`;
+  }
+  return libelle;
+}
+
+/** Types du filtre. La fiche affiche la catégorie officielle, pas ce regroupement. */
+export const TYPES_LOBBYISTE: Record<string, string> = {
+  entreprise: 'Entreprise',
+  association: 'Association',
+  cabinet: 'Cabinet de conseil ou d’avocats',
+  syndicat: 'Syndicat',
+  organisation_pro: 'Organisation professionnelle',
+  autre: 'Autre organisation',
+};
+
+/** « 1er avril 2024 », en UTC : ce sont des jours, pas des instants. */
+export const jourLocal = (iso: string): string =>
+  new Date(iso)
+    .toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+    .replace(/^1 /, '1er ');
+
+/** « exercice 2025 », ou « exercice du 1er avril 2025 au 31 mars 2026 » quand il n'est pas civil. */
+export function exerciceEnLettres(debut: string | null | undefined, fin: string | null | undefined): string | null {
+  if (!debut || !fin) return null;
+  const [d, f] = [debut.slice(0, 10), fin.slice(0, 10)];
+  if (d.endsWith('-01-01') && f === `${d.slice(0, 4)}-12-31`) return `exercice ${d.slice(0, 4)}`;
+  return `exercice du ${jourLocal(d)} au ${jourLocal(f)}`;
+}
+
+/** « Publiée le 28 mars 2026, pour l’exercice 2025 » : la date n'est pas celle de l'action. */
+export function publicationEnLettres(
+  datePublication: string,
+  debut: string | null | undefined,
+  fin: string | null | undefined,
+): string {
+  const exercice = exerciceEnLettres(debut, fin);
+  return `Publiée le ${jourLocal(datePublication)}${exercice ? `, pour l’${exercice}` : ''}`;
+}

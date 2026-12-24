@@ -7,15 +7,18 @@ import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { ApiError } from '../../utils/errors';
 import { buildTextSearchCondition } from '../../utils/search';
+import { ACTION_AU_REGISTRE, AU_REGISTRE, periodeDePublication } from './registre';
 
 // Cache TTL: 12 hours
 const CACHE_TTL_12H = 43200;
+
+const TYPES_LOBBYISTE = ['entreprise', 'association', 'cabinet', 'syndicat', 'organisation_pro', 'autre'] as const;
 
 // Schemas
 const lobbyistesListQuerySchema = z.object({
   page: z.coerce.number().int().positive().default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
-  type: z.enum(['entreprise', 'association', 'cabinet', 'syndicat', 'organisation_pro']).optional(),
+  type: z.enum(TYPES_LOBBYISTE).optional(),
   secteur: z.string().optional(),
   secteurs: z.string().optional(), // comma-separated secteur slugs
   search: z.string().optional(),
@@ -27,6 +30,22 @@ const lobbyisteParamsSchema = z.object({
   id: z.string().uuid(),
 });
 
+const jourSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional();
+
+const actionsLobbyisteQuerySchema = z.object({
+  page: z.coerce.number().int().positive().default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  cible: z.string().optional(),
+  dateFrom: jourSchema,
+  dateTo: jourSchema,
+});
+
+/** Extrait servi par la fiche ; le total est dans `actionsCount`, la suite sur `/:id/actions`. */
+const ACTIONS_DE_LA_FICHE = 50;
+
+/** Tri total : les fiches d'activité sont publiées en masse le même jour. */
+const PLUS_RECENTES: Prisma.ActionLobbyOrderByWithRelationInput[] = [{ dateDebut: 'desc' }, { id: 'asc' }];
+
 export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
   // ===========================================================================
   // GET /api/v1/lobbying - Liste des lobbyistes
@@ -35,13 +54,16 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
     schema: {
       tags: ['Lobbying'],
       summary: 'Liste des représentants d\'intérêts',
-      description: 'Retourne la liste paginée des lobbyistes enregistrés (données HATVP)',
+      description:
+        'Organisations inscrites au répertoire de la HATVP, paginées. La HATVP publie une tranche de dépenses, jamais un montant : ' +
+        '`budgetLibelle` la donne telle quelle, pour l\'exercice `exerciceDebut` → `exerciceFin`. `budgetAnnuel` (déprécié) n\'en est que la borne basse, ' +
+        '0 pour « < 10 000 € ». `effectifDeclare` est l\'effectif du même exercice, `nbLobbyistes` le nombre de personnes nommées au registre.',
       querystring: {
         type: 'object',
         properties: {
           page: { type: 'integer', minimum: 1, default: 1 },
           limit: { type: 'integer', minimum: 1, maximum: 100, default: 20 },
-          type: { type: 'string', enum: ['entreprise', 'association', 'cabinet', 'syndicat', 'organisation_pro'] },
+          type: { type: 'string', enum: [...TYPES_LOBBYISTE], description: 'Regroupement de la catégorie officielle (`categorieLibelle`)' },
           secteur: { type: 'string', description: 'Secteur d\'activité (legacy, string contains)' },
           secteurs: { type: 'string', description: 'Secteur slugs séparés par virgule (intersection AND)' },
           search: { type: 'string', description: 'Recherche par nom' },
@@ -71,6 +93,7 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
         : [];
 
       const where: Prisma.LobbyisteWhereInput = {
+        ...AU_REGISTRE,
         ...(type && { type }),
         ...(secteur && { secteur: { contains: secteur, mode: 'insensitive' as const } }),
         ...(search && buildTextSearchCondition('nom', search)),
@@ -82,10 +105,12 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
       };
 
       // Build orderBy based on sort field
+      // Toujours départagé par `id` : sans lui, les pages sautent des lignes
+      // entre organisations de même tranche ou de même nom.
       let orderBy: Prisma.LobbyisteOrderByWithRelationInput;
       switch (sort) {
         case 'budget':
-          orderBy = { budgetAnnuel: { sort: order, nulls: order === 'desc' ? 'last' : 'first' } };
+          orderBy = { budgetAnnuel: { sort: order, nulls: 'last' } };
           break;
         case 'actions':
           orderBy = { actions: { _count: order } };
@@ -103,7 +128,7 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
               include: { secteur: true },
             },
           },
-          orderBy,
+          orderBy: [orderBy, { id: 'asc' }],
           skip,
           take: limit,
         }),
@@ -166,13 +191,13 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
         include: {
           _count: {
             select: {
-              lobbyistes: true,
-              actions: true,
+              lobbyistes: { where: { lobbyiste: AU_REGISTRE } },
+              actions: { where: { action: ACTION_AU_REGISTRE } },
             },
           },
         },
-        orderBy: { lobbyistes: { _count: 'desc' } },
       });
+      secteurs.sort((a, b) => b._count.lobbyistes - a._count.lobbyistes || a.id.localeCompare(b.id));
 
       const result = {
         data: secteurs.map((s) => ({
@@ -210,34 +235,30 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
       }
 
       // Exécuter les requêtes SÉQUENTIELLEMENT pour éviter de saturer le pool
-      const totalLobbyistes = await fastify.prisma.lobbyiste.count();
-      const totalActions = await fastify.prisma.actionLobby.count();
-
-      const budgetTotal = await fastify.prisma.lobbyiste.aggregate({
-        _sum: { budgetAnnuel: true },
-      });
+      const totalLobbyistes = await fastify.prisma.lobbyiste.count({ where: AU_REGISTRE });
+      const totalActions = await fastify.prisma.actionLobby.count({ where: ACTION_AU_REGISTRE });
 
       const byType = await fastify.prisma.lobbyiste.groupBy({
         by: ['type'],
+        where: AU_REGISTRE,
         _count: { type: true },
       });
 
       // Use normalized secteurs table
-      const topSecteursRaw = await fastify.prisma.secteur.findMany({
+      const secteurs = await fastify.prisma.secteur.findMany({
         include: {
-          _count: { select: { lobbyistes: true } },
+          _count: { select: { lobbyistes: { where: { lobbyiste: AU_REGISTRE } } } },
         },
-        orderBy: { lobbyistes: { _count: 'desc' } },
-        take: 10,
       });
-
-      const totalSecteurs = await fastify.prisma.secteur.count();
+      const totalSecteurs = secteurs.length;
+      const topSecteursRaw = secteurs
+        .sort((a, b) => b._count.lobbyistes - a._count.lobbyistes || a.id.localeCompare(b.id))
+        .slice(0, 10);
 
       const response = {
         data: {
           totalLobbyistes,
           totalActions,
-          budgetTotal: budgetTotal._sum.budgetAnnuel || 0,
           totalSecteurs,
           byType: byType.map((t) => ({ type: t.type, count: t._count.type })),
           topSecteurs: topSecteursRaw.map((s) => ({
@@ -262,7 +283,9 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
     schema: {
       tags: ['Lobbying'],
       summary: 'Détail d\'un lobbyiste',
-      description: 'Retourne les informations détaillées d\'un représentant d\'intérêts',
+      description:
+        'Fiche d\'une organisation inscrite au répertoire. `actions` n\'en donne que les 50 activités les plus récentes : ' +
+        '`actionsCount` est le total, `/lobbying/{id}/actions` la liste complète. Mêmes champs de budget et d\'effectif que la liste.',
       params: {
         type: 'object',
         required: ['id'],
@@ -274,9 +297,10 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
     handler: async (request, _reply) => {
       const { id } = lobbyisteParamsSchema.parse(request.params);
 
-      const lobbyiste = await fastify.prisma.lobbyiste.findUnique({
-        where: { id },
+      const lobbyiste = await fastify.prisma.lobbyiste.findFirst({
+        where: { id, ...AU_REGISTRE },
         include: {
+          _count: { select: { actions: true } },
           secteurs: {
             include: { secteur: true },
           },
@@ -284,24 +308,12 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
             include: {
               cibleType: true,
               actionDescription: true,
-              parlementaire: {
-                select: {
-                  id: true,
-                  slug: true,
-                  nom: true,
-                  prenom: true,
-                  photoUrl: true,
-                  groupe: {
-                    select: { slug: true, nom: true, couleur: true },
-                  },
-                },
-              },
               secteurs: {
                 include: { secteur: true },
               },
             },
-            orderBy: { dateDebut: 'desc' },
-            take: 50,
+            orderBy: PLUS_RECENTES,
+            take: ACTIONS_DE_LA_FICHE,
           },
         },
       });
@@ -313,6 +325,8 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
       return {
         data: {
           ...lobbyiste,
+          actionsCount: lobbyiste._count.actions,
+          _count: undefined,
           secteursList: lobbyiste.secteurs.map((ls) => ({
             slug: ls.secteur.id,
             label: ls.secteur.label,
@@ -344,7 +358,7 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
     schema: {
       tags: ['Lobbying'],
       summary: 'Actions d\'un lobbyiste',
-      description: 'Retourne la liste des actions d\'influence d\'un lobbyiste',
+      description: 'Activités déclarées par une organisation, de la plus récemment publiée à la plus ancienne. `dateDebut` est la date de publication de la fiche d\'activité, sur laquelle portent `dateFrom` et `dateTo` ; l\'exercice déclaré est `exerciceDebut` → `exerciceFin`.',
       params: {
         type: 'object',
         required: ['id'],
@@ -358,18 +372,18 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
           page: { type: 'integer', minimum: 1, default: 1 },
           limit: { type: 'integer', minimum: 1, maximum: 100, default: 20 },
           cible: { type: 'string', enum: ['depute', 'ministre', 'administration'] },
+          dateFrom: { type: 'string', format: 'date', description: 'Publiées à partir de cette date' },
+          dateTo: { type: 'string', format: 'date', description: 'Publiées jusqu\'à cette date incluse' },
         },
       },
     },
     handler: async (request, _reply) => {
       const { id } = lobbyisteParamsSchema.parse(request.params);
-      const { page = 1, limit = 20, cible } = request.query as {
-        page?: number; limit?: number; cible?: string;
-      };
+      const { page, limit, cible, dateFrom, dateTo } = actionsLobbyisteQuerySchema.parse(request.query);
       const skip = (page - 1) * limit;
 
-      const lobbyiste = await fastify.prisma.lobbyiste.findUnique({
-        where: { id },
+      const lobbyiste = await fastify.prisma.lobbyiste.findFirst({
+        where: { id, ...AU_REGISTRE },
         select: { id: true },
       });
 
@@ -380,6 +394,7 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
       const where = {
         lobbyisteId: id,
         ...(cible && { cible }),
+        ...periodeDePublication(dateFrom, dateTo),
       };
 
       const [actions, total] = await Promise.all([
@@ -388,20 +403,11 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
           include: {
             cibleType: true,
             actionDescription: true,
-            parlementaire: {
-              select: {
-                id: true,
-                slug: true,
-                nom: true,
-                prenom: true,
-                groupe: { select: { nom: true, couleur: true } },
-              },
-            },
             secteurs: {
               include: { secteur: true },
             },
           },
-          orderBy: { dateDebut: 'desc' },
+          orderBy: PLUS_RECENTES,
           skip,
           take: limit,
         }),
@@ -503,7 +509,7 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
         ? secteurs.split(',').map((s) => s.trim()).filter(Boolean)
         : [];
 
-      const where: Prisma.ActionLobbyWhereInput = {};
+      const where: Prisma.ActionLobbyWhereInput = { ...ACTION_AU_REGISTRE };
 
       if (cible) {
         where.cible = cible;
@@ -516,6 +522,7 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
       // Legacy single secteur filter (via lobbyiste)
       if (secteur) {
         where.lobbyiste = {
+          ...AU_REGISTRE,
           secteur: { contains: secteur, mode: 'insensitive' },
         };
       }
@@ -536,21 +543,12 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
       }
 
       // Filtre par période
-      if (dateFrom || dateTo) {
-        where.dateDebut = {};
-        if (dateFrom) {
-          where.dateDebut.gte = new Date(dateFrom);
-        }
-        if (dateTo) {
-          const endDate = new Date(dateTo);
-          endDate.setDate(endDate.getDate() + 1);
-          where.dateDebut.lt = endDate;
-        }
-      }
+      Object.assign(where, periodeDePublication(dateFrom, dateTo));
 
-      const orderBy: Prisma.ActionLobbyOrderByWithRelationInput = sort === 'lobbyiste'
-        ? { lobbyiste: { nom: order } }
-        : { dateDebut: order };
+      const orderBy: Prisma.ActionLobbyOrderByWithRelationInput[] = [
+        sort === 'lobbyiste' ? { lobbyiste: { nom: order } } : { dateDebut: order },
+        { id: 'asc' },
+      ];
 
       const [actions, total] = await Promise.all([
         fastify.prisma.actionLobby.findMany({
@@ -559,17 +557,7 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
             cibleType: true,
             actionDescription: true,
             lobbyiste: {
-              select: { id: true, nom: true, type: true, secteur: true, siteWeb: true },
-            },
-            parlementaire: {
-              select: {
-                id: true,
-                slug: true,
-                nom: true,
-                prenom: true,
-                photoUrl: true,
-                groupe: { select: { nom: true, couleur: true } },
-              },
+              select: { id: true, nom: true, type: true, categorieLibelle: true, secteur: true, siteWeb: true },
             },
             secteurs: {
               include: { secteur: true },
@@ -644,9 +632,9 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
         ? secteurs.split(',').map((s) => s.trim()).filter(Boolean)
         : [];
 
-      const where: Prisma.ActionLobbyWhereInput = {};
+      const where: Prisma.ActionLobbyWhereInput = { ...ACTION_AU_REGISTRE };
       if (secteur) {
-        where.lobbyiste = { secteur: { contains: secteur, mode: 'insensitive' } };
+        where.lobbyiste = { ...AU_REGISTRE, secteur: { contains: secteur, mode: 'insensitive' } };
       }
       if (secteurSlugs.length > 0) {
         where.AND = secteurSlugs.map((slug) => ({
@@ -660,23 +648,13 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
           cibleType: true,
           actionDescription: true,
           lobbyiste: {
-            select: { id: true, nom: true, type: true, secteur: true, siteWeb: true },
-          },
-          parlementaire: {
-            select: {
-              id: true,
-              slug: true,
-              nom: true,
-              prenom: true,
-              photoUrl: true,
-              groupe: { select: { nom: true, couleur: true } },
-            },
+            select: { id: true, nom: true, type: true, categorieLibelle: true, secteur: true, siteWeb: true },
           },
           secteurs: {
             include: { secteur: true },
           },
         },
-        orderBy: { dateDebut: 'desc' },
+        orderBy: PLUS_RECENTES,
         take: limit,
       });
 

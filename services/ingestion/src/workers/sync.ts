@@ -82,6 +82,9 @@ import { cloreOrganesANHorsMandat, cloturerDeputesSortants } from './mandats-an-
 import { ecrireVotesDuScrutin } from './ecriture-votes';
 import { alignerLiens, differencier, tranches } from '../utils/synchro-differentielle';
 import { actionRetenue, type ActionCandidate } from '../utils/action-lobby-retenue';
+import { typeDeCategorie } from '../sources/hatvp/categories';
+import { defautSurDernierExerciceClos, dernierExerciceDeclare, type ExerciceHatvp } from '../sources/hatvp/exercices';
+import { mouvementsDuRegistre, refusDuRegistre } from '../sources/hatvp/registre';
 import { libelleRetenu } from '../utils/libelle-secteur';
 import { dossiersDuJourDeVote, type ScrutinSansDossier } from '../utils/dossier-du-jour-de-vote';
 import {
@@ -8312,6 +8315,13 @@ export function lignesLobbyistesRetenues<T extends { id: string; identifiantNati
   return { retenues, doublons };
 }
 
+/** Date UTC d'un « AAAA-MM-JJ » de la source, pour une colonne `date`. */
+function jourOuNull(jour: string | null | undefined): Date | null {
+  return jour ? new Date(`${jour}T00:00:00Z`) : null;
+}
+
+const jourIso = (date: Date | null): string | null => date?.toISOString().slice(0, 10) ?? null;
+
 function normalizeSecteurLabel(label: string): string {
   const trimmed = label.trim();
   return SECTEUR_NORMALIZATION[trimmed] || trimmed;
@@ -8337,6 +8347,26 @@ export async function syncLobbyistes(
   const hatvpClient = new HATVPClient();
   const { lobbyistes: csvLobbyistes, activites: csvActivites, exercices, actionDetails } =
     await hatvpClient.getDataFromCSV(options.limit);
+
+  // Organisations absentes du registre du jour. Une lecture partielle (`limit`)
+  // n'en dit rien : elle les ferait passer presque toutes pour sorties. Le
+  // refus d'un fichier amputé précède toute écriture.
+  const mouvements = options.limit
+    ? null
+    : mouvementsDuRegistre(
+        await prisma.lobbyiste.findMany({ select: { id: true, identifiantNational: true, sortiDuRegistreLe: true } }),
+        new Set(csvLobbyistes.map((l) => l.identifiantNational.trim()).filter(Boolean)),
+      );
+  if (mouvements) {
+    const refus = refusDuRegistre({
+      inscrites: mouvements.inscrites,
+      sorties: mouvements.sorties.length,
+      activitesEnBase: await prisma.actionLobby.count({ where: { lobbyiste: { sortiDuRegistreLe: null } } }),
+      activitesDuFichier: csvActivites.length,
+      activitesSansDate: csvActivites.filter((a) => !a.datePublication).length,
+    });
+    if (refus) throw new Error(`Registre HATVP refusé, rien n'est écrit : ${refus}`);
+  }
 
   // Pre-upsert all unique secteurs from lobbyistes + actions (normalized)
   const allSecteurLabels = new Set<string>();
@@ -8378,23 +8408,6 @@ export async function syncLobbyistes(
   let actionsCreated = 0;
   let actionsUpdated = 0;
 
-  const categorieMap: Record<string, string> = {
-    'Société commerciale': 'entreprise',
-    'Société commerciale et civile (autre que cabinet d\'avocats et société de conseil)': 'entreprise',
-    'Association': 'association',
-    'Association loi 1901 ou équivalent': 'association',
-    'Cabinet d\'avocats': 'cabinet',
-    'Société de conseil en relations publiques ou en affaires publiques': 'cabinet',
-    'Syndicat professionnel': 'syndicat',
-    'Organisation professionnelle': 'organisation_pro',
-    'Fondation': 'association',
-    'Fondation d\'entreprise': 'association',
-    'Chambre consulaire': 'organisation_pro',
-    'Établissement public industriel et commercial': 'organisation_pro',
-    'Groupement d\'intérêt économique': 'organisation_pro',
-    'Autre': 'entreprise',
-  };
-
   const lobbyisteIdMap = new Map<string, string>();
   const secteursParLobbyiste = new Map<string, Array<{ id: string; secteurId: string }>>();
   const secteursVoulusParLobbyiste = new Map<string, Set<string>>();
@@ -8403,19 +8416,14 @@ export async function syncLobbyistes(
     if (liste) liste.push(p);
     else secteursParLobbyiste.set(p.lobbyisteId, [p]);
   }
-  const budgetByLobbyiste = new Map<string, number>();
-  const salariesByLobbyiste = new Map<string, number>();
-
+  const exercicesParLobbyiste = new Map<string, ExerciceHatvp[]>();
   for (const ex of exercices) {
-    if (ex.montantDepense && ex.montantDepense > 0) {
-      const current = budgetByLobbyiste.get(ex.lobbyisteId) || 0;
-      budgetByLobbyiste.set(ex.lobbyisteId, Math.max(current, ex.montantDepense));
-    }
-    if (ex.nombreSalaries && ex.nombreSalaries > 0) {
-      const current = salariesByLobbyiste.get(ex.lobbyisteId) || 0;
-      salariesByLobbyiste.set(ex.lobbyisteId, Math.max(current, ex.nombreSalaries));
-    }
+    const liste = exercicesParLobbyiste.get(ex.lobbyisteId);
+    if (liste) liste.push(ex);
+    else exercicesParLobbyiste.set(ex.lobbyisteId, [ex]);
   }
+  const aujourdhui = new Date().toISOString().slice(0, 10);
+  const categoriesInconnues = new Set<string>();
 
   // Deux lignes du fichier peuvent porter le même identifiant national (la HATVP
   // recycle des identifiants) et désigner la même ligne en base. Chacune la
@@ -8429,7 +8437,8 @@ export async function syncLobbyistes(
     try {
       const siren = csvLobbyiste.typeIdentifiant === 'SIREN' ? csvLobbyiste.identifiantNational : null;
       const identifiantNational = csvLobbyiste.identifiantNational?.trim() || null;
-      const type = categorieMap[csvLobbyiste.categorie] || 'entreprise';
+      const type = csvLobbyiste.categorie ? typeDeCategorie(csvLobbyiste.categorie) : null;
+      if (!type) categoriesInconnues.add(csvLobbyiste.categorie ?? '(vide)');
 
       // Match par identifiantNational (SIREN/RNA) — clé stable HATVP.
       // Fallback sur le SIREN pour les edge cases (identifiant vide).
@@ -8443,22 +8452,28 @@ export async function syncLobbyistes(
         ? csvLobbyiste.secteurs.slice(0, 3).join(', ').substring(0, 500)
         : null;
 
-      const nbLobbyistes = csvLobbyiste.nbCollaborateurs > 0
-        ? csvLobbyiste.nbCollaborateurs
-        : salariesByLobbyiste.get(csvLobbyiste.id) || null;
+      const sesExercices = exercicesParLobbyiste.get(csvLobbyiste.id) ?? [];
+      const exercice = dernierExerciceDeclare(sesExercices);
 
       const data = {
         identifiantNational,
         siren,
         nom: csvLobbyiste.denomination,
-        type,
+        type: type ?? 'autre',
+        categorieLibelle: csvLobbyiste.categorie,
         secteur,
         adresse: csvLobbyiste.adresse,
         codePostal: csvLobbyiste.codePostal,
         ville: csvLobbyiste.ville,
-        budgetAnnuel: budgetByLobbyiste.get(csvLobbyiste.id) || null,
-        nbLobbyistes,
+        budgetAnnuel: exercice?.montantDepense ?? null,
+        budgetLibelle: exercice?.montantLibelle ?? null,
+        exerciceDebut: jourOuNull(exercice?.dateDebut),
+        exerciceFin: jourOuNull(exercice?.dateFin),
+        effectifDeclare: exercice?.nombreSalaries ?? null,
+        defautDeclaration: defautSurDernierExerciceClos(sesExercices, aujourdhui),
+        nbLobbyistes: csvLobbyiste.nbCollaborateurs || null,
         siteWeb: csvLobbyiste.siteWeb,
+        dateCessation: csvLobbyiste.dateCessation,
       };
 
       let lobbyisteId: string;
@@ -8491,6 +8506,22 @@ export async function syncLobbyistes(
     } catch (error) {
       logger.warn({ lobbyiste: csvLobbyiste.denomination, error: errorMessage(error) }, 'Error syncing lobbyiste');
     }
+  }
+
+  if (categoriesInconnues.size > 0) {
+    logger.error({ categories: [...categoriesInconnues] }, 'Catégories HATVP inconnues, rangées en « autre » : compléter sources/hatvp/categories.ts');
+  }
+
+  if (mouvements) {
+    await prisma.lobbyiste.updateMany({
+      where: { id: { in: mouvements.sorties } },
+      data: { sortiDuRegistreLe: new Date(aujourdhui) },
+    });
+    await prisma.lobbyiste.updateMany({
+      where: { id: { in: mouvements.retours } },
+      data: { sortiDuRegistreLe: null },
+    });
+    logger.info({ sorties: mouvements.sorties.length, retours: mouvements.retours.length }, 'Organisations absentes du registre masquées');
   }
 
   // Secteurs des lobbyistes, par différence : effacer puis recréer donnait
@@ -8608,9 +8639,12 @@ export async function syncLobbyistes(
     // 1. Pre-load existing actions for O(1) in-memory lookup (~45MB for 95K)
     logger.info('Pre-loading existing actions for batch upsert...');
     const existingActions = await prisma.actionLobby.findMany({
-      select: { id: true, lobbyisteId: true, descriptionId: true, cible: true, cibleTypeId: true, texteVise: true, texteViseNom: true },
+      select: {
+        id: true, lobbyisteId: true, descriptionId: true, cible: true, cibleTypeId: true, texteVise: true, texteViseNom: true,
+        dateDebut: true, exerciceDebut: true, exerciceFin: true,
+      },
     });
-    const existingActionMap = new Map<string, { id: string; cible: string | null; cibleTypeId: number | null; texteVise: string | null; texteViseNom: string | null }>();
+    const existingActionMap = new Map<string, (typeof existingActions)[number]>();
     for (const ea of existingActions) {
       if (ea.descriptionId) {
         existingActionMap.set(`${ea.lobbyisteId}::${ea.descriptionId}`, ea);
@@ -8619,14 +8653,17 @@ export async function syncLobbyistes(
     existingActions.length = 0; // Free raw array
     logger.info({ count: existingActionMap.size }, 'Existing actions loaded');
 
+    type ActionVoulue = ActionCandidate & { lobbyisteId: string; descriptionId: number; datePublication: Date };
+    const exerciceParId = new Map(exercices.map((e) => [e.exerciceId, e]));
+    let activitesSansDate = 0;
+
     // 2. Single pass: one retained activity per (lobbyiste, description) key
     // (cf. actionRetenue), then the batch operations (zero DB queries)
-    const toCreate: Array<{ id: string; lobbyisteId: string; descriptionId: number; dateDebut: Date; cible: string | null; cibleTypeId: number | null; texteVise: string | null; texteViseNom: string | null }> = [];
-    const toUpdate: Array<{ id: string; descriptionId: number; cible: string | null; cibleTypeId: number | null; texteVise: string | null; texteViseNom: string | null }> = [];
+    const toCreate: Prisma.ActionLobbyCreateManyInput[] = [];
+    const toUpdate: Array<{ id: string } & ActionVoulue> = [];
     const pivotActionIds: string[] = [];
     const pivotPairs: Array<{ actionId: string; secteurId: string }> = [];
     const validActionKeys = new Set<string>();
-    type ActionVoulue = ActionCandidate & { lobbyisteId: string; descriptionId: number; dateDebut: Date };
     const actionsVoulues = new Map<string, ActionVoulue>();
     // Les secteurs d'une clé réunissent ceux de toutes ses activités, comme avant.
     const secteursVoulus = new Map<string, Set<string>>();
@@ -8636,12 +8673,13 @@ export async function syncLobbyistes(
       const lobbyisteId = lobbyisteIdMap.get(act.lobbyisteId);
       if (!lobbyisteId) continue;
 
-      let datePublication: Date | null = null;
-      if (act.datePublication) {
-        const parsed = new Date(act.datePublication);
-        if (!isNaN(parsed.getTime())) datePublication = parsed;
+      // Sans date de publication, rien à afficher : dater du jour serait l'inventer.
+      const datePublication = jourOuNull(act.datePublication);
+      if (!datePublication || isNaN(datePublication.getTime())) {
+        activitesSansDate++;
+        continue;
       }
-      const dateDebut = datePublication ?? new Date();
+      const exercice = exerciceParId.get(act.exerciceId);
 
       const details = actionDetailsByActivite.get(act.activiteId);
 
@@ -8673,7 +8711,11 @@ export async function syncLobbyistes(
       }
 
       const key = `${lobbyisteId}::${descriptionId}`;
-      const candidate: ActionVoulue = { lobbyisteId, descriptionId, dateDebut, datePublication, cible, cibleTypeId, texteVise, texteViseNom };
+      const candidate: ActionVoulue = {
+        lobbyisteId, descriptionId, datePublication, cible, cibleTypeId, texteVise, texteViseNom,
+        exerciceDebut: exercice?.dateDebut ?? null,
+        exerciceFin: exercice?.dateFin ?? null,
+      };
       const dejaVue = actionsVoulues.get(key);
       actionsVoulues.set(key, dejaVue ? actionRetenue(dejaVue, candidate) : candidate);
 
@@ -8691,7 +8733,7 @@ export async function syncLobbyistes(
     }
 
     for (const [key, voulue] of actionsVoulues) {
-      const { lobbyisteId, descriptionId, dateDebut, cible, cibleTypeId, texteVise, texteViseNom } = voulue;
+      const { lobbyisteId, descriptionId, datePublication, exerciceDebut, exerciceFin, cible, cibleTypeId, texteVise, texteViseNom } = voulue;
       const existing = existingActionMap.get(key);
 
       let actionId: string;
@@ -8699,13 +8741,18 @@ export async function syncLobbyistes(
         actionId = existing.id;
         // Only batch-update if data actually changed
         if (existing.cible !== cible || existing.cibleTypeId !== cibleTypeId ||
-            existing.texteVise !== texteVise || existing.texteViseNom !== texteViseNom) {
-          toUpdate.push({ id: existing.id, descriptionId, cible, cibleTypeId, texteVise, texteViseNom });
+            existing.texteVise !== texteVise || existing.texteViseNom !== texteViseNom ||
+            existing.dateDebut.getTime() !== datePublication.getTime() ||
+            jourIso(existing.exerciceDebut) !== exerciceDebut || jourIso(existing.exerciceFin) !== exerciceFin) {
+          toUpdate.push({ id: existing.id, ...voulue });
         }
         actionsUpdated++;
       } else {
         actionId = randomUUID();
-        toCreate.push({ id: actionId, lobbyisteId, descriptionId, dateDebut, cible, cibleTypeId, texteVise, texteViseNom });
+        toCreate.push({
+          id: actionId, lobbyisteId, descriptionId, dateDebut: datePublication, cible, cibleTypeId, texteVise, texteViseNom,
+          exerciceDebut: jourOuNull(exerciceDebut), exerciceFin: jourOuNull(exerciceFin),
+        });
         actionsCreated++;
       }
 
@@ -8717,6 +8764,7 @@ export async function syncLobbyistes(
     }
     actionsVoulues.clear();
     secteursVoulus.clear();
+    if (activitesSansDate > 0) logger.warn({ activitesSansDate }, 'Activités HATVP sans date de publication, ignorées');
 
     logger.info({ toCreate: toCreate.length, toUpdate: toUpdate.length, pivotPairs: pivotPairs.length }, 'Batch operations prepared');
 
@@ -8739,9 +8787,12 @@ export async function syncLobbyistes(
             cible = t.cible,
             cible_type_id = t.cible_type_id,
             texte_vise = t.texte_vise,
-            texte_vise_nom = t.texte_vise_nom
-          FROM UNNEST($1::text[], $2::integer[], $3::text[], $4::integer[], $5::text[], $6::text[])
-            AS t(id, description_id, cible, cible_type_id, texte_vise, texte_vise_nom)
+            texte_vise_nom = t.texte_vise_nom,
+            date_debut = t.date_debut::timestamp,
+            exercice_debut = t.exercice_debut::date,
+            exercice_fin = t.exercice_fin::date
+          FROM UNNEST($1::text[], $2::integer[], $3::text[], $4::integer[], $5::text[], $6::text[], $7::text[], $8::text[], $9::text[])
+            AS t(id, description_id, cible, cible_type_id, texte_vise, texte_vise_nom, date_debut, exercice_debut, exercice_fin)
           WHERE actions_lobby.id = t.id`,
           chunk.map(u => u.id),
           chunk.map(u => u.descriptionId),
@@ -8749,6 +8800,9 @@ export async function syncLobbyistes(
           chunk.map(u => u.cibleTypeId),
           chunk.map(u => u.texteVise),
           chunk.map(u => u.texteViseNom),
+          chunk.map(u => jourIso(u.datePublication)),
+          chunk.map(u => u.exerciceDebut),
+          chunk.map(u => u.exerciceFin),
         );
       }
     }
