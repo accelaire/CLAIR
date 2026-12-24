@@ -36,10 +36,14 @@ const MANDAT_LOCAL = /(?<![\p{L}])(?:maire|adjoint|conseill(?:er|ère)|communaut
 const MANDAT_NATIONAL = /(?<![\p{L}])(?:déput|sénat|ministre|secrétaire d['’]État)/iu;
 
 function sansDepuisLocal(phrase: string): string {
-  if (!MANDAT_LOCAL.test(phrase) || MANDAT_NATIONAL.test(phrase)) return phrase;
-  return phrase
-    .replace(/(?<![\p{L}])depuis le(?=\s+\d)/giu, 'à partir du')
-    .replace(/(?<![\p{L}])depuis(?=\s+(?:\p{L}+\s+)?\d{4})/giu, 'à partir de');
+  // « conseiller municipal depuis 2020, il est élu député » : proposition par
+  // proposition dès que la phrase cite aussi un mandat national.
+  const morceaux = MANDAT_NATIONAL.test(phrase) ? phrase.split(/(?<=[,;])/) : [phrase];
+  return morceaux
+    .map(m => !MANDAT_LOCAL.test(m) || MANDAT_NATIONAL.test(m) ? m : m
+      .replace(/(?<![\p{L}])depuis le(?=\s+\d)/giu, 'à partir du')
+      .replace(/(?<![\p{L}])depuis(?=\s+(?:\p{L}+\s+)?\d{4})/giu, 'à partir de'))
+    .join('');
 }
 
 function sansPhrasesEcartees(texte: string): string {

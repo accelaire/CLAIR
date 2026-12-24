@@ -69,6 +69,8 @@ describe('phrases écartées dans une section gardée', () => {
   it.each([
     ['Depuis 1983 : conseiller municipal de Rouillac', 'à partir de 1983 : conseiller municipal de Rouillac'],
     ['Depuis le 2 avril 2015 : conseiller départemental', 'à partir du 2 avril 2015 : conseiller départemental'],
+    ['Conseiller municipal à Quintin depuis 2020, il est député depuis 2024.', 'Conseiller municipal à Quintin à partir de 2020, il est député depuis 2024.'],
+    ['Élu député en 2024, conseiller municipal depuis 2020, il siège.', 'Élu député en 2024, conseiller municipal à partir de 2020, il siège.'],
     ['Depuis le 1er octobre 2020 : sénateur de la Charente', 'Depuis le 1er octobre 2020 : sénateur de la Charente'],
   ])('ne donne pas pour actuel un mandat local : « %s »', (avant, apres) => {
     expect(extraitUtile(avant, 5000)).toBe(apres);
