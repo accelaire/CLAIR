@@ -9,8 +9,8 @@ import { api } from '@/lib/api';
 import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
 import { useUrlFilters } from '@/hooks/useUrlFilters';
 import { aucunFiltre, STALE_TIME_LISTE_MS } from '@/lib/liste-ssr';
-import { LobbyisteLogo } from '@/components/lobbying';
-import { exerciceEnLettres, publicationEnLettres, trancheEnLettres, TYPES_LOBBYISTE } from '@/lib/lobbying';
+import { EtiquetteDomaine, LobbyisteLogo, type Activite } from '@/components/lobbying';
+import { ciblesParType, exerciceEnLettres, publicationEnLettres, trancheEnLettres, TYPES_LOBBYISTE } from '@/lib/lobbying';
 import { FilterBar } from '@/components/FilterBar';
 import { MultiSelectFilter } from '@/components/MultiSelectFilter';
 
@@ -23,6 +23,7 @@ interface Lobbyiste {
   id: string;
   siren: string | null;
   nom: string;
+  nomUsage?: string | null;
   type: string | null;
   secteur: string | null;
   siteWeb: string | null;
@@ -47,66 +48,14 @@ export interface LobbyistesResponse {
   };
 }
 
-interface ActionRecente {
-  id: string;
-  description: string;
-  cible: string | null;
-  cibleNom: string | null;
-  dateDebut: string | null;
-  exerciceDebut?: string | null;
-  exerciceFin?: string | null;
-  texteVise: string | null;
-  texteViseNom: string | null;
-  secteursList?: SecteurRef[];
+interface ActiviteRecente extends Activite {
   lobbyiste: {
     id: string;
     nom: string;
-    type: string | null;
     secteur: string | null;
     siteWeb: string | null;
   };
 }
-
-const cibleLabels: Record<string, string> = {
-  parlementaire: 'Parlement',
-  ministre: 'Gouvernement',
-  presidence: 'Présidence',
-  collectivite: 'Collectivités',
-  autorite: 'AAI/API',
-  administration: 'Administration',
-};
-
-// Extraire le secteur entre crochets de la description
-const extractSecteur = (description: string): { secteur: string | null; cleanDescription: string } => {
-  const match = description.match(/^\[([^\]]+)\]\s*/);
-  if (match) {
-    return {
-      secteur: match[1],
-      cleanDescription: description.replace(match[0], ''),
-    };
-  }
-  return { secteur: null, cleanDescription: description };
-};
-
-// Couleurs pour les secteurs (basées sur un hash simple du nom)
-const secteurColorClasses = [
-  'bg-violet-100 text-violet-800 dark:bg-violet-900/30 dark:text-violet-400',
-  'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400',
-  'bg-rose-100 text-rose-800 dark:bg-rose-900/30 dark:text-rose-400',
-  'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/30 dark:text-cyan-400',
-  'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400',
-  'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-400',
-  'bg-teal-100 text-teal-800 dark:bg-teal-900/30 dark:text-teal-400',
-  'bg-pink-100 text-pink-800 dark:bg-pink-900/30 dark:text-pink-400',
-];
-
-const getSecteurColor = (secteur: string): string => {
-  let hash = 0;
-  for (let i = 0; i < secteur.length; i++) {
-    hash = secteur.charCodeAt(i) + ((hash << 5) - hash);
-  }
-  return secteurColorClasses[Math.abs(hash) % secteurColorClasses.length];
-};
 
 interface PageClientProps {
   /** Première page sans filtre, récupérée côté serveur (cf. `lib/liste-ssr`). */
@@ -183,10 +132,10 @@ function LobbyingPageContent({ initialLobbyistes, initialPage = 1 }: PageClientP
     queryFn: () => api.get('/lobbying/stats').then((res) => res.data.data),
   });
 
-  // Fetch 3 dernières actions de lobbying
-  const { data: actionsRecentes } = useQuery<ActionRecente[]>({
-    queryKey: ['lobbying-actions-recentes'],
-    queryFn: () => api.get('/lobbying/actions/recent', { params: { limit: 3 } }).then((res) => res.data.data),
+  // Fetch 3 dernières activités publiées
+  const { data: activitesRecentes } = useQuery<ActiviteRecente[]>({
+    queryKey: ['lobbying-activites-recentes'],
+    queryFn: () => api.get('/lobbying/activites/recentes', { params: { limit: 3 } }).then((res) => res.data.data),
   });
 
   // Hook pour le scroll infini
@@ -246,9 +195,9 @@ function LobbyingPageContent({ initialLobbyistes, initialPage = 1 }: PageClientP
           <div className="rounded-lg border bg-card p-4">
             <div className="flex items-center gap-2 text-muted-foreground mb-1">
               <Briefcase className="h-4 w-4" />
-              <span className="text-sm">Activités distinctes</span>
+              <span className="text-sm">Activités déclarées</span>
               <DidacticielTooltip
-                content="Activités de lobbying déclarées à la HATVP. Une même activité déclarée sur plusieurs exercices n'est comptée qu'une fois."
+                content="Fiches d'activité publiées par la HATVP pour les organisations inscrites. Chaque organisation en remplit une par activité et par exercice."
                 learnMoreHref="/comprendre/lobbying"
               />
             </div>
@@ -268,8 +217,8 @@ function LobbyingPageContent({ initialLobbyistes, initialPage = 1 }: PageClientP
         </div>
       )}
 
-      {/* Dernières actions de lobbying */}
-      {actionsRecentes && actionsRecentes.length > 0 && (
+      {/* Dernières activités publiées */}
+      {activitesRecentes && activitesRecentes.length > 0 && (
         <div className="mb-8 overflow-hidden">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
             <h2 className="text-lg font-semibold flex items-center gap-2">
@@ -285,38 +234,25 @@ function LobbyingPageContent({ initialLobbyistes, initialPage = 1 }: PageClientP
             </Link>
           </div>
           <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-            {actionsRecentes.map((action) => {
-              const { secteur, cleanDescription } = extractSecteur(action.description || '');
-
-              return (
+            {activitesRecentes.map((action) => (
                 <Link
                   key={action.id}
                   href={`/lobbying/${action.lobbyiste.id}`}
                   className="group rounded-lg border bg-card p-4 transition-all hover:border-primary hover:shadow-md flex flex-col overflow-hidden"
                 >
-                  {/* Tags: Secteur + Cible type + Date */}
                   <div className="flex flex-wrap items-center gap-2 mb-3">
-                    {secteur && (
-                      <span className={`px-2 py-0.5 rounded text-xs font-medium ${getSecteurColor(secteur)}`}>
-                        {secteur}
-                      </span>
-                    )}
-                    {action.cible && (
-                      <span className="px-2 py-0.5 bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400 rounded text-xs">
-                        {cibleLabels[action.cible] || action.cible}
-                      </span>
-                    )}
-                    {action.dateDebut && (
-                      <span className="flex items-center gap-1 text-muted-foreground text-xs">
-                        <Calendar className="h-3 w-3 shrink-0" aria-hidden="true" />
-                        {publicationEnLettres(action.dateDebut, action.exerciceDebut, action.exerciceFin)}
-                      </span>
-                    )}
+                    {action.domaines.slice(0, 2).map((d) => (
+                      <EtiquetteDomaine key={d} domaine={d} />
+                    ))}
+                    <span className="flex items-center gap-1 text-muted-foreground text-xs">
+                      <Calendar className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      {publicationEnLettres(action.datePublication, action.exerciceDebut, action.exerciceFin)}
+                    </span>
                   </div>
 
-                  {/* Description de l'action (nettoyée du secteur) */}
-                  <p className="font-medium line-clamp-2 mb-3 flex-1">
-                    {cleanDescription || 'Objet non précisé'}
+                  <p className="font-medium line-clamp-2 mb-1">{action.objet}</p>
+                  <p className="mb-3 flex-1 text-xs text-muted-foreground">
+                    Vise : {ciblesParType(action.cibles).map((c) => c.libelle).join(', ')}
                   </p>
 
                   {/* Lobbyiste (acteur) */}
@@ -333,8 +269,7 @@ function LobbyingPageContent({ initialLobbyistes, initialPage = 1 }: PageClientP
                     <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors shrink-0 ml-2" />
                   </div>
                 </Link>
-              );
-            })}
+            ))}
           </div>
         </div>
       )}
@@ -354,7 +289,7 @@ function LobbyingPageContent({ initialLobbyistes, initialPage = 1 }: PageClientP
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <input
               type="text"
-              placeholder="Rechercher un lobbyiste..."
+              placeholder="Rechercher par nom ou par sigle..."
               value={filters.search}
               onChange={(e) => setFilter('search', e.target.value)}
               className="w-full rounded-lg border bg-background pl-10 pr-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary"
@@ -461,6 +396,7 @@ function LobbyingPageContent({ initialLobbyistes, initialPage = 1 }: PageClientP
                     {/* Infos principales */}
                     <div className="min-w-0 flex-1 basis-3/4 sm:basis-0">
                       <h3 className="font-semibold truncate">{lobbyiste.nom}</h3>
+                      {lobbyiste.nomUsage && <p className="truncate text-sm">{lobbyiste.nomUsage}</p>}
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-sm text-muted-foreground">
                         {categorie && (
                           <span className="px-2 py-0.5 bg-muted rounded text-xs max-w-full">

@@ -289,6 +289,12 @@ CREATE OR REPLACE TRIGGER avis_commission_updated_at BEFORE INSERT OR UPDATE ON 
 -- Lobbying (HATVP).
 CREATE OR REPLACE TRIGGER lobbyistes_updated_at BEFORE INSERT OR UPDATE ON lobbyistes
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
+CREATE OR REPLACE TRIGGER exercices_lobby_updated_at BEFORE INSERT OR UPDATE ON exercices_lobby
+  FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
+CREATE OR REPLACE TRIGGER activites_lobby_updated_at BEFORE INSERT OR UPDATE ON activites_lobby
+  FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at('empreinte');
+CREATE OR REPLACE TRIGGER clients_lobby_updated_at BEFORE INSERT OR UPDATE ON clients_lobby
+  FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
 CREATE OR REPLACE TRIGGER actions_lobby_updated_at BEFORE INSERT OR UPDATE ON actions_lobby
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
 CREATE OR REPLACE TRIGGER secteurs_updated_at BEFORE INSERT OR UPDATE ON secteurs

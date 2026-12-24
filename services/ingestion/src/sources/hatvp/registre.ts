@@ -1,7 +1,7 @@
 /**
  * Organisations absentes du répertoire HATVP du jour. Elles restent en base,
- * datées (`sorti_du_registre_le`) et masquées : l'absence se constate, elle ne
- * dit pas quand ni pourquoi l'organisation est partie.
+ * datées (`sorti_du_registre_le`) et hors des listes : l'absence se constate,
+ * elle ne dit pas quand ni pourquoi l'organisation est partie.
  */
 export interface OrganisationEnBase {
   id: string;
@@ -38,7 +38,7 @@ export function refusDuRegistre(m: {
   sorties: number;
   activitesEnBase: number;
   activitesDuFichier: number;
-  activitesSansDate: number;
+  activitesIllisibles: number;
 }): string | null {
   const pc = (n: number) => `${(n * 100).toFixed(1)} %`;
   if (m.inscrites > 0 && m.sorties / m.inscrites > PERTE_MAX) {
@@ -47,8 +47,8 @@ export function refusDuRegistre(m: {
   if (m.activitesDuFichier < m.activitesEnBase * (1 - PERTE_MAX)) {
     return `${m.activitesDuFichier} activités dans le fichier contre ${m.activitesEnBase} en base`;
   }
-  if (m.activitesSansDate > m.activitesDuFichier * PERTE_MAX) {
-    return `${m.activitesSansDate} activités sur ${m.activitesDuFichier} sans date de publication`;
+  if (m.activitesIllisibles > m.activitesDuFichier * PERTE_MAX) {
+    return `${m.activitesIllisibles} activités sur ${m.activitesDuFichier} illisibles`;
   }
   return null;
 }

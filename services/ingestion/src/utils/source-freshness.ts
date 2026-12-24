@@ -335,7 +335,7 @@ export const SOURCES: Record<string, SourceConfig> = {
   'hatvp:lobbyistes': {
     source: 'hatvp',
     dataType: 'lobbyistes',
-    url: 'https://www.hatvp.fr/agora/opendata/csv/Vues_Separees_CSV.zip',
+    url: 'https://www.hatvp.fr/agora/opendata/agora_repertoire_opendata.json',
   },
   // Mandats locaux des parlementaires (#198). Le Répertoire national des élus
   // change d'URL à chaque version trimestrielle : `syncMandatsLocaux` lit les

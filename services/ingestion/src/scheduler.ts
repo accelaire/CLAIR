@@ -3,7 +3,8 @@
 // =============================================================================
 
 import cron, { ScheduledTask } from 'node-cron';
-import { smartSync, syncScrutins, syncScrutinsSenat, syncLobbyistes, syncInterventions } from './workers/sync.js';
+import { smartSync, syncScrutins, syncScrutinsSenat, syncInterventions } from './workers/sync.js';
+import { syncLobbyistes } from './workers/registre-lobbying.js';
 import { logger } from './utils/logger';
 import { errorMessage } from './utils/errors';
 
@@ -84,7 +85,7 @@ export const SCHEDULES: Record<string, ScheduleConfig> = {
     enabled: true,
     handler: async () => {
       logger.info('Running weekly lobbying sync...');
-      await syncLobbyistes({ includeActions: true });
+      await syncLobbyistes();
       logger.info('Weekly lobbying sync completed');
     },
   },

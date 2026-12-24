@@ -1,32 +1,23 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { ArrowLeft, Building2, Calendar, Users, Briefcase, Globe, TrendingUp, ExternalLink, Loader2 } from 'lucide-react';
+import { ArrowLeft, Building2, Users, Briefcase, Globe, TrendingUp, ExternalLink, Loader2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { DateRangePicker } from '@/components/DateRangePicker';
 import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
 import { formatLocalDate as jourUrl, useUrlDateRange } from '@/hooks/useUrlFilters';
-import { exerciceEnLettres, jourLocal, publicationEnLettres, trancheEnLettres, TYPES_LOBBYISTE } from '@/lib/lobbying';
-import { LobbyisteLogo } from '@/components/lobbying';
+import { useOngletAncre } from '@/lib/use-onglet-ancre';
+import { depensesDeLExercice, etatDInscription, exerciceEnLettres, lienHatvp, trancheEnLettres, TYPES_LOBBYISTE } from '@/lib/lobbying';
+import { BarreDOnglets, PanneauDOnglet } from '@/components/gouvernements/onglets';
+import { ActiviteDeclaree, LobbyisteLogo, type Activite } from '@/components/lobbying';
 import { STALE_TIME_LISTE_MS } from '@/lib/liste-ssr';
+import { Relations } from './Relations';
 
-interface Action {
-  id: string;
-  description: string;
-  cible: string | null;
-  cibleNom: string | null;
-  dateDebut: string | null;
-  exerciceDebut?: string | null;
-  exerciceFin?: string | null;
-  texteVise: string | null;
-  texteViseNom: string | null;
-  secteursList?: SecteurRef[];
-}
-
-export interface ActionsResponse {
-  data: Action[];
+export interface ActivitesResponse {
+  data: Activite[];
   meta: { total: number; page: number; hasNext: boolean };
 }
 
@@ -35,10 +26,24 @@ interface SecteurRef {
   label: string;
 }
 
+interface Exercice {
+  id: number;
+  debut: string;
+  fin: string;
+  montantLibelle: string | null;
+  effectif: number | null;
+  sansActivite: boolean;
+  defautDeclaration: boolean;
+  activitesCount: number;
+}
+
 export interface LobbyisteDetail {
   id: string;
   siren: string | null;
+  identifiantNational?: string | null;
   nom: string;
+  nomUsage?: string | null;
+  sigle?: string | null;
   type: string | null;
   secteur: string | null;
   categorieLibelle?: string | null;
@@ -48,6 +53,11 @@ export interface LobbyisteDetail {
   effectifDeclare?: number | null;
   defautDeclaration?: boolean;
   dateCessation?: string | null;
+  motifCessation?: string | null;
+  sortiDuRegistreLe?: string | null;
+  exercices?: Exercice[];
+  clientsCount?: number;
+  mandatsCount?: number;
   adresse: string | null;
   ville: string | null;
   siteWeb: string | null;
@@ -55,54 +65,13 @@ export interface LobbyisteDetail {
   secteursList?: SecteurRef[];
 }
 
-// Extraire le secteur entre crochets de la description
-const extractSecteur = (description: string): { secteur: string | null; cleanDescription: string } => {
-  const match = description.match(/^\[([^\]]+)\]\s*/);
-  if (match) {
-    return {
-      secteur: match[1],
-      cleanDescription: description.replace(match[0], ''),
-    };
-  }
-  return { secteur: null, cleanDescription: description };
-};
-
-// Couleurs pour les secteurs (basées sur un hash simple du nom)
-const secteurColorClasses = [
-  'bg-violet-100 text-violet-800 dark:bg-violet-900/30 dark:text-violet-400',
-  'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400',
-  'bg-rose-100 text-rose-800 dark:bg-rose-900/30 dark:text-rose-400',
-  'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/30 dark:text-cyan-400',
-  'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400',
-  'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-400',
-  'bg-teal-100 text-teal-800 dark:bg-teal-900/30 dark:text-teal-400',
-  'bg-pink-100 text-pink-800 dark:bg-pink-900/30 dark:text-pink-400',
-];
-
-const getSecteurColor = (secteur: string): string => {
-  let hash = 0;
-  for (let i = 0; i < secteur.length; i++) {
-    hash = secteur.charCodeAt(i) + ((hash << 5) - hash);
-  }
-  return secteurColorClasses[Math.abs(hash) % secteurColorClasses.length];
-};
-
-const cibleLabels: Record<string, string> = {
-  parlementaire: 'Parlement',
-  ministre: 'Gouvernement',
-  presidence: 'Présidence',
-  collectivite: 'Collectivités',
-  autorite: 'AAI/API',
-  administration: 'Administration',
-};
-
 export default function PageClient({
   initialData,
-  initialActions,
+  initialActivites,
 }: {
   initialData?: { data: LobbyisteDetail };
   /** Première page d'activités, sans filtre de dates (rendu serveur). */
-  initialActions?: ActionsResponse;
+  initialActivites?: ActivitesResponse;
 }) {
   const params = useParams();
   const router = useRouter();
@@ -121,26 +90,35 @@ export default function PageClient({
   const dateTo = dateRange.to ? jourUrl(dateRange.to) : undefined;
   const filtre = Boolean(dateFrom || dateTo);
   const {
-    data: pagesActions,
-    isLoading: actionsEnChargement,
-    error: erreurActions,
+    data: pagesActivites,
+    isLoading: activitesEnChargement,
+    error: erreurActivites,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-  } = useInfiniteQuery<ActionsResponse>({
-    queryKey: ['lobbyiste-actions', id, dateFrom, dateTo],
+  } = useInfiniteQuery<ActivitesResponse>({
+    queryKey: ['lobbyiste-activites', id, dateFrom, dateTo],
     queryFn: ({ pageParam }) =>
       api
-        .get(`/lobbying/${id}/actions`, { params: { page: pageParam, limit: 20, dateFrom, dateTo } })
+        .get(`/lobbying/${id}/activites`, { params: { page: pageParam, limit: 20, dateFrom, dateTo } })
         .then((res) => res.data),
     getNextPageParam: (derniere) => (derniere.meta.hasNext ? derniere.meta.page + 1 : undefined),
     initialPageParam: 1,
-    initialData: initialActions && !filtre ? { pages: [initialActions], pageParams: [1] } : undefined,
+    initialData: initialActivites && !filtre ? { pages: [initialActivites], pageParams: [1] } : undefined,
     staleTime: STALE_TIME_LISTE_MS,
   });
   const { loadMoreRef } = useInfiniteScroll({ hasNextPage, isFetchingNextPage, fetchNextPage });
-  const actions = pagesActions?.pages.flatMap((page) => page.data) ?? [];
-  const total = pagesActions?.pages[0]?.meta.total;
+  const activites = pagesActivites?.pages.flatMap((page) => page.data) ?? [];
+  const total = pagesActivites?.pages[0]?.meta.total;
+
+  const nbClients = data?.data.clientsCount ?? 0;
+  const nbMandats = data?.data.mandatsCount ?? 0;
+  const onglets = [
+    { cle: 'activites', libelle: 'Activités déclarées', compte: data?.data.actionsCount?.toLocaleString('fr-FR') },
+    ...(nbClients > 0 ? [{ cle: 'clients', libelle: 'Clients', compte: nbClients.toLocaleString('fr-FR') }] : []),
+    ...(nbMandats > 0 ? [{ cle: 'mandats', libelle: 'Mandats', compte: nbMandats.toLocaleString('fr-FR') }] : []),
+  ];
+  const { actif, choisir, barre } = useOngletAncre(onglets.map((o) => o.cle), 'activites');
 
   if (isLoading) {
     return (
@@ -173,6 +151,10 @@ export default function PageClient({
   const tranche = trancheEnLettres(lobbyiste.budgetLibelle);
   const exercice = exerciceEnLettres(lobbyiste.exerciceDebut, lobbyiste.exerciceFin);
   const effectif = lobbyiste.effectifDeclare ?? null;
+  const exercices = lobbyiste.exercices ?? [];
+  const etat = etatDInscription(lobbyiste);
+  const sortie = Boolean(lobbyiste.sortiDuRegistreLe);
+  const nomUsage = [lobbyiste.nomUsage, lobbyiste.sigle !== lobbyiste.nomUsage ? lobbyiste.sigle : null].filter(Boolean).join(' · ');
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -193,9 +175,10 @@ export default function PageClient({
       {/* Header */}
       <div className="mb-8">
         <div className="flex items-start gap-4">
-          <LobbyisteLogo siteWeb={lobbyiste.siteWeb} nom={lobbyiste.nom} size="lg" />
-          <div>
-            <h1 className="text-2xl md:text-3xl font-bold mb-2">{lobbyiste.nom}</h1>
+          <LobbyisteLogo siteWeb={lobbyiste.siteWeb} nom={lobbyiste.nom} size="lg" className="shrink-0" />
+          <div className="min-w-0">
+            <h1 className="text-2xl md:text-3xl font-bold mb-2 break-words">{lobbyiste.nom}</h1>
+            {nomUsage && <p className="mb-2 break-words text-lg">{nomUsage}</p>}
             <div className="flex flex-wrap items-center gap-2 text-muted-foreground">
               {categorie && (
                 <span className="px-2 py-0.5 bg-primary/10 text-primary rounded text-sm">
@@ -215,14 +198,27 @@ export default function PageClient({
                 <span className="text-sm font-mono">SIREN: {lobbyiste.siren}</span>
               )}
             </div>
-            {lobbyiste.dateCessation && (
-              <p className="mt-2 text-sm text-muted-foreground">
-                Désinscrite du répertoire le {jourLocal(lobbyiste.dateCessation)}
-              </p>
-            )}
+            <p className="mt-2 text-sm text-muted-foreground">
+              {etat ?? 'Inscrite au répertoire des représentants d’intérêts'}
+              {lobbyiste.motifCessation && ` (motif publié : ${lobbyiste.motifCessation.toLowerCase()})`}
+              {!sortie && lobbyiste.identifiantNational && (
+                <>
+                  {' · '}
+                  <a href={lienHatvp(lobbyiste.identifiantNational)} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                    Sa page sur hatvp.fr<span className="sr-only"> (nouvel onglet)</span>
+                  </a>
+                </>
+              )}
+            </p>
           </div>
         </div>
       </div>
+
+      {sortie && (
+        <p className="mb-8 rounded-lg border bg-muted/30 p-4">
+          Cette organisation ne figure plus au répertoire. La HATVP ne publie plus ses déclarations, CLAIR ne les affiche donc pas.
+        </p>
+      )}
 
       {/* Additional info */}
       {(lobbyiste.adresse || lobbyiste.siteWeb) && (
@@ -276,11 +272,11 @@ export default function PageClient({
             {exercice && <p className="text-xs text-muted-foreground">en équivalent temps plein, {exercice}</p>}
           </div>
         )}
-        {lobbyiste.actionsCount !== undefined && (
+        {!sortie && lobbyiste.actionsCount !== undefined && (
           <div className="rounded-lg border bg-card p-4">
             <div className="flex items-center gap-2 text-muted-foreground mb-1">
               <Briefcase className="h-4 w-4" aria-hidden="true" />
-              <span className="text-sm">Activités distinctes</span>
+              <span className="text-sm">Activités déclarées</span>
             </div>
             <p className="text-lg font-bold">{lobbyiste.actionsCount.toLocaleString('fr-FR')}</p>
           </div>
@@ -296,103 +292,121 @@ export default function PageClient({
         )}
       </div>
 
-      {/* Actions */}
-      <div>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-4">
-          <h2 className="text-xl font-semibold">
-            Activités déclarées{total !== undefined && ` (${total.toLocaleString('fr-FR')}${filtre && lobbyiste.actionsCount !== undefined ? ` sur ${lobbyiste.actionsCount.toLocaleString('fr-FR')}` : ''})`}
-          </h2>
-        </div>
+      {exercices.length > 1 && <Exercices exercices={exercices} />}
 
-        {/* Filtre sur la date de publication, seule date que donne la HATVP */}
-        <div className="mb-6">
-          <DateRangePicker
-            value={dateRange}
-            onChange={setDateRange}
-            placeholder="Filtrer par date de publication"
-          />
-        </div>
+      {!sortie && (
+        <>
+          {onglets.length > 1 ? (
+            <BarreDOnglets onglets={onglets} etiquette="Déclarations de l’organisation" actif={actif} choisir={choisir} barre={barre} />
+          ) : (
+            <h2 className="mb-4 text-xl font-semibold">Activités déclarées</h2>
+          )}
 
-        {erreurActions ? (
-          <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-destructive">
-            Les activités n&apos;ont pas pu être chargées.
-          </div>
-        ) : actionsEnChargement ? (
-          <div className="space-y-3" aria-busy="true">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="h-24 animate-pulse rounded-lg bg-muted" />
-            ))}
-          </div>
-        ) : actions.length === 0 ? (
-          <div className="rounded-lg border bg-muted/30 p-8 text-center text-muted-foreground">
-            {filtre ? 'Aucune activité publiée à ces dates.' : 'Aucune activité déclarée.'}
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {actions.map((action) => {
-              const { secteur, cleanDescription } = extractSecteur(action.description || '');
-
-              return (
-              <div key={action.id} className="rounded-lg border bg-card p-4">
-                <div className="flex flex-col gap-3">
-                  {/* Tags: Secteur + Cible type + Date */}
-                  <div className="flex flex-wrap items-center gap-2 text-sm">
-                    {action.secteursList && action.secteursList.length > 0
-                      ? action.secteursList.map((s) => (
-                          <span key={s.slug} className={`px-2 py-0.5 rounded text-xs font-medium ${getSecteurColor(s.label)}`}>
-                            {s.label}
-                          </span>
-                        ))
-                      : secteur && (
-                          <span className={`px-2 py-0.5 rounded text-xs font-medium ${getSecteurColor(secteur)}`}>
-                            {secteur}
-                          </span>
-                        )}
-                    {action.cible && (
-                      <span className="px-2 py-0.5 bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400 rounded text-xs">
-                        {cibleLabels[action.cible] || action.cible}
-                      </span>
-                    )}
-                    {action.dateDebut && (
-                      <span className="flex items-center gap-1 text-muted-foreground text-xs">
-                        <Calendar className="h-3 w-3 shrink-0" aria-hidden="true" />
-                        {publicationEnLettres(action.dateDebut, action.exerciceDebut, action.exerciceFin)}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Description (nettoyée du secteur) */}
-                  <p className="font-medium">{cleanDescription || 'Objet non précisé'}</p>
-
-                  {/* Texte visé */}
-                  {action.texteViseNom && (
-                    <p className="text-sm text-muted-foreground">
-                      <strong>Texte visé :</strong> {action.texteViseNom}
-                    </p>
-                  )}
-
-                  {/* Cible details */}
-                  {action.cibleNom && (
-                    <p className="text-sm text-muted-foreground">
-                      <strong>Cible :</strong> {action.cibleNom}
-                    </p>
-                  )}
-
-                </div>
-              </div>
-            );
-            })}
-            <div ref={loadMoreRef} className="flex justify-center py-4">
-              {isFetchingNextPage && (
-                <div className="flex items-center gap-2 text-muted-foreground" role="status">
-                  <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-                  <span>Chargement...</span>
-                </div>
+          <Panneau cle="activites" actif={actif} onglets={onglets.length}>
+            {/* Filtre sur la date de publication, seule date que donne la HATVP */}
+            <div className="mb-4 flex flex-wrap items-center gap-3">
+              <DateRangePicker
+                value={dateRange}
+                onChange={setDateRange}
+                placeholder="Filtrer par date de publication"
+              />
+              {filtre && total !== undefined && (
+                <p className="text-sm text-muted-foreground" role="status">
+                  {total.toLocaleString('fr-FR')} activité{total > 1 ? 's' : ''} sur {(lobbyiste.actionsCount ?? total).toLocaleString('fr-FR')}
+                </p>
               )}
             </div>
-          </div>
-        )}
-      </div>
+
+            {erreurActivites ? (
+              <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-destructive">
+                Les activités n&apos;ont pas pu être chargées.
+              </div>
+            ) : activitesEnChargement ? (
+              <div className="space-y-3" aria-busy="true">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <div key={i} className="h-24 animate-pulse rounded-lg bg-muted" />
+                ))}
+              </div>
+            ) : activites.length === 0 ? (
+              <div className="rounded-lg border bg-muted/30 p-8 text-center text-muted-foreground">
+                {filtre
+                  ? 'Aucune activité publiée à ces dates.'
+                  : `Aucune activité publiée${exercice ? ` à ce jour, dernière déclaration : ${exercice}` : ' à ce jour'}.`}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {activites.map((a) => (
+                  <article key={a.id} className="rounded-lg border bg-card p-4">
+                    <ActiviteDeclaree activite={a} declarant={lobbyiste.nom} />
+                  </article>
+                ))}
+                <div ref={loadMoreRef} className="flex justify-center py-4">
+                  {isFetchingNextPage && (
+                    <div className="flex items-center gap-2 text-muted-foreground" role="status">
+                      <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                      <span>Chargement...</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </Panneau>
+          {nbClients > 0 && (
+            <Panneau cle="clients" actif={actif} onglets={onglets.length}>
+              <Relations id={id} cote="clients" visible={actif === 'clients'} />
+            </Panneau>
+          )}
+          {nbMandats > 0 && (
+            <Panneau cle="mandats" actif={actif} onglets={onglets.length}>
+              <Relations id={id} cote="mandats" visible={actif === 'mandats'} />
+            </Panneau>
+          )}
+        </>
+      )}
     </div>
+  );
+}
+
+/** Sans barre d'onglets, un panneau n'a pas à en porter le rôle. */
+function Panneau({ cle, actif, onglets, children }: { cle: string; actif: string; onglets: number; children: ReactNode }) {
+  if (onglets < 2) return <>{children}</>;
+  return (
+    <PanneauDOnglet cle={cle} actif={actif}>
+      {children}
+    </PanneauDOnglet>
+  );
+}
+
+function Exercices({ exercices }: { exercices: Exercice[] }) {
+  const aujourdhui = new Date().toISOString().slice(0, 10);
+  return (
+    <details className="mb-8 rounded-lg border bg-card">
+      <summary className="cursor-pointer p-4 font-semibold">Tous les exercices ({exercices.length})</summary>
+      <div className="overflow-x-auto border-t">
+        <table className="w-full text-left text-sm">
+          <caption className="sr-only">Dépenses, effectif et activités déclarés par exercice</caption>
+          <thead className="text-muted-foreground">
+            <tr>
+              <th scope="col" className="px-4 py-2 font-medium">Exercice</th>
+              <th scope="col" className="px-4 py-2 font-medium">Dépenses de lobbying</th>
+              <th scope="col" className="px-4 py-2 text-right font-medium">Effectif</th>
+              <th scope="col" className="px-4 py-2 text-right font-medium">Activités</th>
+            </tr>
+          </thead>
+          <tbody>
+            {exercices.map((e) => (
+              <tr key={e.id} className="border-t">
+                <th scope="row" className="px-4 py-2 font-medium">
+                  {exerciceEnLettres(e.debut, e.fin)?.replace(/^exercice (du )?/, (_, du) => (du ? 'Du ' : ''))}
+                </th>
+                <td className={`px-4 py-2 ${e.montantLibelle ? '' : 'text-muted-foreground'}`}>{depensesDeLExercice(e, aujourdhui)}</td>
+                <td className="px-4 py-2 text-right tabular-nums">{e.effectif === null ? '–' : e.effectif.toLocaleString('fr-FR')}</td>
+                <td className="px-4 py-2 text-right tabular-nums">{e.activitesCount.toLocaleString('fr-FR')}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
   );
 }

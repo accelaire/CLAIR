@@ -27,7 +27,6 @@ import {
   linkScrutinsToAmendements,
   enrichScrutinsANAmendements,
   enrichScrutinsSenatAmendements,
-  syncLobbyistes,
   linkANScrutinsByTitle,
   unlinkANScrutinsWrongLegislature,
   unlinkScrutinsProcedureIncompatible,
@@ -48,6 +47,7 @@ import {
   syncSenatReunions,
   syncSenatAgenda,
 } from './workers/sync.js';
+import { syncLobbyistes } from './workers/registre-lobbying.js';
 import {
   reconcileActifFromMandats,
   calculateAllStats,
@@ -277,7 +277,7 @@ program
           await syncDossiersSenat({ limit: options.limit });
         }
       } else if (options.lobbyistes) {
-        await syncLobbyistes({ limit: options.limit, includeActions: options.actions !== false });
+        await syncLobbyistes({ limit: options.limit, includeActivites: options.actions !== false });
       } else if (options.declarations) {
         const { syncDeclarationsHatvp } = await import('./workers/declarations-hatvp.js');
         afficherRapportDeclarations(await syncDeclarationsHatvp());

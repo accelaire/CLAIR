@@ -3,26 +3,17 @@
 import { Suspense, useMemo } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { Search, ChevronDown, Briefcase, Loader2, Calendar, ArrowLeft, ArrowRight } from 'lucide-react';
+import { Search, ChevronDown, Briefcase, Loader2, ArrowLeft, ArrowRight } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
-import { useUrlFilters, useUrlDateRange } from '@/hooks/useUrlFilters';
+import { formatLocalDate, useUrlFilters, useUrlDateRange } from '@/hooks/useUrlFilters';
 import { DateRangePicker } from '@/components/DateRangePicker';
-import { LobbyisteLogo } from '@/components/lobbying';
-import { publicationEnLettres, TYPES_LOBBYISTE } from '@/lib/lobbying';
+import { ActiviteDeclaree, LobbyisteLogo, type Activite } from '@/components/lobbying';
+import { TYPES_CIBLE, TYPES_LOBBYISTE } from '@/lib/lobbying';
 import { FilterBar } from '@/components/FilterBar';
 import { MultiSelectFilter } from '@/components/MultiSelectFilter';
 
-interface ActionLobby {
-  id: string;
-  description: string;
-  cible: string | null;
-  cibleNom: string | null;
-  dateDebut: string | null;
-  exerciceDebut?: string | null;
-  exerciceFin?: string | null;
-  texteVise: string | null;
-  texteViseNom: string | null;
+interface ActiviteListee extends Activite {
   lobbyiste: {
     id: string;
     nom: string;
@@ -34,7 +25,7 @@ interface ActionLobby {
 }
 
 interface ActionsResponse {
-  data: ActionLobby[];
+  data: ActiviteListee[];
   meta: {
     total: number;
     page: number;
@@ -43,47 +34,6 @@ interface ActionsResponse {
     hasNext: boolean;
   };
 }
-
-const cibleLabels: Record<string, string> = {
-  parlementaire: 'Parlement',
-  ministre: 'Gouvernement',
-  presidence: 'Présidence',
-  collectivite: 'Collectivités',
-  autorite: 'AAI/API',
-  administration: 'Administration',
-};
-
-// Extraire le secteur entre crochets de la description
-const extractSecteur = (description: string): { secteur: string | null; cleanDescription: string } => {
-  const match = description.match(/^\[([^\]]+)\]\s*/);
-  if (match) {
-    return {
-      secteur: match[1],
-      cleanDescription: description.replace(match[0], ''),
-    };
-  }
-  return { secteur: null, cleanDescription: description };
-};
-
-// Couleurs pour les secteurs (basées sur un hash simple du nom)
-const secteurColorClasses = [
-  'bg-violet-100 text-violet-800 dark:bg-violet-900/30 dark:text-violet-400',
-  'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400',
-  'bg-rose-100 text-rose-800 dark:bg-rose-900/30 dark:text-rose-400',
-  'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/30 dark:text-cyan-400',
-  'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400',
-  'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-400',
-  'bg-teal-100 text-teal-800 dark:bg-teal-900/30 dark:text-teal-400',
-  'bg-pink-100 text-pink-800 dark:bg-pink-900/30 dark:text-pink-400',
-];
-
-const getSecteurColor = (secteur: string): string => {
-  let hash = 0;
-  for (let i = 0; i < secteur.length; i++) {
-    hash = secteur.charCodeAt(i) + ((hash << 5) - hash);
-  }
-  return secteurColorClasses[Math.abs(hash) % secteurColorClasses.length];
-};
 
 function ActionsPageContent() {
   const [filters, setFilter, setFilters, clearAll] = useUrlFilters<{
@@ -104,8 +54,8 @@ function ActionsPageContent() {
   const selectedSecteurs = filters.secteurs ? filters.secteurs.split(',').filter(Boolean) : [];
 
   // Formater les dates pour l'API
-  const dateFrom = dateRange.from?.toISOString().split('T')[0];
-  const dateTo = dateRange.to?.toISOString().split('T')[0];
+  const dateFrom = dateRange.from && formatLocalDate(dateRange.from);
+  const dateTo = dateRange.to && formatLocalDate(dateRange.to);
 
   // Fetch actions avec infinite scroll
   const {
@@ -116,13 +66,13 @@ function ActionsPageContent() {
     hasNextPage,
     isFetchingNextPage,
   } = useInfiniteQuery<ActionsResponse>({
-    queryKey: ['lobbying-actions', { ...filters, dateFrom, dateTo }],
+    queryKey: ['lobbying-activites', { ...filters, dateFrom, dateTo }],
     queryFn: ({ pageParam = 1 }) =>
-      api.get('/lobbying/actions', {
+      api.get('/lobbying/activites', {
         params: {
           search: filters.search || undefined,
           cible: filters.cible || undefined,
-          texteVise: filters.texteVise || undefined,
+          decision: filters.texteVise || undefined,
           secteurs: filters.secteurs || undefined,
           dateFrom: dateFrom || undefined,
           dateTo: dateTo || undefined,
@@ -210,22 +160,22 @@ function ActionsPageContent() {
             onChange={(e) => setFilter('cible', e.target.value)}
             className="w-full appearance-none rounded-lg border bg-background px-4 py-2 pr-10 focus:outline-none focus:ring-2 focus:ring-primary"
           >
-            <option value="">Toutes les cibles</option>
-            {Object.entries(cibleLabels).map(([key, label]) => (
+            <option value="">Tous les responsables visés</option>
+            {Object.entries(TYPES_CIBLE).filter(([key]) => key !== 'autre').map(([key, label]) => (
               <option key={key} value={key}>{label}</option>
             ))}
           </select>
           <ChevronDown className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground pointer-events-none" />
         </div>
 
-        {/* Filtre par texte visé */}
+        {/* Filtre par nature de la décision visée */}
         <div className="relative md:w-auto">
           <select
             value={filters.texteVise}
             onChange={(e) => setFilter('texteVise', e.target.value)}
             className="w-full appearance-none rounded-lg border bg-background px-4 py-2 pr-10 focus:outline-none focus:ring-2 focus:ring-primary"
           >
-            <option value="">Tous les textes visés</option>
+            <option value="">Toutes les décisions visées</option>
             <option value="Lois, y compris constitutionnelles">Lois</option>
             <option value="Actes réglementaires">Actes réglementaires</option>
             <option value="Autres décisions publiques">Autres décisions publiques</option>
@@ -247,7 +197,7 @@ function ActionsPageContent() {
             }))}
           selected={selectedSecteurs}
           onChange={(sel) => setFilter('secteurs', sel.join(','))}
-          placeholder="Tous les secteurs"
+          placeholder="Tous les domaines"
         />
         {/* Tri */}
         <div className="relative md:w-auto">
@@ -302,89 +252,31 @@ function ActionsPageContent() {
       {actions.length > 0 && (
         <>
           <div className="mb-4 text-sm text-muted-foreground">
-            {total.toLocaleString('fr-FR')} activité{total > 1 ? 's' : ''} distincte{total > 1 ? 's' : ''}
+            {total.toLocaleString('fr-FR')} activité{total > 1 ? 's' : ''} déclarée{total > 1 ? 's' : ''}
           </div>
 
           <div className="space-y-3">
             {actions.map((action) => {
               const categorie = action.lobbyiste.categorieLibelle ?? TYPES_LOBBYISTE[action.lobbyiste.type || ''];
-              const { secteur, cleanDescription } = extractSecteur(action.description || '');
 
               return (
-                <Link
-                  key={action.id}
-                  href={`/lobbying/${action.lobbyiste.id}`}
-                  className="group block rounded-lg border bg-card p-4 transition-all hover:border-primary hover:shadow-md"
-                >
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    {/* Contenu principal */}
-                    <div className="flex-1 min-w-0">
-                      {/* Tags: Secteur + Cible type + Date */}
-                      <div className="flex flex-wrap items-center gap-2 text-sm mb-3">
-                        {secteur && (
-                          <span className={`px-2 py-0.5 rounded text-xs font-medium ${getSecteurColor(secteur)}`}>
-                            {secteur}
-                          </span>
-                        )}
-                        {action.cible && (
-                          <span className="px-2 py-0.5 bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400 rounded text-xs">
-                            {cibleLabels[action.cible] || action.cible}
-                          </span>
-                        )}
-                        {action.dateDebut && (
-                          <span className="flex items-center gap-1 text-muted-foreground text-xs">
-                            <Calendar className="h-3 w-3 shrink-0" aria-hidden="true" />
-                            {publicationEnLettres(action.dateDebut, action.exerciceDebut, action.exerciceFin)}
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Description (nettoyée du secteur) */}
-                      <p className="font-medium mb-3">
-                        {cleanDescription || 'Objet non précisé'}
-                      </p>
-
-                      {/* Texte visé */}
-                      {action.texteViseNom && (
-                        <p className="text-sm text-muted-foreground mb-2">
-                          <strong>Texte visé :</strong> {action.texteViseNom}
-                        </p>
-                      )}
-
-                      {/* Cible détaillée */}
-                      {action.cibleNom && (
-                        <p className="text-sm text-muted-foreground mb-3">
-                          <strong>Cible :</strong> {action.cibleNom}
-                        </p>
-                      )}
-
-                    </div>
-
-                    {/* Lobbyiste */}
-                    <div className="flex items-center gap-3 sm:min-w-[250px] sm:max-w-[300px] pt-3 sm:pt-0 sm:pl-4 border-t sm:border-t-0 sm:border-l border-border">
-                      <LobbyisteLogo siteWeb={action.lobbyiste.siteWeb} nom={action.lobbyiste.nom} size="md" />
-                      <div className="min-w-0 flex-1">
-                        <p className="font-semibold truncate">{action.lobbyiste.nom}</p>
-                        <div className="flex flex-wrap items-center gap-1 mt-0.5">
-                          {categorie && (
-                            <span className="text-xs text-muted-foreground">
-                              {categorie}
-                            </span>
-                          )}
-                          {categorie && action.lobbyiste.secteur && (
-                            <span className="text-xs text-muted-foreground">-</span>
-                          )}
-                          {action.lobbyiste.secteur && (
-                            <span className="text-xs text-muted-foreground truncate">
-                              {action.lobbyiste.secteur}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors shrink-0" />
-                    </div>
+                <article key={action.id} className="flex flex-col gap-4 rounded-lg border bg-card p-4 lg:flex-row lg:justify-between">
+                  <div className="min-w-0 flex-1">
+                    <ActiviteDeclaree activite={action} declarant={action.lobbyiste.nom} />
                   </div>
-                </Link>
+
+                  <Link
+                    href={`/lobbying/${action.lobbyiste.id}`}
+                    className="group flex items-center gap-3 self-stretch border-t border-border pt-3 lg:w-[280px] lg:shrink-0 lg:self-start lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0"
+                  >
+                    <LobbyisteLogo siteWeb={action.lobbyiste.siteWeb} nom={action.lobbyiste.nom} size="md" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block break-words font-semibold group-hover:text-primary">{action.lobbyiste.nom}</span>
+                      {categorie && <span className="mt-0.5 block text-xs text-muted-foreground">{categorie}</span>}
+                    </span>
+                    <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-colors group-hover:text-primary" aria-hidden="true" />
+                  </Link>
+                </article>
               );
             })}
           </div>

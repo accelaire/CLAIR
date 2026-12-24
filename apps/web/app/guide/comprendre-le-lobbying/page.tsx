@@ -19,7 +19,7 @@ const steps = [
     step: 2,
     title: 'Lire les statistiques générales',
     description:
-      'En haut de page, trois indicateurs : nombre d\u2019organisations inscrites, nombre d\u2019activités distinctes déclarées, et nombre de secteurs d\u2019activité représentés.',
+      'En haut de page, trois indicateurs : nombre d\u2019organisations inscrites, nombre d\u2019activités déclarées, et nombre de secteurs d\u2019activité représentés.',
   },
   {
     step: 3,
@@ -31,13 +31,13 @@ const steps = [
     step: 4,
     title: 'Consulter une fiche lobbyiste',
     description:
-      'Cliquez sur une organisation pour voir sa dernière déclaration : tranche de dépenses, effectif, activités déclarées, et type de responsables publics visés.',
+      'Cliquez sur une organisation pour voir sa dernière déclaration : tranche de dépenses, effectif, activités déclarées avec tous les responsables publics visés, et clients pour un cabinet.',
   },
   {
     step: 5,
-    title: 'Lire les dates et les cibles',
+    title: 'Lire les dates et les responsables visés',
     description:
-      'La HATVP publie le type de responsable public visé (un parlementaire, un membre du Gouvernement...), jamais le nom de la personne rencontrée. La date affichée est celle de la publication de la déclaration : la date de l\u2019action n\u2019est pas publiée.',
+      'La HATVP publie les types de responsables publics visés (un parlementaire, un membre du Gouvernement...), sans demander leur nom. Un nom cité dans l\u2019objet ou l\u2019observation l\u2019est par l\u2019organisation elle-même. La date affichée est celle de la publication de la déclaration : la date de l\u2019action n\u2019est pas publiée.',
   },
 ];
 

@@ -147,7 +147,10 @@ Code : `services/ingestion/src/checks/data-quality.ts`. Le contrôle réussit si
 | Liste des déclarations de la HATVP inchangée depuis plus de 30 jours |
 | Lobbyistes inscrits sans catégorie HATVP connue |
 | Lobbyistes inscrits avec un budget sans tranche ni exercice |
-| Activités de lobbying affichées sans exercice |
+| Lobbyistes inscrits dont le budget n'est pas celui de leur dernier exercice déclaré |
+| Exercices de lobbying dont la tranche et les bornes se contredisent |
+| Activités de lobbying rattachées à l'exercice d'une autre organisation |
+| Activités de lobbying dont un responsable public visé est inconnu |
 | Communes dont deux fiches seraient maires en même temps |
 | Répertoire national des élus : fichier des maires vieux de plus de 6 mois |
 | Questions au Gouvernement de chambre, nature ou statut hors des valeurs prévues |
@@ -199,7 +202,7 @@ Code : `services/ingestion/src/checks/data-quality.ts`. Le contrôle réussit si
 | Explications de vote de l'Assemblée | 1 800 |
 | Interventions rattachées à un amendement (Assemblée) | 40 000 |
 | Lobbyistes | 3 500 |
-| Actions de lobbying | 400 |
+| Activités de lobbying | 100 000 |
 | Dossiers législatifs | 6 000 |
 | Liens amendement ↔ scrutin | 4 000 |
 | Taux de liaison scrutins → amendements, AN (scrutins de la législature courante dont le titre mentionne un amendement) | 80 % |

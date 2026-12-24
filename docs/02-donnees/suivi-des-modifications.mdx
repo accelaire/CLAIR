@@ -33,6 +33,7 @@ Certaines colonnes décrivent notre traitement et non la donnée : la date d'un 
 | `sujets` | `ia_content_hash`, `ia_generated_at`, `ia_groupe_amendement_hash`, `context_input_hash`, `context_resolved_at` |
 | `scrutins` | `source_hash`, `ia_content_hash`, `ia_generated_at` |
 | `amendements` | `source_hash` |
+| `activites_lobby` | `empreinte` |
 | `dossiers_legislatifs` | `ia_content_hash`, `ia_generated_at` |
 
 Toutes les autres colonnes comptent. Les statistiques (`stats_*`, alliances, thématiques) et les textes produits par l'IA (résumés, fiches) sont du contenu : quand leur valeur change, `updated_at` bouge. En session, les statistiques d'un parlementaire changent chaque fois qu'il y a de nouveaux scrutins.
@@ -48,7 +49,6 @@ Une liaison qui change fait bouger l'`updated_at` de la ligne à laquelle elle a
 | `_AmendementCosignataires` (cosignataires d'un amendement) | `amendements` |
 | `_AmendementToScrutin` (amendements mis aux voix par un scrutin) | `amendements` et `scrutins` |
 | `lobbyistes_secteurs` | `lobbyistes` |
-| `actions_secteurs` | `actions_lobby` |
 | `reunion_participants` | `reunions` |
 
 C'est la seule façon de voir un changement dans les deux tables de jointure de Prisma, qui n'ont pas de colonne `updated_at`. Les autres liaisons ont aussi leur propre `updated_at`.
@@ -65,7 +65,9 @@ Une ligne garde son `id` tant qu'elle existe à la source. L'ingestion compare c
 | `interventions` (séance de l'Assemblée) | `source_uid`, l'identifiant du paragraphe dans le compte rendu, stable de la version provisoire à la version complète |
 | `candidatures_listes` | `source_uid` |
 | `candidatures` | liste, rôle et rang |
-| `lobbyistes_secteurs`, `actions_secteurs` | le couple de clés |
+| `lobbyistes_secteurs` | le couple de clés |
+| `exercices_lobby`, `activites_lobby` | leur `id`, celui de la HATVP |
+| `clients_lobby` | organisation déclarante et identifiant national du client |
 | `reunion_participants` | réunion et parlementaire |
 | `textes_articles` | `texte_ref` et `numero` |
 | `avis_commission` | `reunion_id` et `numero` |

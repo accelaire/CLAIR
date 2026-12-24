@@ -2229,19 +2229,54 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
             WHERE sorti_du_registre_le IS NULL
               AND num_nulls(budget_annuel, budget_libelle, exercice_debut, exercice_fin, effectif_declare) NOT IN (0, 5)`,
   },
-  actions_lobby_sans_exercice: {
+  lobbyistes_budget_pas_du_dernier_exercice: {
     type: 'invariant',
-    label: 'Activités de lobbying affichées sans exercice',
+    // La synchro gardait le maximum de tous les exercices : la LPO affichait
+    // les 10 millions d'euros d'une saisie de 2019 (932 budgets surestimés).
+    label: 'Lobbyistes inscrits dont le budget n\'est pas celui de leur dernier exercice déclaré',
     min: 0,
     max: 0,
-    query: `SELECT COUNT(*)::int AS value FROM actions_lobby a JOIN lobbyistes l ON l.id = a.lobbyiste_id
-            WHERE l.sorti_du_registre_le IS NULL AND (a.exercice_debut IS NULL OR a.exercice_fin IS NULL)`,
+    query: `SELECT COUNT(*)::int AS value FROM lobbyistes l
+            LEFT JOIN LATERAL (
+              SELECT * FROM exercices_lobby e
+              WHERE e.lobbyiste_id = l.id AND e.montant_libelle IS NOT NULL
+              ORDER BY e.date_fin DESC, e.date_debut DESC, e.id DESC LIMIT 1
+            ) d ON true
+            WHERE l.sorti_du_registre_le IS NULL
+              AND (l.budget_annuel, l.budget_libelle, l.exercice_debut, l.exercice_fin, l.effectif_declare)
+                IS DISTINCT FROM (d.montant_min::float8, d.montant_libelle, d.date_debut, d.date_fin, d.effectif)`,
   },
-  actions_lobby_count: {
+  exercices_lobby_tranche_illisible: {
+    type: 'invariant',
+    // « < 10 000 euros » a une borne basse de 0 : une tranche, pas une absence.
+    label: 'Exercices de lobbying dont la tranche et les bornes se contredisent',
+    min: 0,
+    max: 0,
+    query: `SELECT COUNT(*)::int AS value FROM exercices_lobby
+            WHERE (montant_libelle IS NULL) <> (montant_min IS NULL) OR montant_max <= montant_min`,
+  },
+  activites_lobby_exercice_d_un_autre: {
+    type: 'invariant',
+    label: 'Activités de lobbying rattachées à l\'exercice d\'une autre organisation',
+    min: 0,
+    max: 0,
+    query: `SELECT COUNT(*)::int AS value FROM activites_lobby a JOIN exercices_lobby e ON e.id = a.exercice_id
+            WHERE e.lobbyiste_id <> a.lobbyiste_id`,
+  },
+  activites_lobby_cible_inconnue: {
+    type: 'invariant',
+    // Un libellé absent de `sources/hatvp/cibles.ts` tombe en « autre ».
+    label: 'Activités de lobbying dont un responsable public visé est inconnu',
+    min: 0,
+    max: 0,
+    query: `SELECT COUNT(*)::int AS value FROM activites_lobby
+            WHERE 'autre' = ANY(cibles_types) OR cardinality(cibles_types) = 0`,
+  },
+  activites_lobby_count: {
     type: 'threshold',
-    label: 'Nombre d\'actions lobby',
-    min: 400,
-    query: `SELECT COUNT(*)::int AS value FROM actions_lobby`,
+    label: 'Nombre d\'activités de lobbying',
+    min: 100000,
+    query: `SELECT COUNT(*)::int AS value FROM activites_lobby`,
   },
   dossiers_count: {
     type: 'threshold',

@@ -49,7 +49,10 @@ export interface MockPrismaClient {
   intervention: MockPrismaModel;
   amendement: MockPrismaModel;
   lobbyiste: MockPrismaModel;
-  actionLobby: MockPrismaModel;
+  activiteLobby: MockPrismaModel;
+  exerciceLobby: MockPrismaModel;
+  clientLobby: MockPrismaModel;
+  secteur: MockPrismaModel;
   user: MockPrismaModel;
   alerte: MockPrismaModel;
   favori: MockPrismaModel;
@@ -88,7 +91,10 @@ export function createMockPrismaClient(): MockPrismaClient {
     intervention: createMockModel(),
     amendement: createMockModel(),
     lobbyiste: createMockModel(),
-    actionLobby: createMockModel(),
+    activiteLobby: createMockModel(),
+    exerciceLobby: createMockModel(),
+    clientLobby: createMockModel(),
+    secteur: createMockModel(),
     user: createMockModel(),
     alerte: createMockModel(),
     favori: createMockModel(),

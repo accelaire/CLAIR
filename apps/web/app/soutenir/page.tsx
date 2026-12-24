@@ -122,7 +122,7 @@ export default async function SoutenirPage() {
               <Chiffre valeur={stats.scrutins} libelle="scrutins analysés" />
               <Chiffre valeur={stats.amendements} libelle="amendements" />
               <Chiffre valeur={stats.interventions} libelle="prises de parole" />
-              <Chiffre valeur={stats.actionsLobby} libelle="actions de lobbying" />
+              <Chiffre valeur={stats.actionsLobby} libelle="activités de lobbying" />
             </div>
           </div>
         </section>

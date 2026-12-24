@@ -20,7 +20,7 @@ Diagrammes entité-relation de la base, générés depuis [`apps/api/prisma/sche
     Lois["<b>Textes et dossiers</b><br/>(dossiers, articles, amendements)"]
     Votes["<b>Scrutins et votes</b><br/>(scrutins, votes nominatifs)"]
     Debats["<b>Débats et commissions</b><br/>(réunions, interventions)"]
-    Lobby["<b>Lobbying HATVP</b><br/>(lobbyistes, actions)"]
+    Lobby["<b>Lobbying HATVP</b><br/>(organisations, exercices, activités, clients)"]
     Elec["<b>Élections</b><br/>(candidatures, résultats)"]
 
     Elus -->|dépose, cosigne| Lois
@@ -28,7 +28,6 @@ Diagrammes entité-relation de la base, générés depuis [`apps/api/prisma/sche
     Elus -->|prend la parole| Debats
     Lois -->|mis aux voix| Votes
     Debats -->|précède| Votes
-    Lobby -->|cible| Elus
     Elec -.->|candidat déjà connu| Elus
 `}
 />
@@ -47,7 +46,7 @@ Diagrammes entité-relation de la base, générés depuis [`apps/api/prisma/sche
 
 ## 🗺️ Vue d'ensemble des relations
 
-Les 99 relations entre tables, sans les colonnes. Les 12 tables sans clé étrangère (`evenements_institutionnels`, `candidats_mandats_locaux`, `legi_textes`, `legi_articles`, `textes_senat`, `resumes_renvois`, `sync_logs`, `source_states`, `feedbacks`, `une_passages`, `embeddings`, `llm_appels`) n'y figurent pas ; elles sont détaillées plus bas.
+Les 104 relations entre tables, sans les colonnes. Les 12 tables sans clé étrangère (`evenements_institutionnels`, `candidats_mandats_locaux`, `legi_textes`, `legi_articles`, `textes_senat`, `resumes_renvois`, `sync_logs`, `source_states`, `feedbacks`, `une_passages`, `embeddings`, `llm_appels`) n'y figurent pas ; elles sont détaillées plus bas.
 
 <Mermaid
   title="Toutes les relations"
@@ -119,6 +118,11 @@ Les 99 relations entre tables, sans les colonnes. Les 12 tables sans clé étran
     dossiers_legislatifs |o--o{ textes_articles : "dossier_id"
     amendements ||--o{ amendements_renvois : "amendement_id"
     scrutins ||--o{ scrutins_renvois : "scrutin_id"
+    lobbyistes ||--o{ exercices_lobby : "lobbyiste_id"
+    lobbyistes ||--o{ activites_lobby : "lobbyiste_id"
+    exercices_lobby ||--o{ activites_lobby : "exercice_id"
+    lobbyistes ||--o{ clients_lobby : "cabinet_id"
+    lobbyistes |o--o{ clients_lobby : "lobbyiste_id"
     lobbyistes ||--o{ actions_lobby : "lobbyiste_id"
     parlementaires |o--o{ actions_lobby : "parlementaire_id"
     cible_types |o--o{ actions_lobby : "cible_type_id"
@@ -1152,10 +1156,61 @@ Une étape d'agenda pointe vers sa réunion (`reunions`), une étape « rapport 
         bool defaut_declaration
         int nb_lobbyistes  "nullable"
         text site_web  "nullable"
+        text nom_usage  "nullable"
+        text sigle  "nullable"
         timestamp date_cessation  "nullable"
+        text motif_cessation  "nullable"
         timestamp sorti_du_registre_le  "nullable"
         text identifiant_national UK  "nullable"
         jsonb source_data  "nullable"
+        timestamp created_at
+        timestamp updated_at
+    }
+    exercices_lobby {
+        int id PK
+        text lobbyiste_id FK
+        timestamp date_debut
+        timestamp date_fin
+        text montant_libelle  "nullable"
+        int montant_min  "nullable"
+        int montant_max  "nullable"
+        float effectif  "nullable"
+        bool sans_activite
+        bool defaut_declaration
+        timestamp date_publication  "nullable"
+        timestamp created_at
+        timestamp updated_at
+    }
+    activites_lobby {
+        text id PK
+        text lobbyiste_id FK
+        int exercice_id FK
+        text objet
+        text observation  "nullable"
+        timestamp date_publication
+        text[] domaines
+        text[] secteurs
+        jsonb cibles
+        text[] cibles_types
+        text cible_precision  "nullable"
+        text[] decisions
+        text[] actions_menees
+        text action_precision  "nullable"
+        bool en_propre
+        text[] tiers
+        text empreinte
+        timestamp created_at
+        timestamp updated_at
+    }
+    clients_lobby {
+        text id PK
+        text cabinet_id FK
+        text nom
+        text identifiant_national
+        text lobbyiste_id FK  "nullable"
+        bool ancien
+        timestamp date_ajout  "nullable"
+        timestamp date_cessation  "nullable"
         timestamp created_at
         timestamp updated_at
     }
@@ -1210,6 +1265,11 @@ Une étape d'agenda pointe vers sa réunion (`reunions`), une étape « rapport 
         timestamp created_at
         timestamp updated_at
     }
+    lobbyistes ||--o{ exercices_lobby : "lobbyiste_id"
+    lobbyistes ||--o{ activites_lobby : "lobbyiste_id"
+    exercices_lobby ||--o{ activites_lobby : "exercice_id"
+    lobbyistes ||--o{ clients_lobby : "cabinet_id"
+    lobbyistes |o--o{ clients_lobby : "lobbyiste_id"
     lobbyistes ||--o{ actions_lobby : "lobbyiste_id"
     parlementaires |o--o{ actions_lobby : "parlementaire_id"
     cible_types |o--o{ actions_lobby : "cible_type_id"
