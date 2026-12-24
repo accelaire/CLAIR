@@ -1904,6 +1904,13 @@ model Amendement {
   // Renvois au droit en vigueur repérés dans le dispositif
   renvoisLegi AmendementRenvois?
 
+  // D'où vient le texte : acteurs que l'auteur cite dans l'exposé, amendements
+  // de même texte qui en citent, passages communs avec une déclaration HATVP
+  sourcesCitees   AmendementSource[]
+  jumeauxCitants  AmendementJumeau[] @relation("JumeauxCitants")
+  jumeauxDuCitant AmendementJumeau[] @relation("JumeauxDuCitant")
+  concordances    Concordance[]
+
   /// Empreinte de ce que la synchro écrit (champs, auteur résolu,
   /// cosignataires). Inchangée, la ligne n'est pas réécrite : l'AN republie
   /// chaque nuit ses 125 000 amendements, dont quelques centaines ont bougé.
@@ -2254,6 +2261,8 @@ model Lobbyiste {
   mandats   ClientLobby[]      @relation("MandatsDuClient")
   secteurs  LobbyisteSecteur[]
 
+  acteurCite ActeurCite?
+
   // Identifiant stable HATVP (SIREN, RNA...) — clé d'upsert
   identifiantNational String? @unique @map("identifiant_national")
 
@@ -2336,6 +2345,8 @@ model ActiviteLobby {
   dernierePresenceLe DateTime? @map("derniere_presence_le") @db.Date // Si on ne l'a pas vue la veille du constat
   masquee            String? // Retirée et non affichée : 'doublon' (recalculé), 'demande' (à la main)
 
+  concordances Concordance[]
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @default(now()) @map("updated_at")
 
@@ -2370,6 +2381,129 @@ model ClientLobby {
   @@unique([cabinetId, identifiantNational])
   @@index([lobbyisteId])
   @@map("clients_lobby")
+}
+
+/// Organisation que des auteurs d'amendements citent comme source, inscrite au
+/// répertoire HATVP ou non.
+model ActeurCite {
+  id                  String     @id // slug : « fnsea »
+  nom                 String
+  identifiantNational String?    @unique @map("identifiant_national") // Nul si elle n'est pas inscrite
+  // Par identifiant, jamais par nom : « MEDEF » et « FNSEA » ont des homonymes
+  lobbyisteId         String?    @unique @map("lobbyiste_id")
+  lobbyiste           Lobbyiste? @relation(fields: [lobbyisteId], references: [id], onDelete: SetNull)
+
+  // Toutes ses mentions sont dépubliées, à la main (`depublier-preuve-lobbying`)
+  retireLe     DateTime? @map("retire_le") @db.Date
+  motifRetrait String?   @map("motif_retrait")
+
+  ecritures EcritureActeur[]
+  sources   AmendementSource[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@map("acteurs_cites")
+}
+
+/// Façon relue d'écrire le nom d'un acteur. Une écriture absente d'ici ne
+/// publie rien.
+model EcritureActeur {
+  texte    String     @id
+  acteurId String     @map("acteur_id")
+  acteur   ActeurCite @relation(fields: [acteurId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@index([acteurId])
+  @@map("ecritures_acteurs")
+}
+
+/// L'auteur d'un amendement écrit, dans l'exposé, de qui vient son texte.
+/// Publiée tant que `retireLe` est nul.
+model AmendementSource {
+  id           String     @id @default(uuid())
+  amendementId String     @map("amendement_id")
+  amendement   Amendement @relation(fields: [amendementId], references: [id], onDelete: Cascade)
+  acteurId     String     @map("acteur_id")
+  acteur       ActeurCite @relation(fields: [acteurId], references: [id], onDelete: Cascade)
+
+  relation   String // 'source' (travaillé avec, proposé par), 'soutenu' (soutenu par) ou 'demande' (répond à une demande de)
+  phrase     String // Telle qu'écrite dans l'exposé, aux espaces près
+  // Antenne locale (« CAPEB Mayotte ») : son nom tel qu'écrit. Jamais reliée à
+  // la fiche nationale, ni comptée avec elle.
+  nomTelQuel String? @map("nom_tel_quel")
+  methode    String // « citations-v1 »
+
+  retireLe     DateTime? @map("retire_le") @db.Date
+  motifRetrait String?   @map("motif_retrait") // 'texte_change' (automatique, réversible) ou raison donnée à la main
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@unique([amendementId, acteurId])
+  @@index([acteurId])
+  @@map("amendements_sources")
+}
+
+/// Amendement de même texte (`amendementId`) qu'un amendement qui cite sa
+/// source (`citantId`), dans le même dossier. Le fait porte sur le second.
+model AmendementJumeau {
+  id           String     @id @default(uuid())
+  amendementId String     @map("amendement_id")
+  amendement   Amendement @relation("JumeauxCitants", fields: [amendementId], references: [id], onDelete: Cascade)
+  citantId     String     @map("citant_id")
+  citant       Amendement @relation("JumeauxDuCitant", fields: [citantId], references: [id], onDelete: Cascade)
+
+  niveau       String // 'copie' (même texte, même exposé), 'mesure' (même texte, exposé réécrit) ou 'officiel' (mis aux voix ensemble)
+  recouvrement Float // Des exposés, en suites de 5 mots, de 0 à 1
+  methode      String // « jumeaux-v1 »
+
+  retireLe     DateTime? @map("retire_le") @db.Date
+  motifRetrait String?   @map("motif_retrait")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@unique([amendementId, citantId])
+  @@index([citantId])
+  @@map("amendements_jumeaux")
+}
+
+/// Passage commun à une fiche d'activité HATVP et à un amendement déposé
+/// pendant l'exercice déclaré. Seules les concordances relues `sens` = 'meme',
+/// non retirées, se publient.
+model Concordance {
+  id           String        @id @default(uuid())
+  activiteId   String        @map("activite_id")
+  activite     ActiviteLobby @relation(fields: [activiteId], references: [id], onDelete: Cascade)
+  amendementId String        @map("amendement_id")
+  amendement   Amendement    @relation(fields: [amendementId], references: [id], onDelete: Cascade)
+
+  champHatvp        String @map("champ_hatvp") // 'objet' ou 'observation'
+  passageHatvp      String @map("passage_hatvp")
+  champAmendement   String @map("champ_amendement") // 'expose' ou 'dispositif'
+  passageAmendement String @map("passage_amendement")
+
+  motsPropres     Int @map("mots_propres") // Sans les titres de lois, renvois et dates
+  nbOrganisations Int @map("nb_organisations") // Qui déclarent ce passage
+
+  // Verdict de relecture. Nul : à relire. 'meme' : l'amendement fait ce que
+  // l'organisation déclare demander. 'voisin', 'oppose', 'bruit' : gardés, jamais servis.
+  sens      String?
+  relecture String? // 'aveugle' (avec leurres) ou 'ouverte'
+  methode   String // « mots8-hatvp-v1 »
+
+  retireLe     DateTime? @map("retire_le") @db.Date
+  motifRetrait String?   @map("motif_retrait") // 'texte_change' (automatique, réversible) ou raison donnée à la main
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@unique([activiteId, amendementId])
+  @@index([amendementId])
+  @@map("concordances")
 }
 
 model Secteur {

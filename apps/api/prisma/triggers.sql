@@ -295,6 +295,16 @@ CREATE OR REPLACE TRIGGER activites_lobby_updated_at BEFORE INSERT OR UPDATE ON 
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at('empreinte');
 CREATE OR REPLACE TRIGGER clients_lobby_updated_at BEFORE INSERT OR UPDATE ON clients_lobby
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
+CREATE OR REPLACE TRIGGER acteurs_cites_updated_at BEFORE INSERT OR UPDATE ON acteurs_cites
+  FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
+CREATE OR REPLACE TRIGGER ecritures_acteurs_updated_at BEFORE INSERT OR UPDATE ON ecritures_acteurs
+  FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
+CREATE OR REPLACE TRIGGER amendements_sources_updated_at BEFORE INSERT OR UPDATE ON amendements_sources
+  FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
+CREATE OR REPLACE TRIGGER amendements_jumeaux_updated_at BEFORE INSERT OR UPDATE ON amendements_jumeaux
+  FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
+CREATE OR REPLACE TRIGGER concordances_updated_at BEFORE INSERT OR UPDATE ON concordances
+  FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
 CREATE OR REPLACE TRIGGER secteurs_updated_at BEFORE INSERT OR UPDATE ON secteurs
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
 CREATE OR REPLACE TRIGGER lobbyistes_secteurs_updated_at BEFORE INSERT OR UPDATE ON lobbyistes_secteurs
