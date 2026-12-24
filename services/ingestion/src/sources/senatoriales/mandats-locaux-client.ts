@@ -17,76 +17,15 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { randomUUID } from 'crypto';
-import axios from 'axios';
-import { parse } from 'csv-parse';
 import type { PrismaClient, Prisma } from '@prisma/client';
 
 import { logger } from '../../utils/logger.js';
 import { downloadWithRetry } from '../../utils/download.js';
 import { differencier } from '../../utils/synchro-differentielle.js';
 import { clefDate } from './rattachement.js';
-import {
-  FICHIERS_RNE,
-  lireLigneRne,
-  mandatsDuCandidat,
-  regrouperPersonnes,
-} from './mandats-locaux.js';
-import type { FichierRne, LigneRne } from './mandats-locaux.js';
-
-/** « Répertoire national des élus », ministère de l'Intérieur. */
-export const API_DATASET_RNE = 'https://www.data.gouv.fr/api/1/datasets/5c34c4d1634f4173183a64f1/';
-
-export interface RessourceRne {
-  fichier: FichierRne;
-  url: string;
-  /** AAAA-MM-JJ, date de la ressource sur data.gouv. */
-  modifieeLe: string | null;
-}
-
-/**
- * URL courantes des fichiers retenus. Chaque fichier est reconnu au suffixe de
- * son titre (« elus-maires-mai.csv », « elus-conseillers-departementaux-cd.csv ») :
- * un fichier manquant fait échouer le passage plutôt que de publier des
- * mandats incomplets.
- */
-export async function resoudreRessourcesRne(urlDataset: string = API_DATASET_RNE): Promise<RessourceRne[]> {
-  const reponse = await axios.get(urlDataset, { timeout: 30_000, headers: { Accept: 'application/json' } });
-  const ressources: Record<string, unknown>[] = reponse.data?.resources ?? [];
-
-  return FICHIERS_RNE.map((fichier) => {
-    const trouvee = ressources.find((r) => {
-      const titre = String(r.title ?? '');
-      return new RegExp(`-${fichier}\\.csv$`, 'i').test(titre);
-    });
-    if (!trouvee || typeof trouvee.url !== 'string') {
-      throw new Error(`Fichier « ${fichier} » introuvable dans le Répertoire national des élus`);
-    }
-    const modifiee = typeof trouvee.last_modified === 'string' ? trouvee.last_modified.slice(0, 10) : null;
-    return { fichier, url: trouvee.url, modifieeLe: modifiee };
-  });
-}
-
-/** Lit un fichier en flux et ne garde que les lignes nées l'un des jours donnés. */
-export async function lireFichierRne(chemin: string, fichier: FichierRne, dates: Set<string>): Promise<LigneRne[]> {
-  const lignes: LigneRne[] = [];
-  const lecteur = fs.createReadStream(chemin).pipe(
-    parse({
-      columns: true,
-      delimiter: ';',
-      bom: true,
-      relax_quotes: true,
-      relax_column_count: true,
-      skip_empty_lines: true,
-      trim: true,
-    })
-  );
-  for await (const brute of lecteur as AsyncIterable<Record<string, string>>) {
-    if (!dates.has(brute['Date de naissance'] ?? '')) continue;
-    const ligne = lireLigneRne(fichier, brute);
-    if (ligne) lignes.push(ligne);
-  }
-  return lignes;
-}
+import { FICHIERS_RNE, mandatsDuCandidat, regrouperPersonnes } from '../repertoire-elus/rne.js';
+import type { FichierRne, LigneRne } from '../repertoire-elus/rne.js';
+import { lireFichierRne, resoudreRessourcesRne } from '../repertoire-elus/rne-client.js';
 
 export interface OptionsMandatsLocaux {
   scrutin: string;

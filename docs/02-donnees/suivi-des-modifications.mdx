@@ -70,6 +70,7 @@ Une ligne garde son `id` tant qu'elle existe à la source. L'ingestion compare c
 | `textes_articles` | `texte_ref` et `numero` |
 | `avis_commission` | `reunion_id` et `numero` |
 | `candidats_mandats_locaux` | scrutin, nom, prénom et date de naissance |
+| `mandats_locaux` | `parlementaire_id` et `cle` (`famille:rôle:collectivité`, sans libellé ni rang de vice-président) |
 
 Jusqu'en octobre 2026, ces tables étaient effacées puis réécrites : chaque nuit, 184 000 secteurs d'actions de lobbying, 18 900 secteurs de lobbyistes, les 1 936 candidatures et quelque 37 700 votes du Sénat changeaient d'identifiant sans changer de contenu. Un réutilisateur qui suivait ces lignes par leur `id` les voyait disparaître et réapparaître.
 

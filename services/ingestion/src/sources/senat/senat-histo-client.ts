@@ -73,7 +73,7 @@ export interface OdsenData {
  * Télécharge un CSV ODSEN, le décode (latin1, lu en windows-1252 : cf.
  * utils/encodage.ts) et retire les lignes de commentaire `%`.
  */
-async function fetchCsvRows(fichier: string): Promise<Record<string, string>[]> {
+export async function fetchCsvRows(fichier: string): Promise<Record<string, string>[]> {
   const url = `${BASE_URL}/${fichier}`;
   logger.info({ url }, 'Fetching ODSEN CSV...');
 

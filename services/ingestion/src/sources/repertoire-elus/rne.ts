@@ -1,30 +1,40 @@
 // =============================================================================
-// Mandats locaux des candidats, lus dans le Répertoire national des élus
+// Mandats locaux, lus dans le Répertoire national des élus
 // =============================================================================
-//
-// Un sénateur nouvellement élu n'a pas encore de fiche : il n'entre dans
-// l'annuaire du Sénat qu'à sa prise de fonction, le 1er octobre. D'ici là, ce
-// qu'on sait de lui tient au fichier de candidature (profession, âge) et,
-// presque toujours, à ses mandats locaux : les grands électeurs élisent des
-// maires, des conseillers départementaux, des présidents d'intercommunalité.
 //
 // Le Répertoire national des élus (ministère de l'Intérieur, data.gouv) publie
-// ces mandats, un fichier par type, avec nom, prénom et date de naissance. Le
-// rapprochement suit exactement les règles de `rattachement.ts` : nom + prénom +
-// date de naissance (A), nom + date avec un prénom d'usage divergent (B), rien
-// en cas de doute. Un mandat attribué à un homonyme serait une information
-// fausse publiée sous le nom de quelqu'un.
+// les mandats locaux EN COURS, un fichier par type, avec nom, prénom et date de
+// naissance. Deux usages :
+//  - les candidats aux sénatoriales 2026, qui n'avaient pas encore de fiche
+//    (`senatoriales/mandats-locaux-client.ts`) ;
+//  - toutes les fiches de parlementaires (`workers/mandats-locaux.ts`, #198).
+//
+// Le rapprochement suit les règles de `senatoriales/rattachement.ts` : nom +
+// prénom + date de naissance (A), nom + date avec un prénom d'usage divergent
+// (B), rien en cas de doute. Un mandat attribué à un homonyme serait une
+// information fausse publiée sous le nom de quelqu'un.
+//
+// Ce que le répertoire ne dit pas, et qu'il ne faut pas lui faire dire :
+//  - depuis quand : ses dates sont celles du mandat EN COURS. Les 34 845 maires
+//    du fichier du 20/11/2026 y sont tous « depuis » mars 2026 ou après, même
+//    réélus pour la quatrième fois ;
+//  - qu'un mandat vient de cesser : il a plusieurs mois de retard sur les
+//    démissions.
 //
 // Ce module est pur : il lit des lignes déjà découpées et rend des mandats. Le
-// téléchargement et l'écriture sont dans `mandats-locaux-client.ts`.
+// téléchargement est dans `rne-client.ts`.
 // =============================================================================
 
-import { clefDate, normaliserIdentite } from './rattachement.js';
+import { clefDate, normaliserIdentite } from '../senatoriales/rattachement.js';
 
 /** Fichiers du répertoire retenus, identifiés par le suffixe de leur titre. */
-export type FichierRne = 'mai' | 'cm' | 'epci' | 'cd' | 'cr' | 'ma' | 'rpe' | 'afe' | 'consfde';
+export type FichierRne = 'mai' | 'cm' | 'epci' | 'cd' | 'cr' | 'ma' | 'rpe' | 'afe' | 'consfde' | 'ca';
 
+/** Fichiers lus pour les candidats aux sénatoriales 2026. */
 export const FICHIERS_RNE: FichierRne[] = ['mai', 'cm', 'epci', 'cd', 'cr', 'ma', 'rpe', 'afe', 'consfde'];
+
+/** Fichiers lus pour les parlementaires : les mêmes, et les arrondissements de Paris, Lyon et Marseille. */
+export const FICHIERS_RNE_PARLEMENTAIRES: FichierRne[] = [...FICHIERS_RNE, 'ca'];
 
 export type TypeMandat =
   | 'maire'
@@ -37,7 +47,8 @@ export type TypeMandat =
   | 'intercommunalite'
   | 'conseil_municipal'
   | 'europe'
-  | 'francais_etranger';
+  | 'francais_etranger'
+  | 'arrondissement';
 
 /** Ordre d'affichage : l'exécutif d'abord, les simples sièges ensuite. */
 const RANG: Record<TypeMandat, number> = {
@@ -51,7 +62,8 @@ const RANG: Record<TypeMandat, number> = {
   executif_intercommunalite: 7,
   francais_etranger: 8,
   intercommunalite: 9,
-  conseil_municipal: 10,
+  arrondissement: 10,
+  conseil_municipal: 11,
 };
 
 export interface MandatLocal {
@@ -69,6 +81,63 @@ export interface LigneRne {
   /** AAAA-MM-JJ. */
   dateNaissance: string;
   mandat: MandatLocal;
+  /** Où le mandat s'exerce, et à quel titre : ce qui l'identifie d'une version du répertoire à l'autre. */
+  exercice: ExerciceMandat;
+}
+
+/** Famille de collectivité, commune au répertoire et au fichier du Sénat. */
+export type FamilleMandat =
+  | 'commune'
+  | 'arrondissement'
+  | 'intercommunalite'
+  | 'departement'
+  | 'region'
+  | 'collectivite'
+  | 'europe'
+  | 'francais_etranger';
+
+/** Rôle tenu, sans son rang (« 5e vice-président » → vice-président) ni son accord. */
+export type RoleMandat = 'maire' | 'maire_delegue' | 'adjoint' | 'president' | 'vice_president' | 'executif' | 'membre';
+
+export interface ExerciceMandat {
+  famille: FamilleMandat;
+  role: RoleMandat;
+  /** Code de la collectivité : INSEE pour une commune, SIREN pour une intercommunalité. */
+  code: string | null;
+  /** Nom de la collectivité, tel que publié. */
+  lieu: string | null;
+}
+
+/**
+ * Clé stable d'un mandat pour une personne. Ni le libellé ni le rang n'y
+ * entrent : passer de 5e à 3e vice-président ne change pas de mandat.
+ */
+export function cleMandat({ famille, role, code, lieu }: ExerciceMandat): string {
+  return [famille, role, code ?? normaliserIdentite(lieu ?? '')].join(':');
+}
+
+/**
+ * Fonction que la loi interdit de cumuler avec un siège au Parlement (code
+ * électoral, art. LO 141-1) : maire, maire délégué ou d'arrondissement, adjoint,
+ * présidence et vice-présidence d'une intercommunalité, d'un département, d'une
+ * région ou d'une collectivité à statut particulier.
+ */
+export function estFonctionExecutive({ famille, role }: Pick<ExerciceMandat, 'famille' | 'role'>): boolean {
+  return role !== 'membre' && famille !== 'europe' && famille !== 'francais_etranger';
+}
+
+/** Rôle lu dans une fonction, du répertoire comme du Sénat. */
+export function lireRole(fonctionBrute: string): RoleMandat {
+  const f = fonctionBrute.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  // « Président de commission du conseil départemental » n'est pas l'exécutif.
+  if (/commission/.test(f)) return 'membre';
+  if (/adjointe?\b/.test(f)) return 'adjoint';
+  if (/^maire deleguee?\b/.test(f)) return 'maire_delegue';
+  if (/^maire\b/.test(f) && !/honoraire/.test(f)) return 'maire';
+  if (/vice-?\s?presidente?\b/.test(f)) return 'vice_president';
+  if (/^presidente?\b/.test(f)) return 'president';
+  if (/organe executif/.test(f)) return 'executif';
+  return 'membre';
 }
 
 // --- Mise en forme des libellés ---------------------------------------------
@@ -92,9 +161,19 @@ export function casseDeLieu(nom: string): string {
   });
 }
 
+/** Accents que le répertoire perd toujours dans les noms d'intercommunalités et de régions. */
+function accents(nom: string): string {
+  return nom
+    .replace(/metropole/g, 'métropole')
+    .replace(/Metropole/g, 'Métropole')
+    .replace(/\bCote d'/g, "Côte d'")
+    // « Metropole Nantes Métropole », « Metropole Eurometropole de Strasbourg »
+    .replace(/^Métropole (?=.*métropole)/i, '');
+}
+
 /** Les sigles d'intercommunalité, que le répertoire écrit « Cc », « Ca »… */
 function casseDEpci(nom: string): string {
-  return casseDeLieu(nom).replace(/^(Cc|Ca|Cu|Sm|Siv|Sivom)\b/, (sigle) => sigle.toUpperCase());
+  return accents(casseDeLieu(nom)).replace(/^(Cc|Ca|Cu|Sm|Siv|Sivom)\b/, (sigle) => sigle.toUpperCase());
 }
 
 /** « de Bram », « d'Aguilcourt », « du Mans », « des Mureaux ». */
@@ -111,6 +190,14 @@ function ordinal(texte: string, sexe: 'M' | 'F' | null): string {
   return texte
     .replace(/\b(\d+)\s*(?:ème|eme|e)\b/gi, '$1e')
     .replace(/\b1\s*er\b/gi, sexe === 'F' ? '1re' : '1er');
+}
+
+/** « Paris 13Eme Secteur » → « Paris, 13e secteur » ; « Marseille Secteur 1 » → « Marseille, 1er secteur ». */
+function nomDeSecteur(brut: string): string {
+  const m = /^(\p{L}+)\s+(?:(\d+)\s*(?:er|eme|ème|e)?\s+secteur|secteur\s+(\d+))$/iu.exec(brut.trim());
+  if (!m) return brut;
+  const n = Number(m[2] ?? m[3]);
+  return `${m[1]}, ${n}${n === 1 ? 'er' : 'e'} secteur`;
 }
 
 /**
@@ -163,15 +250,19 @@ export function lireLigneRne(fichier: FichierRne, ligne: Record<string, string>)
   const feminin = sexe === 'F';
 
   let mandat: MandatLocal | null = null;
+  const role = lireRole(fonctionBrute);
+  let exercice: ExerciceMandat;
   switch (fichier) {
     case 'mai': {
       const commune = champ(ligne, 'Libellé de la commune');
       mandat = { type: 'maire', libelle: `Maire ${deCommune(commune)}`, depuis };
+      exercice = { famille: 'commune', role: 'maire', code: champ(ligne, 'Code de la commune') || null, lieu: commune };
       break;
     }
     case 'cm': {
       const commune = champ(ligne, 'Libellé de la commune');
       if (/^maire$/i.test(fonctionBrute)) return null;
+      exercice = { famille: 'commune', role, code: champ(ligne, 'Code de la commune') || null, lieu: commune };
       if (/adjoint/i.test(fonctionBrute)) {
         mandat = { type: 'adjoint', libelle: `${fonction(fonctionBrute, sexe)} ${deCommune(commune)}`, depuis };
       } else {
@@ -182,6 +273,7 @@ export function lireLigneRne(fichier: FichierRne, ligne: Record<string, string>)
     }
     case 'epci': {
       const epci = casseDEpci(champ(ligne, "Libellé de l'EPCI"));
+      exercice = { famille: 'intercommunalite', role, code: champ(ligne, 'N° SIREN') || null, lieu: epci };
       if (fonctionBrute) {
         mandat = { type: 'executif_intercommunalite', libelle: `${fonction(fonctionBrute, sexe)} (${epci})`, depuis };
       } else {
@@ -191,24 +283,26 @@ export function lireLigneRne(fichier: FichierRne, ligne: Record<string, string>)
       break;
     }
     case 'cd': {
-      const departement = champ(ligne, 'Libellé du département', 'Libellé du  département');
+      const departement = casseDeLieu(champ(ligne, 'Libellé du département', 'Libellé du  département'));
       const canton = casseDeLieu(champ(ligne, 'Libellé du canton'));
+      exercice = { famille: 'departement', role, code: champ(ligne, 'Code du département') || null, lieu: departement };
       const base = fonctionBrute
         ? fonction(fonctionBrute, sexe)
         : feminin
           ? 'Conseillère départementale'
           : 'Conseiller départemental';
-      const president = /^président/i.test(fonctionBrute);
+      const president = role === 'president';
       // Le canton d'élection n'apprend rien sur un président de département.
       const precision = canton && !president ? `${departement}, canton ${deCommune(canton)}` : departement;
       mandat = { type: president ? 'executif_collectivite' : 'departement', libelle: `${base} (${precision})`, depuis };
       break;
     }
     case 'cr': {
-      const region = champ(ligne, 'Libellé de la région');
+      const region = accents(casseDeLieu(champ(ligne, 'Libellé de la région')));
+      exercice = { famille: 'region', role, code: champ(ligne, 'Code de la région') || null, lieu: region };
       const base = fonctionBrute ? fonction(fonctionBrute, sexe) : feminin ? 'Conseillère régionale' : 'Conseiller régional';
       mandat = {
-        type: /^président/i.test(fonctionBrute) ? 'executif_collectivite' : 'region',
+        type: role === 'president' ? 'executif_collectivite' : 'region',
         libelle: `${base} (${region})`,
         depuis,
       };
@@ -218,6 +312,12 @@ export function lireLigneRne(fichier: FichierRne, ligne: Record<string, string>)
       // Assemblées des collectivités à statut particulier : Corse, Guyane,
       // Martinique, Métropole de Lyon, Wallis-et-Futuna, Saint-Pierre-et-Miquelon…
       const collectivite = champ(ligne, 'Libellé de la collectivité à statut particulier', 'Libellé du  département');
+      exercice = {
+        famille: 'collectivite',
+        role,
+        code: champ(ligne, 'Code de la collectivité à statut particulier', 'Code du département') || null,
+        lieu: collectivite,
+      };
       const executif = /président/i.test(fonctionBrute);
       const base =
         fonctionBrute && !/^autre membre$/i.test(fonctionBrute) ? fonction(fonctionBrute, sexe) : "Membre de l'assemblée";
@@ -229,11 +329,13 @@ export function lireLigneRne(fichier: FichierRne, ligne: Record<string, string>)
       break;
     }
     case 'rpe': {
+      exercice = { famille: 'europe', role: 'membre', code: null, lieu: null };
       mandat = { type: 'europe', libelle: feminin ? 'Députée européenne' : 'Député européen', depuis };
       break;
     }
     case 'afe': {
       const circonscription = champ(ligne, 'Libellé la circ. AFE', 'Libellé de la circonscription AFE');
+      exercice = { famille: 'francais_etranger', role, code: null, lieu: `AFE ${circonscription}` };
       const base = fonctionBrute
         ? fonction(fonctionBrute, sexe)
         : feminin
@@ -244,6 +346,7 @@ export function lireLigneRne(fichier: FichierRne, ligne: Record<string, string>)
     }
     case 'consfde': {
       const circonscription = champ(ligne, 'Libellé de la circonscription consulaire', 'Libellé la circonscription AFE');
+      exercice = { famille: 'francais_etranger', role, code: null, lieu: circonscription };
       const base = fonctionBrute
         ? fonction(fonctionBrute, sexe)
         : feminin
@@ -252,9 +355,23 @@ export function lireLigneRne(fichier: FichierRne, ligne: Record<string, string>)
       mandat = { type: 'francais_etranger', libelle: `${base} (${circonscription})`, depuis };
       break;
     }
+    case 'ca': {
+      // Un maire d'arrondissement n'est pas le maire de Paris, de Lyon ou de
+      // Marseille : le secteur est toujours écrit, jamais « Maire de Paris ».
+      const secteur = nomDeSecteur(champ(ligne, 'Libellé du secteur'));
+      const code = [champ(ligne, 'Code de la commune'), normaliserIdentite(secteur)].filter(Boolean).join('-');
+      exercice = { famille: 'arrondissement', role, code: code || null, lieu: secteur };
+      const base = fonctionBrute
+        ? fonction(fonctionBrute, sexe)
+        : feminin
+          ? "Conseillère d'arrondissement"
+          : "Conseiller d'arrondissement";
+      mandat = { type: 'arrondissement', libelle: `${base} (${secteur})`, depuis };
+      break;
+    }
   }
 
-  return { nom, prenom, sexe, dateNaissance: naissance, mandat };
+  return { nom, prenom, sexe, dateNaissance: naissance, mandat, exercice };
 }
 
 // --- Rapprochement ------------------------------------------------------------
@@ -265,6 +382,8 @@ export interface PersonneRne {
   prenom: string;
   dateNaissance: string;
   mandats: MandatLocal[];
+  /** Les lignes d'origine, dans l'ordre de lecture. */
+  lignes: LigneRne[];
 }
 
 export interface CandidatIdentite {
@@ -284,8 +403,18 @@ export function regrouperPersonnes(lignes: LigneRne[]): Map<string, PersonneRne[
   for (const ligne of lignes) {
     const clef = `${normaliserIdentite(ligne.nom)}|${normaliserIdentite(ligne.prenom)}|${ligne.dateNaissance}`;
     const existante = personnes.get(clef);
-    if (existante) existante.mandats.push(ligne.mandat);
-    else personnes.set(clef, { nom: ligne.nom, prenom: ligne.prenom, dateNaissance: ligne.dateNaissance, mandats: [ligne.mandat] });
+    if (existante) {
+      existante.mandats.push(ligne.mandat);
+      existante.lignes.push(ligne);
+    } else {
+      personnes.set(clef, {
+        nom: ligne.nom,
+        prenom: ligne.prenom,
+        dateNaissance: ligne.dateNaissance,
+        mandats: [ligne.mandat],
+        lignes: [ligne],
+      });
+    }
   }
 
   // Index par nom et date, comme `construireIndexPersonnes`.
@@ -343,26 +472,82 @@ export function prenomsCompatibles(a: string, b: string): boolean {
 }
 
 /**
- * Mandats d'un candidat, ou `null` sans certitude. Mêmes niveaux que
- * `rattacher` : A si nom, prénom et date concordent ; B si nom et date
- * concordent pour une seule personne dont le prénom est compatible (prénom
- * d'usage, prénoms multiples, coquille d'un des deux fichiers) ; rien sinon.
+ * La personne du répertoire qui correspond à une identité, ou `null` sans
+ * certitude. Mêmes niveaux que `rattacher` : A si nom, prénom et date
+ * concordent ; B si nom et date concordent pour une seule personne dont le
+ * prénom est compatible (prénom d'usage, prénoms multiples, coquille d'un des
+ * deux fichiers) ; rien sinon.
  */
+export function trouverPersonne(
+  identite: CandidatIdentite,
+  index: Map<string, PersonneRne[]>
+): { confiance: 'A' | 'B'; personne: PersonneRne } | null {
+  const naissance = clefDate(identite.dateNaissance);
+  if (!naissance) return null;
+  const personnes = index.get(`${normaliserIdentite(identite.nom)}|${naissance}`);
+  if (!personnes || personnes.length === 0) return null;
+
+  const prenom = normaliserIdentite(identite.prenom);
+  const memePrenom = personnes.filter((p) => normaliserIdentite(p.prenom) === prenom);
+  if (memePrenom.length === 1) return { confiance: 'A', personne: memePrenom[0]! };
+  if (memePrenom.length > 1) return null;
+  if (personnes.length === 1 && prenomsCompatibles(identite.prenom, personnes[0]!.prenom)) {
+    return { confiance: 'B', personne: personnes[0]! };
+  }
+  return null;
+}
+
+/** Une personne telle que le répertoire la nomme. */
+export interface IdentiteRne {
+  nom: string;
+  prenom: string;
+  /** AAAA-MM-JJ. */
+  dateNaissance: string;
+}
+
+/** Deux noms partagent-ils un mot (« Bessin-Guérin » / « GUERIN », « Chazé » / « FOUCHER CHAZÉ ») ? */
+function nomsApparentes(a: string, b: string): boolean {
+  const mots = (n: string) => n.split(/[^\p{L}]+/u).map(normaliserIdentite).filter((j) => j.length >= 3);
+  const mb = new Set(mots(b));
+  return mots(a).some((j) => mb.has(j));
+}
+
+/**
+ * Comme `trouverPersonne`, en passant s'il le faut par le nom que le répertoire
+ * donne lui-même à ce parlementaire. Nos fiches portent le nom d'usage de
+ * l'Assemblée ou du Sénat (« Vermorel », « Alexandra Martin (Gironde) »), le
+ * répertoire le sien (« VERMOREL-MARQUES », « MARTIN »).
+ *
+ * `parlementairesRne` : ses fichiers des députés et des sénateurs en exercice.
+ * Même date de naissance, même prénom, un mot du nom en commun et un siège au
+ * Parlement : c'est la même personne, à condition d'être seule dans ce cas.
+ */
+export function trouverParlementaire(
+  identite: CandidatIdentite,
+  index: Map<string, PersonneRne[]>,
+  parlementairesRne: readonly IdentiteRne[]
+): { confiance: 'A' | 'B'; personne: PersonneRne } | null {
+  const directe = trouverPersonne(identite, index);
+  if (directe) return directe;
+
+  const naissance = clefDate(identite.dateNaissance);
+  const prenom = normaliserIdentite(identite.prenom);
+  const noms = new Set(
+    parlementairesRne
+      .filter((p) => p.dateNaissance === naissance && normaliserIdentite(p.prenom) === prenom)
+      .filter((p) => nomsApparentes(p.nom, identite.nom))
+      .map((p) => p.nom)
+  );
+  if (noms.size !== 1) return null;
+  const autrement = trouverPersonne({ ...identite, nom: [...noms][0]! }, index);
+  return autrement && { confiance: 'B', personne: autrement.personne };
+}
+
+/** Mandats d'un candidat, ordonnés, ou `null` sans certitude. */
 export function mandatsDuCandidat(
   candidat: CandidatIdentite,
   index: Map<string, PersonneRne[]>
 ): MandatsRattaches | null {
-  const naissance = clefDate(candidat.dateNaissance);
-  if (!naissance) return null;
-  const personnes = index.get(`${normaliserIdentite(candidat.nom)}|${naissance}`);
-  if (!personnes || personnes.length === 0) return null;
-
-  const prenom = normaliserIdentite(candidat.prenom);
-  const memePrenom = personnes.filter((p) => normaliserIdentite(p.prenom) === prenom);
-  if (memePrenom.length === 1) return { confiance: 'A', mandats: ordonnerMandats(memePrenom[0]!.mandats) };
-  if (memePrenom.length > 1) return null;
-  if (personnes.length === 1 && prenomsCompatibles(candidat.prenom, personnes[0]!.prenom)) {
-    return { confiance: 'B', mandats: ordonnerMandats(personnes[0]!.mandats) };
-  }
-  return null;
+  const trouvee = trouverPersonne(candidat, index);
+  return trouvee && { confiance: trouvee.confiance, mandats: ordonnerMandats(trouvee.personne.mandats) };
 }

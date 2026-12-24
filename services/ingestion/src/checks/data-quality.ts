@@ -133,6 +133,26 @@ export interface SujetLiensReport {
   deadLinks: SujetLiensDeadLinkSample | null; // null si le check HTTP n'a pas été demandé
 }
 
+export interface MaireEnExercice {
+  slug: string;
+  chambre: string;
+  libelle: string;
+  sourceDate: Date;
+}
+
+/**
+ * Parlementaires en exercice affichés avec une mairie. Le cumul n'est légal que
+ * le temps d'un recours : la liste est courte, change, et se relit à l'œil.
+ */
+async function mairesEnExercice(prisma: PrismaClient): Promise<MaireEnExercice[]> {
+  const lignes = await prisma.mandatLocal.findMany({
+    where: { famille: 'commune', role: 'maire', disparuLe: null, reserve: null, parlementaire: { actif: true } },
+    select: { libelle: true, sourceDate: true, parlementaire: { select: { slug: true, chambre: true } } },
+    orderBy: { parlementaire: { slug: 'asc' } },
+  });
+  return lignes.map((l) => ({ slug: l.parlementaire.slug, chambre: l.parlementaire.chambre, libelle: l.libelle, sourceDate: l.sourceDate }));
+}
+
 export interface QualityReport {
   results: CheckResult[];
   multiAmendment: MultiAmendmentReport;
@@ -141,6 +161,8 @@ export interface QualityReport {
   photos: PhotosHttpReport | null;
   /** Détail de l'invariant interventions_orateur_contredit */
   orateursContredits: PaireContredite[];
+  /** Parlementaires en exercice affichés avec une mairie : la liste à relire (#198) */
+  mairesEnExercice: MaireEnExercice[];
   passed: boolean;
   invariantsPassed: boolean;
   thresholdsPassed: boolean;
@@ -2021,6 +2043,44 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
       WHERE source = 'hatvp' AND data_type = 'declarations'
         AND last_modified < now() - interval '30 days'`,
   },
+  // ---- Mandats locaux des parlementaires (#198) ----
+  mandats_locaux_count: {
+    type: 'threshold',
+    // 1 691 mandats publiables pour 1 061 fiches avec le répertoire du
+    // 20/11/2026. Une chute vient d'un rapprochement cassé ou d'un fichier vide.
+    label: 'Mandats locaux en cours de parlementaires, en exercice et anciens',
+    min: 1400,
+    query: `SELECT COUNT(*)::int AS value FROM mandats_locaux WHERE disparu_le IS NULL AND reserve IS NULL`,
+  },
+  mandats_locaux_maires: {
+    type: 'threshold',
+    // 181 le 23/12/2026, dont 171 anciens parlementaires.
+    label: 'Parlementaires, en exercice et anciens, maires aujourd’hui',
+    min: 140,
+    query: `SELECT COUNT(*)::int AS value FROM mandats_locaux
+      WHERE famille = 'commune' AND role = 'maire' AND disparu_le IS NULL AND reserve IS NULL`,
+  },
+  mandats_locaux_deux_maires: {
+    type: 'invariant',
+    label: 'Communes dont deux fiches seraient maires en même temps',
+    min: 0,
+    max: 0,
+    // Une commune n'a qu'un maire : deux fiches, c'est un homonyme rattaché à tort.
+    query: `SELECT COUNT(*)::int AS value FROM (
+      SELECT code_collectivite FROM mandats_locaux
+      WHERE famille = 'commune' AND role = 'maire' AND disparu_le IS NULL AND reserve IS NULL
+      GROUP BY code_collectivite HAVING COUNT(*) > 1) x`,
+  },
+  mandats_locaux_repertoire_perime: {
+    type: 'invariant',
+    label: 'Répertoire national des élus : fichier des maires vieux de plus de 6 mois',
+    min: 0,
+    max: 0,
+    // Publié chaque trimestre. Au-delà, des mairies quittées resteraient affichées.
+    query: `SELECT COUNT(*)::int AS value FROM source_states
+      WHERE source = 'interieur' AND data_type = 'mandats_locaux'
+        AND last_modified < now() - interval '6 months'`,
+  },
   interventions_count: {
     type: 'threshold',
     // Relevé de 70 000 au passage des débats AN à syceron. Ramené de 600 000
@@ -2993,6 +3053,7 @@ export async function runDataQualityChecks(
     sujetLiens,
     photos,
     orateursContredits,
+    mairesEnExercice: await mairesEnExercice(prisma),
     passed: results.every((r) => r.passed),
     invariantsPassed: invariantResults.every((r) => r.passed),
     thresholdsPassed: thresholdResults.every((r) => r.passed),
@@ -3119,6 +3180,15 @@ export function printReport(report: QualityReport): void {
     }
     if (report.orateursContredits.length > 20) console.log(`       ... et ${report.orateursContredits.length - 20} autres`);
     console.log("       Correction : corriger-orateurs-an\n");
+  }
+
+  // Mairies de parlementaires en exercice (informatif, à relire)
+  if (report.mairesEnExercice.length > 0) {
+    console.log('--- Parlementaires en exercice affichés comme maires (à relire) ---\n');
+    for (const m of report.mairesEnExercice) {
+      console.log(`       ${m.slug} (${m.chambre}) : ${m.libelle}, répertoire du ${m.sourceDate.toISOString().slice(0, 10)}`);
+    }
+    console.log();
   }
 
   // Summary

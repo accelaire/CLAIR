@@ -47,7 +47,7 @@ Diagrammes entité-relation de la base, générés depuis [`apps/api/prisma/sche
 
 ## 🗺️ Vue d'ensemble des relations
 
-Les 98 relations entre tables, sans les colonnes. Les 12 tables sans clé étrangère (`evenements_institutionnels`, `candidats_mandats_locaux`, `legi_textes`, `legi_articles`, `textes_senat`, `resumes_renvois`, `sync_logs`, `source_states`, `feedbacks`, `une_passages`, `embeddings`, `llm_appels`) n'y figurent pas ; elles sont détaillées plus bas.
+Les 99 relations entre tables, sans les colonnes. Les 12 tables sans clé étrangère (`evenements_institutionnels`, `candidats_mandats_locaux`, `legi_textes`, `legi_articles`, `textes_senat`, `resumes_renvois`, `sync_logs`, `source_states`, `feedbacks`, `une_passages`, `embeddings`, `llm_appels`) n'y figurent pas ; elles sont détaillées plus bas.
 
 <Mermaid
   title="Toutes les relations"
@@ -55,6 +55,7 @@ Les 98 relations entre tables, sans les colonnes. Les 12 tables sans clé étran
     groupes_politiques |o--o{ parlementaires : "groupe_id"
     circonscriptions |o--o{ parlementaires : "circonscription_id"
     parlementaires ||--o{ parlementaires_identifiants : "personne_id"
+    parlementaires ||--o{ mandats_locaux : "parlementaire_id"
     parlementaires ||--o{ mandats_parlementaires : "personne_id"
     groupes_politiques |o--o{ mandats_parlementaires : "groupe_id"
     circonscriptions |o--o{ mandats_parlementaires : "circonscription_id"
@@ -613,6 +614,8 @@ Les 98 relations entre tables, sans les colonnes. Les 12 tables sans clé étran
         int nombre_pour
         int nombre_contre
         int nombre_abstention
+        bool votes_complets
+        jsonb ventilation_publiee  "nullable"
         text[] tags
         int importance
         text texte_id  "nullable"
@@ -1014,6 +1017,34 @@ Une personne listée par la HATVP pointe vers sa fiche (`parlementaires`) et ver
     parlementaires |o--o{ hatvp_declarants : "parlementaire_id"
     membres_gouvernement |o--o{ hatvp_declarants : "membre_gouvernement_id"
     hatvp_declarants ||--o{ hatvp_declarations : "declarant_id"
+`}
+/>
+
+## Mandats locaux
+
+Un mandat local pointe vers la fiche de la personne (`parlementaires`), en exercice ou ancienne. `cle` l'identifie d'une version du Répertoire national des élus à l'autre.
+
+<Mermaid
+  title="Mandats locaux"
+  chart={`erDiagram
+    mandats_locaux {
+        text id PK
+        text parlementaire_id FK
+        text cle
+        text famille
+        text role
+        text libelle
+        text lieu  "nullable"
+        text code_collectivite  "nullable"
+        timestamp date_debut  "nullable"
+        timestamp source_date
+        text confiance
+        timestamp disparu_le  "nullable"
+        text reserve  "nullable"
+        timestamp created_at
+        timestamp updated_at
+    }
+    parlementaires ||--o{ mandats_locaux : "parlementaire_id"
 `}
 />
 
