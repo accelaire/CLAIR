@@ -2238,6 +2238,7 @@ model Lobbyiste {
   defautDeclaration Boolean   @default(false) @map("defaut_declaration") // Signalé par la HATVP sur le dernier exercice clos
 
   nbLobbyistes Int?    @map("nb_lobbyistes") // Personnes nommées au registre
+  nbActivites  Int     @default(0) @map("nb_activites") // Fiches au répertoire du jour, sans les retirées
   siteWeb      String? @map("site_web")
 
   // `nom` est la dénomination du registre (« UN NAT ASS PARENT AMIS PERSO HAND MENTAL »)
@@ -2289,6 +2290,7 @@ model ExerciceLobby {
   sansActivite      Boolean   @default(false) @map("sans_activite") // Déclarée comme telle par l'organisation
   defautDeclaration Boolean   @default(false) @map("defaut_declaration") // Signalé par la HATVP
   datePublication   DateTime? @map("date_publication") @db.Date
+  retireLe          DateTime? @map("retire_le") @db.Date // Absence du répertoire constatée ce jour
 
   activites ActiviteLobby[]
 
@@ -2330,6 +2332,12 @@ model ActiviteLobby {
 
   empreinte String // Des champs ci-dessus : dit si la fiche a changé sans la relire
 
+  // Une fiche que la HATVP retire est gardée et datée, jamais effacée. Elle
+  // n'entre dans aucun compteur. La HATVP ne dit pas pourquoi elle la retire.
+  retireeLe          DateTime? @map("retiree_le") @db.Date // Absence constatée ce jour
+  dernierePresenceLe DateTime? @map("derniere_presence_le") @db.Date // Si on ne l'a pas vue la veille du constat
+  masquee            String? // Retirée et non affichée : 'doublon' (recalculé), 'demande' (à la main)
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @default(now()) @map("updated_at")
 
@@ -2356,6 +2364,7 @@ model ClientLobby {
   ancien        Boolean // Signalé comme ancien client par la HATVP
   dateAjout     DateTime? @map("date_ajout") @db.Date
   dateCessation DateTime? @map("date_cessation") @db.Date
+  retireLe      DateTime? @map("retire_le") @db.Date // Absence du répertoire constatée ce jour
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @default(now()) @map("updated_at")

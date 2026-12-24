@@ -3186,6 +3186,45 @@ program
     }
   });
 
+program
+  .command('reprendre-registre-lobbying')
+  .argument('<fichier>', 'Ancien agora_repertoire_opendata.json')
+  .requiredOption('--jour <AAAA-MM-JJ>', 'Date de publication de ce fichier')
+  .option('--constat <AAAA-MM-JJ>', "Date où l'absence a été constatée (défaut : aujourd'hui)")
+  .description('Reprendre d\'un ancien répertoire HATVP les déclarations retirées depuis (après une synchro du lobbying)')
+  .action(async (fichier: string, options: { jour: string; constat?: string }) => {
+    try {
+      const { reprendreRepertoireAncien } = await import('./workers/registre-lobbying.js');
+      const { lireRepertoire } = await import('./sources/hatvp/repertoire.js');
+      const fs = await import('fs');
+      const constat = options.constat ?? new Date().toISOString().slice(0, 10);
+      for (const jour of [options.jour, constat]) if (!/^\d{4}-\d{2}-\d{2}$/.test(jour)) throw new Error(`Date illisible : ${jour}`);
+      const r = await reprendreRepertoireAncien(lireRepertoire(JSON.parse(await fs.promises.readFile(fichier, 'utf-8'))), { jourDuFichier: options.jour, constat });
+      console.log(`${r.activites} activités, ${r.exercices} exercices et ${r.clients} clients repris ; ${r.sansOrganisation} organisations inconnues en base`);
+      process.exit(0);
+    } catch (error) {
+      logger.error({ error: errorMessage(error) }, 'reprendre-registre-lobbying failed');
+      process.exit(1);
+    }
+  });
+
+program
+  .command('masquer-activite-lobbying')
+  .argument('<fiche>', "Identifiant HATVP de la fiche d'activité")
+  .option('--retablir', 'La montrer de nouveau')
+  .description('Masquer une fiche de lobbying retirée du répertoire, sur demande de rectification')
+  .action(async (fiche: string, options: { retablir?: boolean }) => {
+    try {
+      const { masquerActivite } = await import('./workers/registre-lobbying.js');
+      await masquerActivite(fiche, !options.retablir);
+      console.log(`Fiche ${fiche} ${options.retablir ? 'visible' : 'masquée'}`);
+      process.exit(0);
+    } catch (error) {
+      logger.error({ error: errorMessage(error) }, 'masquer-activite-lobbying failed');
+      process.exit(1);
+    }
+  });
+
 // =============================================================================
 // COMMANDES: application des lois (G3, #126)
 // =============================================================================

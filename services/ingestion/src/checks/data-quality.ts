@@ -2239,7 +2239,7 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
     query: `SELECT COUNT(*)::int AS value FROM lobbyistes l
             LEFT JOIN LATERAL (
               SELECT * FROM exercices_lobby e
-              WHERE e.lobbyiste_id = l.id AND e.montant_libelle IS NOT NULL
+              WHERE e.lobbyiste_id = l.id AND e.montant_libelle IS NOT NULL AND e.retire_le IS NULL
               ORDER BY e.date_fin DESC, e.date_debut DESC, e.id DESC LIMIT 1
             ) d ON true
             WHERE l.sorti_du_registre_le IS NULL
@@ -2276,7 +2276,24 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
     type: 'threshold',
     label: 'Nombre d\'activités de lobbying',
     min: 100000,
-    query: `SELECT COUNT(*)::int AS value FROM activites_lobby`,
+    query: `SELECT COUNT(*)::int AS value FROM activites_lobby WHERE retiree_le IS NULL`,
+  },
+  lobbyistes_compteur_activites: {
+    type: 'invariant',
+    label: 'Lobbyistes dont le nombre d\'activités affiché n\'est pas celui de leurs fiches au répertoire',
+    min: 0,
+    max: 0,
+    query: `SELECT COUNT(*)::int AS value FROM lobbyistes l
+            WHERE l.nb_activites <> (SELECT COUNT(*) FROM activites_lobby a WHERE a.lobbyiste_id = l.id AND a.retiree_le IS NULL)`,
+  },
+  activites_lobby_sorties_non_datees: {
+    type: 'invariant',
+    // Une fiche retirée ne doit jamais passer pour publiée.
+    label: 'Activités d\'organisations sorties du répertoire, non datées comme retirées',
+    min: 0,
+    max: 0,
+    query: `SELECT COUNT(*)::int AS value FROM activites_lobby a JOIN lobbyistes l ON l.id = a.lobbyiste_id
+            WHERE l.sorti_du_registre_le IS NOT NULL AND a.retiree_le IS NULL`,
   },
   dossiers_count: {
     type: 'threshold',

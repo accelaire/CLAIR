@@ -2,10 +2,11 @@
 // Répertoire des représentants d'intérêts (HATVP) : ingestion
 // =============================================================================
 //
-// Miroir du répertoire du jour pour les organisations inscrites : exercices,
-// fiches d'activité et clients absents du fichier sont supprimés. Une
-// organisation absente du fichier est gardée en base, datée, sans toucher à ce
-// qu'on sait d'elle (sa date de désinscription, que la HATVP ne publie plus).
+// Rien n'est jamais effacé. Ce que la HATVP retire du répertoire (organisation,
+// exercice, fiche d'activité, client) est daté du jour où CLAIR constate son
+// absence, et sort des compteurs. Elle retire les organisations désinscrites au
+// bout d'environ cinq ans, et des fiches d'organisations toujours inscrites
+// (227 entre août et décembre 2026), sans dire pourquoi.
 //
 // Rien n'est écrit si le fichier change de forme, s'il porte une tranche de
 // dépenses inconnue, ou s'il perd plus de 5 % des organisations ou des
@@ -44,7 +45,7 @@ export interface OptionsRegistre {
 
 export interface RapportRegistre {
   lobbyistes: { created: number; updated: number };
-  activites: { created: number; updated: number; deleted: number };
+  activites: { created: number; updated: number; retirees: number };
 }
 
 export async function syncLobbyistes(options: OptionsRegistre = {}): Promise<RapportRegistre> {
@@ -72,7 +73,7 @@ export async function enregistrerRepertoire(
     const refus = refusDuRegistre({
       inscrites: mouvements.inscrites,
       sorties: mouvements.sorties.length,
-      activitesEnBase: await db().activiteLobby.count({ where: { lobbyiste: { sortiDuRegistreLe: null } } }),
+      activitesEnBase: await db().activiteLobby.count({ where: { retireeLe: null, lobbyiste: { sortiDuRegistreLe: null } } }),
       activitesDuFichier: nbActivites,
       activitesIllisibles: ecarts.activitesIllisibles,
     });
@@ -112,6 +113,13 @@ export async function enregistrerRepertoire(
   for (const l of [...enBase, ...crees]) if (l.identifiantNational) idParIdentifiant.set(l.identifiantNational, l.id);
   const lues = organisations.map((o) => ({ o, lobbyisteId: idParIdentifiant.get(o.identifiantNational)! }));
   const duFichier = new Set(lues.map((l) => l.lobbyisteId));
+  const constat = jour(aujourdhui);
+  const sorties = new Set(mouvements?.sorties);
+  /** Ce qui vient de disparaître du répertoire, y compris avec son organisation. Le reste est déjà daté. */
+  const aRetirer = <E extends { id: unknown }>(existants: readonly E[], absents: readonly E[], organisation: (e: E) => string, retire: (e: E) => Date | null) => {
+    const disparus = new Set(absents.map((e) => e.id));
+    return existants.filter((e) => retire(e) === null && (disparus.has(e.id) || sorties.has(organisation(e))));
+  };
 
   // --- Secteurs, exercices, clients ------------------------------------------
   const secteurs = differencier(
@@ -123,17 +131,21 @@ export async function enregistrerRepertoire(
   for (const lot of tranches(secteurs.aSupprimer, TAILLE_LOT)) await db().lobbyisteSecteur.deleteMany({ where: { id: { in: lot.map((p) => p.id) } } });
   for (const lot of tranches(secteurs.aCreer, TAILLE_LOT)) await db().lobbyisteSecteur.createMany({ data: lot });
 
+  const exercicesEnBase = await db().exerciceLobby.findMany();
   const exercices = differencier(
-    (await db().exerciceLobby.findMany()).filter((e) => duFichier.has(e.lobbyisteId)),
+    exercicesEnBase.filter((e) => duFichier.has(e.lobbyisteId)),
     lues.flatMap(({ o, lobbyisteId }) => o.exercices.map((e) => ligneExercice(e, lobbyisteId))),
     { existant: (e) => String(e.id), voulu: (e) => String(e.id) },
-    ['lobbyisteId', 'dateDebut', 'dateFin', 'montantLibelle', 'montantMin', 'montantMax', 'effectif', 'sansActivite', 'defautDeclaration', 'datePublication'],
+    ['lobbyisteId', 'dateDebut', 'dateFin', 'montantLibelle', 'montantMin', 'montantMax', 'effectif', 'sansActivite', 'defautDeclaration', 'datePublication', 'retireLe'],
   );
   for (const lot of tranches(exercices.aCreer, TAILLE_LOT)) await db().exerciceLobby.createMany({ data: lot });
   await modifier(exercices.aModifier, (e, data) => db().exerciceLobby.update({ where: { id: e.id }, data }));
+  const exercicesRetires = aRetirer(exercicesEnBase, exercices.aSupprimer, (e) => e.lobbyisteId, (e) => e.retireLe);
+  for (const lot of tranches(exercicesRetires, TAILLE_LOT)) await db().exerciceLobby.updateMany({ where: { id: { in: lot.map((e) => e.id) } }, data: { retireLe: constat } });
 
+  const clientsEnBase = await db().clientLobby.findMany();
   const clients = differencier(
-    (await db().clientLobby.findMany()).filter((c) => duFichier.has(c.cabinetId)),
+    clientsEnBase.filter((c) => duFichier.has(c.cabinetId)),
     lues.flatMap(({ o, lobbyisteId }) =>
       o.clients.map((c) => ({
         cabinetId: lobbyisteId,
@@ -143,32 +155,33 @@ export async function enregistrerRepertoire(
         ancien: c.ancien,
         dateAjout: jour(c.dateAjout),
         dateCessation: jour(c.dateCessation),
+        retireLe: null,
       })),
     ),
     { existant: (c) => `${c.cabinetId}:${c.identifiantNational}`, voulu: (c) => `${c.cabinetId}:${c.identifiantNational}` },
-    ['nom', 'lobbyisteId', 'ancien', 'dateAjout', 'dateCessation'],
+    ['nom', 'lobbyisteId', 'ancien', 'dateAjout', 'dateCessation', 'retireLe'],
   );
-  for (const lot of tranches(clients.aSupprimer, TAILLE_LOT)) await db().clientLobby.deleteMany({ where: { id: { in: lot.map((c) => c.id) } } });
   for (const lot of tranches(clients.aCreer, TAILLE_LOT)) await db().clientLobby.createMany({ data: lot });
   await modifier(clients.aModifier, (c, data) => db().clientLobby.update({ where: { id: c.id }, data }));
+  const clientsRetires = aRetirer(clientsEnBase, clients.aSupprimer, (c) => c.cabinetId, (c) => c.retireLe);
+  for (const lot of tranches(clientsRetires, TAILLE_LOT)) await db().clientLobby.updateMany({ where: { id: { in: lot.map((c) => c.id) } }, data: { retireLe: constat } });
 
   // --- Activités ---------------------------------------------------------------
-  const activites = { created: 0, updated: 0, deleted: 0 };
+  const activites = { created: 0, updated: 0, retirees: 0 };
   if (options.includeActivites ?? true) {
+    const activitesEnBase = await db().activiteLobby.findMany({ select: { id: true, lobbyisteId: true, empreinte: true, retireeLe: true } });
     const d = differencier(
-      (await db().activiteLobby.findMany({ select: { id: true, lobbyisteId: true, empreinte: true } })).filter((a) => duFichier.has(a.lobbyisteId)),
-      lues.flatMap(({ o, lobbyisteId }) => o.activites.map((a) => ligneActivite(a, lobbyisteId))),
+      activitesEnBase.filter((a) => duFichier.has(a.lobbyisteId)),
+      lues.flatMap(({ o, lobbyisteId }) => o.activites.map((a) => ({ ...ligneActivite(a, lobbyisteId), retireeLe: null, dernierePresenceLe: null }))),
       { existant: (a) => a.id, voulu: (a) => a.id },
-      ['empreinte'],
+      ['empreinte', 'retireeLe'],
     );
     for (const lot of tranches(d.aCreer, TAILLE_LOT)) await db().activiteLobby.createMany({ data: lot });
     await modifier(d.aModifier, (a, data) => db().activiteLobby.update({ where: { id: a.id }, data }));
-    for (const lot of tranches(d.aSupprimer, TAILLE_LOT)) await db().activiteLobby.deleteMany({ where: { id: { in: lot.map((a) => a.id) } } });
-    Object.assign(activites, { created: d.aCreer.length, updated: d.aModifier.length, deleted: d.aSupprimer.length });
-
-    // Après les activités : supprimer un exercice supprime les siennes, et
-    // une fiche peut avoir changé d'exercice.
-    for (const lot of tranches(exercices.aSupprimer, TAILLE_LOT)) await db().exerciceLobby.deleteMany({ where: { id: { in: lot.map((e) => e.id) } } });
+    const retirees = aRetirer(activitesEnBase, d.aSupprimer, (a) => a.lobbyisteId, (a) => a.retireeLe);
+    for (const lot of tranches(retirees, TAILLE_LOT)) await db().activiteLobby.updateMany({ where: { id: { in: lot.map((a) => a.id) } }, data: { retireeLe: constat } });
+    Object.assign(activites, { created: d.aCreer.length, updated: d.aModifier.length, retirees: retirees.length });
+    await recalculerActivites();
   }
 
   const rapport: RapportRegistre = { lobbyistes: { created: crees.length, updated: orgs.aModifier.length }, activites };
@@ -177,13 +190,137 @@ export async function enregistrerRepertoire(
       ...rapport,
       sorties: mouvements?.sorties.length ?? null,
       retours: mouvements?.retours.length ?? null,
-      secteurs: bilan(secteurs),
-      exercices: bilan(exercices),
-      clients: bilan(clients),
+      secteurs: { ...bilan(secteurs), supprimes: secteurs.aSupprimer.length },
+      exercices: { ...bilan(exercices), retires: exercicesRetires.length },
+      clients: { ...bilan(clients), retires: clientsRetires.length },
     },
     'Répertoire HATVP enregistré',
   );
   return rapport;
+}
+
+/**
+ * Compteur de chaque organisation, et fiches retirées à ne pas montrer : celles
+ * dont le même objet est encore publié pour le même exercice (une saisie en
+ * double que l'organisation a corrigée). Une fiche masquée à la main le reste.
+ */
+async function recalculerActivites(): Promise<void> {
+  // Republiée depuis : elle n'est plus le double de personne.
+  await db().$executeRaw`UPDATE activites_lobby SET masquee = NULL WHERE retiree_le IS NULL AND masquee = 'doublon'`;
+  // Une recherche par fiche retirée, par l'index sur l'organisation : une
+  // jointure des deux côtés durait plus d'une minute après un chargement.
+  await db().$executeRaw`
+    WITH retirees AS MATERIALIZED (
+      SELECT a.id, a.masquee, a.lobbyiste_id, LOWER(a.objet) AS objet, e.date_debut, e.date_fin
+      FROM activites_lobby a JOIN exercices_lobby e ON e.id = a.exercice_id
+      WHERE a.retiree_le IS NOT NULL AND a.masquee IS DISTINCT FROM 'demande'
+    ), voulu AS (
+      SELECT r.id, r.masquee, CASE WHEN d.id IS NOT NULL THEN 'doublon' END AS valeur
+      FROM retirees r
+      LEFT JOIN LATERAL (
+        SELECT a.id
+        FROM activites_lobby a JOIN exercices_lobby e ON e.id = a.exercice_id
+        WHERE a.lobbyiste_id = r.lobbyiste_id AND a.retiree_le IS NULL AND LOWER(a.objet) = r.objet
+          AND e.date_debut = r.date_debut AND e.date_fin = r.date_fin
+        LIMIT 1
+      ) d ON true
+    )
+    UPDATE activites_lobby a SET masquee = v.valeur
+    FROM voulu v
+    WHERE v.id = a.id AND v.masquee IS DISTINCT FROM v.valeur`;
+  await db().$executeRaw`
+    UPDATE lobbyistes l
+    SET nb_activites = c.nombre
+    FROM (
+      SELECT o.id, COUNT(a.id)::int AS nombre
+      FROM lobbyistes o LEFT JOIN activites_lobby a ON a.lobbyiste_id = o.id AND a.retiree_le IS NULL
+      GROUP BY o.id
+    ) c
+    WHERE c.id = l.id AND l.nb_activites <> c.nombre`;
+}
+
+export interface RapportImport {
+  activites: number;
+  exercices: number;
+  clients: number;
+  /** Au fichier, mais dont l'organisation n'est pas en base. */
+  sansOrganisation: number;
+}
+
+/**
+ * Reprend d'un ancien fichier du répertoire ce que la HATVP a retiré depuis :
+ * ce qui manque en base est ajouté, daté comme retiré. Rien d'existant n'est
+ * modifié. À lancer après une synchronisation, qui dit ce qui est encore publié.
+ */
+export async function reprendreRepertoireAncien(
+  { organisations }: Repertoire,
+  { jourDuFichier, constat }: { jourDuFichier: string; constat: string },
+): Promise<RapportImport> {
+  if (!(jourDuFichier < constat)) throw new Error(`Le fichier (${jourDuFichier}) doit précéder le constat (${constat})`);
+  const enBase = await db().lobbyiste.findMany({ select: { id: true, identifiantNational: true } });
+  const ids = new Map(enBase.map((l) => [l.identifiantNational, l.id]));
+  const connus = async (lignes: Promise<{ id: unknown }[]>) => new Set((await lignes).map((l) => l.id));
+  const activitesConnues = await connus(db().activiteLobby.findMany({ select: { id: true } }));
+  const exercicesConnus = await connus(db().exerciceLobby.findMany({ select: { id: true } }));
+  const clientsConnus = new Set(
+    (await db().clientLobby.findMany({ select: { cabinetId: true, identifiantNational: true } })).map((c) => `${c.cabinetId}:${c.identifiantNational}`),
+  );
+
+  const retireLe = jour(constat);
+  const lues = organisations.flatMap((o) => {
+    const lobbyisteId = ids.get(o.identifiantNational);
+    return lobbyisteId ? [{ o, lobbyisteId }] : [];
+  });
+  const exercices = lues.flatMap(({ o, lobbyisteId }) =>
+    o.exercices.filter((e) => !exercicesConnus.has(e.id)).map((e) => ({ ...ligneExercice(e, lobbyisteId), retireLe })),
+  );
+  const activites = lues.flatMap(({ o, lobbyisteId }) =>
+    o.activites.filter((a) => !activitesConnues.has(a.id)).map((a) => ({ ...ligneActivite(a, lobbyisteId), retireeLe: retireLe, dernierePresenceLe: jour(jourDuFichier) })),
+  );
+  const clients = lues.flatMap(({ o, lobbyisteId }) =>
+    o.clients.filter((c) => !clientsConnus.has(`${lobbyisteId}:${c.identifiantNational}`)).map((c) => ({
+      cabinetId: lobbyisteId,
+      nom: c.nom,
+      identifiantNational: c.identifiantNational,
+      lobbyisteId: ids.get(c.identifiantNational) ?? null,
+      ancien: c.ancien,
+      dateAjout: jour(c.dateAjout),
+      dateCessation: jour(c.dateCessation),
+      retireLe,
+    })),
+  );
+
+  const libelles = new Map(lues.flatMap(({ o }) => o.activites.flatMap((a) => a.domaines)).map((l) => [identifiantSecteur(l), libelleComplet(l)]));
+  await db().$transaction([
+    db().secteur.createMany({ data: [...libelles].map(([id, label]) => ({ id, label })), skipDuplicates: true }),
+    db().exerciceLobby.createMany({ data: exercices }),
+    db().activiteLobby.createMany({ data: activites }),
+    db().clientLobby.createMany({ data: clients }),
+  ]);
+  await recalculerActivites();
+
+  const rapport: RapportImport = {
+    activites: activites.length,
+    exercices: exercices.length,
+    clients: clients.length,
+    sansOrganisation: organisations.length - lues.length,
+  };
+  logger.info({ ...rapport, jourDuFichier, constat }, 'Déclarations retirées du répertoire reprises');
+  return rapport;
+}
+
+/**
+ * Masque, ou montre de nouveau, une fiche retirée du répertoire, sur demande de
+ * rectification. Une fiche que la HATVP publie encore ne se masque pas ici.
+ */
+export async function masquerActivite(fiche: string, masquer: boolean): Promise<void> {
+  const { count } = await db().activiteLobby.updateMany({
+    where: { id: fiche, retireeLe: { not: null } },
+    data: { masquee: masquer ? 'demande' : null },
+  });
+  if (count === 0) throw new Error(`Fiche ${fiche} inconnue, ou encore publiée par la HATVP`);
+  await recalculerActivites();
+  logger.info({ fiche, masquer }, 'Fiche retirée du répertoire mise à jour');
 }
 
 /** Un libellé par identifiant : deux graphies d'un même secteur réécrivaient tour à tour la même ligne. */
@@ -241,6 +378,7 @@ function ligneExercice(e: ExerciceHatvp, lobbyisteId: string) {
     dateDebut: new Date(`${e.dateDebut}T00:00:00Z`),
     dateFin: new Date(`${e.dateFin}T00:00:00Z`),
     datePublication: jour(e.datePublication),
+    retireLe: null as Date | null,
   };
 }
 
@@ -265,4 +403,4 @@ async function modifier<E, V>(lignes: { existant: E; voulu: V }[], ecrire: (exis
   await Promise.all(lignes.map(({ existant, voulu }) => ecritures(() => ecrire(existant, voulu))));
 }
 
-const bilan = (d: Difference<object, object>) => ({ crees: d.aCreer.length, modifies: d.aModifier.length, supprimes: d.aSupprimer.length });
+const bilan = (d: Difference<object, object>) => ({ crees: d.aCreer.length, modifies: d.aModifier.length });
