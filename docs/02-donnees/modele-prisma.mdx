@@ -2,19 +2,19 @@
 title: "Modèle de Données Prisma"
 sidebar_label: "Modèle Prisma"
 sidebar_icon: "database"
-description: Les 77 modèles Prisma, leurs conventions, les points de modélisation à connaître, la volumétrie en production, ce que l'API n'expose pas, et les migrations.
+description: Les 73 modèles Prisma, leurs conventions, les points de modélisation à connaître, la volumétrie en production, ce que l'API n'expose pas, et les migrations.
 ---
 
 La base est une base **PostgreSQL 17** décrite par un seul fichier : [`apps/api/prisma/schema.prisma`](https://github.com/accelaire/CLAIR/blob/master/apps/api/prisma/schema.prisma). C'est la source de vérité ; cette page en donne une lecture d'ensemble. Les diagrammes sont sur la page [Schémas ERD](/donnees/schemas-erd).
 
-Le schéma compte **77 modèles**, soit 77 tables, plus 2 tables de jointure créées implicitement par Prisma. Il n'y a ni comptes utilisateurs, ni tables d'authentification. La base de production ne contient aucune autre table que celles-ci, hors la table `_prisma_migrations` de Prisma (vérifié le 13 novembre 2026 ; les six tables d'« À la une », ajoutées le 12 décembre 2026, y entrent avec leur migration).
+Le schéma compte **73 modèles**, soit 73 tables, plus 2 tables de jointure créées implicitement par Prisma. Il n'y a ni comptes utilisateurs, ni tables d'authentification. La base de production ne contient aucune autre table que celles-ci, hors la table `_prisma_migrations` de Prisma (vérifié le 13 novembre 2026 ; les six tables d'« À la une », ajoutées le 12 décembre 2026, y entrent avec leur migration).
 
 ---
 
 ## 📐 Conventions
 
 - **Noms** : les modèles et champs Prisma sont en `camelCase` (`DossierLegislatif.dateDepot`) ; tables et colonnes SQL en `snake_case` (`dossiers_legislatifs.date_depot`), par `@map` et `@@map`.
-- **Clés primaires** : UUID stocké en `text` (`@default(uuid())`), sauf `activites_lobby` et `exercices_lobby` (identifiants de la HATVP), `cible_types` et `action_descriptions` (entier auto-incrémenté), `secteurs` (slug) et `intervention_scrutin` (clé composée).
+- **Clés primaires** : UUID stocké en `text` (`@default(uuid())`), sauf `activites_lobby` et `exercices_lobby` (identifiants de la HATVP), `secteurs` (slug) et `intervention_scrutin` (clé composée).
 - **Pas d'enum SQL** : les valeurs fermées (`chambre`, `position`, `sort`, `type`…) sont des `text` validés par le code ; les valeurs admises sont listées en commentaire dans le schéma.
 - **Chambre** : `chambre` vaut `'assemblee'` ou `'senat'` sur toutes les tables qui la portent. `scrutins` admet aussi `'congres'` pour les votes du Congrès du Parlement (uid `VTCG…`, numérotés à part ; `session` et `legislature` y portent la législature de l'Assemblée).
 - **Législature** : 15, 16 ou 17 pour l'Assemblée, et 14 pour les députés (mandats et groupes), les scrutins, les questions, les dossiers législatifs (3 432, de 2012 à 2017) et les amendements (155 477, de juillet 2012 à février 2017). Pour le Sénat, qui n'a pas de législature, la colonne vaut `NULL` sur `scrutins`, `groupes_politiques` et `mandats_parlementaires` (la période est portée par `session` ou `mandature`), et `0` sur `dossiers_legislatifs` et `amendements`, où elle est obligatoire.
@@ -319,7 +319,6 @@ Tables ajoutées le 12 décembre 2026, comptées après le premier passage en pr
 | `ClientLobby` | `clients_lobby` | 23 125 | Clients déclarés, reliés à leur propre fiche (`lobbyiste_id`) par identifiant national, jamais par nom |
 | `Secteur` | `secteurs` | 143 | Secteurs d'activité |
 | `LobbyisteSecteur` | `lobbyistes_secteurs` | 19 097 | Pivot lobbyiste ↔ secteur |
-| `ActionLobby`, `ActionSecteur`, `CibleType`, `ActionDescription` | `actions_lobby`, `actions_secteurs`, `cible_types`, `action_descriptions` | | Ancien modèle, remplacé par `activites_lobby` : ni lu ni écrit depuis décembre 2026, supprimé dans une migration à part |
 
 ### Élections sénatoriales 2026
 
@@ -411,7 +410,6 @@ L'API renvoie l'essentiel de la base, souvent la ligne entière sur les routes d
 | `hatvp_declarations` | `cle_source`, `departement`, `uuid_xml` ; `date_publication`, `document` et `contenu` hors déclaration publiée | `publication` dit l'état (publiée, consultable en préfecture, à venir, en cours) ; `document` est servi en adresse complète sur hatvp.fr |
 | `activites_lobby` | `empreinte`, `masquee`, et toute la fiche quand elle est masquée | Dit à l'ingestion si la fiche a changé ; motif de masquage |
 | `exercices_lobby`, `clients_lobby` | Les lignes retirées du répertoire (`retire_le`) | Gardées en base seulement |
-| `actions_lobby`, `actions_secteurs`, `cible_types`, `action_descriptions` | Tout | Ancien modèle du lobbying, remplacé par `activites_lobby` |
 | `mandats_locaux` | `cle`, `confiance`, `code_collectivite` hors commune, et les mandats clos (`disparu_le`) ou sous réserve (`reserve`) | Seuls les mandats dont `disparu_le` et `reserve` sont nuls sont servis (`codeInsee` pour une commune) |
 | `questions_attributions` | `ministere_ref` | Identifiant de ministère propre à chaque chambre (organe de l'Assemblée, ministère du Sénat) ; l'API donne le libellé et le poste |
 

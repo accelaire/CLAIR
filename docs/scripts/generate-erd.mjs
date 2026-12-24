@@ -114,12 +114,8 @@ const SECTIONS = [
       "exercices_lobby",
       "activites_lobby",
       "clients_lobby",
-      "actions_lobby",
       "secteurs",
       "lobbyistes_secteurs",
-      "actions_secteurs",
-      "cible_types",
-      "action_descriptions",
     ],
   },
   {
