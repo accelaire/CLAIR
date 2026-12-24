@@ -13,7 +13,7 @@ import {
   type ParlementairePromptData,
 } from '../llm/prompts.js';
 import { defautsBio, signatureEditoriale } from '../llm/bio-parlementaire.js';
-import { mandatsContinus } from '../llm/dates-mandats.js';
+import { anneesDeReprise, mandatsContinus } from '../llm/dates-mandats.js';
 import { chargerFonctionsHorsChambre, jourCivil } from './fonctions-hors-chambre.js';
 import { chargerFonctionsLocalesEnVue, chargerMandatsLocauxEnCours } from './mandats-locaux.js';
 import { fetchWikipediaBio } from '../sources/wikipedia/client.js';
@@ -410,6 +410,7 @@ export async function enrichParlementairesIA(
               mandature: m.mandature,
               anneeDebut: m.dateDebut.getUTCFullYear(),
               anneeFin: m.dateFin?.getUTCFullYear() ?? null,
+              reprise: anneesDeReprise(parl.mandatsParlementaires, m.chambre).includes(m.dateDebut.getUTCFullYear()),
             })),
             // Les fonctions gouvernementales du `source_data` sont génériques ou
             // fausses : le prompt reçoit à la place `fonctionsHorsChambre`.

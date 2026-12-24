@@ -81,6 +81,43 @@ describe('defautsDatesMandats — nombre de réélections, reprise après le gou
   });
 });
 
+describe('defautsDatesMandats — siège retrouvé en cours de mandature', () => {
+  const givernet = ctx({
+    mandatsParlementaires: [an(15, '2017-06-21', '2022-06-21'), an(16, '2022-06-22', '2024-06-09'), an(17, '2024-07-08', '2024-10-21'), an(17, '2025-01-24', null)],
+  });
+  it('refuse une élection en 2025, demande « retrouve son siège »', () => {
+    const d = defautsDatesMandats("Elle a été élue députée de l'Ain en 2017, 2022 et 2025.", givernet);
+    expect(d.some(x => x.includes('retrouve son siège'))).toBe(true);
+  });
+  it('ne prend pas une fin de mandat pour une élection', () => {
+    expect(defautsDatesMandats('Élue députée en 2017 puis en 2022 et 2024, réélue, mais son mandat a pris fin en 2025.', givernet)).toEqual([]);
+  });
+  it('accepte la bonne chronologie', () => {
+    expect(defautsDatesMandats("Élue députée en 2017, réélue en 2022 et 2024, elle retrouve son siège en 2025.", givernet)).toEqual([]);
+  });
+  it('une première entrée en cours de mandature reste une élection possible', () => {
+    expect(defautsDatesMandats('Il est élu sénateur en 2019, puis réélu en 2020.',
+      ctx({ mandatsParlementaires: [senat(2017, '2019-08-07', '2020-09-30'), senat(2020, '2020-10-01', null)] }))).toEqual([]);
+  });
+});
+
+describe('defautsDatesMandats — ministre au présent, année en tête de phrase', () => {
+  const canayer = { ...deputee, postesMinisteriels: [{ dateDebut: j('2024-09-21'), dateFin: j('2024-12-23') }] };
+  it('refuse un ministre au présent dont le poste est fini', () => {
+    expect(defautsDatesMandats('Actuellement ministre déléguée chargée de la Famille, elle siège.', canayer)).toHaveLength(1);
+    expect(defautsDatesMandats('Elle est ministre de la Santé.', canayer)).toHaveLength(1);
+    expect(defautsDatesMandats('En 2024, elle est nommée ministre déléguée.', canayer)).toEqual([]);
+    expect(defautsDatesMandats('Elle est ministre de la Santé.', { ...canayer, postesMinisteriels: [{ dateDebut: j('2025-10-12'), dateFin: null }] })).toEqual([]);
+  });
+  it('lit « En 2023, elle a été élue sénatrice » et « devenant sénatrice en 2023 »', () => {
+    const guerin = ctx({ mandatsParlementaires: [senat(2023, '2025-06-01', null)] });
+    expect(defautsDatesMandats('En 2023, elle a été élue sénatrice de la Loire-Atlantique.', guerin)).toHaveLength(1);
+    expect(defautsDatesMandats('Elle choisit une carrière récente, en devenant sénatrice en 2023.', guerin)).toHaveLength(1);
+    expect(defautsDatesMandats('En 2025, elle devient sénatrice de la Loire-Atlantique.', guerin)).toEqual([]);
+    expect(defautsDatesMandats('Candidate malheureuse en 2023, elle est élue sénatrice deux ans après.', guerin)).toEqual([]);
+  });
+});
+
 describe('defautsDatesMandats — mandats locaux', () => {
   it.each([
     'Maire du Bourget depuis 2001, il siège au Sénat.',
@@ -95,6 +132,9 @@ describe('defautsDatesMandats — mandats locaux', () => {
     expect(defautsDatesMandats('Il a été maire du Bourget de 2001 à 2017.', houpert)).toEqual([]);
     expect(defautsDatesMandats('Conseiller municipal à partir de 2020, il est sénateur depuis 2008.', houpert)).toEqual([]);
     expect(defautsDatesMandats('Adjoint des Républicains depuis 2017.', houpert)).toEqual([]);
+    expect(defautsDatesMandats('Il est élu conseiller municipal en 2014.', houpert)).toEqual([]);
+    expect(defautsDatesMandats("Il est conseiller municipal d'Hénin-Beaumont de 2014 à 2017.", houpert)).toEqual([]);
+    expect(defautsDatesMandats('Il est également conseiller municipal à Merville à partir de 2017.', houpert)).toHaveLength(1);
     expect(defautsDatesMandats('Elle est adjointe au maire de Perpignan depuis 2020.', houpert)).toHaveLength(1);
   });
 });

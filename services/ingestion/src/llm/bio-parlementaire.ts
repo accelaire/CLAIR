@@ -229,6 +229,11 @@ const SUJET_ECARTE = new RegExp(
 const CONSEILLER_CONTINU =
   /(?<![\p{L}])(?:conseill|adjoint)[^.]{0,80}(?<![\p{L}])(?:sans\s+(?:discontinuer|interruption)\s+depuis|depuis\s+sans\s+(?:discontinuer|interruption))(?![\p{L}])/iu;
 
+// Consigne ou lacune des données recopiée dans le texte : « un mandat qu'elle
+// exerce sans que la fin ne soit précisée » (Agnès Firmin-Le Bodo).
+const LACUNE_RECOPIEE =
+  /(?<![\p{L}])(?:fin|date|année)s?(?![\p{L}])[^.]{0,40}(?<![\p{L}])(?:non|(?:n['’]est|ne\s+soit|ne\s+sont|n['’]étant|soit)\s+(?:pas\s+)?)\s*(?:précisée?s?|renseignée?s?|connue?s?|publiée?s?)(?![\p{L}])/iu;
+
 export interface DefautsBioContexte {
   actif: boolean;
   chambre: string;
@@ -260,6 +265,7 @@ export function defautsBio(texte: string, ctx: DefautsBioContexte): string[] {
   signaler(DUREE_OUVERTE, 'durée qui court encore');
   signaler(CHIFFRE_ACTIVITE, "chiffre d'activité");
   signaler(CONSEILLER_CONTINU, 'mandat dit continu, ce que les sources ne garantissent pas');
+  signaler(LACUNE_RECOPIEE, 'lacune des données citée : tais-la');
   signaler(SUJET_ECARTE, 'affaire, polémique ou étiquette politique');
 
   const chambre = ctx.chambre === 'senat' ? 'senat' : 'assemblee';

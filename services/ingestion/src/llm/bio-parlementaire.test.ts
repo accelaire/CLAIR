@@ -268,6 +268,7 @@ describe('defautsBio — affaires, polémiques, étiquettes', () => {
     "Aucune controverse majeure n'est associée à son nom.",
     "Son parcours va de la droite vers l'extrême droite.",
     'Elle rejoint la gauche radicale.',
+    "Un mandat qu'elle exerce sans que la fin ne soit précisée.",
     "Conseiller municipal de Rouillac, une fonction qu'il occupe sans interruption depuis.",
   ])('refuse « %s »', texte => expect(defautsBio(texte, ctx)).toHaveLength(1));
 
@@ -275,5 +276,6 @@ describe('defautsBio — affaires, polémiques, étiquettes', () => {
     "Il préside la commission d'enquête sur les cabinets de conseil.",
     'Il siège au groupe Radical, républicain, démocrate et progressiste.',
     'Il a suspendu ses fonctions de maire en 2017.',
+    'Une figure connue, à la fin des années 1990, pour ses travaux.',
   ])('accepte « %s »', texte => expect(defautsBio(texte, ctx)).toEqual([]));
 });

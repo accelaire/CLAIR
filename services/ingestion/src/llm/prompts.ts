@@ -861,6 +861,8 @@ export interface ParlementairePromptData {
     mandature?: number | null;
     anneeDebut: number;
     anneeFin: number | null;
+    /** Siège retrouvé en cours de mandature (retour du gouvernement, suppléance). */
+    reprise?: boolean;
   }[];
 
   // Mandats extraits du sourceData (organes de la chambre ; sans les fonctions
@@ -974,7 +976,7 @@ export function buildParlementaireResumePrompt(data: ParlementairePromptData): s
       const fin = m.anneeFin != null
         ? `${m.anneeFin}`
         : data.actif ? 'en cours' : 'terminé (année non publiée)';
-      parts.push(`${periode} : ${m.anneeDebut} → ${fin}`);
+      parts.push(`${periode} : ${m.anneeDebut} → ${fin}${m.reprise ? ' (siège retrouvé en cours de mandature : ce n\'est pas une réélection)' : ''}`);
     }
     if (data.mandatsParlementaires.length > 1) {
       parts.push("Si tu énumères ses réélections, va jusqu'à la dernière de cette liste.");
