@@ -28,14 +28,14 @@ const FILTRES = [
 const METADATA: Metadata = {
   title: 'Lobbying',
   description:
-    'Organisations de lobbying déclarées auprès de la HATVP. Budget, secteurs d\'activité et actions de représentation d\'intérêts sur CLAIR.vote.',
+    'Organisations de lobbying déclarées auprès de la HATVP. Tranche de dépenses, secteurs et activités déclarées, sur CLAIR.vote.',
   alternates: {
     canonical: `${process.env.NEXT_PUBLIC_APP_URL || 'https://clair.vote'}${CHEMIN}`,
   },
   openGraph: {
     title: 'Lobbying — Données HATVP',
     description:
-      'Explorez les organisations de lobbying. Filtrez par budget, secteur ou type.',
+      'Explorez les organisations de lobbying. Filtrez par secteur ou type.',
   },
 };
 

@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { fetchRessource } from '@/lib/api-server';
+import { fetchFromApi, fetchRessource } from '@/lib/api-server';
+import { TYPES_LOBBYISTE } from '@/lib/lobbying';
 import { LobbyistJsonLd, BreadcrumbJsonLd } from '@/components/seo/JsonLd';
 import PageClient from './PageClient';
-import type { LobbyisteDetail } from './PageClient';
+import type { ActionsResponse, LobbyisteDetail } from './PageClient';
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://clair.vote';
 
@@ -21,14 +22,6 @@ async function getLobbyiste(id: string) {
   return fetchRessource<{ data: LobbyisteDetail }>(`/lobbying/${id}`);
 }
 
-const typeLabels: Record<string, string> = {
-  entreprise: 'Entreprise',
-  association: 'Association',
-  cabinet: 'Cabinet de conseil',
-  syndicat: 'Syndicat',
-  organisation_pro: 'Organisation professionnelle',
-};
-
 export async function generateMetadata({
   params,
 }: {
@@ -39,14 +32,14 @@ export async function generateMetadata({
   if (!data) return {};
 
   const title = `${data.nom} — Lobbying`;
-  const typeLabel = data.type ? typeLabels[data.type] || data.type : null;
+  const typeLabel = data.categorieLibelle ?? (data.type ? TYPES_LOBBYISTE[data.type] : null);
 
   const parts = [
     data.nom,
     typeLabel,
     data.secteur ? `Secteur : ${data.secteur}` : null,
-    data.actions?.length
-      ? `${data.actions.length} action${data.actions.length > 1 ? 's' : ''} de lobbying`
+    data.actionsCount
+      ? `${data.actionsCount.toLocaleString('fr-FR')} activité${data.actionsCount > 1 ? 's distinctes déclarées' : ' déclarée'}`
       : null,
     'Données HATVP sur CLAIR.vote.',
   ];
@@ -84,6 +77,8 @@ export default async function LobbyisteDetailPage({
   // `null` que sur un vrai 404 de l'API, jamais sur une panne.
   if (!data) notFound();
 
+  const actions = await fetchFromApi<ActionsResponse>(`/lobbying/${params.id}/actions?page=1&limit=20`);
+
   return (
     <>
       {data && (
@@ -102,7 +97,6 @@ export default async function LobbyisteDetailPage({
                   }
                 : undefined
             }
-            numberOfEmployees={data.nbLobbyistes || undefined}
           />
           <BreadcrumbJsonLd
             items={[
@@ -116,7 +110,7 @@ export default async function LobbyisteDetailPage({
           />
         </>
       )}
-      <PageClient initialData={response ?? undefined} />
+      <PageClient initialData={response ?? undefined} initialActions={actions ?? undefined} />
     </>
   );
 }

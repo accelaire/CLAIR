@@ -11,21 +11,21 @@ export const metadata: Metadata = {
 const statsExplained = [
   {
     icon: TrendingUp,
-    title: 'Budget déclaré',
+    title: 'Dépenses déclarées',
     description:
-      'Somme des budgets annuels déclarés par les représentants d\u2019intérêts. Ce sont des montants déclaratifs, souvent indiqués par tranches (ex : 100 000 - 200 000 €).',
+      'Sur chaque fiche, la tranche de dépenses du dernier exercice déclaré (ex : entre 100 000 € et 200 000 €). La HATVP ne publie pas de montant exact : CLAIR n\u2019en calcule donc aucun total.',
   },
   {
     icon: Building2,
-    title: 'Nombre de lobbyistes',
+    title: 'Organisations inscrites',
     description:
-      'Nombre de représentants d\u2019intérêts enregistrés auprès de la HATVP : entreprises, associations, cabinets de conseil, syndicats, organisations professionnelles.',
+      'Nombre de représentants d\u2019intérêts inscrits au répertoire de la HATVP : entreprises, associations, cabinets de conseil, syndicats, organisations professionnelles.',
   },
   {
     icon: Briefcase,
-    title: 'Actions',
+    title: 'Activités distinctes',
     description:
-      'Chaque rencontre, communication ou démarche déclarée auprès d\u2019un décideur public. CLAIR compte chaque activité par exercice fiscal.',
+      'Les activités déclarées à la HATVP. Une même activité déclarée sur plusieurs exercices n\u2019est comptée qu\u2019une fois.',
   },
   {
     icon: Users,
@@ -67,30 +67,30 @@ export default function LobbyingComprendrePage() {
           <h2 className="text-2xl font-bold">Ce qui est déclaré</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div className="rounded-lg border bg-card p-4">
-              <h3 className="font-semibold">Actions de lobbying</h3>
+              <h3 className="font-semibold">Activités de lobbying</h3>
               <p className="mt-2 text-sm text-muted-foreground">
-                Chaque rencontre ou communication avec un décideur public doit être déclarée :
-                objet de l&apos;action, cible contactée, texte visé.
+                Une fiche par activité et par exercice : son objet, le type de responsable public
+                visé, le type de décision visée. Ni la date ni la personne rencontrée.
               </p>
             </div>
             <div className="rounded-lg border bg-card p-4">
               <h3 className="font-semibold">Cibles</h3>
               <p className="mt-2 text-sm text-muted-foreground">
-                Qui a été contacté : parlementaires, ministres, conseillers, administration.
-                CLAIR relie ces actions aux fiches des élus concernés.
+                Le type de responsable visé : parlementaires, ministres, conseillers, administration.
+                La HATVP ne publie jamais le nom de la personne contactée.
               </p>
             </div>
             <div className="rounded-lg border bg-card p-4">
-              <h3 className="font-semibold">Budgets</h3>
+              <h3 className="font-semibold">Dépenses</h3>
               <p className="mt-2 text-sm text-muted-foreground">
-                Le budget annuel consacré aux activités de lobbying, déclaré par tranches.
+                Les dépenses de lobbying de chaque exercice, déclarées par tranches.
               </p>
             </div>
             <div className="rounded-lg border bg-card p-4">
               <h3 className="font-semibold">Identité</h3>
               <p className="mt-2 text-sm text-muted-foreground">
                 Nom, type d&apos;organisation (entreprise, association, syndicat...), secteur
-                d&apos;activité, nombre de lobbyistes employés.
+                d&apos;activité, effectif consacré au lobbying.
               </p>
             </div>
           </div>
@@ -100,8 +100,7 @@ export default function LobbyingComprendrePage() {
         <section className="mt-10">
           <h2 className="text-2xl font-bold">Les statistiques sur CLAIR</h2>
           <p className="mt-4 text-muted-foreground">
-            Sur la page Lobbying, CLAIR affiche quatre indicateurs clés calculés à partir des
-            données du registre HATVP.
+            Sur la page Lobbying, CLAIR affiche des indicateurs tirés du registre HATVP.
           </p>
           <div className="mt-6 grid gap-4 sm:grid-cols-2">
             {statsExplained.map((stat) => {

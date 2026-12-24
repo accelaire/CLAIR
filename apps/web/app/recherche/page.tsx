@@ -19,6 +19,7 @@ import { legislatureLabel, mandatureLabel } from '@/lib/periodes';
 import { creditPhoto, libellePoste, moisAnnee, photoDe, type PersonneGouvernement, type PhotoCommons } from '@/lib/gouvernements';
 import { COULEUR_ETAPE, LIBELLE_CHAMBRE, cheminPetition, dateLongue, libelleEtape, signaturesEnClair, type ChambrePetition, type TypeEtapePetition } from '@/lib/petitions';
 import { libelleChambreScrutin, type ChambreScrutin } from '@/lib/chambre-scrutin';
+import { TYPES_LOBBYISTE } from '@/lib/lobbying';
 
 // La recherche présente des personnes, pas des tables : un parlementaire et
 // le membre du Gouvernement qu'il a été font un seul résultat, anciens compris
@@ -123,6 +124,7 @@ interface Lobbyiste {
   id: string;
   nom: string;
   type: string | null;
+  categorieLibelle?: string | null;
   secteur: string | null;
 }
 
@@ -377,7 +379,7 @@ function carteDe(r: Resultat): Carte {
         titre: r.nom,
         badges: [],
         contexte: r.secteur ?? undefined,
-        detail: r.type ?? undefined,
+        detail: r.categorieLibelle ?? (r.type ? TYPES_LOBBYISTE[r.type] : undefined),
         icone,
         teinte,
       };

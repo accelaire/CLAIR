@@ -1,6 +1,7 @@
 import { ImageResponse } from 'next/og';
 import { fetchFromApi } from '@/lib/api-server';
-import { OgLayout, OgStat, OG_SIZE, loadFont } from '@/lib/og';
+import { TYPES_LOBBYISTE } from '@/lib/lobbying';
+import { OgLayout, OG_SIZE, loadFont } from '@/lib/og';
 
 export const runtime = 'nodejs';
 export const contentType = 'image/png';
@@ -11,24 +12,7 @@ interface LobbyisteOg {
   nom: string;
   type: string | null;
   secteur: string | null;
-  budgetAnnuel: number | null;
-  nbLobbyistes: number | null;
-  actions: unknown[];
-}
-
-const typeLabels: Record<string, string> = {
-  entreprise: 'Entreprise',
-  association: 'Association',
-  cabinet: 'Cabinet de conseil',
-  syndicat: 'Syndicat',
-  organisation_pro: 'Organisation professionnelle',
-};
-
-function formatBudget(budget: number | null): string {
-  if (!budget) return 'N/D';
-  if (budget >= 1_000_000) return `${(budget / 1_000_000).toFixed(1)} M\u20ac`;
-  if (budget >= 1_000) return `${(budget / 1_000).toFixed(0)} k\u20ac`;
-  return `${budget} \u20ac`;
+  categorieLibelle?: string | null;
 }
 
 export default async function Image({
@@ -43,7 +27,7 @@ export default async function Image({
   const data = res?.data;
   if (!data) return new Response('Not found', { status: 404 });
 
-  const typeLabel = data.type ? typeLabels[data.type] || data.type : null;
+  const typeLabel = data.categorieLibelle ?? (data.type ? TYPES_LOBBYISTE[data.type] : null);
 
   return new ImageResponse(
     (
@@ -74,18 +58,6 @@ export default async function Image({
           )}
         </div>
 
-        {/* Stats */}
-        <div style={{ display: 'flex', gap: '16px', marginTop: '8px' }}>
-          {data.budgetAnnuel && (
-            <OgStat label="Budget" value={formatBudget(data.budgetAnnuel)} />
-          )}
-          {data.actions?.length > 0 && (
-            <OgStat label="Actions" value={String(data.actions.length)} />
-          )}
-          {data.nbLobbyistes && (
-            <OgStat label="Lobbyistes" value={String(data.nbLobbyistes)} />
-          )}
-        </div>
       </OgLayout>
     ),
     {

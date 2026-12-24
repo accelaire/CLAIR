@@ -1,15 +1,16 @@
 'use client';
 
-import { useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
-import { ArrowLeft, Building2, Calendar, Users, Briefcase, Globe, TrendingUp, ExternalLink } from 'lucide-react';
+import { ArrowLeft, Building2, Calendar, Users, Briefcase, Globe, TrendingUp, ExternalLink, Loader2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { DateRangePicker } from '@/components/DateRangePicker';
-import { useUrlDateRange } from '@/hooks/useUrlFilters';
+import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
+import { formatLocalDate as jourUrl, useUrlDateRange } from '@/hooks/useUrlFilters';
+import { exerciceEnLettres, jourLocal, publicationEnLettres, trancheEnLettres, TYPES_LOBBYISTE } from '@/lib/lobbying';
 import { LobbyisteLogo } from '@/components/lobbying';
+import { STALE_TIME_LISTE_MS } from '@/lib/liste-ssr';
 
 interface Action {
   id: string;
@@ -17,20 +18,16 @@ interface Action {
   cible: string | null;
   cibleNom: string | null;
   dateDebut: string | null;
-  dateFin: string | null;
+  exerciceDebut?: string | null;
+  exerciceFin?: string | null;
   texteVise: string | null;
   texteViseNom: string | null;
-  depute: {
-    id: string;
-    slug: string;
-    nom: string;
-    prenom: string;
-    photoUrl: string | null;
-    groupe: {
-      nom: string;
-      couleur: string | null;
-    } | null;
-  } | null;
+  secteursList?: SecteurRef[];
+}
+
+export interface ActionsResponse {
+  data: Action[];
+  meta: { total: number; page: number; hasNext: boolean };
 }
 
 interface SecteurRef {
@@ -44,38 +41,19 @@ export interface LobbyisteDetail {
   nom: string;
   type: string | null;
   secteur: string | null;
-  budgetAnnuel: number | null;
-  nbLobbyistes: number | null;
+  categorieLibelle?: string | null;
+  budgetLibelle?: string | null;
+  exerciceDebut?: string | null;
+  exerciceFin?: string | null;
+  effectifDeclare?: number | null;
+  defautDeclaration?: boolean;
+  dateCessation?: string | null;
   adresse: string | null;
   ville: string | null;
   siteWeb: string | null;
-  actions: (Action & { secteursList?: SecteurRef[] })[];
+  actionsCount?: number;
   secteursList?: SecteurRef[];
 }
-
-const typeLabels: Record<string, string> = {
-  entreprise: 'Entreprise',
-  association: 'Association',
-  cabinet: 'Cabinet de conseil',
-  syndicat: 'Syndicat',
-  organisation_pro: 'Organisation professionnelle',
-};
-
-const formatBudget = (budget: number | null): string => {
-  if (!budget) return 'Non déclaré';
-  if (budget >= 1000000) return `${(budget / 1000000).toFixed(1)} M€`;
-  if (budget >= 1000) return `${(budget / 1000).toFixed(0)} k€`;
-  return `${budget} €`;
-};
-
-const formatDate = (dateStr: string | null) => {
-  if (!dateStr) return '-';
-  return new Date(dateStr).toLocaleDateString('fr-FR', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-};
 
 // Extraire le secteur entre crochets de la description
 const extractSecteur = (description: string): { secteur: string | null; cleanDescription: string } => {
@@ -118,7 +96,14 @@ const cibleLabels: Record<string, string> = {
   administration: 'Administration',
 };
 
-export default function PageClient({ initialData }: { initialData?: { data: LobbyisteDetail } }) {
+export default function PageClient({
+  initialData,
+  initialActions,
+}: {
+  initialData?: { data: LobbyisteDetail };
+  /** Première page d'activités, sans filtre de dates (rendu serveur). */
+  initialActions?: ActionsResponse;
+}) {
   const params = useParams();
   const router = useRouter();
   const id = params.id as string;
@@ -130,22 +115,32 @@ export default function PageClient({ initialData }: { initialData?: { data: Lobb
     initialData,
   });
 
-  // Filtrer les actions par période
-  const filteredActions = useMemo(() => {
-    if (!data?.data.actions) return [];
-
-    return data.data.actions.filter((action) => {
-      if (!dateRange.from && !dateRange.to) return true;
-
-      const actionDate = action.dateDebut ? new Date(action.dateDebut) : null;
-      if (!actionDate) return true; // Inclure les actions sans date
-
-      if (dateRange.from && actionDate < dateRange.from) return false;
-      if (dateRange.to && actionDate > dateRange.to) return false;
-
-      return true;
-    });
-  }, [data?.data.actions, dateRange.from, dateRange.to]);
+  // Filtre et pagination côté serveur : la fiche comptait et filtrait une liste
+  // coupée à 50, Boury Tallon en a plus de 1 600.
+  const dateFrom = dateRange.from ? jourUrl(dateRange.from) : undefined;
+  const dateTo = dateRange.to ? jourUrl(dateRange.to) : undefined;
+  const filtre = Boolean(dateFrom || dateTo);
+  const {
+    data: pagesActions,
+    isLoading: actionsEnChargement,
+    error: erreurActions,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery<ActionsResponse>({
+    queryKey: ['lobbyiste-actions', id, dateFrom, dateTo],
+    queryFn: ({ pageParam }) =>
+      api
+        .get(`/lobbying/${id}/actions`, { params: { page: pageParam, limit: 20, dateFrom, dateTo } })
+        .then((res) => res.data),
+    getNextPageParam: (derniere) => (derniere.meta.hasNext ? derniere.meta.page + 1 : undefined),
+    initialPageParam: 1,
+    initialData: initialActions && !filtre ? { pages: [initialActions], pageParams: [1] } : undefined,
+    staleTime: STALE_TIME_LISTE_MS,
+  });
+  const { loadMoreRef } = useInfiniteScroll({ hasNextPage, isFetchingNextPage, fetchNextPage });
+  const actions = pagesActions?.pages.flatMap((page) => page.data) ?? [];
+  const total = pagesActions?.pages[0]?.meta.total;
 
   if (isLoading) {
     return (
@@ -174,6 +169,10 @@ export default function PageClient({ initialData }: { initialData?: { data: Lobb
   }
 
   const lobbyiste = data.data;
+  const categorie = lobbyiste.categorieLibelle ?? (lobbyiste.type ? TYPES_LOBBYISTE[lobbyiste.type] : null);
+  const tranche = trancheEnLettres(lobbyiste.budgetLibelle);
+  const exercice = exerciceEnLettres(lobbyiste.exerciceDebut, lobbyiste.exerciceFin);
+  const effectif = lobbyiste.effectifDeclare ?? null;
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -198,9 +197,9 @@ export default function PageClient({ initialData }: { initialData?: { data: Lobb
           <div>
             <h1 className="text-2xl md:text-3xl font-bold mb-2">{lobbyiste.nom}</h1>
             <div className="flex flex-wrap items-center gap-2 text-muted-foreground">
-              {lobbyiste.type && (
+              {categorie && (
                 <span className="px-2 py-0.5 bg-primary/10 text-primary rounded text-sm">
-                  {typeLabels[lobbyiste.type] || lobbyiste.type}
+                  {categorie}
                 </span>
               )}
               {lobbyiste.secteursList && lobbyiste.secteursList.length > 0
@@ -216,6 +215,11 @@ export default function PageClient({ initialData }: { initialData?: { data: Lobb
                 <span className="text-sm font-mono">SIREN: {lobbyiste.siren}</span>
               )}
             </div>
+            {lobbyiste.dateCessation && (
+              <p className="mt-2 text-sm text-muted-foreground">
+                Désinscrite du répertoire le {jourLocal(lobbyiste.dateCessation)}
+              </p>
+            )}
           </div>
         </div>
       </div>
@@ -250,34 +254,44 @@ export default function PageClient({ initialData }: { initialData?: { data: Lobb
 
       {/* Info cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-8">
-        <div className="rounded-lg border bg-card p-4">
-          <div className="flex items-center gap-2 text-muted-foreground mb-1">
-            <TrendingUp className="h-4 w-4" />
-            <span className="text-sm">Budget annuel</span>
+        {(tranche || lobbyiste.defautDeclaration) && (
+          <div className="rounded-lg border bg-card p-4">
+            <div className="flex items-center gap-2 text-muted-foreground mb-1">
+              <TrendingUp className="h-4 w-4" aria-hidden="true" />
+              <span className="text-sm">Dépenses de lobbying</span>
+            </div>
+            <p className="text-lg font-bold">{tranche ?? 'non déclaré'}</p>
+            {tranche && exercice && <p className="text-xs text-muted-foreground">{exercice}</p>}
           </div>
-          <p className="text-xl font-bold">{formatBudget(lobbyiste.budgetAnnuel)}</p>
-        </div>
-        <div className="rounded-lg border bg-card p-4">
-          <div className="flex items-center gap-2 text-muted-foreground mb-1">
-            <Users className="h-4 w-4" />
-            <span className="text-sm">Lobbyistes déclarés</span>
+        )}
+        {effectif !== null && (
+          <div className="rounded-lg border bg-card p-4">
+            <div className="flex items-center gap-2 text-muted-foreground mb-1">
+              <Users className="h-4 w-4" aria-hidden="true" />
+              <span className="text-sm">Effectif déclaré</span>
+            </div>
+            <p className="text-lg font-bold">
+              {effectif.toLocaleString('fr-FR')} {effectif >= 2 ? 'personnes' : 'personne'}
+            </p>
+            {exercice && <p className="text-xs text-muted-foreground">en équivalent temps plein, {exercice}</p>}
           </div>
-          <p className="text-xl font-bold">{lobbyiste.nbLobbyistes ? lobbyiste.nbLobbyistes.toLocaleString('fr-FR') : 'Non déclaré'}</p>
-        </div>
-        <div className="rounded-lg border bg-card p-4">
-          <div className="flex items-center gap-2 text-muted-foreground mb-1">
-            <Briefcase className="h-4 w-4" />
-            <span className="text-sm">Actions déclarées</span>
+        )}
+        {lobbyiste.actionsCount !== undefined && (
+          <div className="rounded-lg border bg-card p-4">
+            <div className="flex items-center gap-2 text-muted-foreground mb-1">
+              <Briefcase className="h-4 w-4" aria-hidden="true" />
+              <span className="text-sm">Activités distinctes</span>
+            </div>
+            <p className="text-lg font-bold">{lobbyiste.actionsCount.toLocaleString('fr-FR')}</p>
           </div>
-          <p className="text-xl font-bold">{lobbyiste.actions.length.toLocaleString('fr-FR')}</p>
-        </div>
+        )}
         {lobbyiste.ville && (
           <div className="rounded-lg border bg-card p-4">
             <div className="flex items-center gap-2 text-muted-foreground mb-1">
               <Building2 className="h-4 w-4" />
               <span className="text-sm">Ville</span>
             </div>
-            <p className="text-xl font-bold">{lobbyiste.ville}</p>
+            <p className="text-lg font-bold">{lobbyiste.ville}</p>
           </div>
         )}
       </div>
@@ -286,28 +300,36 @@ export default function PageClient({ initialData }: { initialData?: { data: Lobb
       <div>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-4">
           <h2 className="text-xl font-semibold">
-            Actions de lobbying ({filteredActions.length.toLocaleString('fr-FR')}{filteredActions.length !== lobbyiste.actions.length ? ` / ${lobbyiste.actions.length.toLocaleString('fr-FR')}` : ''})
+            Activités déclarées{total !== undefined && ` (${total.toLocaleString('fr-FR')}${filtre && lobbyiste.actionsCount !== undefined ? ` sur ${lobbyiste.actionsCount.toLocaleString('fr-FR')}` : ''})`}
           </h2>
         </div>
 
-        {/* Filtre par période */}
+        {/* Filtre sur la date de publication, seule date que donne la HATVP */}
         <div className="mb-6">
           <DateRangePicker
             value={dateRange}
             onChange={setDateRange}
-            placeholder="Filtrer par période"
+            placeholder="Filtrer par date de publication"
           />
         </div>
 
-        {filteredActions.length === 0 ? (
+        {erreurActions ? (
+          <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-destructive">
+            Les activités n&apos;ont pas pu être chargées.
+          </div>
+        ) : actionsEnChargement ? (
+          <div className="space-y-3" aria-busy="true">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className="h-24 animate-pulse rounded-lg bg-muted" />
+            ))}
+          </div>
+        ) : actions.length === 0 ? (
           <div className="rounded-lg border bg-muted/30 p-8 text-center text-muted-foreground">
-            {lobbyiste.actions.length === 0
-              ? 'Aucune action de lobbying déclarée.'
-              : 'Aucune action trouvée pour cette période.'}
+            {filtre ? 'Aucune activité publiée à ces dates.' : 'Aucune activité déclarée.'}
           </div>
         ) : (
           <div className="space-y-3">
-            {filteredActions.map((action) => {
+            {actions.map((action) => {
               const { secteur, cleanDescription } = extractSecteur(action.description || '');
 
               return (
@@ -333,8 +355,8 @@ export default function PageClient({ initialData }: { initialData?: { data: Lobb
                     )}
                     {action.dateDebut && (
                       <span className="flex items-center gap-1 text-muted-foreground text-xs">
-                        <Calendar className="h-3 w-3" />
-                        {formatDate(action.dateDebut)}
+                        <Calendar className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        {publicationEnLettres(action.dateDebut, action.exerciceDebut, action.exerciceFin)}
                       </span>
                     )}
                   </div>
@@ -356,45 +378,18 @@ export default function PageClient({ initialData }: { initialData?: { data: Lobb
                     </p>
                   )}
 
-                  {/* Linked depute if any */}
-                  {action.depute && (
-                    <Link
-                      href={`/deputes/${action.depute.slug}`}
-                      className="inline-flex items-center gap-2 p-2 rounded bg-muted/50 hover:bg-muted transition-colors w-fit"
-                    >
-                      <div className="relative h-8 w-8 flex-shrink-0 overflow-hidden rounded-full bg-muted">
-                        {action.depute.photoUrl ? (
-                          <Image
-                            src={action.depute.photoUrl}
-                            alt={`${action.depute.prenom} ${action.depute.nom}`}
-                            fill
-                            className="object-cover"
-                            unoptimized
-                          />
-                        ) : (
-                          <Users className="absolute inset-0 m-auto h-4 w-4 text-muted-foreground" />
-                        )}
-                      </div>
-                      <div>
-                        <p className="text-sm font-medium">
-                          {action.depute.prenom} {action.depute.nom}
-                        </p>
-                        {action.depute.groupe && (
-                          <p className="text-xs text-muted-foreground flex items-center gap-1">
-                            <span
-                              className="h-2 w-2 rounded-full"
-                              style={{ backgroundColor: action.depute.groupe.couleur || '#888' }}
-                            />
-                            {action.depute.groupe.nom}
-                          </p>
-                        )}
-                      </div>
-                    </Link>
-                  )}
                 </div>
               </div>
             );
             })}
+            <div ref={loadMoreRef} className="flex justify-center py-4">
+              {isFetchingNextPage && (
+                <div className="flex items-center gap-2 text-muted-foreground" role="status">
+                  <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                  <span>Chargement...</span>
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>
