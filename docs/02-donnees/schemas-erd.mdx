@@ -1155,6 +1155,7 @@ Une étape d'agenda pointe vers sa réunion (`reunions`), une étape « rapport 
         float effectif_declare  "nullable"
         bool defaut_declaration
         int nb_lobbyistes  "nullable"
+        int nb_activites
         text site_web  "nullable"
         text nom_usage  "nullable"
         text sigle  "nullable"
@@ -1178,6 +1179,7 @@ Une étape d'agenda pointe vers sa réunion (`reunions`), une étape « rapport 
         bool sans_activite
         bool defaut_declaration
         timestamp date_publication  "nullable"
+        timestamp retire_le  "nullable"
         timestamp created_at
         timestamp updated_at
     }
@@ -1199,6 +1201,9 @@ Une étape d'agenda pointe vers sa réunion (`reunions`), une étape « rapport 
         bool en_propre
         text[] tiers
         text empreinte
+        timestamp retiree_le  "nullable"
+        timestamp derniere_presence_le  "nullable"
+        text masquee  "nullable"
         timestamp created_at
         timestamp updated_at
     }
@@ -1211,6 +1216,7 @@ Une étape d'agenda pointe vers sa réunion (`reunions`), une étape « rapport 
         bool ancien
         timestamp date_ajout  "nullable"
         timestamp date_cessation  "nullable"
+        timestamp retire_le  "nullable"
         timestamp created_at
         timestamp updated_at
     }
