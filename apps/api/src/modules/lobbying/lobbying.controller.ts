@@ -529,6 +529,10 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
       handler: async (request, _reply) => {
         const { id } = lobbyisteParamsSchema.parse(request.params);
         const { page, limit } = pageQuerySchema.parse(request.query);
+        const lobbyiste = await fastify.prisma.lobbyiste.findUnique({ where: { id }, select: { id: true } });
+        if (!lobbyiste) {
+          throw new ApiError(404, 'Lobbyiste non trouvé');
+        }
         const where = filtre(id);
         const organisation = { select: { id: true, nom: true, categorieLibelle: true, siteWeb: true, sortiDuRegistreLe: true } };
 

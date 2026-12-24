@@ -95,7 +95,7 @@ describe('Lobbying : routes', () => {
 
   it('une organisation inconnue répond 404 partout', async () => {
     app.mockPrisma.lobbyiste.findUnique.mockResolvedValue(null);
-    for (const suite of ['', '/activites', '/actions']) expect((await lire(`/${ID}${suite}`)).statut).toBe(404);
+    for (const suite of ['', '/activites', '/actions', '/clients', '/mandats']) expect((await lire(`/${ID}${suite}`)).statut).toBe(404);
     expect((await lire('/activites/INCONNUE')).statut).toBe(404);
   });
 
