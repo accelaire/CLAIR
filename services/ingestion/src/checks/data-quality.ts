@@ -492,6 +492,21 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
         AND a.date_debut < COALESCE(b.date_fin, 'infinity'::timestamp)
         AND b.date_debut < COALESCE(a.date_fin, 'infinity'::timestamp)`,
   },
+  mandats_senat_chevauchants: {
+    type: 'invariant',
+    label: 'Mandats de sénateur qui se chevauchent chez une même personne',
+    min: 0,
+    max: 0,
+    // Une ligne datée du renouvellement, faute de mieux, à côté de la vraie
+    // entrée du remplaçant : sa présence se comptait sur les scrutins d'avant
+    // son arrivée. 16 sénateurs au 24/12/2026 (cf. `ligneParDefaut`).
+    query: `SELECT COUNT(*)::int AS value
+      FROM mandats_parlementaires a
+      JOIN mandats_parlementaires b ON b.personne_id = a.personne_id AND b.chambre = 'senat' AND b.id > a.id
+      WHERE a.chambre = 'senat'
+        AND a.date_debut < COALESCE(b.date_fin, 'infinity'::timestamp)
+        AND b.date_debut < COALESCE(a.date_fin, 'infinity'::timestamp)`,
+  },
   organes_an_au_dela_du_mandat: {
     type: 'invariant',
     label: "Mandats d'organe AN ouverts sans mandat de député ouvert",

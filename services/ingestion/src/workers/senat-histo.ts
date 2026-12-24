@@ -324,6 +324,7 @@ export async function syncSenateursHistoriques(
         groupeId,
         circonscriptionId: circoId,
         commissionPermanente: null,
+        debutsSource: ctxDerives.map((c) => c.dateDebut),
       });
       if (created) result.mandatsCrees++;
       else result.mandatsMisAJour++;

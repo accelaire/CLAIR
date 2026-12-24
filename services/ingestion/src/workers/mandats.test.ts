@@ -850,6 +850,36 @@ describe('upsertMandatParlementaire — Sénat chemin ODSEN (mandat clos, dateFi
     });
   });
 
+  describe('ligne datée du renouvellement faute de vraie entrée (Marc Séné, 24/12/2026)', () => {
+    const j = (d: string) => new Date(`${d}T00:00:00Z`);
+    const parDefaut = { id: 'defaut', personneId: 'P', chambre: 'senat', mandature: 2020, dateDebut: j('2020-10-01'), dateFin: j('2026-09-30'), commissionPermanente: 'eco' };
+    const envoyer = (prisma: never, debut: string, fin: string, debutsSource: Date[]) =>
+      upsertMandatParlementaire(prisma, { ...senatInput(ctxSenatClos(2023, `${debut}T00:00:00Z`, `${fin}T00:00:00Z`)), debutsSource });
+
+    it('la corrige à la vraie entrée au lieu de créer une seconde ligne, et garde la commission', async () => {
+      const { prisma, rows } = makeMockPrisma([{ ...parDefaut }]);
+      expect((await envoyer(prisma, '2025-10-01', '2026-09-30', [j('2025-10-01'), j('2026-10-01')])).created).toBe(false);
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ id: 'defaut', mandature: 2023, dateDebut: j('2025-10-01'), commissionPermanente: 'eco' });
+      // Rejouée, elle ne change plus rien.
+      expect((await envoyer(prisma, '2025-10-01', '2026-09-30', [j('2025-10-01'), j('2026-10-01')])).created).toBe(false);
+      expect(rows).toHaveLength(1);
+    });
+
+    it('ne touche pas une ligne du renouvellement que la source connaît (Agnès Canayer, revenue du gouvernement)', async () => {
+      const { prisma, rows } = makeMockPrisma([{ ...parDefaut, dateFin: j('2024-10-21') }]);
+      expect((await envoyer(prisma, '2025-01-24', '2026-09-30', [j('2020-10-01'), j('2025-01-24')])).created).toBe(true);
+      expect(rows).toHaveLength(2);
+      expect(rows[0]!.dateDebut).toEqual(j('2020-10-01'));
+    });
+
+    it('ne touche pas une ligne qui ne recouvre pas la période', async () => {
+      const { prisma, rows } = makeMockPrisma([{ ...parDefaut, dateDebut: j('2014-10-01'), dateFin: j('2020-09-30') }]);
+      expect((await envoyer(prisma, '2025-10-01', '2026-09-30', [j('2025-10-01')])).created).toBe(true);
+      expect(rows).toHaveLength(2);
+    });
+  });
+
   it('matche une ligne close par sa date de début et met à jour son contexte', async () => {
     const { prisma, rows } = makeMockPrisma([
       {

@@ -409,6 +409,8 @@ export interface UpsertMandatInput {
   commissionPermanente: string | null;
   /** Assemblée : uid du mandat dans la source (PM…), clé de la période (cf. `choisirMandatAN`). */
   mandatUid?: string | null;
+  /** Sénat (ODSEN) : débuts de tous les mandats de la personne dans la source (cf. `ligneParDefaut`). */
+  debutsSource?: readonly Date[];
 }
 
 /**
@@ -671,10 +673,47 @@ async function upsertMandatSenatClos(
   });
   if (ouverte) return { created: false };
 
+  const parDefaut = await ligneParDefaut(prisma, input);
+  if (parDefaut) {
+    await prisma.mandatParlementaire.update({
+      where: { id: parDefaut.id },
+      data: { mandature: ctx.mandature, serie: ctx.serie, dateDebut: ctx.dateDebut, dateFin: ctx.dateFin },
+    });
+    return { created: false };
+  }
+
   await prisma.mandatParlementaire.create({
     data: mandatCreateData(input, ctx.dateDebut),
   });
   return { created: true };
+}
+
+/**
+ * Ligne close que le sync a datée du renouvellement, faute de connaître la vraie
+ * entrée (remplaçant), et qui décrit la période reçue : elle la recouvre, et la
+ * source n'a aucun mandat commencé ce jour-là.
+ *
+ * Sans elle, ODSEN créait une seconde ligne à la vraie date. Le 24/12/2026, 16
+ * sénateurs avaient ainsi deux mandats superposés, et la présence de carrière de
+ * Marc Séné, entré en octobre 2025, tombait à 33 % au lieu de 99 %.
+ */
+async function ligneParDefaut(
+  prisma: PrismaLike,
+  input: UpsertMandatInput,
+): Promise<{ id: string } | null> {
+  if (!input.debutsSource) return null;
+  const connus = new Set(input.debutsSource.map((d) => d.getTime()));
+  const { dateDebut, dateFin } = input.ctx;
+  const closes = await prisma.mandatParlementaire.findMany({
+    where: { personneId: input.personneId, chambre: 'senat', dateFin: { not: null } },
+    select: { id: true, dateDebut: true, dateFin: true },
+    orderBy: [{ dateDebut: 'desc' }, { id: 'asc' }],
+  });
+  return closes.find((m) =>
+    m.dateDebut.getTime() === senatMandatureDebut(m.dateDebut.getUTCFullYear()).getTime()
+    && !connus.has(m.dateDebut.getTime())
+    && m.dateDebut < dateFin!
+    && m.dateFin! > dateDebut) ?? null;
 }
 
 const JOUR_MS = 24 * 60 * 60 * 1000;
