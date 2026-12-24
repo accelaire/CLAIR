@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Database, RefreshCw, Server, FileJson, ExternalLink, Sparkles, HelpCircle, Landmark, Scale, ShieldCheck, CalendarDays, BookOpen } from 'lucide-react';
+import { Database, RefreshCw, Server, FileJson, ExternalLink, Sparkles, HelpCircle, Landmark, Scale, ShieldCheck, CalendarDays, BookOpen, Newspaper } from 'lucide-react';
 
 export const metadata: Metadata = {
   title: 'Méthodologie',
@@ -1172,6 +1172,195 @@ export default function MethodologiePage() {
                 la dernière lecture n&apos;a aucun lien jusqu&apos;à la suivante.
               </li>
             </ul>
+          </div>
+        </div>
+      </div>
+
+      {/* À la une au Parlement : workers/a-la-une/regles.ts (score), juge.ts (rattachement), redaction.ts (contrôles). */}
+      <div id="a-la-une" className="mx-auto mt-16 max-w-4xl scroll-mt-20">
+        <h2 className="flex items-center gap-2 text-2xl font-bold">
+          <Newspaper className="h-6 w-6" />
+          À la une au Parlement
+        </h2>
+        <p className="mt-4 text-muted-foreground">
+          Plusieurs fois par jour (toutes les deux heures dans la journée, et après la mise à jour de la nuit),
+          l&apos;accueil montre 1 à 3 sujets « à chaud » et au plus 1 sujet « de fond », et ce que le Parlement en
+          fait.
+        </p>
+
+        <div className="mt-8 space-y-6">
+          <div className="rounded-lg border p-6">
+            <h3 className="font-semibold">La sélection : un score, sans IA</h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              La sélection repose sur un score de chaleur, sans IA. Il est calculé à partir de signaux datés, chacun pesé
+              puis atténué avec le temps (décroissance exponentielle), avec un plafond par famille.
+            </p>
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full text-left text-sm text-muted-foreground">
+                <thead>
+                  <tr className="border-b text-foreground">
+                    <th scope="col" className="py-2 pr-4 font-medium">Famille de signaux</th>
+                    <th scope="col" className="py-2 pr-4 font-medium">Poids</th>
+                    <th scope="col" className="py-2 pr-4 font-medium">Temps caractéristique</th>
+                    <th scope="col" className="py-2 font-medium">Plafond</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  <tr>
+                    <th scope="row" className="py-2 pr-4 font-medium text-foreground">
+                      Presse (Google Actualités)
+                    </th>
+                    <td className="py-2 pr-4">1 par média distinct</td>
+                    <td className="py-2 pr-4 whitespace-nowrap">12 h</td>
+                    <td className="py-2 whitespace-nowrap">6</td>
+                  </tr>
+                  <tr>
+                    <th scope="row" className="py-2 pr-4 font-medium text-foreground">
+                      Point de l&apos;ordre du jour de la séance publique (d&apos;hier à demain soir)
+                    </th>
+                    <td className="py-2 pr-4">3</td>
+                    <td className="py-2 pr-4 whitespace-nowrap">12 h</td>
+                    <td className="py-2 whitespace-nowrap">4</td>
+                  </tr>
+                  <tr>
+                    <th scope="row" className="py-2 pr-4 font-medium text-foreground">
+                      Vote (4 derniers jours)
+                    </th>
+                    <td className="py-2 pr-4">Son importance de 1 à 5, plus 2 s&apos;il est solennel</td>
+                    <td className="py-2 pr-4 whitespace-nowrap">24 h</td>
+                    <td className="py-2 whitespace-nowrap">6</td>
+                  </tr>
+                  <tr>
+                    <th scope="row" className="py-2 pr-4 font-medium text-foreground">
+                      Événement
+                    </th>
+                    <td className="py-2 pr-4">
+                      Engagement de responsabilité (49.3) : 6, motion de censure : 6, promulgation : 4
+                    </td>
+                    <td className="py-2 pr-4 whitespace-nowrap">48 h</td>
+                    <td className="py-2 whitespace-nowrap">8</td>
+                  </tr>
+                  <tr>
+                    <th scope="row" className="py-2 pr-4 font-medium text-foreground">
+                      Question au Gouvernement
+                    </th>
+                    <td className="py-2 pr-4">1</td>
+                    <td className="py-2 pr-4 whitespace-nowrap">24 h</td>
+                    <td className="py-2 whitespace-nowrap">3</td>
+                  </tr>
+                  <tr>
+                    <th scope="row" className="py-2 pr-4 font-medium text-foreground">
+                      Étape d&apos;une pétition
+                    </th>
+                    <td className="py-2 pr-4">1</td>
+                    <td className="py-2 pr-4 whitespace-nowrap">48 h</td>
+                    <td className="py-2 whitespace-nowrap">2</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="rounded-lg border p-6">
+            <h3 className="font-semibold">Entrer, rester, sortir</h3>
+            <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
+              <li>
+                <strong>Entrée à la une</strong> : une chaleur d&apos;au moins 6 et au moins deux familles de signaux, dont
+                une du Parlement (séance, vote, événement, question, pétition). Une rafale de presse seule ne suffit pas. Un
+                sujet doit être relié à un texte, un sujet ou un vote de CLAIR.
+              </li>
+              <li>
+                <strong>Sortie et durée minimale</strong> : un sujet sort sous 3 (la moitié du seuil d&apos;entrée, pour ne
+                pas clignoter). Sa durée minimale à chaud est de 6 h. Il sort après 7 jours sans nouveau signal du Parlement.
+                Un nouveau sujet ne déloge un sujet à la une que s&apos;il est au moins deux fois plus chaud. Il y a 3 places
+                à chaud et 1 place de fond.
+              </li>
+              <li>
+                <strong>Ordre</strong> : chaleur décroissante, puis date d&apos;entrée, puis identifiant.
+              </li>
+              <li>
+                <strong>De fond</strong> : activité du Parlement sur au moins 3 jours distincts dans les 14 derniers jours,
+                et au moins 3 articles de presse sur 7 jours. Décroissance lente (7 jours), une place et durée minimale de
+                24 h.
+              </li>
+              <li>
+                <strong>À la main</strong> : CLAIR peut mettre un sujet à la une ou en retirer un (rattachement faux, sujet
+                sensible). Un sujet mis à la une à la main est signalé comme tel.
+              </li>
+            </ul>
+          </div>
+
+          <div className="rounded-lg border p-6">
+            <h3 className="font-semibold">La presse</h3>
+            <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
+              <li>
+                <strong>Requêtes fixes</strong> : Google Actualités est interrogé avec des requêtes fixes (« Assemblée
+                nationale », « au Sénat », « projet de loi », « proposition de loi », « député », « 49.3 », « motion de
+                censure », « commission mixte paritaire »…).
+              </li>
+              <li>
+                <strong>Affichage</strong> : la sélection de Google est affichée comme telle, en liens seuls (titre, média,
+                date).
+              </li>
+              <li>
+                <strong>Sont écartés</strong> : sites de partis, syndicats, institutions, réseaux sociaux et titres non
+                latins.
+              </li>
+              <li>
+                <strong>Indisponibilité</strong> : si Google Actualités ne répond pas, l&apos;encart le dit.
+              </li>
+            </ul>
+          </div>
+
+          <div className="rounded-lg border p-6">
+            <h3 className="font-semibold">Le rattachement</h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Un article ou un point de l&apos;ordre du jour est rattaché à un texte selon deux règles.
+            </p>
+            <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
+              <li>
+                <strong>Par identifiant</strong> : quand il y en a un.
+              </li>
+              <li>
+                <strong>Par choix dans une liste fermée</strong> : sinon, un modèle de langage choisit parmi une liste fermée
+                de textes candidats (proposés par similarité), ou répond « aucun ».
+              </li>
+              <li>
+                <strong>Dans le doute, « aucun »</strong> : un parlement étranger, un titre qui ne fait que partager le thème
+                d&apos;un texte, ou un titre qui ne nomme ni le Parlement, ni le Gouvernement, ni une loi.
+              </li>
+            </ul>
+          </div>
+
+          <div className="rounded-lg border p-6">
+            <h3 className="font-semibold">Le titre et le chapô rédigés par IA, et leurs contrôles</h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Ils sont rédigés par IA (Mistral) à partir des seuls faits de la base (navette, votes avec la position des
+              groupes au jour du vote, agenda, événements). La presse sert seulement à savoir de quoi on parle.
+            </p>
+            <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
+              <li>
+                <strong>Contrôles avant publication</strong> : chaque nombre du texte doit figurer dans les faits ; pas de
+                vocabulaire évaluatif ; pas de « la gauche », « la droite » ni « l&apos;opposition » ; un groupe n&apos;est
+                nommé que s&apos;il figure dans les faits ; pas de date relative (« hier », « demain ») ; longueur bornée.
+              </li>
+              <li>
+                <strong>Texte refusé</strong> : un texte refusé deux fois n&apos;est pas publié. Le sujet s&apos;affiche avec
+                son intitulé et ses chiffres.
+              </li>
+              <li>
+                <strong>Réécriture</strong> : le texte est réécrit seulement quand les faits changent.
+              </li>
+            </ul>
+          </div>
+
+          <div className="rounded-lg border p-6">
+            <h3 className="font-semibold">Les chiffres</h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Les chiffres affichés (dernier vote, séance à venir, nombre de médias) sont toujours lus dans la base, jamais
+              écrits par l&apos;IA. Le dernier vote affiché est, dans les 30 derniers jours, un vote sur l&apos;ensemble du texte (ou d&apos;une de ses parties) ou
+              une motion de censure : un vote d&apos;article, d&apos;amendement ou de procédure ne dit pas où en est le texte. Une motion de censure se compte en voix pour.
+            </p>
           </div>
         </div>
       </div>
