@@ -15,6 +15,7 @@ import type { Prisma } from '@prisma/client';
 import { buildMembreGouvernementSearchCondition, buildParlementaireSearchCondition } from '../../utils/search';
 import { fuzzySearchCandidates, type FuzzyCandidate } from '../../utils/fuzzy-search';
 import { GouvernementsService } from '../gouvernements/gouvernements.service';
+import { contientTousLesMots, motsDe, nomDansLaRecherche, nommeLaPersonne, parleDUnElu } from './termes';
 
 export const ROLES_PERSONNE = ['deputes', 'senateurs', 'gouvernement'] as const;
 export type RolePersonne = (typeof ROLES_PERSONNE)[number];
@@ -208,7 +209,9 @@ export interface ResultatPersonnes {
 
 /**
  * Les personnes qui répondent à la recherche, exactes d'abord ; à défaut,
- * les noms les plus proches (Jaro-Winkler), signalés comme approximatifs.
+ * celle que la recherche nomme parmi d'autres mots (« vote marine le pen »,
+ * « panot lfi ») ; à défaut, les noms à une faute de frappe près, signalés
+ * comme approximatifs.
  */
 export async function rechercherPersonnes(fastify: FastifyInstance, terme: string): Promise<ResultatPersonnes> {
   const service = new GouvernementsService(fastify.prisma, fastify.redis);
@@ -224,7 +227,37 @@ export async function rechercherPersonnes(fastify: FastifyInstance, terme: strin
     fastify.prisma.parlementaire.findMany({ select: { id: true, nom: true, prenom: true, slug: true } }),
     fastify.prisma.membreGouvernement.findMany({ select: { id: true, nom: true, prenom: true, slug: true } }),
   ]);
-  const proches = (candidats: FuzzyCandidate[]) => fuzzySearchCandidates(terme, candidats, candidats.length).map((r) => r.id);
+
+  // Le prénom et le nom entiers, au milieu d'autres mots.
+  const mots = motsDe(terme);
+  const nommes = (candidats: FuzzyCandidate[]) => candidats.filter((c) => nommeLaPersonne(mots, c)).map((c) => c.id);
+  const [fichesNommees, membresNommes] = [nommes(fiches), nommes(membres)];
+  if (fichesNommees.length > 0 || membresNommes.length > 0) {
+    const nommees = await reunir(fastify, service, { id: { in: fichesNommees } }, { id: { in: membresNommes } });
+    return { personnes: classerPersonnes(nommees, terme).map((p) => ({ ...p, pertinence: 3 })), approximatif: false };
+  }
+
+  // Le nom seul, une fois retirés les mots qui l'entourent. Il doit commencer
+  // un mot du nom : « combien gagne un député » n'est pas Guy Lengagne. Un élu
+  // se cherche aussi par son lieu (« député du rhône ») : son nom n'a alors
+  // rien de commun avec la recherche.
+  const nom = nomDansLaRecherche(terme);
+  // « député de paris » : « de Paris » s'il existait, sinon « Paris ».
+  const sansParticule = nom?.replace(/^(?:(?:de|des|du|la|le) )+/, '');
+  for (const cherche of new Set([nom, sansParticule])) {
+    if (!cherche) continue;
+    const trouvees = await reunir(
+      fastify,
+      service,
+      buildParlementaireSearchCondition(cherche),
+      buildMembreGouvernementSearchCondition(cherche),
+    );
+    const parLieu = (p: Personne) => parleDUnElu(terme) && !normaliser(`${p.prenom} ${p.nom}`).includes(normaliser(cherche));
+    const retenues = trouvees.filter((p) => contientTousLesMots(`${p.prenom} ${p.nom}`, motsDe(cherche)) || parLieu(p));
+    if (retenues.length > 0) return { personnes: classerPersonnes(retenues, cherche), approximatif: false };
+  }
+
+  const proches = (candidats: FuzzyCandidate[]) => fuzzySearchCandidates(nom ?? terme, candidats, candidats.length).map((r) => r.id);
   const idsFiches = proches(fiches);
   const idsMembres = proches(membres);
   if (idsFiches.length === 0 && idsMembres.length === 0) return { personnes: [], approximatif: false };

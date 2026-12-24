@@ -6,6 +6,8 @@ import { fuzzySearchCandidates, FuzzyCandidate, fuzzySearchGeneric, GenericFuzzy
 import { GouvernementsService } from '../gouvernements/gouvernements.service';
 import { ROLES_PERSONNE, comptesParRole, meilleur, rechercherPersonnes } from './personnes';
 import { AU_REGISTRE } from '../lobbying/registre';
+import { idsParMots } from './par-mots';
+import { nomDansLaRecherche, numeroDeScrutin } from './termes';
 
 // `deputes` et `senateurs` : la recherche par chambre d'avant les personnes,
 // gardée telle quelle pour les clients de l'API (anciens sur `inclureAnciens`).
@@ -34,7 +36,7 @@ const searchQuerySchema = z.object({
 interface CategorySearchResult {
   data: unknown[];
   total: number;
-  /** Noms proches seulement (Jaro-Winkler), aucune correspondance exacte. */
+  /** Noms à une faute de frappe près seulement, aucune correspondance exacte. */
   approximatif?: boolean;
 }
 
@@ -78,7 +80,7 @@ export const searchRoutes: FastifyPluginAsync = async (fastify) => {
       tags: ['Search'],
       summary: 'Recherche globale',
       description:
-        "Recherche dans les personnes (parlementaires et membres du Gouvernement depuis 1959, un résultat par personne, anciens compris), les gouvernements (par leur Premier ministre), les scrutins, lobbyistes, dossiers, groupes, commissions, sujets et pétitions (par titre ou par numéro). Les noms approchants ne sont proposés que si rien ne correspond exactement (`meta.approximatif`).",
+        "Recherche dans les personnes (parlementaires et membres du Gouvernement depuis 1959, un résultat par personne, anciens compris), les gouvernements (par leur Premier ministre), les scrutins, lobbyistes, dossiers, groupes, commissions, sujets et pétitions (par titre ou par numéro). La phrase est cherchée telle quelle, puis ses mots, dans n'importe quel ordre et sans égard aux accents ; « scrutin 9759 » se cherche par son numéro. Les noms approchants, à une ou deux fautes de frappe près, ne sont proposés que si rien ne correspond (`meta.approximatif`).",
       querystring: {
         type: 'object',
         required: ['q'],
@@ -223,6 +225,14 @@ async function searchWithDatabase(
   const searchResults: Partial<Record<string, CategorySearchResult>> = {};
   const personnesTask = rechercherPersonnes(fastify, searchTerm);
   const gouvernementsTask = new GouvernementsService(fastify.prisma, fastify.redis).rechercherGouvernements(searchTerm);
+  // La phrase entière d'abord. Sans résultat dans une catégorie, ses mots, dans
+  // n'importe quel ordre et sans égard aux accents ; sauf si la recherche nomme
+  // une personne ou un gouvernement : « marine le pen » n'est pas un titre.
+  const nommeQuelquUn = Promise.all([personnesTask, gouvernementsTask]).then(
+    ([p, g]) => (p.personnes.length > 0 && !p.approximatif) || g.length > 0,
+  );
+  const parMots: RepliParMots = async (ou) => ((await nommeQuelquUn) ? [] : idsParMots(fastify.prisma, ou, searchTerm));
+  const scrutinCite = numeroDeScrutin(searchTerm);
   const tasks: Promise<void>[] = [
     searchParlementaires(fastify, searchTerm, 'assemblee', pg('deputes').skip, pg('deputes').take, inclureAnciens)
       .then(r => { searchResults.deputes = r; }),
@@ -230,7 +240,8 @@ async function searchWithDatabase(
       .then(r => { searchResults.senateurs = r; }),
     searchExact(
       asSearchDelegate(fastify.prisma.scrutin),
-      { titre: { contains: searchTerm, mode: 'insensitive' as const } },
+      // « scrutin 9759 » : par son numéro.
+      scrutinCite ?? { titre: { contains: searchTerm, mode: 'insensitive' as const } },
       {
         id: true, numero: true, chambre: true, session: true, date: true,
         titre: true, sort: true, typeVote: true, importance: true, tags: true,
@@ -239,6 +250,7 @@ async function searchWithDatabase(
       [{ date: 'desc' }, { numero: 'desc' }],
       pg('scrutins').skip, pg('scrutins').take,
       (s: SearchRow) => ({ ...s, _type: 'scrutin' as const }),
+      scrutinCite ? undefined : { ids: () => parMots('scrutins') },
     ).then(r => { searchResults.scrutins = r; }),
     searchExact(
       asSearchDelegate(fastify.prisma.lobbyiste),
@@ -253,6 +265,7 @@ async function searchWithDatabase(
       undefined,
       pg('lobbyistes').skip, pg('lobbyistes').take,
       (l: SearchRow) => ({ ...l, _type: 'lobbyiste' as const }),
+      { ids: () => parMots('lobbyistes'), garde: AU_REGISTRE },
     ).then(r => { searchResults.lobbyistes = r; }),
     searchExact(
       asSearchDelegate(fastify.prisma.dossierLegislatif),
@@ -267,12 +280,13 @@ async function searchWithDatabase(
       { updatedAt: 'desc' },
       pg('dossiers').skip, pg('dossiers').take,
       (d: SearchRow) => ({ ...d, _type: 'dossier' as const }),
+      { ids: () => parMots('dossiers'), garde: { scrutins: { some: {} } } },
     ).then(r => { searchResults.dossiers = r; }),
     searchGroupes(fastify, searchTerm, pg('groupes').take, pg('groupes').skip)
       .then(r => { searchResults.groupes = r; }),
-    searchCommissions(fastify, searchTerm, pg('commissions').take, pg('commissions').skip)
+    searchCommissions(fastify, searchTerm, pg('commissions').take, pg('commissions').skip, parMots)
       .then(r => { searchResults.commissions = r; }),
-    searchSujets(fastify, searchTerm, pg('sujets').take, pg('sujets').skip)
+    searchSujets(fastify, searchTerm, pg('sujets').take, pg('sujets').skip, parMots)
       .then(r => { searchResults.sujets = r; }),
     // Par titre, ou par numéro (« 3014 » : la pétition n° 3014 de chaque
     // chambre). Les suivies d'abord, puis les plus signées.
@@ -288,6 +302,7 @@ async function searchWithDatabase(
       [{ suivie: 'desc' }, { signatures: { sort: 'desc', nulls: 'last' } }, { chambre: 'asc' }, { numero: 'desc' }],
       pg('petitions').skip, pg('petitions').take,
       (p: SearchRow) => ({ ...p, _type: 'petition' as const }),
+      { ids: () => parMots('petitions') },
     ).then(r => { searchResults.petitions = r; }),
   ];
 
@@ -391,6 +406,9 @@ async function searchWithDatabase(
 // Search helpers
 // =============================================================================
 
+/** Les ids des textes d'une table qui contiennent les mots de la recherche ; vide si elle nomme quelqu'un. */
+type RepliParMots = (ou: Parameters<typeof idsParMots>[1]) => Promise<string[]>;
+
 async function searchExact(
   model: PrismaSearchDelegate,
   where: Record<string, unknown>,
@@ -399,11 +417,17 @@ async function searchExact(
   skip: number,
   take: number,
   transform: (row: SearchRow) => unknown,
+  /** Si `where` ne trouve rien : les ids à servir à la place, et ce que la catégorie exige toujours. */
+  repli?: { ids: () => Promise<string[]>; garde?: Record<string, unknown> },
 ): Promise<CategorySearchResult> {
   const [rows, total] = await Promise.all([
     model.findMany({ where, select, ...(orderBy && { orderBy }), skip, take }),
     model.count({ where }),
   ]);
+  if (total === 0 && repli) {
+    const ids = await repli.ids();
+    if (ids.length > 0) return searchExact(model, { ...repli.garde, id: { in: ids } }, select, orderBy, skip, take, transform);
+  }
   return { data: rows.map(transform), total };
 }
 
@@ -523,7 +547,9 @@ async function fuzzyFallbackGeneric(
 // Recherche groupes politiques
 // =============================================================================
 
-async function searchGroupes(fastify: FastifyInstance, searchTerm: string, limit: number, skip: number): Promise<CategorySearchResult> {
+async function searchGroupes(fastify: FastifyInstance, recherche: string, limit: number, skip: number): Promise<CategorySearchResult> {
+  // « groupe UNT sénat » : le nom du groupe, sans ce qui l'entoure.
+  const searchTerm = nomDansLaRecherche(recherche, 'groupe') ?? recherche;
   const where = {
     actif: true,
     OR: [
@@ -564,6 +590,7 @@ async function searchCommissions(
   searchTerm: string,
   limit: number,
   skip: number,
+  parMots: RepliParMots,
 ): Promise<CategorySearchResult> {
   let approximatif = false;
   let trouvees: Array<{ id: string; nom: string; actif: boolean }> = await fastify.prisma.commission.findMany({
@@ -575,6 +602,12 @@ async function searchCommissions(
     },
     select: { id: true, nom: true, actif: true },
   });
+  if (trouvees.length === 0) {
+    const ids = await parMots('commissions');
+    if (ids.length > 0) {
+      trouvees = await fastify.prisma.commission.findMany({ where: { id: { in: ids } }, select: { id: true, nom: true, actif: true } });
+    }
+  }
   if (trouvees.length > 0) {
     trouvees.sort((a, b) => Number(b.actif) - Number(a.actif) || a.nom.localeCompare(b.nom, 'fr'));
   } else {
@@ -602,7 +635,13 @@ async function searchCommissions(
 // Recherche sujets
 // =============================================================================
 
-async function searchSujets(fastify: FastifyInstance, searchTerm: string, limit: number, skip: number): Promise<CategorySearchResult> {
+async function searchSujets(
+  fastify: FastifyInstance,
+  searchTerm: string,
+  limit: number,
+  skip: number,
+  parMots: RepliParMots,
+): Promise<CategorySearchResult> {
   const where = {
     actif: true,
     OR: [
@@ -611,14 +650,12 @@ async function searchSujets(fastify: FastifyInstance, searchTerm: string, limit:
     ],
   };
 
-  const [rows, dbTotal] = await Promise.all([
-    fastify.prisma.sujet.findMany({ where, select: sujetSelect, orderBy: { scrutinCount: 'desc' as const }, skip, take: limit }),
-    fastify.prisma.sujet.count({ where }),
-  ]);
-
-  if (dbTotal > 0) {
-    return { data: rows.map((s) => ({ ...s, _type: 'sujet' as const })), total: dbTotal };
-  }
+  const exacts = await searchExact(
+    asSearchDelegate(fastify.prisma.sujet), where, sujetSelect, { scrutinCount: 'desc' as const }, skip, limit,
+    (s) => ({ ...s, _type: 'sujet' as const }),
+    { ids: () => parMots('sujets'), garde: { actif: true } },
+  );
+  if (exacts.total > 0) return exacts;
 
   const fuzzy = await fuzzyFallbackGeneric(
     fastify, 'sujet', searchTerm,

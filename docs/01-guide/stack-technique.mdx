@@ -22,7 +22,7 @@ Versions : plage déclarée dans les `package.json`, et entre parenthèses la ve
 - **ORM** : Prisma 5 (5.22.0).
 - **Validation** : Zod 3.
 - **Cache et limitation de débit** : Redis, via ioredis.
-- **Recherche** : requêtes PostgreSQL par Prisma (`contains`, insensible à la casse), puis classement applicatif par similarité Jaro-Winkler (`apps/api/src/utils/fuzzy-search.ts`). Aucun moteur de recherche dédié.
+- **Recherche** : requêtes PostgreSQL par Prisma (`contains`, insensible à la casse), puis recherche mot à mot sans égard aux accents et noms à une ou deux fautes de frappe près (`apps/api/src/utils/fuzzy-search.ts`). Aucun moteur de recherche dédié.
 
 ## 💻 Frontend (`apps/web`)
 

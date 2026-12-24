@@ -94,11 +94,38 @@ export function tokenize(str: string): string[] {
 }
 
 /**
- * Check if a query is a partial prefix match of a target.
- * e.g. "mel" matches "melenchon", "dup" matches "dupont"
+ * Fautes tolérées pour un mot : aucune sous 5 lettres ou dans un nombre, une
+ * jusqu'à 7, deux au-delà. Une similarité (Jaro-Winkler) ne suffit pas à dire
+ * qu'un mot en est un autre mal tapé : elle rapprochait « azerty » d'Azerot et
+ * « 75011 » d'une commission.
  */
-export function isPartialMatch(query: string, target: string): boolean {
-  return target.startsWith(query) || target.includes(query);
+function fautesTolerees(mot: string): number {
+  if (mot.length < 5 || /\d/.test(mot)) return 0;
+  return mot.length < 8 ? 1 : 2;
+}
+
+/** Lettres ajoutées, oubliées, changées ou interverties entre deux mots (distance d'édition). */
+export function distanceDeFrappe(a: string, b: string): number {
+  let avantDerniere: number[] = [];
+  let derniere = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const ligne = [i];
+    for (let j = 1; j <= b.length; j++) {
+      const cout = a[i - 1] === b[j - 1] ? 0 : 1;
+      let d = Math.min(derniere[j]! + 1, ligne[j - 1]! + 1, derniere[j - 1]! + cout);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d = Math.min(d, avantDerniere[j - 2]! + 1);
+      ligne.push(d);
+    }
+    avantDerniere = derniere;
+    derniere = ligne;
+  }
+  return derniere[b.length]!;
+}
+
+/** Vrai si `cherche` est `cible` à quelques fautes de frappe près. */
+export function estUneFauteDeFrappe(cherche: string, cible: string): boolean {
+  const tolerees = fautesTolerees(cherche);
+  return Math.abs(cherche.length - cible.length) <= tolerees && distanceDeFrappe(cherche, cible) <= tolerees;
 }
 
 export interface FuzzyCandidate {
@@ -113,82 +140,51 @@ export interface FuzzyResult {
   score: number;
 }
 
-const JARO_WINKLER_THRESHOLD = 0.82;
 const PARTIAL_MATCH_SCORE = 0.85;
 
 /**
- * Score a single candidate against a search query using multiple strategies:
- * 1. Partial/prefix matching on individual tokens
- * 2. Jaro-Winkler similarity on full name
- * 3. Token-level Jaro-Winkler matching
+ * Note d'une recherche contre les mots d'un nom ou d'un titre : chaque mot
+ * cherché doit en commencer un, ou en être un à une faute de frappe près. 0
+ * sinon ; la similarité ne sert qu'à classer.
+ */
+function noterMots(cherches: readonly string[], cibles: readonly string[]): number {
+  if (cherches.length === 0) return 0;
+  let somme = 0;
+  for (const q of cherches) {
+    let meilleure = 0;
+    for (const c of cibles) {
+      if (c.startsWith(q)) meilleure = Math.max(meilleure, PARTIAL_MATCH_SCORE, jaroWinklerSimilarity(q, c));
+      else if (estUneFauteDeFrappe(q, c)) meilleure = Math.max(meilleure, jaroWinklerSimilarity(q, c));
+    }
+    if (meilleure === 0) return 0;
+    somme += meilleure;
+  }
+  return somme / cherches.length;
+}
+
+/**
+ * Score a single candidate against a search query: every word typed must start
+ * a word of the name, or be one with a typo. Names typed as a single word
+ * (« jeanluc melenchon ») are compared without their spaces.
  *
- * Returns a score between 0 and 1, or 0 if below threshold.
+ * Returns a score between 0 and 1, or 0 if it does not match.
  */
 export function scoreCandidate(query: string, candidate: FuzzyCandidate): number {
-  const normalizedQuery = normalizeForFuzzy(query);
-  const queryTokens = tokenize(query);
+  const cherches = tokenize(query);
+  const prenom = tokenize(candidate.prenom);
+  const nom = tokenize(candidate.nom);
 
-  const nomNorm = normalizeForFuzzy(candidate.nom);
-  const prenomNorm = normalizeForFuzzy(candidate.prenom);
-  const fullName = `${prenomNorm} ${nomNorm}`;
-  const fullNameReversed = `${nomNorm} ${prenomNorm}`;
-  const candidateTokens = tokenize(`${candidate.prenom} ${candidate.nom}`);
+  const parMots = noterMots(cherches, [...prenom, ...nom]);
+  if (parMots > 0) return parMots;
 
-  let bestScore = 0;
-
-  // Strategy 1: Full string Jaro-Winkler
-  const fullScore = Math.max(
-    jaroWinklerSimilarity(normalizedQuery, fullName),
-    jaroWinklerSimilarity(normalizedQuery, fullNameReversed),
-    jaroWinklerSimilarity(normalizedQuery, nomNorm),
-    jaroWinklerSimilarity(normalizedQuery, prenomNorm)
+  const colle = cherches.join('');
+  return Math.max(
+    0,
+    ...[[...prenom, ...nom], [...nom, ...prenom], nom]
+      .map((mots) => mots.join(''))
+      .filter((cible) => estUneFauteDeFrappe(colle, cible))
+      .map((cible) => jaroWinklerSimilarity(colle, cible)),
   );
-  bestScore = Math.max(bestScore, fullScore);
-
-  // Strategy 2: Partial/prefix matching on tokens
-  if (queryTokens.length === 1) {
-    // Single word query — check if it's a prefix of nom or prenom
-    const q = queryTokens[0]!;
-    if (isPartialMatch(q, nomNorm) || isPartialMatch(q, prenomNorm)) {
-      bestScore = Math.max(bestScore, PARTIAL_MATCH_SCORE);
-    }
-    // Also check individual candidate tokens
-    for (const ct of candidateTokens) {
-      if (isPartialMatch(q, ct)) {
-        bestScore = Math.max(bestScore, PARTIAL_MATCH_SCORE);
-      }
-      const tokenScore = jaroWinklerSimilarity(q, ct);
-      bestScore = Math.max(bestScore, tokenScore);
-    }
-  }
-
-  // Strategy 3: Token-level matching (each query token must match at least one candidate token)
-  if (queryTokens.length > 1) {
-    let tokenMatchScore = 0;
-    let allTokensMatched = true;
-
-    for (const qt of queryTokens) {
-      let bestTokenScore = 0;
-      for (const ct of candidateTokens) {
-        // Prefix match bonus
-        if (ct.startsWith(qt)) {
-          bestTokenScore = Math.max(bestTokenScore, PARTIAL_MATCH_SCORE);
-        }
-        bestTokenScore = Math.max(bestTokenScore, jaroWinklerSimilarity(qt, ct));
-      }
-      if (bestTokenScore < JARO_WINKLER_THRESHOLD) {
-        allTokensMatched = false;
-        break;
-      }
-      tokenMatchScore += bestTokenScore;
-    }
-
-    if (allTokensMatched) {
-      bestScore = Math.max(bestScore, tokenMatchScore / queryTokens.length);
-    }
-  }
-
-  return bestScore >= JARO_WINKLER_THRESHOLD ? bestScore : 0;
 }
 
 /**
@@ -223,58 +219,8 @@ export interface GenericFuzzyCandidate {
 }
 
 export function scoreGenericCandidate(query: string, candidate: GenericFuzzyCandidate): number {
-  const normalizedQuery = normalizeForFuzzy(query);
-  const queryTokens = tokenize(query);
-
-  let bestScore = 0;
-
-  for (const label of candidate.labels) {
-    if (!label) continue;
-    const normalizedLabel = normalizeForFuzzy(label);
-    const labelTokens = tokenize(label);
-
-    const fullScore = jaroWinklerSimilarity(normalizedQuery, normalizedLabel);
-    bestScore = Math.max(bestScore, fullScore);
-
-    if (queryTokens.length === 1) {
-      const q = queryTokens[0]!;
-      if (isPartialMatch(q, normalizedLabel)) {
-        bestScore = Math.max(bestScore, PARTIAL_MATCH_SCORE);
-      }
-      for (const lt of labelTokens) {
-        if (isPartialMatch(q, lt)) {
-          bestScore = Math.max(bestScore, PARTIAL_MATCH_SCORE);
-        }
-        bestScore = Math.max(bestScore, jaroWinklerSimilarity(q, lt));
-      }
-    }
-
-    if (queryTokens.length > 1) {
-      let tokenMatchScore = 0;
-      let allTokensMatched = true;
-
-      for (const qt of queryTokens) {
-        let bestTokenScore = 0;
-        for (const lt of labelTokens) {
-          if (lt.startsWith(qt)) {
-            bestTokenScore = Math.max(bestTokenScore, PARTIAL_MATCH_SCORE);
-          }
-          bestTokenScore = Math.max(bestTokenScore, jaroWinklerSimilarity(qt, lt));
-        }
-        if (bestTokenScore < JARO_WINKLER_THRESHOLD) {
-          allTokensMatched = false;
-          break;
-        }
-        tokenMatchScore += bestTokenScore;
-      }
-
-      if (allTokensMatched) {
-        bestScore = Math.max(bestScore, tokenMatchScore / queryTokens.length);
-      }
-    }
-  }
-
-  return bestScore >= JARO_WINKLER_THRESHOLD ? bestScore : 0;
+  const cherches = tokenize(query);
+  return Math.max(0, ...candidate.labels.filter(Boolean).map((label) => noterMots(cherches, tokenize(label))));
 }
 
 export function fuzzySearchGeneric(
