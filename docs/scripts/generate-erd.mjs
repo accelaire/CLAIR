@@ -111,6 +111,9 @@ const SECTIONS = [
     titre: "Lobbying (HATVP)",
     tables: [
       "lobbyistes",
+      "exercices_lobby",
+      "activites_lobby",
+      "clients_lobby",
       "actions_lobby",
       "secteurs",
       "lobbyistes_secteurs",

@@ -2,31 +2,41 @@
 title: "API Lobbying & Représentants d'Intérêts (HATVP)"
 sidebar_label: "Lobbying HATVP"
 sidebar_icon: "building-2"
-description: Données ouvertes de la HATVP sur les représentants d'intérêts, leurs secteurs et leurs actions déclarées.
+description: Données ouvertes de la HATVP sur les représentants d'intérêts, leurs exercices, leurs activités déclarées et leurs clients.
 ---
 
-Les données viennent du répertoire des représentants d'intérêts de la HATVP (voir [Sources de données](/donnees/sources-de-donnees)). Les secteurs sont normalisés dans la table `secteurs` et rattachés aux lobbyistes comme aux actions.
+Les données viennent du répertoire des représentants d'intérêts de la HATVP (voir [Sources de données](/donnees/sources-de-donnees)). Les secteurs sont normalisés dans la table `secteurs` : les organisations et leurs activités se filtrent avec les mêmes slugs.
 
 ## 🏢 Routes
 
 | Méthode | Route | Description |
 | :--- | :--- | :--- |
-| `GET` | `/api/v1/lobbying` | Liste paginée des représentants d'intérêts, filtrable par `secteurs` (slugs séparés par des virgules, tous requis) et `search` (nom) |
-| `GET` | `/api/v1/lobbying/secteurs` | Secteurs normalisés, avec le nombre de lobbyistes et d'actions de chacun |
+| `GET` | `/api/v1/lobbying` | Liste paginée des représentants d'intérêts, filtrable par `secteurs` (slugs séparés par des virgules, tous requis) et `search` (nom, nom d'usage ou sigle) |
+| `GET` | `/api/v1/lobbying/secteurs` | Secteurs normalisés, avec le nombre de lobbyistes et d'activités de chacun |
 | `GET` | `/api/v1/lobbying/stats` | Statistiques d'ensemble : organisations inscrites, activités, répartition par type, secteurs principaux. Aucun total en euros : la HATVP ne publie que des tranches |
-| `GET` | `/api/v1/lobbying/actions` | Actions déclarées, paginées, filtrables notamment par texte visé et par secteurs |
-| `GET` | `/api/v1/lobbying/actions/recent` | Dernières actions déclarées |
-| `GET` | `/api/v1/lobbying/:id` | Fiche d'un représentant d'intérêts, avec ses 50 activités les plus récentes ; `actionsCount` donne le total |
-| `GET` | `/api/v1/lobbying/:id/actions` | Toutes les activités d'un représentant d'intérêts, paginées, filtrables par date de publication (`dateFrom`, `dateTo`) |
+| `GET` | `/api/v1/lobbying/activites` | Activités déclarées, paginées, filtrables par type de responsable visé (`cible`), nature de la décision (`decision`), domaines (`secteurs`), texte (`search`) et date de publication (`dateFrom`, `dateTo`) |
+| `GET` | `/api/v1/lobbying/activites/recentes` | Dernières activités publiées |
+| `GET` | `/api/v1/lobbying/activites/:fiche` | Une fiche d'activité, par son identifiant HATVP, avec tous ses `tiers` |
+| `GET` | `/api/v1/lobbying/:id` | Fiche d'une organisation, avec tous ses exercices et ses 50 activités les plus récentes ; `actionsCount` donne le total |
+| `GET` | `/api/v1/lobbying/:id/activites` | Toutes les activités d'une organisation, paginées, filtrables par `cible` et par date de publication |
+| `GET` | `/api/v1/lobbying/:id/clients` | Clients déclarés par une organisation, paginés |
+| `GET` | `/api/v1/lobbying/:id/mandats` | Organisations inscrites qui la déclarent comme cliente, paginées |
+
+Les anciennes adresses `/actions`, `/actions/recent` et `/:id/actions` rendent les mêmes données. Elles sont dépréciées.
 
 ## 📐 Lire les champs
 
-- **Dépenses** : la HATVP publie une tranche par exercice, jamais un montant. `budgetLibelle` la donne telle quelle, pour l'exercice `exerciceDebut` → `exerciceFin` (le dernier dont le montant est publié). `budgetAnnuel`, déprécié, n'est que la borne basse de cette tranche, `0` pour « < 10 000 € ». Ne pas l'additionner.
+- **Dépenses** : la HATVP publie une tranche par exercice, jamais un montant. `budgetLibelle` la donne telle quelle, pour l'exercice `exerciceDebut` → `exerciceFin` (le dernier dont le montant est publié). `budgetAnnuel`, déprécié, n'est que la borne basse de cette tranche, `0` pour « < 10 000 euros ». Ne pas l'additionner. Sur `/:id`, `dernierExercice` et `exercices` donnent les deux bornes (`montantMin`, `montantMax`).
 - **Effectif** : `effectifDeclare` est l'effectif du même exercice, en équivalent temps plein (`0.2` existe). `nbLobbyistes` compte les personnes nommées au registre.
 - **Défaut de déclaration** : `defautDeclaration` est vrai si la HATVP le signale sur le dernier exercice clos.
 - **Catégorie** : `categorieLibelle` est le libellé officiel ; `type` n'en est qu'un regroupement pour le filtre (`entreprise`, `association`, `cabinet`, `syndicat`, `organisation_pro`, `autre`).
-- **Dates d'une activité** : `dateDebut` est la date de publication de la fiche d'activité, `exerciceDebut` → `exerciceFin` l'exercice déclaré. La HATVP ne publie ni la date de l'action, ni le nom de la personne rencontrée.
-- **Périmètre** : seules les organisations présentes au répertoire du jour sont servies ; les autres répondent 404. `dateCessation` donne la désinscription publiée par la HATVP.
-- **Comptage** : une même activité (même objet, mêmes domaines) déclarée sur plusieurs exercices n'est comptée qu'une fois.
+- **Comptage** : une activité est une fiche d'activité de la HATVP, dont `id` est l'identifiant. La même activité déclarée sur trois exercices compte trois fois.
+- **Dates d'une activité** : `datePublication` est la date de publication de la fiche, `exerciceDebut` → `exerciceFin` l'exercice déclaré. La HATVP ne publie pas la date de l'action.
+- **Responsables publics visés** : `cibles` les donne tous, chacun avec son `type` (le filtre), son `responsable` (la catégorie officielle) et son `organisme` (ministère, autorité ou collectivité).
+- **Noms de personnes** : la HATVP ne demande pas le nom des personnes contactées. `objet`, `observation`, `ciblePrecision` et `actionPrecision` sont des textes libres, où l'organisation nomme parfois quelqu'un. CLAIR les reprend tels quels et n'en tire aucun lien.
+- **Pour le compte de** : `tiers` donne les organisations pour lesquelles l'activité est menée. Les listes n'en donnent que 10, `tiersCount` est leur nombre. `enPropre` est vrai si l'organisation agit aussi, ou seulement, pour elle-même.
+- **Clients** : `lobbyiste` est renseigné quand le client est lui-même inscrit. Le rapprochement se fait par identifiant national, jamais par nom.
+- **Périmètre** : les listes, les compteurs, la recherche et le sitemap ne portent que sur les organisations présentes au répertoire du jour. Une organisation qui n'y est plus répond encore sur `/:id`, avec `sortiDuRegistreLe` (la date où CLAIR l'a constaté) et sans ses déclarations. `dateCessation` et `motifCessation` donnent la désinscription publiée par la HATVP.
+- **Champs dépréciés** d'une activité : `description`, `dateDebut`, `cible` et `cibleNom` (la première cible seulement), `texteVise`, `texteViseNom`. `resultat`, `budget`, `dateFin`, `parlementaireId` et `sourceUrl`, toujours vides, sont retirés.
 
-Paramètres et schémas de réponse : [explorateur de l'API](/api). La liste, les secteurs, les statistiques et `/actions` sont mis en cache 12 h.
+Paramètres et schémas de réponse : [explorateur de l'API](/api). La liste, les secteurs, les statistiques et `/activites` sont mis en cache 12 h.
