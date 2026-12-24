@@ -903,6 +903,7 @@ export async function runIAQualityChecks(prisma: PrismaClient): Promise<IAQualit
     where: { resumeIA: { not: null } },
     select: {
       slug: true, actif: true, chambre: true,
+      mandatsParlementaires: { select: { dateFin: true } },
       resumeIA: true, parcoursIA: true, positionsClesIA: true, faitsNotablesIA: true,
     },
     orderBy: { slug: 'asc' },
@@ -912,7 +913,7 @@ export async function runIAQualityChecks(prisma: PrismaClient): Promise<IAQualit
       slug: f.slug,
       defauts: defautsBio(
         [f.resumeIA, f.parcoursIA, f.positionsClesIA, f.faitsNotablesIA].filter(Boolean).join('\n\n'),
-        { actif: f.actif, chambre: f.chambre },
+        f,
       ),
     }))
     .filter(f => f.defauts.length > 0);

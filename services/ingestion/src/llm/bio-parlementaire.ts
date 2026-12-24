@@ -17,7 +17,8 @@
 //   prompt interdit donc de les citer, la page les affiche à jour.
 // - `defautsBio` : les erreurs qu'une consigne ne suffit pas à empêcher et
 //   qu'une regex sait voir (âge, durée qui court encore, chiffre d'activité,
-//   mandat terminé au présent). Une fiche qui en porte n'est pas publiée.
+//   mandat terminé au présent, rôle national ou mairie continue prêtés à un
+//   ancien). Une fiche qui en porte n'est pas publiée.
 // =============================================================================
 
 import { computeContentHash } from './content-hash.js';
@@ -172,9 +173,48 @@ const CHIFFRE_ACTIVITE = new RegExp(
   'iu',
 );
 
+// Ancien parlementaire devenu maire (#198), deux erreurs relevées en prod le
+// 2026-12-24 :
+//
+// - un rôle national au présent : « il est maire de Carcassonne, cumulant ainsi
+//   des responsabilités locales et nationales ». Un cumul passé et borné (« il
+//   cumule les deux mandats jusqu'en 2017 ») reste permis ;
+const PERIODE_CLOSE = "(?:jusqu['’](?:en|à|au)|entre\\s+\\d{4}\\s+et|de\\s+\\d{4}\\s+à)(?![\\p{L}])";
+const ROLE_NATIONAL_ACTUEL = new RegExp(
+  `(?<![^.])(?![^.]*${PERIODE_CLOSE})[^.]*?(?<![\\p{L}])`
+    + '(?:cumul(?:e|ant)|conserv(?:e|ant)|gard(?:e|ant))(?![\\p{L}])'
+    + '[^.]*(?<![\\p{L}])(?:national(?:e|es)?|nationaux|parlementaires?)(?![\\p{L}])',
+  'iu',
+);
+// - une mairie présentée comme continue : « maire de Tinchebray-Bocage, qu'il
+//   occupe sans discontinuer depuis 2008 », pour un maire de 2008 à 2017 puis de
+//   nouveau en 2026. Le répertoire ne donne que le début du mandat en cours, et
+//   la loi interdit depuis 2017 d'être à la fois maire et parlementaire.
+const MAIRIE_CONTINUE = new RegExp(
+  '(?<![\\p{L}])maire(?![\\p{L}])[^.]*(?<![\\p{L}])sans\\s+(?:discontinu(?:er|ité)|interruption)\\s+depuis(?![\\p{L}])'
+    + '|(?<![\\p{L}])(?:est|exerce|occupe|reste|demeure)\\s+(?:encore\\s+et\\s+)?toujours\\s+[^.]{0,40}?(?<![\\p{L}])maire(?![\\p{L}])'
+    + '|(?<![\\p{L}])maire(?![\\p{L}])[^.]{0,40}(?<![\\p{L}])(?:exerce|occupe)\\s+toujours(?![\\p{L}])'
+    + '|(?<![\\p{L}])maire(?![\\p{L}])[^.]{0,40}(?<![\\p{L}])depuis\\s+(?:plusieurs|quelques|de\\s+(?:longues|nombreuses))\\s+années',
+  'iu',
+);
+
+// « maire de Tinchebray-Bocage, un poste qu'il occupe déjà depuis 2008 », avec
+// l'année. Une autre fonction entre les deux (« maire et conseiller régional
+// depuis 2010 ») interrompt la lecture.
+const SANS_AUTRE_FONCTION = '(?:(?!conseill|déput|sénat|membre|présid|(?<![\\p{L}])et(?![\\p{L}]))[^.;])';
+const MAIRE_DEPUIS = new RegExp(
+  `(?<![\\p{L}])maire(?![\\p{L}])${SANS_AUTRE_FONCTION}{0,60}?(?<![\\p{L}])depuis\\s+(\\d{4})`
+    + `|(?<![\\p{L}])depuis\\s+(\\d{4}),?\\s+(?:il|elle)\\s${SANS_AUTRE_FONCTION}{0,40}?(?<![\\p{L}])maire(?![\\p{L}])`,
+  'giu',
+);
+// Dernière année où un parlementaire sortant a pu être aussi maire (loi
+// organique du 14 février 2014, appliquée aux renouvellements de 2017).
+const DERNIERE_ANNEE_DE_CUMUL = 2017;
+
 export interface DefautsBioContexte {
   actif: boolean;
   chambre: string;
+  mandatsParlementaires: { dateFin: Date | null }[];
 }
 
 /** Extrait autour d'une correspondance, pour le journal et le message de retry. */
@@ -209,6 +249,16 @@ export function defautsBio(texte: string, ctx: DefautsBioContexte): string[] {
     signaler(presentDeRole(`${ROLES_AN}|${ROLES_SENAT}`), 'mandat terminé décrit au présent');
     signaler(siegeDans(chambre), 'mandat terminé décrit au présent');
     signaler(siegeDans(autre), 'mandat terminé décrit au présent');
+    signaler(ROLE_NATIONAL_ACTUEL, 'rôle national prêté à un ancien parlementaire');
+    signaler(MAIRIE_CONTINUE, 'mairie présentée comme continue, alors que le mandat en cours est récent');
+    const sortie = Math.max(0, ...ctx.mandatsParlementaires.map(m => m.dateFin?.getUTCFullYear() ?? 0));
+    if (sortie > DERNIERE_ANNEE_DE_CUMUL) {
+      for (const m of texte.matchAll(MAIRE_DEPUIS)) {
+        if (Number(m[1] ?? m[2]) >= sortie) continue;
+        defauts.push(`maire en continu depuis une année où la personne était parlementaire, ce que la loi interdit : « …${m[0].replace(/\s+/g, ' ')}… »`);
+        break;
+      }
+    }
   } else {
     // Un élu en exercice n'est pas, au présent, membre de l'autre chambre :
     // c'est la bio restée figée d'un député élu sénateur.

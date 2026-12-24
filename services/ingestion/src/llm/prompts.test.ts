@@ -559,8 +559,29 @@ describe('buildParlementaireResumePrompt — ancien parlementaire', () => {
     const ancien = parl({ fonctionsLocales });
     expect(ancien).toContain('--- Fonctions locales en cours (Répertoire national des élus, font foi) ---\nMaire de Roubaix\n');
     expect(ancien).toContain("N'écris pas qu'elle a quitté le Parlement pour les exercer");
-    expect(parl({ actif: true, fonctionsLocales })).toContain('La personne est toujours député');
+    expect(ancien).toContain("Elle n'est plus parlementaire : n'écris ni qu'elle cumule");
+    expect(ancien).toContain('présente les deux périodes séparément');
+    const enExercice = parl({ actif: true, fonctionsLocales });
+    expect(enExercice).toContain('La personne est toujours député');
+    expect(enExercice).not.toContain("Elle n'est plus parlementaire");
     expect(parl()).not.toContain('Fonctions locales');
+  });
+
+  it('ne dit pas « depuis 2008 » une mairie quittée puis reprise, que Wikidata n’a pas close (Jérôme Nury)', () => {
+    const prompt = parl({
+      wikidataFacts: {
+        partis: [],
+        fonctions: [
+          { label: 'maire de Tinchebray-Bocage', debut: '2008' },
+          { label: "conseiller départemental de l'Orne", debut: '2015' },
+          { label: 'maire de Tinchebray-Bocage', debut: '2026' },
+        ],
+      },
+    });
+    expect(prompt).toContain(
+      'maire de Tinchebray-Bocage (mandat antérieur commencé en 2008, fin non renseignée) ; '
+      + "conseiller départemental de l'Orne (depuis 2015) ; maire de Tinchebray-Bocage (depuis 2026)",
+    );
   });
 
   it('garde en cours une fonction au gouvernement, qui survit au mandat, avec son portefeuille et son gouvernement', () => {

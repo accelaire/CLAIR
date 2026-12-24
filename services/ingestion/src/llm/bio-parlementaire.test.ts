@@ -9,9 +9,9 @@ import { defautsBio, signatureEditoriale, type SignatureEditorialeInput } from '
 // `--preview` du 2026-10-11). Un faux négatif publie une affirmation fausse ;
 // un faux positif ne coûte qu'un second appel au modèle.
 
-const ancienDepute = { actif: false, chambre: 'assemblee' };
-const senateurEnExercice = { actif: true, chambre: 'senat' };
-const deputeEnExercice = { actif: true, chambre: 'assemblee' };
+const ancienDepute = { actif: false, chambre: 'assemblee', mandatsParlementaires: [{ dateFin: new Date('2026-04-14T00:00:00Z') }] };
+const senateurEnExercice = { actif: true, chambre: 'senat', mandatsParlementaires: [{ dateFin: null }] };
+const deputeEnExercice = { actif: true, chambre: 'assemblee', mandatsParlementaires: [{ dateFin: null }] };
 
 describe('defautsBio — âges et durées qui courent encore', () => {
   it.each([
@@ -109,6 +109,52 @@ describe('defautsBio — mandat terminé décrit au présent', () => {
 
   it('cite le passage fautif pour le journal et le second essai', () => {
     expect(defautsBio('David Guiraud est un député français.', ancienDepute)[0]).toContain('est un député');
+  });
+});
+
+describe('defautsBio — ancien parlementaire devenu maire (prod, 2026-12-24)', () => {
+  it.each([
+    "Depuis 2026, il est maire de Carcassonne, cumulant ainsi des responsabilités locales et nationales.",
+    "Depuis 2026, il est maire d'Annecy, cumulant ainsi une responsabilité locale avec son expérience nationale.",
+    'Elle exerce la fonction de maire de Bagnols-sur-Cèze, tout en conservant un rôle actif dans les instances locales et nationales.',
+  ])('refuse un rôle national actuel « %s »', (phrase) => {
+    expect(defautsBio(phrase, ancienDepute).some(d => d.startsWith('rôle national'))).toBe(true);
+    expect(defautsBio(phrase, deputeEnExercice)).toEqual([]);
+  });
+
+  it.each([
+    'Aujourd’hui, il retrouve ses fonctions de maire de Tinchebray-Bocage, qu’il occupe sans discontinuer depuis 2008.',
+    "Aujourd'hui, il exerce toujours la fonction de maire de Coulommiers.",
+    'Elle est toujours maire de Menton.',
+    'Il a conservé ses fonctions locales, notamment celle de maire, qu’il exerce toujours.',
+    'Son engagement local à Coulommiers, où il est maire depuis plusieurs années, reste un ancrage fort.',
+  ])('refuse une mairie continue « %s »', (phrase) => {
+    expect(defautsBio(phrase, ancienDepute).some(d => d.startsWith('mairie présentée comme continue'))).toBe(true);
+    expect(defautsBio(phrase, deputeEnExercice)).toEqual([]);
+  });
+
+  it.each([
+    'Il est maire de Tinchebray-Bocage, un poste qu’il occupe déjà depuis 2008.',
+    'Depuis 2008, il est maire de Tinchebray-Bocage.',
+  ])('refuse une mairie tenue pendant le mandat national « %s »', (phrase) => {
+    expect(defautsBio(phrase, ancienDepute).some(d => d.startsWith('maire en continu'))).toBe(true);
+    // Sorti en 2017, l'année de la loi : il a pu garder sa mairie.
+    expect(defautsBio(phrase, { ...ancienDepute, mandatsParlementaires: [{ dateFin: new Date('2017-06-20T00:00:00Z') }] })).toEqual([]);
+  });
+
+  it.each([
+    'Il est maire de Roubaix depuis 2026.',
+    'Conseiller municipal de Bordeaux depuis 2020 avant d’en devenir maire en 2026.',
+    'Depuis 2026, elle est maire de Menton.',
+    'Il est maire de Carcassonne et conseiller régional depuis 2010.',
+    'Il a cumulé les mandats locaux et nationaux.',
+    "Élu député en 2012, il cumule ce mandat national avec la mairie jusqu'en 2017.",
+    'Maire de 2008 à 2017, il retrouve la mairie en 2026.',
+    'Il a été sénateur sans discontinuer de 2008 à 2026.',
+    'Bryan Masson est maire de Cagnes-sur-Mer, tout en restant conseiller régional.',
+    'Il garde un ancrage local. Son parcours national a commencé en 2017.',
+  ])('accepte « %s »', (phrase) => {
+    expect(defautsBio(phrase, ancienDepute)).toEqual([]);
   });
 });
 

@@ -995,7 +995,9 @@ export function buildParlementaireResumePrompt(data: ParlementairePromptData): s
       "Présente-les comme ses fonctions d'aujourd'hui. Leur date de début n'est pas connue ici : n'en donne une que si une autre source la fournit. "
       + (data.actif
         ? `La personne est toujours ${role} : n'écris pas qu'elle a quitté son siège, et n'explique pas ce cumul.`
-        : "N'écris pas qu'elle a quitté le Parlement pour les exercer, sauf si une source le dit."),
+        : "N'écris pas qu'elle a quitté le Parlement pour les exercer, sauf si une source le dit. "
+          + "Elle n'est plus parlementaire : n'écris ni qu'elle cumule ces fonctions avec un mandat ou un rôle national, ni qu'elle garde un rôle national. "
+          + "N'écris pas non plus qu'elle les exerce « toujours » ou « sans discontinuer » : si une source donne un mandat antérieur au même poste, présente les deux périodes séparément, avec leurs années."),
     );
   }
 
@@ -1057,7 +1059,13 @@ export function buildParlementaireResumePrompt(data: ParlementairePromptData): s
       wdLines.push('Partis politiques : ' + wd.partis.map(p => `${p.label}${periodeStr(p)}`).join(' ; '));
     }
     if (wd.fonctions.length > 0) {
-      wdLines.push('Fonctions occupées : ' + wd.fonctions.map(f => `${f.label}${periodeStr(f)}`).join(' ; '));
+      // Même fonction reprise plus tard (maire en 2008, puis en 2026) alors que
+      // la première ligne n'a jamais été close : « depuis 2008 » serait faux.
+      const reprise = (f: { label: string; debut?: string; fin?: string }) =>
+        f.debut && !f.fin && wd.fonctions.some(g => g.label === f.label && g.debut && g.debut > f.debut!);
+      wdLines.push('Fonctions occupées : ' + wd.fonctions
+        .map(f => `${f.label}${reprise(f) ? ` (mandat antérieur commencé en ${f.debut}, fin non renseignée)` : periodeStr(f)}`)
+        .join(' ; '));
     }
     if (wdLines.length > 0) {
       parts.push('\n--- Faits structurés (Wikidata, sourcés) ---');

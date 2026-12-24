@@ -463,7 +463,7 @@ export async function enrichParlementairesIA(
           // Une consigne ne suffit pas : le modèle écrit encore des âges, des
           // chiffres d'activité ou un mandat terminé au présent. Une fiche qui en
           // porte n'est pas publiée ; chaque nouvel essai lui renvoie ses fautes.
-          const ctxDefauts = { actif: parl.actif, chambre: parl.chambre };
+          const ctxDefauts = { actif: parl.actif, chambre: parl.chambre, mandatsParlementaires: parl.mandatsParlementaires };
           let fiche = decouperFiche(await mistral.complete(
             SYSTEM_PROMPT_PARLEMENTAIRE,
             userPrompt,
