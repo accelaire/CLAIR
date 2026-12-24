@@ -107,14 +107,27 @@ describe("versions", () => {
   });
 
   it("accepte une version demandée avec ou sans v", () => {
-    assert.equal(versionCible({ precedente: "v0.5.0", niveau: "mineur", forcee: "v1.0.0" }), "1.0.0");
-    assert.equal(versionCible({ precedente: "v0.5.0", niveau: "mineur", forcee: "1.0.0" }), "1.0.0");
-    assert.equal(versionCible({ precedente: "v0.5.0", niveau: "mineur", forcee: undefined }), "0.6.0");
-    assert.throws(() => versionCible({ precedente: "v0.5.0", niveau: "mineur", forcee: "" }), /version invalide/);
+    assert.equal(
+      versionCible({ precedente: "v0.5.0", niveau: "mineur", forcee: "v1.0.0" }),
+      "1.0.0",
+    );
+    assert.equal(
+      versionCible({ precedente: "v0.5.0", niveau: "mineur", forcee: "1.0.0" }),
+      "1.0.0",
+    );
+    assert.equal(
+      versionCible({ precedente: "v0.5.0", niveau: "mineur", forcee: undefined }),
+      "0.6.0",
+    );
+    assert.throws(
+      () => versionCible({ precedente: "v0.5.0", niveau: "mineur", forcee: "" }),
+      /version invalide/,
+    );
   });
 
   it("isole les commits poussés sans PR", () => {
-    const log = "a1b2c3d fix(api): départage des ex æquo\ne4f5a6b feat(web): sous-amendements (#96)\n\n";
+    const log =
+      "a1b2c3d fix(api): départage des ex æquo\ne4f5a6b feat(web): sous-amendements (#96)\n\n";
     assert.deepEqual(commitsHorsPr(log), ["a1b2c3d fix(api): départage des ex æquo"]);
   });
 
@@ -257,7 +270,13 @@ describe("dispenseDeFragment", () => {
       prs: 1,
       fragments: [parserFragment("c.md", fragment(meta, texte))],
     });
-    assert.ok(page.includes("- Écart &lt; 5 % sur \\{loyauté\\}, route `/deputes/{slug}` et `a < b`."));
-    assert.ok(messageDeTag(page).includes("- Écart < 5 % sur {loyauté}, route `/deputes/{slug}` et `a < b`."));
+    assert.ok(
+      page.includes("- Écart &lt; 5 % sur \\{loyauté\\}, route `/deputes/{slug}` et `a < b`."),
+    );
+    assert.ok(
+      messageDeTag(page).includes(
+        "- Écart < 5 % sur {loyauté}, route `/deputes/{slug}` et `a < b`.",
+      ),
+    );
   });
 });

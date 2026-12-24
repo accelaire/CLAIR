@@ -70,9 +70,12 @@ function main() {
   const precedente = git("describe", "--tags", "--abbrev=0", "--match", "v[0-9]*");
   const niveauFragments = niveauLePlusHaut(fragments);
   const niveau =
-    niveauForce && NIVEAUX.indexOf(niveauForce) > NIVEAUX.indexOf(niveauFragments) ? niveauForce : niveauFragments;
+    niveauForce && NIVEAUX.indexOf(niveauForce) > NIVEAUX.indexOf(niveauFragments)
+      ? niveauForce
+      : niveauFragments;
   const version = versionCible({ precedente, niveau, forcee: versionForcee });
-  if (comparerVersions(version, precedente) <= 0) throw new Error(`${version} n'est pas après ${precedente}`);
+  if (comparerVersions(version, precedente) <= 0)
+    throw new Error(`${version} n'est pas après ${precedente}`);
 
   const commits = Number(git("rev-list", "--count", `${precedente}..HEAD`));
   const prs = prDesCommits(git("log", "--format=%s%n%b", `${precedente}..HEAD`));
@@ -95,9 +98,13 @@ function main() {
   if (sansFragment.length > 0) {
     console.log(`PR sans fragment (à vérifier) : ${sansFragment.map((n) => `#${n}`).join(", ")}`);
   }
-  const horsPr = commitsHorsPr(git("log", "--first-parent", "--no-merges", "--format=%h %s", `${precedente}..HEAD`));
+  const horsPr = commitsHorsPr(
+    git("log", "--first-parent", "--no-merges", "--format=%h %s", `${precedente}..HEAD`),
+  );
   if (horsPr.length > 0) {
-    console.log(`Commits poussés hors PR (à vérifier) :\n${horsPr.map((c) => `  ${c}`).join("\n")}`);
+    console.log(
+      `Commits poussés hors PR (à vérifier) :\n${horsPr.map((c) => `  ${c}`).join("\n")}`,
+    );
   }
 
   if (essai) {

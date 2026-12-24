@@ -199,7 +199,9 @@ export function versionSuivante(actuelle, niveau) {
  * suivante d'après le niveau des fragments.
  */
 export function versionCible({ precedente, niveau, forcee }) {
-  return forcee === undefined ? versionSuivante(precedente, niveau) : formaterVersion(lireVersion(forcee));
+  return forcee === undefined
+    ? versionSuivante(precedente, niveau)
+    : formaterVersion(lireVersion(forcee));
 }
 
 /** Numéros de PR cités dans des sujets ou corps de commit, sans doublon, triés. */

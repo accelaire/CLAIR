@@ -126,12 +126,7 @@ export type ScrutinDetail = Omit<ScrutinListItem, "votesCount" | "dossierId"> & 
 
 /** Finesse du rattachement d'un débat à son scrutin. */
 export type PrecisionDebat =
-  | "amendement"
-  | "article"
-  | "ensemble"
-  | "motion"
-  | "fenetre"
-  | "finances";
+  "amendement" | "article" | "ensemble" | "motion" | "fenetre" | "finances";
 
 /** Page de prises de parole d'un scrutin. */
 export type InterventionsScrutinResponse = {

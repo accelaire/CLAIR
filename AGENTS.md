@@ -115,7 +115,7 @@ Référence complète : `docs/02-donnees/modele-prisma.mdx` (dont « Ce que l'AP
   - toute commande `pnpm add`, `pnpm update` ou `pnpm install` qui réécrit le lockfile peut relancer une résolution complète, qui fait bouger des versions indirectes de `apps/web`, de l'API ou de l'ingestion : **toujours relire `git diff pnpm-lock.yaml`** et n'y garder que ce que la tâche demande ;
   - `hoistPattern` (`pnpm-workspace.yaml`) ne hisse ni `lucide-react` ni `@types/react(-dom)`, présents en deux versions (React 18 pour `apps/web`, React 19 pour le nouveau front) : ne pas retirer ces exclusions ;
   - `packageExtensions` donne `@types/react` 18 en pair facultatif à des bibliothèques d'`apps/web`, **à leur version exacte** : si l'une d'elles change de version, l'extension ne s'applique plus et le build d'`apps/web` peut casser ;
-  - `allowBuilds` liste les seuls scripts d'installation autorisés ; `minimumReleaseAge` refuse une version publiée depuis moins d'un jour (exclusion datée de Mantine 9.7.4 dans `pnpm-workspace.yaml`) ;
+  - `allowBuilds` liste les seuls scripts d'installation autorisés ; `minimumReleaseAge` refuse une version publiée depuis moins d'un jour ;
   - hors ligne, `pnpm install --frozen-lockfile --offline` échoue sur la vérification du lockfile s'il a changé et que les métadonnées du registre ne sont pas en cache.
 - `apps/web` n'a pas de tests : vérifier une modification de l'interface par un build et dans le navigateur.
 - Le thème de la doc (`docs/zudoku.config.tsx`) lit les tokens de `@clair/theme` : il n'y a plus de couleur à recopier. Les couleurs d'`apps/web` (`globals.css`, `tailwind.config.ts`) sont indépendantes et ne se modifient pas.

@@ -182,12 +182,7 @@ export type ListeCandidats = {
 };
 
 export type StatutCirconscription =
-  | "pas_ouvert"
-  | "vote_en_cours"
-  | "resultats_attendus"
-  | "second_tour"
-  | "partielle"
-  | "pourvue";
+  "pas_ouvert" | "vote_en_cours" | "resultats_attendus" | "second_tour" | "partielle" | "pourvue";
 
 export type EtapeSecondTour = "a_venir" | "en_cours" | "clos";
 
