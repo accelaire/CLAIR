@@ -156,9 +156,12 @@ export async function importerPreuves(livraison: Livraison, options: { dryRun?: 
     { existant: (e) => `${e.amendementId}|${e.citantId}`, voulu: (v) => `${v.amendementId}|${v.citantId}` },
     ['niveau', 'recouvrement', 'methode'],
   );
+  // Un couple relu depuis par `importer-relecture-concordances` garde son nouveau verdict.
+  const enBase = await db().concordance.findMany();
+  const reprises = new Set(enBase.filter((c) => c.methode !== METHODES.concordances).map((c) => `${c.activiteId}|${c.amendementId}`));
   const dConcordances = differencier(
-    await db().concordance.findMany(),
-    concordancesVoulues,
+    enBase.filter((c) => c.methode === METHODES.concordances),
+    concordancesVoulues.filter((c) => !reprises.has(`${c.activiteId}|${c.amendementId}`)),
     { existant: (e) => `${e.activiteId}|${e.amendementId}`, voulu: (v) => `${v.activiteId}|${v.amendementId}` },
     ['champHatvp', 'passageHatvp', 'champAmendement', 'passageAmendement', 'motsPropres', 'nbOrganisations', 'sens', 'relecture', 'methode'],
   );
