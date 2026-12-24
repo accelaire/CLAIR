@@ -2240,11 +2240,20 @@ model Lobbyiste {
   nbLobbyistes Int?    @map("nb_lobbyistes") // Personnes nommées au registre
   siteWeb      String? @map("site_web")
 
-  dateCessation     DateTime? @map("date_cessation") @db.Date // Désinscription publiée par la HATVP
-  sortiDuRegistreLe DateTime? @map("sorti_du_registre_le") @db.Date // Absence constatée : masquée partout
+  // `nom` est la dénomination du registre (« UN NAT ASS PARENT AMIS PERSO HAND MENTAL »)
+  nomUsage String? @map("nom_usage")
+  sigle    String?
 
-  actions  ActionLobby[]
-  secteurs LobbyisteSecteur[]
+  dateCessation     DateTime? @map("date_cessation") @db.Date // Désinscription publiée par la HATVP
+  motifCessation    String?   @map("motif_cessation") // Tel que publié : CESSATION, ABANDON
+  sortiDuRegistreLe DateTime? @map("sorti_du_registre_le") @db.Date // Absence constatée : hors des listes et des compteurs
+
+  exercices ExerciceLobby[]
+  activites ActiviteLobby[]
+  clients   ClientLobby[]      @relation("ClientsDuCabinet")
+  mandats   ClientLobby[]      @relation("MandatsDuClient")
+  actions   ActionLobby[]
+  secteurs  LobbyisteSecteur[]
 
   // Identifiant stable HATVP (SIREN, RNA...) — clé d'upsert
   identifiantNational String? @unique @map("identifiant_national")
@@ -2261,6 +2270,102 @@ model Lobbyiste {
   @@map("lobbyistes")
 }
 
+/// Exercice comptable d'une organisation inscrite, tel que la HATVP le publie.
+/// Sans tranche (`montantLibelle` nul), rien n'est déclaré : l'exercice est en
+/// cours, pas encore déclaré, ou en défaut.
+model ExerciceLobby {
+  id          Int       @id // `exerciceId` du répertoire, stable d'un fichier à l'autre
+  lobbyisteId String    @map("lobbyiste_id")
+  lobbyiste   Lobbyiste @relation(fields: [lobbyisteId], references: [id], onDelete: Cascade)
+
+  dateDebut DateTime @map("date_debut") @db.Date
+  dateFin   DateTime @map("date_fin") @db.Date
+
+  montantLibelle String? @map("montant_libelle") // Tranche telle que publiée
+  montantMin     Int?    @map("montant_min") // 0 pour « < 10 000 euros » : une tranche, pas une absence
+  montantMax     Int?    @map("montant_max") // Borne exclue ; nulle pour la dernière tranche
+  effectif       Float? // En équivalent temps plein : 0,2 ou 0,05 existent
+
+  sansActivite      Boolean   @default(false) @map("sans_activite") // Déclarée comme telle par l'organisation
+  defautDeclaration Boolean   @default(false) @map("defaut_declaration") // Signalé par la HATVP
+  datePublication   DateTime? @map("date_publication") @db.Date
+
+  activites ActiviteLobby[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@index([lobbyisteId, dateFin])
+  @@map("exercices_lobby")
+}
+
+/// Fiche d'activité du répertoire : une ligne par fiche, avec tous les
+/// responsables publics visés. Remplace `ActionLobby`.
+model ActiviteLobby {
+  id          String        @id // `identifiantFiche` du répertoire
+  lobbyisteId String        @map("lobbyiste_id")
+  lobbyiste   Lobbyiste     @relation(fields: [lobbyisteId], references: [id], onDelete: Cascade)
+  exerciceId  Int           @map("exercice_id")
+  exercice    ExerciceLobby @relation(fields: [exerciceId], references: [id], onDelete: Cascade)
+
+  objet           String
+  observation     String?
+  datePublication DateTime @map("date_publication") @db.Date // De la fiche : la HATVP ne date pas l'action
+
+  domaines String[] // Libellés officiels
+  secteurs String[] // Identifiants de `secteurs`, pour le filtre
+
+  /// Tableau de { type, responsable, organisme } : `type` vient de la table des
+  /// libellés officiels, jamais d'une recherche de mots dans le texte
+  cibles         Json
+  ciblesTypes    String[] @map("cibles_types") // Pour le filtre
+  ciblePrecision String?  @map("cible_precision") // Texte libre de l'organisation
+
+  decisions       String[]
+  actionsMenees   String[] @map("actions_menees")
+  actionPrecision String?  @map("action_precision") // Texte libre de l'organisation
+
+  enPropre Boolean  @map("en_propre") // Menée pour son propre compte
+  tiers    String[] // Menée pour le compte de…
+
+  empreinte String // Des champs ci-dessus : dit si la fiche a changé sans la relire
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@index([lobbyisteId, datePublication(sort: Desc), id])
+  @@index([datePublication(sort: Desc), id])
+  @@index([exerciceId])
+  @@index([secteurs], type: Gin)
+  @@index([ciblesTypes], type: Gin)
+  @@map("activites_lobby")
+}
+
+/// Client déclaré par une organisation qui agit pour d'autres.
+model ClientLobby {
+  id        String    @id @default(uuid())
+  cabinetId String    @map("cabinet_id")
+  cabinet   Lobbyiste @relation("ClientsDuCabinet", fields: [cabinetId], references: [id], onDelete: Cascade)
+
+  nom                 String // Tel que déclaré
+  identifiantNational String     @map("identifiant_national")
+  // Rapproché par identifiant, jamais par nom : les homonymes sont nombreux
+  lobbyisteId         String?    @map("lobbyiste_id")
+  lobbyiste           Lobbyiste? @relation("MandatsDuClient", fields: [lobbyisteId], references: [id], onDelete: SetNull)
+
+  ancien        Boolean // Signalé comme ancien client par la HATVP
+  dateAjout     DateTime? @map("date_ajout") @db.Date
+  dateCessation DateTime? @map("date_cessation") @db.Date
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@unique([cabinetId, identifiantNational])
+  @@index([lobbyisteId])
+  @@map("clients_lobby")
+}
+
+/// Remplacé par `ActiviteLobby` : plus lu ni écrit, supprimé dans une migration à part.
 model ActionLobby {
   id String @id @default(uuid())
 
