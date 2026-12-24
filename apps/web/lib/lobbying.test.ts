@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ciblesParType, depensesDeLExercice, etatDInscription, exerciceEnLettres, publicationEnLettres, trancheEnLettres } from './lobbying';
+import { ciblesParType, depensesDeLExercice, etatDInscription, exerciceEnLettres, publicationEnLettres, retraitEnLettres, trancheEnLettres } from './lobbying';
 
 const lisible = (s: string | null) => s?.replace(/[\u00a0\u202f]/g, ' ');
 
@@ -56,6 +56,13 @@ describe('depensesDeLExercice', () => {
     expect(depensesDeLExercice({ ...e, sansActivite: true }, '2027-06-01')).toBe('aucune activité déclarée');
     expect(depensesDeLExercice({ ...e, defautDeclaration: true }, '2027-06-01')).toBe('non déclaré');
     expect(depensesDeLExercice({ ...e, montantLibelle: '< 10 000 euros' }, '2027-06-01')).toMatch(/^moins de 10.000.€$/);
+  });
+});
+
+describe('retraitEnLettres', () => {
+  it('les deux jours où on a regardé, sinon celui du constat', () => {
+    expect(retraitEnLettres('2026-12-24T00:00:00.000Z', '2026-08-26T00:00:00.000Z')).toBe('Au répertoire le 26 août 2026, absente le 24 décembre 2026');
+    expect(retraitEnLettres('2027-01-01T00:00:00.000Z', null)).toBe('Absente du répertoire, constaté le 1er janvier 2027');
   });
 });
 
