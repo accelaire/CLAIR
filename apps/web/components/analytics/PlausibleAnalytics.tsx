@@ -21,8 +21,8 @@ const DEFAULT_SCRIPT_URL = 'https://plausible.io/js/script.js';
  * (Plausible Cloud → instance auto-hébergée) : chaque script envoie ses
  * événements au serveur qui l'a servi (il dérive l'endpoint de son propre
  * `src`), les deux comptent donc les mêmes visites. Le second écrase
- * `window.plausible`, sans effet tant que le site n'envoie aucun événement
- * personnalisé.
+ * `window.plausible` : les événements de `lib/mesure.ts` ne partent alors que
+ * vers lui.
  */
 function scriptUrls(): string[] {
   const urls = (process.env.NEXT_PUBLIC_PLAUSIBLE_SCRIPT_URLS ?? '')

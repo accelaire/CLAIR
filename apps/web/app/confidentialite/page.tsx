@@ -12,7 +12,7 @@ export default function ConfidentialitePage() {
       <div className="mx-auto max-w-3xl">
         <h1 className="text-4xl font-bold tracking-tight">Politique de confidentialité</h1>
         <p className="mt-4 text-muted-foreground">
-          Dernière mise à jour : octobre 2026
+          Dernière mise à jour : décembre 2026
         </p>
 
         <div className="mt-12 space-y-12">
@@ -128,6 +128,15 @@ export default function ConfidentialitePage() {
                   vérifiable
                 </li>
               </ul>
+              <p>
+                <strong className="text-foreground">Ce que nous comptons.</strong>{' '}
+                Les pages vues, le site de provenance, le temps de lecture et jusqu&apos;où les
+                pages sont lues, ainsi que : l&apos;onglet ouvert sur la fiche d&apos;un élu ou d&apos;un membre
+                du Gouvernement (par exemple « Amendements ») ; une recherche sur le site, selon
+                qu&apos;elle a donné des résultats ou non, et la catégorie du résultat ouvert ;
+                l&apos;affichage de l&apos;invitation à donner votre avis. Les mots que vous
+                cherchez et le contenu de vos retours ne sont pas enregistrés dans ces statistiques.
+              </p>
               <p>
                 <strong className="text-foreground">Utilisation de l&apos;API.</strong>{' '}
                 Chaque appel à l&apos;API publique (api.clair.vote) est compté sur la même
