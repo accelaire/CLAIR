@@ -8,6 +8,7 @@ import {
   normalizeForFuzzy,
   tokenize,
   scoreCandidate,
+  scoreGenericCandidate,
   fuzzySearchCandidates,
   FuzzyCandidate,
 } from './fuzzy-search';
@@ -158,5 +159,33 @@ describe('fuzzySearchCandidates', () => {
   it('devrait retourner un tableau vide si rien ne correspond', () => {
     const results = fuzzySearchCandidates('xyzqwerty', candidates);
     expect(results).toEqual([]);
+  });
+});
+
+describe('fautes de frappe', () => {
+  const nomme = (prenom: string, nom: string): FuzzyCandidate => ({ id: nom, prenom, nom, slug: '' });
+
+  // Des recherches réelles, telles qu'elles arrivent de Google.
+  it.each([
+    ['david giraud', 'David', 'Guiraud'],
+    ['theo bernardt', 'Théo', 'Bernhardt'],
+    ['clementine autin', 'Clémentine', 'Autain'],
+    ['menager', 'Thomas', 'Ménagé'],
+    ['jeanluc melenchon', 'Jean-Luc', 'Mélenchon'],
+  ])('« %s » propose %s %s', (recherche, prenom, nom) => {
+    expect(scoreCandidate(recherche, nomme(prenom, nom))).toBeGreaterThan(0.8);
+  });
+
+  it.each([
+    ['azerty', 'Bruno Nestor', 'Azerot'],
+    ['abcdef', 'Caroline', 'Abadie'],
+    ['xavier niel', 'Xavier', 'Pintat'],
+    ['combien gagne un député', 'Jean-Christophe', 'Combe'],
+  ])('« %s » ne propose pas %s %s', (recherche, prenom, nom) => {
+    expect(scoreCandidate(recherche, nomme(prenom, nom))).toBe(0);
+  });
+
+  it('un nombre ne se corrige pas', () => {
+    expect(scoreGenericCandidate('75011', { id: '1', labels: ['Commission sur le texte n° 75012'] })).toBe(0);
   });
 });
