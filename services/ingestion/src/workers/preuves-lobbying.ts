@@ -24,8 +24,12 @@ const db = (): PrismaClient => (client ??= new PrismaClient());
 
 export const METHODES = { sources: 'citations-v1', jumeaux: 'jumeaux-v1', concordances: 'mots8-hatvp-v1' } as const;
 
-/** Retrait automatique : le texte a changé. Toute autre raison est donnée à la main et ne se lève qu'à la main. */
+/** Retrait automatique : la phrase ou le passage n'est plus dans le texte. */
 export const TEXTE_CHANGE = 'texte_change';
+/** Retrait automatique : le recalcul de nuit ne donne plus ce lien (`citations-amendements.ts`). */
+export const PLUS_RECONNU = 'plus_reconnu';
+/** Toute autre raison est donnée à la main et ne se lève qu'à la main. */
+export const RETRAITS_AUTOMATIQUES: readonly string[] = [TEXTE_CHANGE, PLUS_RECONNU];
 
 const TAILLE_LOT = 1000;
 /** Au-delà, ce n'est plus la même base : rien n'est écrit. */
@@ -286,7 +290,7 @@ export interface CibleDuRetrait {
  * rectification). L'API lit ces tables à chaque requête, hors du cache Redis.
  */
 export async function depublierPreuve(cible: CibleDuRetrait, motif: string | null): Promise<number> {
-  if (motif === TEXTE_CHANGE) throw new Error(`« ${TEXTE_CHANGE} » est réservé au retrait automatique, qui se lève seul`);
+  if (motif !== null && RETRAITS_AUTOMATIQUES.includes(motif)) throw new Error(`« ${motif} » est réservé au retrait automatique, qui se lève seul`);
   const data = motif === null ? { retireLe: null, motifRetrait: null } : { retireLe: new Date(), motifRetrait: motif };
   const amendement: Prisma.AmendementWhereInput | undefined = cible.amendement ? { uid: cible.amendement } : undefined;
   let count: number;

@@ -3865,9 +3865,11 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
       //      derniers jours, puis la comparaison de tous les dépôts. Après les
       //      dossiers AN, qui donnent la référence du texte déposé.
       'clair:textes_repris',
-      // 11e. D'où vient le texte d'un amendement : retire les citations et les
-      //      passages communs dont le texte a changé. Après les amendements des
-      //      deux chambres et le répertoire HATVP.
+      // 11e. D'où vient le texte d'un amendement : relit les exposés (citations,
+      //      jumeaux, noms inconnus), puis retire les passages communs dont le
+      //      texte a changé. Après les amendements des deux chambres et le
+      //      répertoire HATVP.
+      'clair:citations',
       'clair:preuves_lobbying',
       // 11f. Passages communs à relire, une fois par semaine. Après la
       //      vérification : un verdict dont le texte a changé repart en relecture.
@@ -4431,6 +4433,17 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
             await prisma.syncLog.update({
               where: { id: syncLog.id },
               data: { metadata: { depots, reprises } as unknown as Prisma.InputJsonValue },
+            });
+            break;
+          }
+
+          case 'clair:citations': {
+            const { recalculerCitations } = await import('./citations-amendements.js');
+            const { sources, jumeaux, ...reste } = await recalculerCitations();
+            syncResult = { created: sources.crees + jumeaux.crees, updated: sources.modifies + sources.retires + jumeaux.modifies + jumeaux.retires };
+            await prisma.syncLog.update({
+              where: { id: syncLog.id },
+              data: { metadata: { sources, jumeaux, ...reste } as unknown as Prisma.InputJsonValue },
             });
             break;
           }
