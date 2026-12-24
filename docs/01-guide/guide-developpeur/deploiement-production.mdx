@@ -86,6 +86,7 @@ Variables lues par le code de l'API :
 | `PLAUSIBLE_EVENTS_URL`, `PLAUSIBLE_API_DOMAIN` | Mesure d'usage de l'API (voir [Vue d'ensemble de l'API](/guide/api-reference)) ; inactive sans `PLAUSIBLE_EVENTS_URL` |
 | `API_URL` | Hors production seulement : adresse annoncée par la spécification OpenAPI (défaut `http://localhost:3001`). En production, elle annonce toujours `https://api.clair.vote` |
 | `SENATORIALES_HORLOGE` | Rejouer une soirée électorale à une heure simulée ; ignorée en production |
+| `LOBBYING_PREUVES` | `1` ouvre, dans l'API et sur le site, les sources citées, jumeaux et passages communs des amendements ; fermé sans elle |
 
 La configuration du service (sonde `/health`, politique de redémarrage) vit dans le tableau de bord Railway : le dépôt ne contient aucun fichier de configuration Railway. L'image est construite par le `Dockerfile` racine, dont le `CMD` lance l'API.
 
