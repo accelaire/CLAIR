@@ -187,7 +187,9 @@ export function defautsDatesMandats(texte: string, ctx: DatesMandatsContexte): s
     const m = new RegExp(`(?<![\\p{L}])(?<!anciens? )(?<!ancienne )${f.motif}(?![\\p{L}])${autres}{0,60}?(?<![\\p{L}])depuis\\s+(?:le\\s+)?(?:\\d{1,2}(?:er)?\\s+)?(?:\\p{L}+\\s+)?\\d{4}`, 'iu').exec(texte);
     // « il est également conseiller municipal », sans date.
     const present = new RegExp(`(?<![\\p{L}])(?:est|reste|demeure)\\s+(?:également\\s+|aussi\\s+|toujours\\s+|actuellement\\s+|aujourd['’]hui\\s+)?${f.motif}(?![\\p{L}])(?![^.]{0,90}?(?<![\\p{L}])de\\s+\\d{4}\\s+à\\s+\\d{4})[^.;,]{0,50}`, 'iu').exec(texte);
-    const trouve = m ?? present;
+    // « élu maire en 2001, un mandat qu'il conserve jusqu'à aujourd'hui » (Olivier Henno).
+    const conserve = new RegExp(`(?<![\\p{L}])(?<!anciens? )${f.motif}(?![\\p{L}])(?:(?!conseill|adjoint|maire|déput|sénat|présid)[^.;]){0,80}?(?:jusqu['’]à\\s+(?:aujourd['’]hui|ce\\s+jour)|(?:occupe|exerce|conserve)\\s+(?:encore|toujours))(?![\\p{L}])`, 'iu').exec(texte);
+    const trouve = m ?? present ?? conserve;
     if (trouve) defauts.push(`${f.nom} donné en cours, alors que le répertoire des élus ne le connaît pas ; écris au passé, avec « à partir de » : « …${trouve[0]}… »`);
   }
 

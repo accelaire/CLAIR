@@ -133,6 +133,8 @@ describe('defautsDatesMandats — mandats locaux', () => {
     expect(defautsDatesMandats('Conseiller municipal à partir de 2020, il est sénateur depuis 2008.', houpert)).toEqual([]);
     expect(defautsDatesMandats('Adjoint des Républicains depuis 2017.', houpert)).toEqual([]);
     expect(defautsDatesMandats('Il est élu conseiller municipal en 2014.', houpert)).toEqual([]);
+    expect(defautsDatesMandats("En 2001, il est élu maire de Saint-André, un mandat qu'il conserve jusqu'à aujourd'hui.", houpert)).toHaveLength(1);
+    expect(defautsDatesMandats("Il est élu maire de Saint-André, un mandat qu'il conserve jusqu'en 2017.", houpert)).toEqual([]);
     expect(defautsDatesMandats("Il est conseiller municipal d'Hénin-Beaumont de 2014 à 2017.", houpert)).toEqual([]);
     expect(defautsDatesMandats('Il est également conseiller municipal à Merville à partir de 2017.', houpert)).toHaveLength(1);
     expect(defautsDatesMandats('Elle est adjointe au maire de Perpignan depuis 2020.', houpert)).toHaveLength(1);
