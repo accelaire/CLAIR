@@ -46,7 +46,7 @@ Diagrammes entité-relation de la base, générés depuis [`apps/api/prisma/sche
 
 ## 🗺️ Vue d'ensemble des relations
 
-Les 104 relations entre tables, sans les colonnes. Les 12 tables sans clé étrangère (`evenements_institutionnels`, `candidats_mandats_locaux`, `legi_textes`, `legi_articles`, `textes_senat`, `resumes_renvois`, `sync_logs`, `source_states`, `feedbacks`, `une_passages`, `embeddings`, `llm_appels`) n'y figurent pas ; elles sont détaillées plus bas.
+Les 98 relations entre tables, sans les colonnes. Les 12 tables sans clé étrangère (`evenements_institutionnels`, `candidats_mandats_locaux`, `legi_textes`, `legi_articles`, `textes_senat`, `resumes_renvois`, `sync_logs`, `source_states`, `feedbacks`, `une_passages`, `embeddings`, `llm_appels`) n'y figurent pas ; elles sont détaillées plus bas.
 
 <Mermaid
   title="Toutes les relations"
@@ -123,14 +123,8 @@ Les 104 relations entre tables, sans les colonnes. Les 12 tables sans clé étra
     exercices_lobby ||--o{ activites_lobby : "exercice_id"
     lobbyistes ||--o{ clients_lobby : "cabinet_id"
     lobbyistes |o--o{ clients_lobby : "lobbyiste_id"
-    lobbyistes ||--o{ actions_lobby : "lobbyiste_id"
-    parlementaires |o--o{ actions_lobby : "parlementaire_id"
-    cible_types |o--o{ actions_lobby : "cible_type_id"
-    action_descriptions ||--o{ actions_lobby : "description_id"
     lobbyistes ||--o{ lobbyistes_secteurs : "lobbyiste_id"
     secteurs ||--o{ lobbyistes_secteurs : "secteur_id"
-    actions_lobby ||--o{ actions_secteurs : "action_id"
-    secteurs ||--o{ actions_secteurs : "secteur_id"
     interventions ||--o{ intervention_scrutin : "intervention_id"
     scrutins ||--o{ intervention_scrutin : "scrutin_id"
     commissions |o--o{ petitions : "commission_id"
@@ -1220,25 +1214,6 @@ Une étape d'agenda pointe vers sa réunion (`reunions`), une étape « rapport 
         timestamp created_at
         timestamp updated_at
     }
-    actions_lobby {
-        text id PK
-        text lobbyiste_id FK
-        text parlementaire_id FK  "nullable"
-        text cible  "nullable"
-        int cible_type_id FK  "nullable"
-        int description_id FK
-        timestamp date_debut
-        timestamp date_fin  "nullable"
-        timestamp exercice_debut  "nullable"
-        timestamp exercice_fin  "nullable"
-        float budget  "nullable"
-        text resultat  "nullable"
-        text texte_vise  "nullable"
-        text texte_vise_nom  "nullable"
-        text source_url  "nullable"
-        timestamp created_at
-        timestamp updated_at
-    }
     secteurs {
         text id PK
         text label UK
@@ -1252,38 +1227,13 @@ Une étape d'agenda pointe vers sa réunion (`reunions`), une étape « rapport 
         timestamp created_at
         timestamp updated_at
     }
-    actions_secteurs {
-        text id PK
-        text action_id FK
-        text secteur_id FK
-        timestamp created_at
-        timestamp updated_at
-    }
-    cible_types {
-        int id PK
-        text label UK
-        timestamp created_at
-        timestamp updated_at
-    }
-    action_descriptions {
-        int id PK
-        text texte UK
-        timestamp created_at
-        timestamp updated_at
-    }
     lobbyistes ||--o{ exercices_lobby : "lobbyiste_id"
     lobbyistes ||--o{ activites_lobby : "lobbyiste_id"
     exercices_lobby ||--o{ activites_lobby : "exercice_id"
     lobbyistes ||--o{ clients_lobby : "cabinet_id"
     lobbyistes |o--o{ clients_lobby : "lobbyiste_id"
-    lobbyistes ||--o{ actions_lobby : "lobbyiste_id"
-    parlementaires |o--o{ actions_lobby : "parlementaire_id"
-    cible_types |o--o{ actions_lobby : "cible_type_id"
-    action_descriptions ||--o{ actions_lobby : "description_id"
     lobbyistes ||--o{ lobbyistes_secteurs : "lobbyiste_id"
     secteurs ||--o{ lobbyistes_secteurs : "secteur_id"
-    actions_lobby ||--o{ actions_secteurs : "action_id"
-    secteurs ||--o{ actions_secteurs : "secteur_id"
 `}
 />
 

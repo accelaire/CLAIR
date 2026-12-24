@@ -111,7 +111,6 @@ model Parlementaire {
   interventions         Intervention[]
   amendements           Amendement[]
   amendementsCoSignes   Amendement[]               @relation("AmendementCosignataires")
-  actionsLobby          ActionLobby[]
   mandats               Mandat[]
   mandatsParlementaires MandatParlementaire[]
   declarantsHatvp       HatvpDeclarant[]
@@ -2253,7 +2252,6 @@ model Lobbyiste {
   activites ActiviteLobby[]
   clients   ClientLobby[]      @relation("ClientsDuCabinet")
   mandats   ClientLobby[]      @relation("MandatsDuClient")
-  actions   ActionLobby[]
   secteurs  LobbyisteSecteur[]
 
   // Identifiant stable HATVP (SIREN, RNA...) — clé d'upsert
@@ -2302,7 +2300,7 @@ model ExerciceLobby {
 }
 
 /// Fiche d'activité du répertoire : une ligne par fiche, avec tous les
-/// responsables publics visés. Remplace `ActionLobby`.
+/// responsables publics visés.
 model ActiviteLobby {
   id          String        @id // `identifiantFiche` du répertoire
   lobbyisteId String        @map("lobbyiste_id")
@@ -2374,60 +2372,10 @@ model ClientLobby {
   @@map("clients_lobby")
 }
 
-/// Remplacé par `ActiviteLobby` : plus lu ni écrit, supprimé dans une migration à part.
-model ActionLobby {
-  id String @id @default(uuid())
-
-  lobbyisteId String    @map("lobbyiste_id")
-  lobbyiste   Lobbyiste @relation(fields: [lobbyisteId], references: [id], onDelete: Cascade)
-
-  // Cible de l'action (peut être député OU sénateur)
-  parlementaireId String?        @map("parlementaire_id")
-  parlementaire   Parlementaire? @relation(fields: [parlementaireId], references: [id])
-  cible           String? // 'parlementaire', 'ministre', 'administration', 'autre'
-
-  // Cible nom normalisé (lookup table)
-  cibleTypeId Int?       @map("cible_type_id")
-  cibleType   CibleType? @relation(fields: [cibleTypeId], references: [id])
-
-  // Description normalisée (lookup table)
-  descriptionId     Int               @map("description_id")
-  actionDescription ActionDescription @relation(fields: [descriptionId], references: [id])
-
-  // Publication de la fiche d'activité : la HATVP ne donne pas la date de l'action
-  dateDebut DateTime  @map("date_debut")
-  dateFin   DateTime? @map("date_fin")
-
-  // Exercice sur lequel porte la fiche dont vient `date_debut`
-  exerciceDebut DateTime? @map("exercice_debut") @db.Date
-  exerciceFin   DateTime? @map("exercice_fin") @db.Date
-
-  budget   Float?
-  resultat String? // 'succes', 'echec', 'en_cours', 'inconnu'
-
-  // Texte de loi concerné
-  texteVise    String? @map("texte_vise")
-  texteViseNom String? @map("texte_vise_nom")
-
-  secteurs ActionSecteur[]
-
-  sourceUrl String?  @map("source_url")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @default(now()) @map("updated_at")
-
-  @@index([lobbyisteId])
-  @@index([parlementaireId])
-  @@index([cibleTypeId])
-  @@index([descriptionId])
-  @@index([dateDebut])
-  @@map("actions_lobby")
-}
-
 model Secteur {
   id         String             @id // slug: "agriculture-agroalimentaire"
   label      String             @unique // "Agriculture, agroalimentaire"
   lobbyistes LobbyisteSecteur[]
-  actions    ActionSecteur[]
   createdAt  DateTime           @default(now()) @map("created_at")
   updatedAt  DateTime           @default(now()) @map("updated_at")
 
@@ -2448,48 +2396,6 @@ model LobbyisteSecteur {
   @@index([lobbyisteId])
   @@index([secteurId])
   @@map("lobbyistes_secteurs")
-}
-
-model ActionSecteur {
-  id        String      @id @default(uuid())
-  actionId  String      @map("action_id")
-  action    ActionLobby @relation(fields: [actionId], references: [id], onDelete: Cascade)
-  secteurId String      @map("secteur_id")
-  secteur   Secteur     @relation(fields: [secteurId], references: [id], onDelete: Cascade)
-
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @default(now()) @map("updated_at")
-
-  @@unique([actionId, secteurId])
-  @@index([actionId])
-  @@index([secteurId])
-  @@map("actions_secteurs")
-}
-
-// =============================================================================
-// NORMALISATION ACTIONS LOBBY (lookup tables)
-// =============================================================================
-
-model CibleType {
-  id      Int           @id @default(autoincrement())
-  label   String        @unique
-  actions ActionLobby[]
-
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @default(now()) @map("updated_at")
-
-  @@map("cible_types")
-}
-
-model ActionDescription {
-  id      Int           @id @default(autoincrement())
-  texte   String        @unique
-  actions ActionLobby[]
-
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @default(now()) @map("updated_at")
-
-  @@map("action_descriptions")
 }
 
 // =============================================================================

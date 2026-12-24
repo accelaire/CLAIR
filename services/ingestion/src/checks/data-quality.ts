@@ -389,7 +389,7 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
     // (insertion, mise à jour, suppression), cf. `prisma/triggers.sql`.
     query: `SELECT COUNT(*)::int AS value
             FROM (VALUES ('_AmendementCosignataires', 3), ('_AmendementToScrutin', 6),
-                         ('lobbyistes_secteurs', 3), ('actions_secteurs', 3), ('reunion_participants', 3)) e(t, n)
+                         ('lobbyistes_secteurs', 3), ('reunion_participants', 3)) e(t, n)
             WHERE (SELECT COUNT(*) FROM pg_trigger tg JOIN pg_proc p ON p.oid = tg.tgfoid
                    WHERE tg.tgrelid = to_regclass(quote_ident(e.t)) AND p.proname = 'clair_touch_parent'
                      AND tg.tgenabled <> 'D') < e.n`,

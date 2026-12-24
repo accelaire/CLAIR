@@ -295,17 +295,9 @@ CREATE OR REPLACE TRIGGER activites_lobby_updated_at BEFORE INSERT OR UPDATE ON 
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at('empreinte');
 CREATE OR REPLACE TRIGGER clients_lobby_updated_at BEFORE INSERT OR UPDATE ON clients_lobby
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
-CREATE OR REPLACE TRIGGER actions_lobby_updated_at BEFORE INSERT OR UPDATE ON actions_lobby
-  FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
 CREATE OR REPLACE TRIGGER secteurs_updated_at BEFORE INSERT OR UPDATE ON secteurs
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
 CREATE OR REPLACE TRIGGER lobbyistes_secteurs_updated_at BEFORE INSERT OR UPDATE ON lobbyistes_secteurs
-  FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
-CREATE OR REPLACE TRIGGER actions_secteurs_updated_at BEFORE INSERT OR UPDATE ON actions_secteurs
-  FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
-CREATE OR REPLACE TRIGGER cible_types_updated_at BEFORE INSERT OR UPDATE ON cible_types
-  FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
-CREATE OR REPLACE TRIGGER action_descriptions_updated_at BEFORE INSERT OR UPDATE ON action_descriptions
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
 
 -- Journaux de l'ingestion et retours des visiteurs : chaque écriture y est
@@ -321,8 +313,8 @@ CREATE OR REPLACE TRIGGER feedbacks_updated_at BEFORE INSERT OR UPDATE ON feedba
 -- Liaisons qui marquent leur parent comme modifié.
 -- -----------------------------------------------------------------------------
 -- Les cosignataires font partie de l'amendement ; un rattachement à un scrutin
--- se lit sur l'amendement comme sur le scrutin ; les secteurs d'un lobbyiste
--- et d'une action, la liste des présents d'une réunion, les attributions d'une
+-- se lit sur l'amendement comme sur le scrutin ; les secteurs d'un lobbyiste,
+-- la liste des présents d'une réunion, les attributions d'une
 -- question font partie de leur fiche. `intervention_scrutin` et
 -- `questions_interventions` ne marquent personne : ce sont des index que les
 -- linkers recalculent, suivis par leur propre `updated_at`.
@@ -357,12 +349,6 @@ CREATE OR REPLACE TRIGGER lobbyistes_secteurs_touch_lobbyiste_upd AFTER UPDATE O
 CREATE OR REPLACE TRIGGER lobbyistes_secteurs_touch_lobbyiste_del AFTER DELETE ON lobbyistes_secteurs
   REFERENCING OLD TABLE AS anciennes FOR EACH STATEMENT EXECUTE FUNCTION clair_touch_parent('lobbyistes', 'lobbyiste_id');
 
-CREATE OR REPLACE TRIGGER actions_secteurs_touch_action_ins AFTER INSERT ON actions_secteurs
-  REFERENCING NEW TABLE AS nouvelles FOR EACH STATEMENT EXECUTE FUNCTION clair_touch_parent('actions_lobby', 'action_id');
-CREATE OR REPLACE TRIGGER actions_secteurs_touch_action_upd AFTER UPDATE ON actions_secteurs
-  REFERENCING OLD TABLE AS anciennes NEW TABLE AS nouvelles FOR EACH STATEMENT EXECUTE FUNCTION clair_touch_parent('actions_lobby', 'action_id');
-CREATE OR REPLACE TRIGGER actions_secteurs_touch_action_del AFTER DELETE ON actions_secteurs
-  REFERENCING OLD TABLE AS anciennes FOR EACH STATEMENT EXECUTE FUNCTION clair_touch_parent('actions_lobby', 'action_id');
 
 CREATE OR REPLACE TRIGGER reunion_participants_touch_reunion_ins AFTER INSERT ON reunion_participants
   REFERENCING NEW TABLE AS nouvelles FOR EACH STATEMENT EXECUTE FUNCTION clair_touch_parent('reunions', 'reunion_id');
