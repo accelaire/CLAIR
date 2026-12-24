@@ -569,6 +569,7 @@ describe('buildParlementaireResumePrompt — ancien parlementaire', () => {
 
   it('ne dit pas « depuis 2008 » une mairie quittée puis reprise, que Wikidata n’a pas close (Jérôme Nury)', () => {
     const prompt = parl({
+      fonctionsLocales: [{ libelle: 'Maire de Tinchebray Bocage' }],
       wikidataFacts: {
         partis: [],
         fonctions: [
@@ -582,6 +583,12 @@ describe('buildParlementaireResumePrompt — ancien parlementaire', () => {
       'maire de Tinchebray-Bocage (mandat antérieur commencé en 2008, fin non renseignée) ; '
       + "conseiller départemental de l'Orne (depuis 2015) ; maire de Tinchebray-Bocage (depuis 2026)",
     );
+  });
+
+  it('dit terminée une mairie que Wikidata n’a pas close et que le répertoire ne connaît plus (Philippe Paul)', () => {
+    const wikidataFacts = { partis: [], fonctions: [{ label: 'maire de Douarnenez', debut: '2008' }] };
+    expect(parl({ wikidataFacts })).toContain("maire de Douarnenez (commencé en 2008, terminé depuis, année de fin inconnue : n'en donne aucune)");
+    expect(parl({ wikidataFacts, fonctionsLocales: [{ libelle: 'Maire de Douarnenez' }] })).toContain('maire de Douarnenez (depuis 2008)');
   });
 
   it('garde en cours une fonction au gouvernement, qui survit au mandat, avec son portefeuille et son gouvernement', () => {

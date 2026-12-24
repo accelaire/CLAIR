@@ -1063,8 +1063,18 @@ export function buildParlementaireResumePrompt(data: ParlementairePromptData): s
       // la première ligne n'a jamais été close : « depuis 2008 » serait faux.
       const reprise = (f: { label: string; debut?: string; fin?: string }) =>
         f.debut && !f.fin && wd.fonctions.some(g => g.label === f.label && g.debut && g.debut > f.debut!);
+      // Mairie jamais close dans Wikidata alors que le répertoire n'en connaît
+      // aucune : quittée. Le modèle inventait sinon une année de fin (Philippe
+      // Paul, « maire jusqu'en 2020 » pour une démission en 2017).
+      const maireAujourdHui = data.fonctionsLocales?.some(f => /^maire /i.test(f.libelle));
+      const mairieQuittee = (f: { label: string; debut?: string; fin?: string }) =>
+        !maireAujourdHui && !!f.debut && !f.fin && /^maire /i.test(f.label);
       wdLines.push('Fonctions occupées : ' + wd.fonctions
-        .map(f => `${f.label}${reprise(f) ? ` (mandat antérieur commencé en ${f.debut}, fin non renseignée)` : periodeStr(f)}`)
+        .map(f => `${f.label}${
+          reprise(f) ? ` (mandat antérieur commencé en ${f.debut}, fin non renseignée)`
+          : mairieQuittee(f) ? ` (commencé en ${f.debut}, terminé depuis, année de fin inconnue : n'en donne aucune)`
+          : periodeStr(f)
+        }`)
         .join(' ; '));
     }
     if (wdLines.length > 0) {
