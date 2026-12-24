@@ -211,6 +211,23 @@ const MAIRE_DEPUIS = new RegExp(
 // organique du 14 février 2014, appliquée aux renouvellements de 2017).
 const DERNIERE_ANNEE_DE_CUMUL = 2017;
 
+// Affaires, polémiques et étiquettes, qu'un résumé automatique ne doit pas
+// publier : la fiche d'Antoine Villedieu a repris une suspension et une enquête
+// le 2026-12-24, malgré la consigne. Y compris pour dire qu'il n'y en a pas
+// (« aucune controverse majeure n'est associée à son nom »).
+const SUJET_ECARTE = new RegExp(
+  "(?<![\\p{L}])(?:mise?s? en (?:examen|cause)|garde à vue|ivresse|condamnée?s? (?:à|pour|par|en)(?![\\p{L}])"
+    + '|polémiques?(?![\\p{L}])|controvers|néo-?(?:fasci|nazi)|suspendue? (?:par|de) son (?:parti|groupe)'
+    + '|(?:extrême|ultra)[- ](?:droite|gauche)|(?:gauche|droite) radicale)',
+  'iu',
+);
+
+// « Conseiller municipal de Rouillac, une fonction qu'il occupe sans interruption
+// depuis » (François Bonneau) : tiré d'un article antérieur aux municipales de
+// 2026, alors que le répertoire ne lui connaît plus ce mandat.
+const CONSEILLER_CONTINU =
+  /(?<![\p{L}])(?:conseill|adjoint)[^.]{0,80}(?<![\p{L}])(?:sans\s+(?:discontinuer|interruption)\s+depuis|depuis\s+sans\s+(?:discontinuer|interruption))(?![\p{L}])/iu;
+
 export interface DefautsBioContexte {
   actif: boolean;
   chambre: string;
@@ -239,6 +256,8 @@ export function defautsBio(texte: string, ctx: DefautsBioContexte): string[] {
   signaler(AGE, 'âge');
   signaler(DUREE_OUVERTE, 'durée qui court encore');
   signaler(CHIFFRE_ACTIVITE, "chiffre d'activité");
+  signaler(CONSEILLER_CONTINU, 'mandat dit continu, ce que les sources ne garantissent pas');
+  signaler(SUJET_ECARTE, 'affaire, polémique ou étiquette politique');
 
   const chambre = ctx.chambre === 'senat' ? 'senat' : 'assemblee';
   const autre = chambre === 'senat' ? 'assemblee' : 'senat';

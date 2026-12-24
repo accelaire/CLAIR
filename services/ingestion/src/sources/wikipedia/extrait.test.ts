@@ -55,6 +55,30 @@ describe('extraitUtile', () => {
   });
 });
 
+describe('phrases écartées dans une section gardée', () => {
+  it.each([
+    "Après un accident en état d'ivresse, il est suspendu par son parti en avril 2026.",
+    "Il est porte-parole d'un syndicat proche de l’extrême droite.",
+    'Son assistant tient un compte néo-fasciste.',
+    'Une enquête est ouverte.',
+  ])('« %s »', phrase => {
+    expect(extraitUtile(`Il est député.\n== Carrière ==\n${phrase} Il est réélu en 2024.`, 5000))
+      .toBe('Il est député.\nCarrière :\nIl est réélu en 2024.');
+  });
+
+  it.each([
+    ['Depuis 1983 : conseiller municipal de Rouillac', 'à partir de 1983 : conseiller municipal de Rouillac'],
+    ['Depuis le 2 avril 2015 : conseiller départemental', 'à partir du 2 avril 2015 : conseiller départemental'],
+    ['Depuis le 1er octobre 2020 : sénateur de la Charente', 'Depuis le 1er octobre 2020 : sénateur de la Charente'],
+  ])('ne donne pas pour actuel un mandat local : « %s »', (avant, apres) => {
+    expect(extraitUtile(avant, 5000)).toBe(apres);
+  });
+
+  it("garde une commission d'enquête", () => {
+    expect(extraitUtile("Il préside la commission d'enquête sur les cabinets de conseil.", 5000)).toContain('enquête');
+  });
+});
+
 describe('introduction et année de naissance', () => {
   it('s’arrête au premier titre', () => {
     expect(introduction(article)).toBe('Jeanne Dupont, née le 3 mai 1970 à Lyon, est une femme politique française.');

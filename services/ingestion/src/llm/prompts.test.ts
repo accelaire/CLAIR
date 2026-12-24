@@ -581,7 +581,8 @@ describe('buildParlementaireResumePrompt — ancien parlementaire', () => {
     });
     expect(prompt).toContain(
       'maire de Tinchebray-Bocage (mandat antérieur commencé en 2008, fin non renseignée) ; '
-      + "conseiller départemental de l'Orne (depuis 2015) ; maire de Tinchebray-Bocage (depuis 2026)",
+      + "conseiller départemental de l'Orne (commencé en 2015, fin non renseignée : n'écris ni « depuis 2015 » ni qu'elle l'exerce encore) ; "
+      + 'maire de Tinchebray-Bocage (depuis 2026)',
     );
   });
 

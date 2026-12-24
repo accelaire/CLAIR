@@ -377,7 +377,7 @@ export async function enrichParlementairesIA(
           // pas) la gardait ainsi jusqu'à la rotation suivante.
           const role = parl.chambre === 'senat' ? 'sénateur' : 'député';
           const wikiBio = await fetchWikipediaBio(parl.prenom, parl.nom, { role, dateNaissance: parl.dateNaissance });
-          const wikidata = await fetchWikidataFacts(parl.prenom, parl.nom);
+          const wikidata = await fetchWikidataFacts(parl.prenom, parl.nom, { dateNaissance: parl.dateNaissance });
 
           // Build prompt data
           const circoStr = parl.circonscription

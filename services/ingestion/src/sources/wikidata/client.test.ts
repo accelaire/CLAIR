@@ -62,6 +62,19 @@ describe('fetchWikidataFacts', () => {
     expect(await fetchWikidataFacts('Jeanne', 'Dupont')).toBeNull();
   });
 
+  it('écarte un homonyme né une autre année, garde une entité sans date', async () => {
+    const ne = (time: string) => ({ P569: [{ mainsnak: { datavalue: { value: { time } } } }] });
+    const lire = (claims: Record<string, unknown[]>) => {
+      vi.stubGlobal('fetch', vi.fn()
+        .mockResolvedValueOnce(json({ search: [{ id: 'Q1' }] }))
+        .mockResolvedValueOnce(json({ entities: { Q1: humain('Q1', 'femme politique', claims) } })));
+      return fetchWikidataFacts('Jeanne', 'Dupont', { dateNaissance: new Date('1963-09-13T00:00:00Z') });
+    };
+    expect(await lire(ne('+1971-05-13T00:00:00Z'))).toBeNull();
+    expect(await lire(ne('+1963-09-13T00:00:00Z'))).toMatchObject({ qid: 'Q1' });
+    expect(await lire({})).toMatchObject({ qid: 'Q1' });
+  });
+
   it('lève une erreur, au lieu de rendre null, quand Wikidata reste en 429', async () => {
     vi.useFakeTimers();
     const f = vi.fn().mockImplementation(() =>

@@ -52,6 +52,16 @@ describe('fetchWikipediaBio', () => {
     expect(r?.title).toBe('Jean Martin (homme politique)');
   });
 
+  it("lit d'abord l'article du politique, avant les noms qui commencent pareil", async () => {
+    const fetch = vi.fn()
+      .mockResolvedValueOnce(json(['Patrice Martin', ['Patrice Martin', 'Patrice Martin (sportif)', 'Patrice Martinez', 'Patrice Martinet', 'Patrice Martin (homme politique)']]))
+      .mockResolvedValueOnce(article('Patrice Martin (homme politique)', 'Patrice Martin, né le 13 septembre 1963, est un homme politique.'));
+    vi.stubGlobal('fetch', fetch);
+    const r = await fetchWikipediaBio('Patrice', 'Martin', { dateNaissance: new Date('1963-09-13T00:00:00Z') });
+    expect(r?.title).toBe('Patrice Martin (homme politique)');
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
   it('lève une erreur, au lieu de rendre null, quand Wikipédia reste en 429', async () => {
     vi.useFakeTimers();
     vi.stubGlobal(

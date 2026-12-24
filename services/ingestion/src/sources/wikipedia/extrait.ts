@@ -27,13 +27,26 @@ const SECTIONS_ECARTEES =
 
 // Les mêmes sujets, phrase par phrase, dans les sections gardées.
 const PHRASE_ECARTEE =
-  /(?<![\p{L}])(?:condamn|mise? en examen|tribuna|prud['’]hom|plainte|polémi|controvers|scandal|accus|racis|antisémit|diffam|garde à vue|perquisition|détournement|harcèlement)/iu;
+  /(?<![\p{L}])(?:condamn|mise? en examen|tribuna|prud['’]hom|plainte|polémi|controvers|scandal|accus|racis|antisémit|diffam|garde à vue|perquisition|détournement|harcèlement|ivresse|alcool|stupéfiant|néo-?(?:fasci|nazi)|complotis|islamophob|homophob|interpell|menott|mise? en cause|suspendue? (?:par|de) son (?:parti|groupe)|(?:extrême|ultra)[- ](?:droite|gauche)|(?:gauche|droite) radicale|(?<!commission d['’])enquête)/iu;
+
+// « Depuis 1983 : conseiller municipal de Rouillac » date de la dernière mise à
+// jour de l'article, souvent antérieure aux dernières élections locales. Seul le
+// Répertoire national des élus, donné à part au modèle, dit ce qui est en cours.
+const MANDAT_LOCAL = /(?<![\p{L}])(?:maire|adjoint|conseill(?:er|ère)|communautaire|métropolitain)/iu;
+const MANDAT_NATIONAL = /(?<![\p{L}])(?:déput|sénat|ministre|secrétaire d['’]État)/iu;
+
+function sansDepuisLocal(phrase: string): string {
+  if (!MANDAT_LOCAL.test(phrase) || MANDAT_NATIONAL.test(phrase)) return phrase;
+  return phrase
+    .replace(/(?<![\p{L}])depuis le(?=\s+\d)/giu, 'à partir du')
+    .replace(/(?<![\p{L}])depuis(?=\s+(?:\p{L}+\s+)?\d{4})/giu, 'à partir de');
+}
 
 function sansPhrasesEcartees(texte: string): string {
   return texte
     .split('\n')
     // Fin de phrase : ponctuation, espace, majuscule ou guillemet ouvrant.
-    .map(ligne => ligne.split(/(?<=[.!?]["»]?)\s+(?=[\p{Lu}«"])/u).filter(p => !PHRASE_ECARTEE.test(p)).join(' '))
+    .map(ligne => ligne.split(/(?<=[.!?]["»]?)\s+(?=[\p{Lu}«"])/u).filter(p => !PHRASE_ECARTEE.test(p)).map(sansDepuisLocal).join(' '))
     .filter(Boolean)
     .join('\n');
 }

@@ -256,3 +256,24 @@ describe('signatureEditoriale — fonctions locales (#198)', () => {
       .toBe(signatureEditoriale({ ...base, fonctionsLocales: [region, mairie] }));
   });
 });
+
+describe('defautsBio — affaires, polémiques, étiquettes', () => {
+  const ctx = { actif: true, chambre: 'assemblee', mandatsParlementaires: [] };
+
+  it.each([
+    'Il a été mis en examen en 2024.',
+    "Une conduite en état d'ivresse.",
+    'Il a été suspendu par son parti en 2026.',
+    'Il a été réélu malgré des polémiques.',
+    "Aucune controverse majeure n'est associée à son nom.",
+    "Son parcours va de la droite vers l'extrême droite.",
+    'Elle rejoint la gauche radicale.',
+    "Conseiller municipal de Rouillac, une fonction qu'il occupe sans interruption depuis.",
+  ])('refuse « %s »', texte => expect(defautsBio(texte, ctx)).toHaveLength(1));
+
+  it.each([
+    "Il préside la commission d'enquête sur les cabinets de conseil.",
+    'Il siège au groupe Radical, républicain, démocrate et progressiste.',
+    'Il a suspendu ses fonctions de maire en 2017.',
+  ])('accepte « %s »', texte => expect(defautsBio(texte, ctx)).toEqual([]));
+});

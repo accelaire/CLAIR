@@ -25,6 +25,10 @@ Chaque entité porte aussi `ia_content_hash` (empreinte des données d'entrée) 
 
 **Article Wikipedia retenu.** Une page d'homonymie est écartée, comme l'article d'une personne née une autre année que le parlementaire. L'article est lu en entier puis réduit à 6 000 caractères : introduction, sections qui datent les mandats, puis le reste. Les sections et les phrases sur la famille, les affaires judiciaires, les polémiques et les prises de position ne sont pas transmises au modèle.
 
+**Entité Wikidata retenue.** Une entité née une autre année que le parlementaire est écartée elle aussi. Un mandat local commencé sans date de fin n'est pas présenté comme en cours : seul le Répertoire national des élus le dit.
+
+**Affaires, polémiques et étiquettes.** Une fiche qui mentionne une procédure judiciaire ou une polémique, ou qui qualifie une personne ou son parti d'« extrême droite » ou de « gauche radicale », n'est pas publiée : elle est réécrite, trois essais au plus, sinon la version précédente reste en ligne.
+
 **Wikipedia et Wikidata indisponibles.** Une personne absente de Wikipedia ou de Wikidata a sa fiche quand même. Si l'une des deux API ne répond pas (429, 5xx ou coupure réseau, après 3 nouvelles tentatives qui respectent `Retry-After`), la fiche n'est pas réécrite et l'erreur est comptée : elle garde sa version précédente, et une fiche périmée est retentée au passage suivant. Une fiche n'est donc jamais générée sans ses sources à cause d'une panne passagère.
 
 **Fonctions locales en vue.** La fiche d'un parlementaire reçoit ses fonctions locales en cours issues de `mandats_locaux` (mandats publiés seulement, `chargerFonctionsLocalesEnVue` dans `services/ingestion/src/workers/mandats-locaux.ts`) : maire d'une commune, présidence d'un département, d'une région ou d'une collectivité à statut particulier. Les autres mandats locaux (conseillers, adjoints, intercommunalités, maires d'arrondissement) ne lui sont pas transmis. Ces fonctions sont fournies sans date de début. Le prompt de la fiche concernée interdit au modèle d'écrire que la personne a quitté le Parlement pour les exercer, et d'expliquer un cumul.

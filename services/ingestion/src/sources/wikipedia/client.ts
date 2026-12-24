@@ -56,6 +56,7 @@ export async function fetchWikipediaBio(
   for (const chercher of recherches) {
     const titres = (await chercher())
       .filter(t => sansAccents(t).includes(sansAccents(nom)) && !lus.has(t))
+      .sort((a, b) => rangDuTitre(a, prenom, nom) - rangDuTitre(b, prenom, nom))
       .slice(0, CANDIDATS_MAX);
     for (const titre of titres) {
       lus.add(titre);
@@ -67,6 +68,18 @@ export async function fetchWikipediaBio(
 }
 
 const sansAccents = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+/**
+ * « X (homme politique) » d'abord, puis « X », « X (autre) », et les noms qui ne
+ * font que commencer pareil : pour Patrice Martin, le sportif, Martinez et
+ * Martinet épuisaient les lectures permises avant l'article du député.
+ */
+function rangDuTitre(titre: string, prenom: string, nom: string): number {
+  const [, base, precision] = /^(.*?)(?:\s+\((.*)\))?$/.exec(titre)!;
+  if (sansAccents(base!) !== sansAccents(`${prenom} ${nom}`)) return 3;
+  if (precision === undefined) return 1;
+  return /politique|déput|sénat/i.test(precision) ? 0 : 2;
+}
 
 async function titresParPrefixe(recherche: string): Promise<string[]> {
   const [, titres] = await lireWikipedia<[string, string[]]>({

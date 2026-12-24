@@ -1048,8 +1048,9 @@ export function buildParlementaireResumePrompt(data: ParlementairePromptData): s
     parts.push(data.wikipediaBio);
     parts.push(
       "De cet article, reprends seulement, avec tes propres mots, les études, les métiers, les mandats, les fonctions, les candidatures et les partis, avec leurs années. "
-      + "N'en reprends ni origine familiale ou vie privée, ni procédure judiciaire, accusation ou polémique, ni parrainage ou soutien, ni étiquette ou jugement sur la personne. "
-      + "Ne dis rien du résultat d'une candidature que l'article ne donne pas.",
+      + "N'en reprends ni origine familiale ou vie privée, ni procédure judiciaire, accusation ou polémique, ni parrainage ou soutien, ni opinion ou propos, ni étiquette ou jugement sur la personne ou son parti (« extrême droite », « gauche radicale »…). "
+      + "Ne dis rien du résultat d'une candidature que l'article ne donne pas, et ne rattache une liste à un parti que si l'article le dit de cette liste, pas d'une liste adverse. "
+      + "L'article peut dater d'avant les dernières élections : un mandat local qu'il donne « depuis » une année s'écrit « à partir de » cette année, sans dire qu'il dure encore, sauf s'il figure dans les fonctions locales en cours ci-dessus.",
     );
   }
 
@@ -1072,10 +1073,15 @@ export function buildParlementaireResumePrompt(data: ParlementairePromptData): s
       const maireAujourdHui = data.fonctionsLocales?.some(f => /^maire /i.test(f.libelle));
       const mairieQuittee = (f: { label: string; debut?: string; fin?: string }) =>
         !maireAujourdHui && !!f.debut && !f.fin && /^maire /i.test(f.label);
+      // Autre mandat local jamais clos : rien ne dit qu'il dure encore (Christian
+      // Girard, « conseiller municipal depuis 2020 », absent du répertoire).
+      const localSansFin = (f: { label: string; debut?: string; fin?: string }) =>
+        !!f.debut && !f.fin && /^(?:conseill|adjoint|membre du conseil|vice-président)/i.test(f.label);
       wdLines.push('Fonctions occupées : ' + wd.fonctions
         .map(f => `${f.label}${
           reprise(f) ? ` (mandat antérieur commencé en ${f.debut}, fin non renseignée)`
           : mairieQuittee(f) ? ` (commencé en ${f.debut}, terminé depuis, année de fin inconnue : n'en donne aucune)`
+          : localSansFin(f) ? ` (commencé en ${f.debut}, fin non renseignée : n'écris ni « depuis ${f.debut} » ni qu'elle l'exerce encore)`
           : periodeStr(f)
         }`)
         .join(' ; '));
@@ -1097,7 +1103,7 @@ export function buildParlementaireResumePrompt(data: ParlementairePromptData): s
     '---POSITIONS---',
     '3. POSITIONS CLÉS (3 à 6 phrases) : Ses prises de position notables, ses combats politiques, les sujets sur lesquels il s\'est distingué. Appuie-toi sur ses votes, amendements et interventions, sans en citer le nombre.',
     '---FAITS---',
-    '4. FAITS NOTABLES (2 à 4 phrases) : Faits marquants, controverses, réalisations spécifiques ou anecdotes pertinentes. Uniquement des faits vérifiables.',
+    '4. FAITS NOTABLES (2 à 4 phrases) : Élections, responsabilités et réalisations marquantes. Uniquement des faits vérifiables, sans polémique ni procédure judiciaire, et sans signaler leur absence.',
   );
 
   return parts.join('\n');

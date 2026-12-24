@@ -110,12 +110,15 @@ function annee(time?: string): string | undefined {
 /**
  * Récupère les faits structurés Wikidata pour un parlementaire.
  * Retourne null si aucune entité fiable (humain + description politique) n'est trouvée.
+ * Une entité née une autre année est écartée : celle de Patrice Martin, député
+ * né en 1963, portait les mandats d'un maire de l'Ain né en 1971 (2026-12-24).
  * Lève `WikimediaIndisponible` si Wikidata ne répond pas : l'appelant ne doit
  * pas prendre une panne pour une absence, sinon la fiche s'écrit sans ses faits.
  */
 export async function fetchWikidataFacts(
   prenom: string,
   nom: string,
+  options?: { dateNaissance?: Date | null },
 ): Promise<WikidataResult | null> {
   // 1) Recherche des entités candidates.
   const search = await lireWikidata<{ search?: WbSearchEntity[] }>({
@@ -138,10 +141,12 @@ export async function fetchWikidataFacts(
     languages: 'fr|en',
   });
 
-  // 3) Désambiguïsation : humain (P31=Q5) ET description à connotation politique.
+  // 3) Désambiguïsation : humain (P31=Q5), description à connotation politique,
+  // et né la même année quand les deux dates sont connues.
+  const attendue = options?.dateNaissance?.getUTCFullYear();
   const chosen = candidates
     .map((c) => entities[c.id])
-    .find((e) => e && isHumanPolitician(e));
+    .find((e) => e && isHumanPolitician(e) && neEn(e, attendue));
   if (!chosen) {
     logger.debug({ prenom, nom, candidats: candidates.map((c) => c.id) },
       'Wikidata : aucun candidat humain/politique fiable');
@@ -178,6 +183,16 @@ function isHumanPolitician(e: WbEntity): boolean {
   if (!p31) return false;
   const desc = `${e.descriptions?.fr?.value ?? ''} ${e.descriptions?.en?.value ?? ''}`.toLowerCase();
   return /politiqu|politician|député|deputy|sénat|senator|ministre|minister|élu/.test(desc);
+}
+
+/** Faux seulement si l'entité ne donne que d'autres années de naissance. */
+function neEn(e: WbEntity, attendue: number | undefined): boolean {
+  const annees = (e.claims?.P569 ?? []).flatMap((c) => {
+    const v = c.mainsnak?.datavalue?.value;
+    const a = typeof v === 'object' ? annee(v?.time) : undefined;
+    return a ? [Number(a)] : [];
+  });
+  return attendue === undefined || annees.length === 0 || annees.includes(attendue);
 }
 
 /** Extrait les QID-valeurs d'une propriété + leurs qualificateurs de période (P580/P582). */
