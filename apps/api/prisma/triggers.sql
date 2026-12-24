@@ -299,6 +299,8 @@ CREATE OR REPLACE TRIGGER acteurs_cites_updated_at BEFORE INSERT OR UPDATE ON ac
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
 CREATE OR REPLACE TRIGGER ecritures_acteurs_updated_at BEFORE INSERT OR UPDATE ON ecritures_acteurs
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
+CREATE OR REPLACE TRIGGER ecritures_en_attente_updated_at BEFORE INSERT OR UPDATE ON ecritures_en_attente
+  FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
 CREATE OR REPLACE TRIGGER amendements_sources_updated_at BEFORE INSERT OR UPDATE ON amendements_sources
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
 CREATE OR REPLACE TRIGGER amendements_jumeaux_updated_at BEFORE INSERT OR UPDATE ON amendements_jumeaux
