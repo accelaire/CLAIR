@@ -28,7 +28,7 @@ Le passage **intraday** ne rafraîchit que ce qui change dans la journée : l'ag
   title="Déroulé du batch nocturne"
   chart={`flowchart TD
     A[Cron Railway] --> B[Événements institutionnels<br/>liste curée dans le code]
-    B --> C{Pour chacune des 39 sources,<br/>dans l'ordre}
+    B --> C{Pour chacune des 40 sources,<br/>dans l'ordre}
     C -->|ETag / Last-Modified inchangés| D[Ignorée<br/>sync_logs : skipped]
     C -->|changée, ou source « toujours »| E[Synchronisée<br/>sync_logs : started puis completed / failed]
     D --> C
@@ -84,11 +84,12 @@ L'ordre suit les dépendances : les commissions avant les députés (dont les ma
 32. `clair:petitions_parcours`
 33. `clair:petitions_textes`
 34. `clair:textes_repris`
-35. `clair:preuves_lobbying`
-36. `clair:concordances`
-37. `senat:videos`
-38. `assemblee_nationale:videos`
-39. `interieur:candidatures`
+35. `clair:citations`
+36. `clair:preuves_lobbying`
+37. `clair:concordances`
+38. `senat:videos`
+39. `assemblee_nationale:videos`
+40. `interieur:candidatures`
 
 Le détail de chaque source est sur la page [Sources de données](/donnees/sources-de-donnees). Les résultats des élections et les mandats locaux des candidats ne sont dans aucun des deux batchs : ils se lancent à la main (voir [Commandes CLI](/donnees/commandes-cli)).
 
@@ -171,6 +172,8 @@ En fin de batch, la CLI attend 120 s, puis appelle `POST /api/v1/homepage/warm` 
 | `textes-articles.ts` | Texte des articles des textes de l'Assemblée, amendés ou déposés |
 | `textes-repris.ts`, `textes-repris-regle.ts` | Textes repris : comparaison mot pour mot des propositions de loi déposées à l'Assemblée (`dossiers_reprises`), la règle à part, sans base ni réseau |
 | `preuves-lobbying.ts` | D'où vient le texte d'un amendement : import des citations, jumeaux et passages communs relus, vérification nocturne, dépublication |
+| `citations-amendements.ts`, `citations-regle.ts`, `jumeaux-regle.ts` | Organisations que les exposés citent comme source, amendements de même texte, noms inconnus mis en attente : recalcul complet chaque nuit, écrit par différence. Refusé s'il retire plus de 5 % des liens. Les règles sont à part, sans base ni réseau |
+| `relecture-ecritures.ts` | Relecture des noms inconnus par lots avec leurres : un nom accepté entre au dictionnaire, et le recalcul suivant publie ses citations |
 | `concordances-candidates.ts`, `concordances-regle.ts` | Passages communs à une déclaration HATVP et à un amendement : recherche hebdomadaire, rangée dans une file de relecture, jamais publiée seule. La règle est à part, sans base ni réseau |
 | `relecture-concordances.ts` | Relecture de cette file par lots avec leurres : préparation du lot, contrôle et pose des verdicts |
 | `index-legi.ts` | Index de la base LEGI de la DILA (textes et articles de loi, pour les liens vers Légifrance) |

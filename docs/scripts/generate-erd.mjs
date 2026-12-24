@@ -122,7 +122,7 @@ const SECTIONS = [
     titre: "D'où vient le texte d'un amendement",
     intro:
       "Chaque lien pointe vers un amendement (`amendements`) : l'acteur que son auteur cite, relié à sa fiche (`lobbyistes`) s'il est au répertoire, un amendement de même texte qui en cite un, une fiche d'activité (`activites_lobby`) qui partage un passage avec lui.",
-    tables: ["acteurs_cites", "ecritures_acteurs", "amendements_sources", "amendements_jumeaux", "concordances"],
+    tables: ["acteurs_cites", "ecritures_acteurs", "ecritures_en_attente", "amendements_sources", "amendements_jumeaux", "concordances"],
   },
   {
     titre: "Élections sénatoriales : candidatures et résultats",
