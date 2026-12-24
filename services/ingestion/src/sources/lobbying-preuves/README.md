@@ -28,3 +28,18 @@ Laissés sans lien, faute de preuve : Coalition Eau (le registre inscrit le GRET
 - L'idée du mot pour mot vient de Wiki-Lobby (lobby.lexmachine.net).
 
 Sources : exposés des amendements (Assemblée nationale et Sénat) et répertoire des représentants d'intérêts de la HATVP, sous Licence Ouverte.
+
+## Nouveaux passages communs
+
+`clair:concordances` cherche chaque semaine les passages communs aux déclarations et aux amendements (`workers/concordances-regle.ts`). Les nouveaux attendent dans `concordances`, sans verdict : l'API ne les sert pas.
+
+1. `preparer-relecture-concordances <dossier>` écrit `lot.json`, `consigne.md` et `cle.json`. Au moins un élément sur dix est un leurre.
+2. Le relecteur reçoit `lot.json` et `consigne.md`, **jamais `cle.json`**, et rend `verdicts.json`. Un second relecteur, qui ne voit pas les verdicts du premier, relit tout ce qui est `meme`. En désaccord, on garde `voisin`, sauf si une troisième lecture des deux textes lève le doute.
+3. `importer-relecture-concordances <dossier>` pose les verdicts. Le lot entier est refusé s'il est incomplet ou si plus de 10 % des leurres sont acceptés.
+4. Ranger `cle.json` et `verdicts.json` dans `relectures/<date>/` : un verdict ne se recalcule pas.
+
+| Lot | Couples | Même mesure | Leurres acceptés | Relecteurs |
+| :--- | ---: | ---: | ---: | :--- |
+| `relectures/2026-12-24/` | 404 | 222 | 0 sur 56 | deux IA (Claude, puis Gemini sur tout ce qui est `meme`) ; 20 désaccords, dont 5 levés par une troisième lecture et 15 non publiés |
+
+Rejouer un lot ne change rien : seuls les couples encore en attente, dont les deux textes n'ont pas bougé depuis, reçoivent un verdict.

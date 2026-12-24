@@ -1,0 +1,2142 @@
+[
+ {
+  "id": 1,
+  "sens": "meme",
+  "motif": "Le dispositif est absent, mais l'exposé ajoute 35 M€ à la formation des salariés en parcours d'IAE, ce que demande l'organisation."
+ },
+ {
+  "id": 2,
+  "sens": "bruit",
+  "motif": "La déclaration porte sur la consommation d'énergie des commerces, l'amendement sur les crédits du Fonds vert."
+ },
+ {
+  "id": 3,
+  "sens": "voisin",
+  "motif": "Même compensation Ségur, mais pour les établissements d'addictologie et non pour le secteur personnes âgées et handicapées."
+ },
+ {
+  "id": 4,
+  "sens": "voisin",
+  "motif": "Le crédit d'impôt pour services à la personne passe à 66 % pour les ménages modestes, et non à 75 % pour les familles monoparentales."
+ },
+ {
+  "id": 5,
+  "sens": "voisin",
+  "motif": "Mêmes rendez-vous de prévention, mais l'amendement ajoute le repérage du diabète et non un bilan visuel."
+ },
+ {
+  "id": 6,
+  "sens": "meme",
+  "motif": "Le dispositif organise l'échange d'informations entre caisses et organismes complémentaires contre la fraude, comme demandé."
+ },
+ {
+  "id": 7,
+  "sens": "meme",
+  "motif": "Le dispositif crée la charte de bonnes pratiques et l'agrément des labels RSE sectoriels demandés."
+ },
+ {
+  "id": 8,
+  "sens": "meme",
+  "motif": "Le dispositif relève les sous-objectifs ONDAM personnes âgées et personnes handicapées pour compenser le Ségur, comme demandé."
+ },
+ {
+  "id": 9,
+  "sens": "meme",
+  "motif": "Le dispositif ajoute le critère de résilience fondé sur la part des produits issus d'une seule source d'approvisionnement."
+ },
+ {
+  "id": 10,
+  "sens": "voisin",
+  "motif": "Même allègement de cotisations, mais l'amendement ajoute les cotisations vieillesse déplafonnées et ne touche pas au SMIC du calcul."
+ },
+ {
+  "id": 11,
+  "sens": "voisin",
+  "motif": "Même référence à l'UNDROP, mais l'amendement définit la souveraineté alimentaire en droit français et non les politiques de l'UE."
+ },
+ {
+  "id": 12,
+  "sens": "meme",
+  "motif": "Le dispositif ramène de vingt-cinq à vingt ans l'expérience requise des avocats, comme demandé."
+ },
+ {
+  "id": 13,
+  "sens": "meme",
+  "motif": "Le dispositif transforme la réduction d'impôt pour frais de dépendance et d'hébergement en crédit d'impôt."
+ },
+ {
+  "id": 14,
+  "sens": "meme",
+  "motif": "Le dispositif crée pour cinq ans un permis de construire réputé accordé en ZAC et en lotissement."
+ },
+ {
+  "id": 15,
+  "sens": "voisin",
+  "motif": "Même extension de la prime Ségur, mais financée pour les associations d'aide aux femmes victimes de violences, pas pour les SIAE."
+ },
+ {
+  "id": 16,
+  "sens": "bruit",
+  "motif": "La déclaration rapporte une réunion sans rien demander ; seul le nom du plan national est commun avec la formation des magistrats."
+ },
+ {
+  "id": 17,
+  "sens": "bruit",
+  "motif": "La déclaration porte sur la déduction forfaitaire spécifique, l'amendement crée une taxe sur les sucres ajoutés."
+ },
+ {
+  "id": 18,
+  "sens": "voisin",
+  "motif": "L'organisation demande la suppression de la taxe additionnelle, l'amendement ramène seulement son plafond de 200 à 100 %."
+ },
+ {
+  "id": 19,
+  "sens": "oppose",
+  "motif": "L'organisation refuse l'élargissement de la taxe soda à tous les produits transformés, que le dispositif instaure."
+ },
+ {
+  "id": 20,
+  "sens": "meme",
+  "motif": "Le dispositif relève de 100 M€ les sous-objectifs ONDAM personnes âgées et personnes handicapées pour compenser le Ségur."
+ },
+ {
+  "id": 21,
+  "sens": "bruit",
+  "motif": "La déclaration porte sur l'indépendance des médias, l'amendement sur les crédits du Fonds vert."
+ },
+ {
+  "id": 22,
+  "sens": "meme",
+  "motif": "Le dispositif est absent, mais l'exposé ajoute 35 M€ à la formation des salariés en parcours d'IAE, ce que demande l'organisation."
+ },
+ {
+  "id": 23,
+  "sens": "meme",
+  "motif": "Le dispositif transforme la réduction d'impôt pour frais de dépendance et d'hébergement en crédit d'impôt."
+ },
+ {
+  "id": 24,
+  "sens": "voisin",
+  "motif": "Même réduction générale de cotisations, mais l'amendement traite du SMIC des salariés ayant des congés en plus, pas de la déduction forfaitaire."
+ },
+ {
+  "id": 25,
+  "sens": "bruit",
+  "motif": "La déclaration porte sur la compensation du Ségur, l'amendement sur le Nutri-Score dans la publicité."
+ },
+ {
+  "id": 26,
+  "sens": "voisin",
+  "motif": "Le dispositif est absent et l'exposé ne compense que la complémentaire santé des ESAT, pas les autres droits issus de la loi plein emploi"
+ },
+ {
+  "id": 27,
+  "sens": "meme",
+  "motif": "Le dispositif charge les ports et l'État de fournir sites et infrastructures aux industries des EMR, ce que demande l'organisation"
+ },
+ {
+  "id": 28,
+  "sens": "voisin",
+  "motif": "Le crédit d'impôt passe à 66 % pour les revenus sous 27 600 euros, alors que l'organisation demande 75 %"
+ },
+ {
+  "id": 29,
+  "sens": "voisin",
+  "motif": "L'amendement corrige la liste des cotisations de la réduction dégressive à l'article 6 sans toucher à la déduction forfaitaire spécifique"
+ },
+ {
+  "id": 30,
+  "sens": "meme",
+  "motif": "L'amendement relève les sous-objectifs ONDAM personnes âgées et handicapées pour compenser la prime Ségur non financée, comme demandé"
+ },
+ {
+  "id": 31,
+  "sens": "meme",
+  "motif": "L'amendement demande au Gouvernement un rapport sur le trafic des produits du tabac dans le texte sur la police municipale, ce que demande l'organisation"
+ },
+ {
+  "id": 32,
+  "sens": "bruit",
+  "motif": "La déclaration rapporte seulement une participation à un comité, sans rien demander, et ne partage que le nom du plan national"
+ },
+ {
+  "id": 33,
+  "sens": "voisin",
+  "motif": "La déclaration reste générale sur l'indépendance des médias, alors que l'amendement crée un droit d'agrément des journalistes précis"
+ },
+ {
+  "id": 34,
+  "sens": "meme",
+  "motif": "L'amendement fait prendre en compte les labels RSE par les acheteurs publics et demande à la France de le défendre en Europe, comme demandé"
+ },
+ {
+  "id": 35,
+  "sens": "meme",
+  "motif": "L'amendement rend obligatoire la mention du Nutri-Score sur les supports publicitaires, avec dérogation payante ; même texte que l'amendement proposé par la Fédération des diabétiques."
+ },
+ {
+  "id": 36,
+  "sens": "meme",
+  "motif": "Le dispositif ouvre aux matériels d'occasion et à tous les acteurs les aides à l'investissement agricoles, maritimes et forestiers, mot pour mot"
+ },
+ {
+  "id": 37,
+  "sens": "bruit",
+  "motif": "Une déclaration vague sur l'élimination du carbone, sans rapport avec la suppression des crédits de l'ADEME"
+ },
+ {
+  "id": 38,
+  "sens": "bruit",
+  "motif": "La déclaration ne demande rien et l'amendement supprime un article de rapport sur le plan national"
+ },
+ {
+  "id": 39,
+  "sens": "bruit",
+  "motif": "Une déclaration vague sur le marché carbone, sans rapport avec 500 emplois de plus pour instruire les projets renouvelables"
+ },
+ {
+  "id": 40,
+  "sens": "voisin",
+  "motif": "L'amendement supprime seulement l'alinéa 10, et le texte ne dit pas clairement que cet alinéa est celui qui retire la déduction forfaitaire spécifique"
+ },
+ {
+  "id": 41,
+  "sens": "bruit",
+  "motif": "L'organisation alerte sur les valeurs de consommation des commerces, l'amendement porte sur la TVA des chaudières"
+ },
+ {
+  "id": 42,
+  "sens": "voisin",
+  "motif": "La demande de responsabiliser les patients reste générale, et l'amendement crée une contribution forfaitaire précise pour les rendez-vous manqués"
+ },
+ {
+  "id": 43,
+  "sens": "meme",
+  "motif": "Le dispositif est absent, mais l'exposé ajoute 35 millions d'euros pour la formation des salariés en insertion, ce que demande l'organisation"
+ },
+ {
+  "id": 44,
+  "sens": "voisin",
+  "motif": "L'amendement compense la prime Ségur des centres d'addictologie, pas celle des établissements pour personnes âgées et handicapées visés"
+ },
+ {
+  "id": 45,
+  "sens": "bruit",
+  "motif": "Élargir la taxe sur les transactions financières n'a rien à voir avec la formation dans l'insertion par l'activité économique"
+ },
+ {
+  "id": 46,
+  "sens": "voisin",
+  "motif": "L'amendement finance la prime Ségur des associations d'aide aux femmes victimes de violences, pas celle des structures d'insertion"
+ },
+ {
+  "id": 47,
+  "sens": "bruit",
+  "motif": "L'amendement restreint la déclaration de projet aux décisions conjointes, sans rien sur le recyclage ni les projets d'intérêt national majeur"
+ },
+ {
+  "id": 48,
+  "sens": "voisin",
+  "motif": "La demande de clarifier le cadre des prestations est vague, et l'amendement interdit seulement certaines subventions communales aux CUMA"
+ },
+ {
+  "id": 49,
+  "sens": "bruit",
+  "motif": "L'amendement porte sur les allègements de charges, pas sur le financement de la prime Ségur des établissements médico-sociaux"
+ },
+ {
+  "id": 50,
+  "sens": "meme",
+  "motif": "L'amendement crée pour cinq ans à titre expérimental un permis de construire déclaratif en ZAC et en lotissement, comme demandé"
+ },
+ {
+  "id": 51,
+  "sens": "meme",
+  "motif": "Le dispositif oblige les collectivités à tenir compte de la taille des engins agricoles et forestiers dans les aménagements routiers, mot pour mot"
+ },
+ {
+  "id": 52,
+  "sens": "bruit",
+  "motif": "L'amendement porte sur les allègements de charges, sans rapport avec un espace réservé aux femmes dans les CAARUD"
+ },
+ {
+  "id": 53,
+  "sens": "voisin",
+  "motif": "Le crédit d'impôt passe à 66 % pour les revenus sous 27 600 euros, alors que l'organisation demande 75 %"
+ },
+ {
+  "id": 54,
+  "sens": "voisin",
+  "motif": "L'amendement compense la prime Ségur des centres d'addictologie, pas celle des établissements pour personnes âgées et handicapées visés"
+ },
+ {
+  "id": 55,
+  "sens": "bruit",
+  "motif": "L'amendement renvoie à une loi sur l'artificialisation des grands projets, sans rien sur le recyclage dans les projets d'intérêt national majeur"
+ },
+ {
+  "id": 56,
+  "sens": "bruit",
+  "motif": "La déclaration ne fait remonter que des constats, et l'amendement ne change que le titre de la proposition de loi"
+ },
+ {
+  "id": 57,
+  "sens": "meme",
+  "motif": "La suppression des alinéas 5 à 10 retire celui qui supprime la prise en compte de la déduction forfaitaire spécifique, ce que demande l'organisation"
+ },
+ {
+  "id": 58,
+  "sens": "oppose",
+  "motif": "L'organisation veut supprimer la caution retour pour les étudiants, l'amendement la crée."
+ },
+ {
+  "id": 59,
+  "sens": "bruit",
+  "motif": "Ajustement global des plafonds d'emplois de l'État, sans rapport avec un poste de conseiller agroéquipement."
+ },
+ {
+  "id": 60,
+  "sens": "meme",
+  "motif": "Le dispositif n'est pas publié (tableau de crédits) ; l'exposé annonce la mesure demandée, dans les mêmes termes que des amendements déjà retenus."
+ },
+ {
+  "id": 61,
+  "sens": "voisin",
+  "motif": "Même taxe sur les rachats, mais l'amendement en limite l'entrée en vigueur dans le temps au lieu d'exclure les sociétés non cotées."
+ },
+ {
+  "id": 62,
+  "sens": "meme",
+  "motif": "L'amendement crée la charte de bonnes pratiques de labellisation RSE et l'agrément des labels sectoriels."
+ },
+ {
+  "id": 63,
+  "sens": "meme",
+  "motif": "L'amendement transforme la réduction d'impôt de l'article 199 quindecies en crédit d'impôt de 25 %."
+ },
+ {
+  "id": 64,
+  "sens": "voisin",
+  "motif": "Même alinéa 17 de l'article 6, mais la déclaration ne dit pas quelle modification elle demande."
+ },
+ {
+  "id": 65,
+  "sens": "meme",
+  "motif": "Plus 35 M€ sur le programme Accès et retour à l'emploi, pour la formation des salariés en IAE, comme demandé."
+ },
+ {
+  "id": 66,
+  "sens": "voisin",
+  "motif": "Même alinéa 17 de l'article 6, mais la déclaration ne dit pas quelle modification elle demande."
+ },
+ {
+  "id": 67,
+  "sens": "meme",
+  "motif": "L'ONDAM 2024 des établissements PA et PH est relevé de 100 M€ pour compenser le Ségur, comme demandé."
+ },
+ {
+  "id": 68,
+  "sens": "meme",
+  "motif": "L'ONDAM 2024 des établissements PA et PH est relevé de 100 M€ pour compenser le Ségur, comme demandé."
+ },
+ {
+  "id": 69,
+  "sens": "voisin",
+  "motif": "Même alinéa 17 de l'article 6, mais la déclaration ne dit pas quelle modification elle demande."
+ },
+ {
+  "id": 70,
+  "sens": "meme",
+  "motif": "L'amendement supprime l'article 80, qui supprimait l'aide au permis de conduire des apprentis."
+ },
+ {
+  "id": 71,
+  "sens": "meme",
+  "motif": "L'amendement fixe la conservation des données à un an après la cessation de l'utilisation du nom de domaine."
+ },
+ {
+  "id": 72,
+  "sens": "bruit",
+  "motif": "La déclaration porte sur la déduction forfaitaire spécifique, l'amendement sur le Ségur des structures d'addictologie."
+ },
+ {
+  "id": 73,
+  "sens": "bruit",
+  "motif": "L'amendement crée une taxe sur le streaming musical, la TSV n'y est citée que comme modèle."
+ },
+ {
+  "id": 74,
+  "sens": "bruit",
+  "motif": "L'amendement affecte à l'OFB le prélèvement sur le jeu biodiversité, sans rapport avec la consommation de viande."
+ },
+ {
+  "id": 75,
+  "sens": "voisin",
+  "motif": "Même compensation du Ségur, mais pour les structures d'addictologie et non pour le secteur PA et PH."
+ },
+ {
+  "id": 76,
+  "sens": "meme",
+  "motif": "L'amendement reporte l'exigibilité des acomptes de la taxe d'aménagement à la déclaration d'ouverture de chantier."
+ },
+ {
+  "id": 77,
+  "sens": "oppose",
+  "motif": "L'AMAFI s'oppose à l'extension de la TTF aux opérations intrajournalières, l'amendement la réalise."
+ },
+ {
+  "id": 78,
+  "sens": "bruit",
+  "motif": "L'amendement supprime le doublement de la contribution autonomie, sans rapport avec le Nutri-Score."
+ },
+ {
+  "id": 79,
+  "sens": "bruit",
+  "motif": "L'amendement fléchait 2 M€ vers les criées de pêche, sans rapport avec la consommation de viande."
+ },
+ {
+  "id": 80,
+  "sens": "meme",
+  "motif": "Plus 35 M€ sur le programme Accès et retour à l'emploi, pour la formation des salariés en IAE, comme demandé."
+ },
+ {
+  "id": 81,
+  "sens": "bruit",
+  "motif": "L'amendement porte sur le site de l'usine de dessalement de Mayotte, pas sur l'assainissement non collectif."
+ },
+ {
+  "id": 82,
+  "sens": "meme",
+  "motif": "L'amendement permet aux brasseurs de vendre leur production sans licence, par l'article 502 du CGI."
+ },
+ {
+  "id": 83,
+  "sens": "bruit",
+  "motif": "L'amendement relève le crédit d'impôt services à la personne, sans rapport avec la TSV."
+ },
+ {
+  "id": 84,
+  "sens": "oppose",
+  "motif": "L'AMAFI s'oppose à l'extension de la TTF aux opérations intrajournalières, l'amendement la réalise."
+ },
+ {
+  "id": 85,
+  "sens": "meme",
+  "motif": "L'amendement supprime l'article 7 bis B, qui doublait la contribution de solidarité pour l'autonomie."
+ },
+ {
+  "id": 86,
+  "sens": "meme",
+  "motif": "Le dispositif n'est pas publié (tableau de crédits) ; l'exposé annonce la mesure demandée, dans les mêmes termes que des amendements déjà retenus."
+ },
+ {
+  "id": 87,
+  "sens": "voisin",
+  "motif": "L'amendement ne fait que déplacer des crédits de l'ONDAM, sans créer l'expérimentation dans les CAARUD."
+ },
+ {
+  "id": 88,
+  "sens": "voisin",
+  "motif": "Le dispositif est absent. L'exposé ajoute 2,5 M€ à l'action 23 du programme 149 sans ouvrir les aides au matériel d'occasion à tous les acteurs."
+ },
+ {
+  "id": 89,
+  "sens": "bruit",
+  "motif": "La déclaration porte sur l'élimination du carbone, l'amendement sur l'allocation amiante des anciens agents publics."
+ },
+ {
+  "id": 90,
+  "sens": "voisin",
+  "motif": "Même crédit d'impôt, mais 66 % pour les familles monoparentales au lieu de 75 % sous 27 600 euros de revenus."
+ },
+ {
+  "id": 91,
+  "sens": "meme",
+  "motif": "Le dispositif n'est pas publié (tableau de crédits) ; l'exposé annonce la mesure demandée, dans les mêmes termes que des amendements déjà retenus."
+ },
+ {
+  "id": 92,
+  "sens": "voisin",
+  "motif": "La déclaration cherche seulement des précisions sur le champ de la TSV. L'amendement exonère les éditeurs sous 5 M€."
+ },
+ {
+  "id": 93,
+  "sens": "bruit",
+  "motif": "La déclaration veut un programme d'accompagnement des agriculteurs, l'amendement supprime l'ADEME."
+ },
+ {
+  "id": 94,
+  "sens": "meme",
+  "motif": "Le dispositif n'est pas publié (tableau de crédits) ; l'exposé annonce la mesure demandée, dans les mêmes termes que des amendements déjà retenus."
+ },
+ {
+  "id": 95,
+  "sens": "voisin",
+  "motif": "La déclaration demande des précisions sans mesure précise. L'amendement crée un seuil de 5 M€ dans la TSV."
+ },
+ {
+  "id": 96,
+  "sens": "voisin",
+  "motif": "La déclaration est une simple alerte. L'amendement supprime l'objectif de dépenses de la branche autonomie, en signal."
+ },
+ {
+  "id": 97,
+  "sens": "voisin",
+  "motif": "Même compensation Ségur, mais pour les établissements d'addictologie, pas pour le secteur personnes âgées et handicapées."
+ },
+ {
+  "id": 98,
+  "sens": "voisin",
+  "motif": "La déclaration se limite à échanger sur la suppression du Hcéres. L'amendement revient sur cette suppression."
+ },
+ {
+  "id": 99,
+  "sens": "meme",
+  "motif": "Le dispositif n'est pas publié (tableau de crédits) ; l'exposé annonce la mesure demandée, dans les mêmes termes que des amendements déjà retenus."
+ },
+ {
+  "id": 100,
+  "sens": "meme",
+  "motif": "Le dispositif ajoute 35 M€ au programme Accès et retour à l'emploi pour la formation en IAE, comme demandé."
+ },
+ {
+  "id": 101,
+  "sens": "meme",
+  "motif": "Le dispositif remplace 2024 par 2026 au IV de l'article 244 quater M : le crédit d'impôt formation du chef d'entreprise est prolongé."
+ },
+ {
+  "id": 102,
+  "sens": "meme",
+  "motif": "Le dispositif ajoute 35 M€ au programme Accès et retour à l'emploi pour la formation des salariés en IAE."
+ },
+ {
+  "id": 103,
+  "sens": "meme",
+  "motif": "Le dispositif n'est pas publié (tableau de crédits) ; l'exposé annonce la mesure demandée, dans les mêmes termes que des amendements déjà retenus."
+ },
+ {
+  "id": 104,
+  "sens": "bruit",
+  "motif": "La déclaration porte sur le marché carbone, l'amendement sur l'aide au verdissement des flottes de bus."
+ },
+ {
+  "id": 105,
+  "sens": "meme",
+  "motif": "L'amendement s'oppose à la suppression de la réduction d'impôt pour frais de scolarité, comme demandé."
+ },
+ {
+  "id": 106,
+  "sens": "oppose",
+  "motif": "L'organisation veut que le parcours tienne compte des recommandations de la HAS. L'amendement supprime cette phrase."
+ },
+ {
+  "id": 107,
+  "sens": "voisin",
+  "motif": "Même PEA-PME, mais la mesure diffère : BSPCE dans le PEA au lieu des critères d'éligibilité des entreprises."
+ },
+ {
+  "id": 108,
+  "sens": "voisin",
+  "motif": "Même compensation Ségur, mais pour l'addictologie, pas pour le secteur personnes âgées et handicapées."
+ },
+ {
+  "id": 109,
+  "sens": "voisin",
+  "motif": "Le dispositif est absent. L'exposé décrit un amendement d'appel de 1 M€, sans ré-indexation de la rémunération."
+ },
+ {
+  "id": 110,
+  "sens": "voisin",
+  "motif": "Le dispositif ne vise que les abonnements de gaz au B de l'article 278-0 bis, pas les livraisons elles-mêmes."
+ },
+ {
+  "id": 111,
+  "sens": "bruit",
+  "motif": "La déclaration porte sur la consommation de viande, l'amendement sur le plafond de la taxe sur les paris sportifs."
+ },
+ {
+  "id": 112,
+  "sens": "voisin",
+  "motif": "Même alinéa 17, mais la déclaration ne dit pas quelle modification elle demande."
+ },
+ {
+  "id": 113,
+  "sens": "bruit",
+  "motif": "La déclaration porte sur la viande, l'amendement sur l'usine de dessalement de Mayotte."
+ },
+ {
+  "id": 114,
+  "sens": "voisin",
+  "motif": "La déclaration est une simple participation au comité de suivi. L'amendement demande un rapport sur la même politique."
+ },
+ {
+  "id": 115,
+  "sens": "meme",
+  "motif": "Le dispositif ajoute les ESSMS privés à but non lucratif aux exonérés de taxe sur les salaires de l'article 231."
+ },
+ {
+  "id": 116,
+  "sens": "meme",
+  "motif": "Supprimer les alinéas 5 à 8 et 10 garde la déduction forfaitaire spécifique dans le calcul des allègements, comme demandé."
+ },
+ {
+  "id": 117,
+  "sens": "meme",
+  "motif": "Le dispositif supprime les alinéas 34 à 37 de l'article 5 qui, selon l'exposé, portent la hausse de fiscalité du E85."
+ },
+ {
+  "id": 118,
+  "sens": "voisin",
+  "motif": "Même fichier des passeports et cartes d'identité, mais ouvert aux agents de transport et non aux notaires."
+ },
+ {
+  "id": 119,
+  "sens": "meme",
+  "motif": "Le CNOM s'oppose à la dérogation au secret médical prévue à l'article 5, et l'amendement supprime cet article."
+ },
+ {
+  "id": 120,
+  "sens": "bruit",
+  "motif": "La déclaration porte sur la consommation de viande, l'amendement prolonge l'affectation à l'OFB du produit du jeu Mission Nature."
+ },
+ {
+  "id": 121,
+  "sens": "meme",
+  "motif": "L'amendement ajoute l'évaluation des risques de diabète aux rendez-vous de prévention, comme le demande la déclaration."
+ },
+ {
+  "id": 122,
+  "sens": "voisin",
+  "motif": "La demande porte le taux à 75 % pour les familles monoparentales, l'amendement le porte à 66 %."
+ },
+ {
+  "id": 123,
+  "sens": "bruit",
+  "motif": "La demande vise la formation dans l'IAE, l'amendement supprime la dotation du Hcéres, sans dispositif fourni."
+ },
+ {
+  "id": 124,
+  "sens": "bruit",
+  "motif": "La demande porte sur le versement mobilité, l'amendement crée une taxe sur le streaming musical au profit du CNM."
+ },
+ {
+  "id": 125,
+  "sens": "voisin",
+  "motif": "La déclaration vise l'alinéa 17 de l'article 6 sans dire quelle modification elle demande : impossible de vérifier que c'est celle-ci."
+ },
+ {
+  "id": 126,
+  "sens": "bruit",
+  "motif": "La déclaration porte sur la consommation de viande, l'amendement supprime la suppression de l'aide au permis des apprentis."
+ },
+ {
+  "id": 127,
+  "sens": "oppose",
+  "motif": "L'organisation s'oppose à ce que le remboursement de l'orthodontie dépende d'un spécialiste, et l'amendement instaure cette condition."
+ },
+ {
+  "id": 128,
+  "sens": "meme",
+  "motif": "L'amendement supprime les alinéas de l'article 6, dont celui qui réduit le SMIC pris en compte dans l'allègement."
+ },
+ {
+  "id": 129,
+  "sens": "bruit",
+  "motif": "La demande vise la formation dans l'IAE, l'amendement maintient la réduction d'impôt pour frais de scolarité."
+ },
+ {
+  "id": 130,
+  "sens": "voisin",
+  "motif": "Même sujet, le Hcéres, mais la déclaration se borne à échanger sans rien demander de précis, et l'amendement n'a pas de dispositif."
+ },
+ {
+  "id": 131,
+  "sens": "meme",
+  "motif": "L'amendement supprime les alinéas de l'article 6, dont celui qui réduit le SMIC pris en compte dans l'allègement."
+ },
+ {
+  "id": 132,
+  "sens": "meme",
+  "motif": "L'amendement relève de 100 M€ les sous-objectifs de l'ONDAM 2024 pour les personnes âgées et handicapées afin de compenser le Ségur."
+ },
+ {
+  "id": 133,
+  "sens": "voisin",
+  "motif": "La demande vise l'intégration de l'UNDROP dans les politiques de l'UE, l'amendement ne s'y réfère que pour définir la souveraineté alimentaire en droit français."
+ },
+ {
+  "id": 134,
+  "sens": "meme",
+  "motif": "Dispositif absent, mais l'exposé décrit une hausse des crédits de formation des salariés de l'IAE, comme le demande la déclaration."
+ },
+ {
+  "id": 135,
+  "sens": "meme",
+  "motif": "Dispositif absent, mais l'exposé abonde de 16 M€ le FATESAT pour le reconduire en 2026, comme le demande la déclaration."
+ },
+ {
+  "id": 136,
+  "sens": "voisin",
+  "motif": "Même taxe, la TSV, mais la déclaration demande seulement des précisions sur son champ, alors que l'amendement l'étend à la musique."
+ },
+ {
+  "id": 137,
+  "sens": "meme",
+  "motif": "L'amendement permet aux brasseurs de vendre leur production sans licence, comme demandé."
+ },
+ {
+  "id": 138,
+  "sens": "voisin",
+  "motif": "La demande vise les livraisons de gaz contenant au moins 50 % de biogaz, le dispositif ne réduit la TVA que sur les abonnements."
+ },
+ {
+  "id": 139,
+  "sens": "meme",
+  "motif": "L'amendement supprime l'alinéa qui interdit de désigner l'avocat chef de file par lettre recommandée, comme demandé."
+ },
+ {
+  "id": 140,
+  "sens": "meme",
+  "motif": "Dispositif absent, mais l'exposé crée le programme Soutien à l'accompagnement des agriculteurs à la transition avec des crédits de la planification écologique."
+ },
+ {
+  "id": 141,
+  "sens": "voisin",
+  "motif": "Même article 8, mais la demande vise le recyclage, l'amendement le captage et l'élimination du carbone."
+ },
+ {
+  "id": 142,
+  "sens": "meme",
+  "motif": "L'amendement interdit de proratiser le SMIC de la réduction Fillon pour cause de congés conventionnels, ce qui répond aux redressements URSSAF visés."
+ },
+ {
+  "id": 143,
+  "sens": "meme",
+  "motif": "L'amendement alourdit les peines pour exercice illégal de la profession d'expert-comptable, comme demandé."
+ },
+ {
+  "id": 144,
+  "sens": "meme",
+  "motif": "L'amendement crée la charte de bonnes pratiques et l'agrément des labels RSE sectoriels, comme demandé."
+ },
+ {
+  "id": 145,
+  "sens": "meme",
+  "motif": "L'amendement ajoute un critère de résilience fondé sur la part de produits issus d'une seule source d'approvisionnement, comme demandé."
+ },
+ {
+  "id": 146,
+  "sens": "voisin",
+  "motif": "L'organisation demande de maintenir l'assiette de la taxe, l'amendement l'élargit en supprimant les seuils et en y ajoutant les ports."
+ },
+ {
+  "id": 147,
+  "sens": "meme",
+  "motif": "Dispositif absent, mais l'exposé augmente de 35 M€ les crédits de formation des salariés de l'IAE, comme le demande la déclaration."
+ },
+ {
+  "id": 148,
+  "sens": "meme",
+  "motif": "Dispositif absent, mais l'exposé augmente de 25 M€ le budget formation du PIC IAE en 2025, comme le demande la déclaration."
+ },
+ {
+  "id": 149,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 150,
+  "sens": "meme",
+  "motif": "L'amendement ajoute les projets relevant d'une concession de service public de l'État à l'enveloppe nationale du ZAN afin d'y inclure le réseau de transport d'électricité."
+ },
+ {
+  "id": 151,
+  "sens": "meme",
+  "motif": "L'amendement supprime les alinéas 27 et 28 de l'article 22 du PLFSS 2026 pour préserver l'échelle tarifaire publique dans les coopérations public-privé."
+ },
+ {
+  "id": 152,
+  "sens": "voisin",
+  "motif": "Déposé sur le PLFG 2024 et non le PLFSS 2025, l'amendement transfère 53 millions d'euros aux régions pour les établissements de formation IRTS et non pour le secteur PA/PH."
+ },
+ {
+  "id": 153,
+  "sens": "voisin",
+  "motif": "Même sujet, mais mesure différente ou demande satisfaite en partie seulement."
+ },
+ {
+  "id": 154,
+  "sens": "oppose",
+  "motif": "L'organisation demande de voter contre la création d'une commission professionnelle en cas de refus d'affiliation par l'URSSAF, alors que le dispositif de l'amendement institue précisément cette commission."
+ },
+ {
+  "id": 155,
+  "sens": "meme",
+  "motif": "L'amendement institue par décret la charte de bonnes pratiques de labellisation RSE et l'agrément des labels sectoriels dans le PJL Simplification."
+ },
+ {
+  "id": 156,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 157,
+  "sens": "meme",
+  "motif": "L'amendement complète l'article L. 1411-6-2 du code de la santé publique dans le PLFSS 2024 pour intégrer l'évaluation des risques de diabète aux rendez-vous de prévention."
+ },
+ {
+  "id": 158,
+  "sens": "meme",
+  "motif": "L'amendement à la PPL homicide routier supprime les alinéas doublant la durée de suspension administrative du permis pour les conducteurs de personnes."
+ },
+ {
+  "id": 159,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 160,
+  "sens": "meme",
+  "motif": "L'amendement supprime l'alinéa 13 de l'article 5 du PLF 2026 afin de maintenir la réduction d'impôt pour frais de scolarité payés par les familles."
+ },
+ {
+  "id": 161,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 162,
+  "sens": "meme",
+  "motif": "L'amendement supprime l'alinéa 10 qui étendait l'examen triennal des conditions d'occupation du logement social à tout le territoire national."
+ },
+ {
+  "id": 163,
+  "sens": "voisin",
+  "motif": "Même sujet, mais mesure différente ou demande satisfaite en partie seulement."
+ },
+ {
+  "id": 164,
+  "sens": "bruit",
+  "motif": "La demande porte sur la suppression d'une taxe de séjour en Île-de-France alors que l'amendement concerne des crédits budgétaires pour la formation dans l'IAE."
+ },
+ {
+  "id": 165,
+  "sens": "meme",
+  "motif": "L'amendement prolonge jusqu'au 31 décembre 2026 le crédit d'impôt pour la formation du chef d'entreprise à l'article 244 quater M du CGI."
+ },
+ {
+  "id": 166,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 167,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 168,
+  "sens": "meme",
+  "motif": "Le dispositif prolonge jusqu'au 31 décembre 2026 le crédit d'impôt pour la formation du chef d'entreprise prévu à l'article 244 quater M du CGI dans le PLF 2026."
+ },
+ {
+  "id": 169,
+  "sens": "meme",
+  "motif": "L'amendement modifie l'article 502 du CGI dans le PLF 2025 pour autoriser les brasseurs à vendre leurs bières sans licence."
+ },
+ {
+  "id": 170,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 171,
+  "sens": "voisin",
+  "motif": "L'organisation demande l'éligibilité au mécénat des dons des entreprises et des particuliers, alors que le dispositif ne modifie que l'article 238 bis du CGI pour les seuls dons d'entreprises."
+ },
+ {
+  "id": 172,
+  "sens": "meme",
+  "motif": "L'amendement supprime les alinéas de l'article 6 du PLFSS 2025 qui supprimaient la prise en compte de la DFS dans le calcul des allègements généraux."
+ },
+ {
+  "id": 173,
+  "sens": "voisin",
+  "motif": "L'amendement transfère 108 M€ en PLF 2025 pour un programme national d'aide à l'achat de bus électriques ou hydrogène, au lieu de réintégrer les autobus dans l'appel à projets ADEME 2024."
+ },
+ {
+  "id": 174,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 175,
+  "sens": "meme",
+  "motif": "L'amendement crée au PLF 2025 le programme Soutien à l'accompagnement des agriculteurs à la transition en redirigeant des crédits de la planification écologique de la mission AAFAR."
+ },
+ {
+  "id": 176,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 177,
+  "sens": "meme",
+  "motif": "L'amendement au PLF 2025 abonde le programme 177 de 10 millions d'euros pour élargir l'appel à projets de la DGCS à de nouveaux CCAS et CIAS."
+ },
+ {
+  "id": 178,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 179,
+  "sens": "meme",
+  "motif": "Le dispositif supprime au 17° de l'article L. 160-14 du CSS l'exonération de participation de l'assuré pour l'examen de prévention bucco-dentaire des 3 à 24 ans."
+ },
+ {
+  "id": 180,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 181,
+  "sens": "voisin",
+  "motif": "Même sujet, mais mesure différente ou demande satisfaite en partie seulement."
+ },
+ {
+  "id": 182,
+  "sens": "meme",
+  "motif": "Le dispositif demande exactement le rapport d'évaluation de la contractualisation en prévention et protection de l'enfance réclamé par l'organisation dans le PLFSS 2025."
+ },
+ {
+  "id": 183,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 184,
+  "sens": "voisin",
+  "motif": "Même sujet, mais mesure différente ou demande satisfaite en partie seulement."
+ },
+ {
+  "id": 185,
+  "sens": "meme",
+  "motif": "Le dispositif relève bien le plafond de la taxe sur les paris sportifs affectée à l'Agence nationale du sport de 180 444 000 à 230 444 000 euros à l'article 36 du PLF 2026, malgré un exposé évoquant sa suppression."
+ },
+ {
+  "id": 186,
+  "sens": "meme",
+  "motif": "L'amendement exonère de versement mobilité les entreprises situées en dehors des zones de desserte des transports en commun dans le PLF 2024."
+ },
+ {
+  "id": 187,
+  "sens": "meme",
+  "motif": "Le dispositif complète l'article 19 du PLFSS 2026 afin que le parcours d'accompagnement préventif tienne compte des recommandations validées de la HAS, conforme au premier point déclaré."
+ },
+ {
+  "id": 188,
+  "sens": "bruit",
+  "motif": "L'organisation demande un bilan visuel obligatoire lors des rendez-vous de prévention alors que l'amendement y ajoute uniquement l'évaluation des risques de diabète."
+ },
+ {
+  "id": 189,
+  "sens": "meme",
+  "motif": "L'amendement abonde de 35 millions d'euros les crédits du programme 102 consacrés à la formation des salariés en parcours dans les structures de l'IAE au PLF 2026."
+ },
+ {
+  "id": 190,
+  "sens": "meme",
+  "motif": "L'amendement au PJL industrie verte charge les ports maritimes d'aménager et de planifier des infrastructures dédiées à l'accueil des industries des énergies marines renouvelables."
+ },
+ {
+  "id": 191,
+  "sens": "meme",
+  "motif": "L'amendement majore de 25 millions d'euros les crédits du programme 102 pour la formation des salariés en parcours dans les SIAE au PLF 2025."
+ },
+ {
+  "id": 192,
+  "sens": "voisin",
+  "motif": "Même sujet, mais mesure différente ou demande satisfaite en partie seulement."
+ },
+ {
+  "id": 193,
+  "sens": "meme",
+  "motif": "En supprimant l'alinéa 15 de l'article 5 du PLF 2026, l'amendement maintient intégralement la réduction d'impôt pour frais de scolarité défendue pour l'UGEI."
+ },
+ {
+  "id": 194,
+  "sens": "meme",
+  "motif": "L'amendement à l'article 13 du PJL industrie verte ajoute à la commande publique un critère de résilience fondé sur la proportion de produits issus d'une seule source d'approvisionnement."
+ },
+ {
+  "id": 195,
+  "sens": "meme",
+  "motif": "L'amendement supprime les alinéas 26 et 28 de l'article 22 du PLFSS 2026 afin de maintenir l'accès à l'échelle tarifaire publique pour les coopérations public-privé en GCS."
+ },
+ {
+  "id": 196,
+  "sens": "meme",
+  "motif": "L'amendement complète l'article 4 pour prendre en compte les activités de continuité des soins assurées par les établissements de santé."
+ },
+ {
+  "id": 197,
+  "sens": "bruit",
+  "motif": "La demande porte sur le crédit d'impôt formation du chef d'entreprise tandis que l'amendement augmente les crédits de formation des salariés en parcours dans les structures d'insertion par l'activité économique."
+ },
+ {
+  "id": 198,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 199,
+  "sens": "meme",
+  "motif": "L'amendement augmente de 25 millions d'euros dans le PLF 2025 les crédits destinés à la formation des salariés en parcours IAE."
+ },
+ {
+  "id": 200,
+  "sens": "meme",
+  "motif": "L'amendement instaure dans le PLFSS 2024 une redevance sur les établissements non habilités à l'aide sociale pratiquant des tarifs hébergement libres."
+ },
+ {
+  "id": 201,
+  "sens": "meme",
+  "motif": "L'amendement supprime les alinéas de l'article 6 du PLFSS 2025 écartant la déduction forfaitaire spécifique du calcul des allègements généraux, ainsi que ceux sur la PPV."
+ },
+ {
+  "id": 202,
+  "sens": "voisin",
+  "motif": "Même sujet, mais mesure différente ou demande satisfaite en partie seulement."
+ },
+ {
+  "id": 203,
+  "sens": "bruit",
+  "motif": "L'amendement ajuste les plafonds d'emplois ministériels du PLF 2025 et n'a aucun lien avec le test TPE-PME du PL Simplification."
+ },
+ {
+  "id": 204,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 205,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 206,
+  "sens": "meme",
+  "motif": "L'amendement a pour objet d'augmenter les moyens de formation des salariés en insertion, comme demandé ; exposé tronqué à la source."
+ },
+ {
+  "id": 207,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 208,
+  "sens": "meme",
+  "motif": "Bien que le tableau de crédits soit absent du champ dispositif, cet amendement du PLF 2026 abonde de 16 millions d'euros le programme 157 pour reconduire les crédits du FATESAT, conformément à la demande."
+ },
+ {
+  "id": 209,
+  "sens": "meme",
+  "motif": "Le dispositif complète l'article 502 du CGI pour permettre aux brasseurs de vendre les bières issues de leur production sans licence."
+ },
+ {
+  "id": 210,
+  "sens": "meme",
+  "motif": "L'amendement crée une expérimentation d'espaces exclusivement consacrés aux femmes dans les CAARUD malgré la confusion PLF et PLFSS dans la déclaration."
+ },
+ {
+  "id": 211,
+  "sens": "meme",
+  "motif": "L'amendement augmente de 35 millions d'euros les crédits du programme 102 consacrés à la formation des salariés en parcours dans les SIAE au PLF 2026."
+ },
+ {
+  "id": 212,
+  "sens": "meme",
+  "motif": "L'amendement augmente de 35 millions d'euros les crédits du programme 102 pour la formation des salariés en parcours au sein des SIAE au PLF 2026."
+ },
+ {
+  "id": 213,
+  "sens": "meme",
+  "motif": "L'amendement au PLFSS 2024 instaure une redevance proportionnelle au chiffre d'affaires pour les établissements non habilités pratiquant des tarifs hébergement libres."
+ },
+ {
+  "id": 214,
+  "sens": "meme",
+  "motif": "L'amendement relève de 100 millions d'euros l'ONDAM 2024 personnes âgées et handicapées dans le PLFSS 2025 pour compenser les primes Ségur des ESSMS."
+ },
+ {
+  "id": 215,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 216,
+  "sens": "meme",
+  "motif": "L'amendement complète l'article 502 du CGI pour permettre aux brasseurs de vendre les bières issues de leur production sans détenir de licence."
+ },
+ {
+  "id": 217,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 218,
+  "sens": "voisin",
+  "motif": "Même sujet, mais mesure différente ou demande satisfaite en partie seulement."
+ },
+ {
+  "id": 219,
+  "sens": "voisin",
+  "motif": "Sur la même taxe de l'article 26 du PLF 2025, l'amendement la rend déductible de l'IS au lieu d'en exclure les sociétés non cotées."
+ },
+ {
+  "id": 220,
+  "sens": "meme",
+  "motif": "Au PLF 2026 article 49, l'amendement abonde de 35 millions d'euros l'action 03 du programme 102 pour la formation des salariés en parcours dans les SIAE."
+ },
+ {
+  "id": 221,
+  "sens": "meme",
+  "motif": "L'amendement complète la loi Grenelle dans le PJL Simplification pour promouvoir la prise en compte des labels RSE dans la commande publique."
+ },
+ {
+  "id": 222,
+  "sens": "meme",
+  "motif": "L'amendement donne aux policiers municipaux le pouvoir de constater par procès-verbal le délit de vente à la sauvette dans le PJL douane."
+ },
+ {
+  "id": 223,
+  "sens": "meme",
+  "motif": "L'amendement supprime à l'article 1er de la proposition de loi Valletoux la mission de réduction des inégalités territoriales confiée aux professionnels siégeant au CTS."
+ },
+ {
+  "id": 224,
+  "sens": "meme",
+  "motif": "Le sous-amendement insère la continuité des soins dans l'amendement sur la permanence des soins afin de prendre en compte cette activité des établissements dont les CLCC."
+ },
+ {
+  "id": 225,
+  "sens": "meme",
+  "motif": "L'amendement au PJLOA ouvre à l'ensemble des acteurs agricoles, maritimes et forestiers les aides à l'investissement pour du matériel d'occasion."
+ },
+ {
+  "id": 226,
+  "sens": "oppose",
+  "motif": "L'amendement fait le contraire de ce que l'organisation demande."
+ },
+ {
+  "id": 227,
+  "sens": "meme",
+  "motif": "L'amendement supprime les alinéas de l'article 6 du PLFSS 2025 permettant de réduire le montant du SMIC pris en compte dans le calcul des allègements de charges, ce qui répond directement à la demande (en supprimant aussi les mesures connexes sur la PPV et la DFS)."
+ },
+ {
+  "id": 228,
+  "sens": "meme",
+  "motif": "L'amendement au PLF 2026 supprime l'alinéa abrogeant la réduction d'impôt pour frais de scolarité des familles."
+ },
+ {
+  "id": 229,
+  "sens": "meme",
+  "motif": "L'amendement supprime l'article 7 bis B du PLFSS 2025 qui doublait la contribution de solidarité pour l'autonomie de 0,3 % à 0,6 %."
+ },
+ {
+  "id": 230,
+  "sens": "meme",
+  "motif": "L'amendement augmente de 35 millions d'euros les crédits du programme 102 consacrés à la formation des salariés en parcours au sein des SIAE au PLF 2026."
+ },
+ {
+  "id": 231,
+  "sens": "voisin",
+  "motif": "Même alinéa 17, mais la déclaration ne dit pas quelle modification elle demande."
+ },
+ {
+  "id": 232,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 233,
+  "sens": "meme",
+  "motif": "L'amendement augmente de 35 millions d'euros dans le PLF 2026 les crédits destinés à la formation des salariés en parcours IAE."
+ },
+ {
+  "id": 234,
+  "sens": "voisin",
+  "motif": "Même sujet, mais mesure différente ou demande satisfaite en partie seulement."
+ },
+ {
+  "id": 235,
+  "sens": "meme",
+  "motif": "Le dispositif étend aux projets d'infrastructure le régime des projets d'intérêt national majeur à l'article L. 411-2-1 du code de l'environnement relatif aux dérogations espèces protégées."
+ },
+ {
+  "id": 236,
+  "sens": "meme",
+  "motif": "L'amendement supprime les alinéas 4 à 10 et 12 de l'article 6 du PLFSS 2025 pour maintenir la prise en compte de la DFS dans le calcul des allègements généraux."
+ },
+ {
+  "id": 237,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 238,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 239,
+  "sens": "meme",
+  "motif": "L'amendement supprime l'alinéa 15 de l'article 5 du PLF 2026 pour maintenir la réduction d'impôt au titre des frais de scolarité."
+ },
+ {
+  "id": 240,
+  "sens": "meme",
+  "motif": "L'amendement au PLFSS 2025 relève de 100 millions d'euros les sous-objectifs ONDAM PA et PH pour compenser les primes Ségur."
+ },
+ {
+  "id": 241,
+  "sens": "voisin",
+  "motif": "Même sujet, mais mesure différente ou demande satisfaite en partie seulement."
+ },
+ {
+  "id": 242,
+  "sens": "meme",
+  "motif": "L'amendement au PLF 2026 supprime l'alinéa 15 de l'article 5 afin de maintenir la réduction d'impôt pour frais de scolarité."
+ },
+ {
+  "id": 243,
+  "sens": "meme",
+  "motif": "L'amendement ouvre à l'ensemble des acteurs des secteurs agricoles, maritimes et forestiers les aides à l'investissement pour l'acquisition de matériels d'occasion."
+ },
+ {
+  "id": 244,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 245,
+  "sens": "meme",
+  "motif": "Le dispositif impose aux collectivités territoriales de prendre en compte la dimension des engins agricoles et forestiers lors des réaménagements routiers dans le PJLOA."
+ },
+ {
+  "id": 246,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 247,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 248,
+  "sens": "meme",
+  "motif": "L'amendement abonde de 35 millions d'euros les crédits du programme 102 destinés à la formation des salariés en parcours dans les structures de l'IAE au PLF 2026."
+ },
+ {
+  "id": 249,
+  "sens": "meme",
+  "motif": "Le dispositif rend obligatoire l'affichage du Nutri-Score sur les publicités pour denrées alimentaires dans le PLFSS 2025, avec contribution dérogatoire, conformément à la demande pour la Fédération française des diabétiques."
+ },
+ {
+  "id": 250,
+  "sens": "meme",
+  "motif": "L'amendement complète l'article L. 1411-6-2 du code de la santé publique dans le PLFSS 2024 pour intégrer l'évaluation des risques de diabète aux rendez-vous de prévention."
+ },
+ {
+  "id": 251,
+  "sens": "meme",
+  "motif": "L'amendement au PJL Douane autorise la police municipale à constater par procès-verbal le délit de vente à la sauvette."
+ },
+ {
+  "id": 252,
+  "sens": "meme",
+  "motif": "Le dispositif remplace 2023 par 2024 à l'article 8 de l'ordonnance de 2021 afin de prolonger d'un an la collecte des contributions conventionnelles au dialogue social par les OPCO."
+ },
+ {
+  "id": 253,
+  "sens": "meme",
+  "motif": "L'amendement instaure dans le PLFSS 2024 une redevance proportionnelle au chiffre d'affaires sur les établissements non habilités à l'aide sociale pratiquant des tarifs d'hébergement libres."
+ },
+ {
+  "id": 254,
+  "sens": "bruit",
+  "motif": "Le dispositif ouvre le mécénat d'entreprise à la rénovation des gares ferroviaires et n'a aucun lien avec le maintien de la réduction d'impôt pour frais de scolarité."
+ },
+ {
+  "id": 255,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 256,
+  "sens": "voisin",
+  "motif": "Même sujet, mais mesure différente ou demande satisfaite en partie seulement."
+ },
+ {
+  "id": 257,
+  "sens": "meme",
+  "motif": "L'amendement modifie le CGI pour rétablir le taux réduit de TVA à 5,5 % sur les systèmes de chauffage hybrides malgré la mention erronée PLFSS dans la déclaration."
+ },
+ {
+  "id": 258,
+  "sens": "meme",
+  "motif": "L'amendement demande au Gouvernement de présenter dans les six mois un plan pluriannuel d'aides aux matériels décarbonés pour tous les acteurs agricoles."
+ },
+ {
+  "id": 259,
+  "sens": "meme",
+  "motif": "L'amendement supprime les alinéas qui retirent la déduction forfaitaire spécifique du calcul des allègements, comme demandé."
+ },
+ {
+  "id": 260,
+  "sens": "meme",
+  "motif": "Le dispositif modifie les articles 278-0 bis A et 279-0 bis du CGI dans le budget 2026 pour lever l'exclusion des systèmes de chauffage hybrides du taux réduit de TVA à 5,5 %, en y ajoutant les chaudières à biocombustibles."
+ },
+ {
+  "id": 261,
+  "sens": "voisin",
+  "motif": "La déclaration évoque une défense générale des droits des jeunes majeurs et une mobilisation sur le PLF 2026 sans préciser de mesure budgétaire chiffrée, alors que le dispositif transfère 800 millions d'euros sur le programme 304."
+ },
+ {
+  "id": 262,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 263,
+  "sens": "voisin",
+  "motif": "Même sujet, mais mesure différente ou demande satisfaite en partie seulement."
+ },
+ {
+  "id": 264,
+  "sens": "meme",
+  "motif": "L'amendement supprime l'article 80 du PLF 2026 afin de maintenir l'aide au permis de conduire pour les apprentis."
+ },
+ {
+  "id": 265,
+  "sens": "meme",
+  "motif": "L'amendement augmente de 20 millions d'euros la formation des salariés en insertion ; la demande ne fixe pas de montant."
+ },
+ {
+  "id": 266,
+  "sens": "meme",
+  "motif": "L'amendement au PLFSS 2024 instaure une redevance sur les établissements non habilités à l'aide sociale pratiquant des tarifs hébergement libres."
+ },
+ {
+  "id": 267,
+  "sens": "meme",
+  "motif": "Le dispositif complète l'article 231 du CGI dans le PLFSS 2026 pour généraliser l'exonération de taxe sur les salaires aux ESSMS privés à but non lucratif."
+ },
+ {
+  "id": 268,
+  "sens": "meme",
+  "motif": "L'amendement alourdit les sanctions pénales en cas d'exercice illégal de la profession d'expert-comptable dans le PJL Fraude, exactement comme demandé."
+ },
+ {
+  "id": 269,
+  "sens": "voisin",
+  "motif": "L'amendement supprime l'ensemble de l'article 6 du PLFSS 2025 et toute sa réforme des exonérations de cotisations, bien au-delà de la seule prime de partage de la valeur."
+ },
+ {
+  "id": 270,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 271,
+  "sens": "meme",
+  "motif": "L'amendement impose au CEPS de tenir compte de la sécurité d'approvisionnement et du lieu de production lors de la fixation du prix des dispositifs médicaux."
+ },
+ {
+  "id": 272,
+  "sens": "voisin",
+  "motif": "Même sujet, mais mesure différente ou demande satisfaite en partie seulement."
+ },
+ {
+  "id": 273,
+  "sens": "meme",
+  "motif": "L'amendement complète la loi Grenelle dans le PJL Simplification pour promouvoir la prise en compte des labels RSE dans la commande publique."
+ },
+ {
+  "id": 274,
+  "sens": "voisin",
+  "motif": "L'exposé veut inclure ces entreprises, mais le dispositif les insère parmi les exclusions."
+ },
+ {
+  "id": 275,
+  "sens": "meme",
+  "motif": "L'amendement au PLFSS 2025 crée l'article L. 2133-3 du CSP rendant obligatoire le Nutri-Score sur les publicités alimentaires, avec dérogation taxée à 5 %."
+ },
+ {
+  "id": 276,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 277,
+  "sens": "meme",
+  "motif": "Le dispositif majore de 35 millions d'euros les crédits du programme Accès et retour à l'emploi dans le PLF 2026 afin d'augmenter les moyens dédiés à la formation des salariés en parcours IAE."
+ },
+ {
+  "id": 278,
+  "sens": "voisin",
+  "motif": "Le dispositif limite le taux réduit de TVA à 5,5 % aux seuls abonnements relatifs aux livraisons de gaz naturel contenant au moins 50 % de biogaz, et non aux livraisons de gaz elles-mêmes."
+ },
+ {
+  "id": 279,
+  "sens": "oppose",
+  "motif": "L'amendement fait le contraire de ce que l'organisation demande."
+ },
+ {
+  "id": 280,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 281,
+  "sens": "meme",
+  "motif": "Le dispositif supprime les alinéas 4 à 10 et 12 de l'article 6 du PLFSS 2025 qui réduisaient le montant du SMIC pris en compte dans le calcul des allègements généraux de charges."
+ },
+ {
+  "id": 282,
+  "sens": "meme",
+  "motif": "Le dispositif augmente de 35 millions d'euros les crédits du programme Accès et retour à l'emploi dans le PLF 2026 pour financer la formation des salariés en parcours dans les structures d'IAE."
+ },
+ {
+  "id": 283,
+  "sens": "meme",
+  "motif": "L'amendement ajoute à l'article 13 du PJL industrie verte un critère de résilience fondé sur la proportion de produits d'une seule source d'approvisionnement."
+ },
+ {
+  "id": 284,
+  "sens": "meme",
+  "motif": "L'amendement complète l'article L. 1411-6-2 du code de la santé publique dans le PLFSS 2024 pour intégrer l'évaluation des risques de diabète aux rendez-vous de prévention."
+ },
+ {
+  "id": 285,
+  "sens": "meme",
+  "motif": "Au PLF 2026 article 49, l'amendement majore de 35 millions d'euros l'action 03 du programme 102 pour la formation des salariés en parcours dans les SIAE."
+ },
+ {
+  "id": 286,
+  "sens": "meme",
+  "motif": "L'amendement complète la loi Grenelle dans le PJL Simplification pour promouvoir la prise en compte des labels RSE dans la commande publique."
+ },
+ {
+  "id": 287,
+  "sens": "meme",
+  "motif": "Le dispositif augmente de 35 millions d'euros les crédits du programme Accès et retour à l'emploi dans le PLF 2026 pour renforcer le budget formation des salariés en parcours IAE."
+ },
+ {
+  "id": 288,
+  "sens": "voisin",
+  "motif": "La déclaration vise l'alinéa 17 de l'article 6 du PLFSS 2025 sans préciser le sens de la modification souhaitée, alors que le dispositif opère un ajout technique sur les cotisations déplafonnées du troisième alinéa."
+ },
+ {
+  "id": 289,
+  "sens": "voisin",
+  "motif": "Même sujet, mais mesure différente ou demande satisfaite en partie seulement."
+ },
+ {
+  "id": 290,
+  "sens": "voisin",
+  "motif": "Le dispositif applique le taux réduit de TVA à 5,5 % uniquement aux abonnements relatifs aux livraisons de gaz naturel contenant au moins 50 % de biogaz, et non aux livraisons de gaz elles-mêmes."
+ },
+ {
+  "id": 291,
+  "sens": "meme",
+  "motif": "L'amendement budgétaire sur l'article 42 du PLF 2025, dont l'exposé précise le transfert de crédits sans dispositif textuel, augmente de 25 millions d'euros les moyens du programme 102 pour la formation des salariés en parcours IAE."
+ },
+ {
+  "id": 292,
+  "sens": "meme",
+  "motif": "L'amendement instaure dans le PJL Simplification de la vie économique l'agrément par l'État des labels sectoriels RSE fondé sur une charte de bonnes pratiques fixée par décret."
+ },
+ {
+  "id": 293,
+  "sens": "meme",
+  "motif": "L'amendement au PLFSS 2026 demande au Gouvernement un rapport d'évaluation de la contractualisation en prévention et protection de l'enfance."
+ },
+ {
+  "id": 294,
+  "sens": "voisin",
+  "motif": "Même sujet, mais mesure différente ou demande satisfaite en partie seulement."
+ },
+ {
+  "id": 295,
+  "sens": "meme",
+  "motif": "Le dispositif crée l'article L. 2133-3 du CSP imposant la mention du Nutri-Score sur les messages publicitaires et imprimés promotionnels pour les denrées alimentaires."
+ },
+ {
+  "id": 296,
+  "sens": "voisin",
+  "motif": "Même sujet, mais mesure différente ou demande satisfaite en partie seulement."
+ },
+ {
+  "id": 297,
+  "sens": "voisin",
+  "motif": "L'amendement finance la prime Ségur en PLF 2026 pour les associations d'accompagnement des femmes victimes de violences, et non pour les SIAE de la branche BASSMS."
+ },
+ {
+  "id": 298,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 299,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 300,
+  "sens": "voisin",
+  "motif": "Même sujet, mais mesure différente ou demande satisfaite en partie seulement."
+ },
+ {
+  "id": 301,
+  "sens": "oppose",
+  "motif": "L'amendement fait le contraire de ce que l'organisation demande."
+ },
+ {
+  "id": 302,
+  "sens": "voisin",
+  "motif": "Même sujet, mais mesure différente ou demande satisfaite en partie seulement."
+ },
+ {
+  "id": 303,
+  "sens": "meme",
+  "motif": "L'amendement relève de 100 millions d'euros l'ONDAM 2024 pour compenser les primes Ségur non financées dans les ESSMS privés à but non lucratif PA et PH."
+ },
+ {
+  "id": 304,
+  "sens": "meme",
+  "motif": "L'amendement abonde de 20 millions d'euros le programme Accès et retour à l'emploi dans le PLF 2024 pour augmenter les moyens dédiés à la formation des salariés en parcours d'IAE."
+ },
+ {
+  "id": 305,
+  "sens": "meme",
+  "motif": "L'amendement crée dans le PLF 2025 le programme Soutien à l'accompagnement des agriculteurs à la transition au sein de la mission AAFAR par redéploiement de crédits de la planification écologique."
+ },
+ {
+  "id": 306,
+  "sens": "voisin",
+  "motif": "Même sujet, mais mesure différente ou demande satisfaite en partie seulement."
+ },
+ {
+  "id": 307,
+  "sens": "meme",
+  "motif": "L'amendement augmente de 35 millions d'euros dans le PLF 2026 les crédits destinés à la formation des salariés en parcours IAE."
+ },
+ {
+  "id": 308,
+  "sens": "voisin",
+  "motif": "L'amendement exonère de versement mobilité les entreprises non desservies mais ne supprime pas la hausse du versement mobilité également demandée."
+ },
+ {
+  "id": 309,
+  "sens": "voisin",
+  "motif": "L'amendement ne propose qu'une première étape partielle de revalorisation de la rémunération des MJPM individuels sans instaurer la ré-indexation demandée."
+ },
+ {
+  "id": 310,
+  "sens": "voisin",
+  "motif": "Même sujet, mais mesure différente ou demande satisfaite en partie seulement."
+ },
+ {
+  "id": 311,
+  "sens": "meme",
+  "motif": "Le dispositif relève de 100 millions d'euros les sous-objectifs ONDAM 2024 personnes âgées et personnes handicapées pour compenser les primes Ségur des ESSMS non lucratifs."
+ },
+ {
+  "id": 312,
+  "sens": "voisin",
+  "motif": "Le dispositif limite la TVA à 5,5 % aux seuls abonnements relatifs aux livraisons de gaz contenant au moins 50 % de biogaz, non aux livraisons elles-mêmes."
+ },
+ {
+  "id": 313,
+  "sens": "voisin",
+  "motif": "Même sujet, mais mesure différente ou demande satisfaite en partie seulement."
+ },
+ {
+  "id": 314,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 315,
+  "sens": "meme",
+  "motif": "L'amendement abonde de 16 millions d'euros le programme Handicap et dépendance dans le PLF 2026 pour reconduire les crédits du FATESAT."
+ },
+ {
+  "id": 316,
+  "sens": "meme",
+  "motif": "L'amendement supprime au 17° de l'article L. 160-14 du CSS l'exonération de participation de l'assuré à l'examen de prévention bucco-dentaire des 3 à 24 ans."
+ },
+ {
+  "id": 317,
+  "sens": "voisin",
+  "motif": "Même sujet, mais mesure différente ou demande satisfaite en partie seulement."
+ },
+ {
+  "id": 318,
+  "sens": "meme",
+  "motif": "L'amendement au PLF 2026 augmente de 35 millions d'euros les crédits du programme 102 dédiés à la formation des salariés en parcours IAE."
+ },
+ {
+  "id": 319,
+  "sens": "meme",
+  "motif": "L'amendement supprime les alinéas de l'article 6 du PLFSS 2025 qui éliminaient la déduction forfaitaire spécifique du calcul des allègements généraux de charges."
+ },
+ {
+  "id": 320,
+  "sens": "voisin",
+  "motif": "L'amendement complète l'alinéa 17 de l'article 6 du PLFSS 2025 sur les cotisations vieillesse déplafonnées, mais la déclaration ne précise pas le contenu de la modification souhaitée."
+ },
+ {
+  "id": 321,
+  "sens": "meme",
+  "motif": "L'amendement décale l'exigibilité des deux premiers acomptes de la taxe d'aménagement à la date de dépôt de la déclaration d'ouverture de chantier dans le PLF 2026."
+ },
+ {
+  "id": 322,
+  "sens": "meme",
+  "motif": "L'amendement supprime l'alinéa 15 de l'article 5 du PLF 2026 pour maintenir la réduction d'impôt au titre des frais de scolarité."
+ },
+ {
+  "id": 323,
+  "sens": "voisin",
+  "motif": "L'organisation déclare seulement un communiqué d'alerte sans demande précise, tandis que l'amendement supprime l'article 31 du PLFSS 2025 en appel."
+ },
+ {
+  "id": 324,
+  "sens": "meme",
+  "motif": "En supprimant les alinéas 5 à 8 et 10 de l'article 6 du PLFSS 2025, l'amendement empêche la suppression de la déduction forfaitaire spécifique dans le calcul des allègements généraux, tout en écartant aussi la réintégration de la PPV."
+ },
+ {
+  "id": 325,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 326,
+  "sens": "voisin",
+  "motif": "L'objet formule un objectif général sur les travaux ruraux sans mentionner l'interdiction des subventions communales aux CUMA inscrite dans le dispositif."
+ },
+ {
+  "id": 327,
+  "sens": "meme",
+  "motif": "L'amendement au PLF 2024 abonde le programme 203 de 108 millions d'euros pour l'aide de 100 000 euros par bus électrique ou hydrogène demandée en alternative dans l'observation."
+ },
+ {
+  "id": 328,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 329,
+  "sens": "voisin",
+  "motif": "Même sujet, mais mesure différente ou demande satisfaite en partie seulement."
+ },
+ {
+  "id": 330,
+  "sens": "voisin",
+  "motif": "Même sujet, mais mesure différente ou demande satisfaite en partie seulement."
+ },
+ {
+  "id": 331,
+  "sens": "voisin",
+  "motif": "Même sujet, mais mesure différente ou demande satisfaite en partie seulement."
+ },
+ {
+  "id": 332,
+  "sens": "meme",
+  "motif": "L'amendement alourdit les sanctions pénales pour exercice illégal de la profession d'expert-comptable dans le PJL Fraude, exactement comme demandé."
+ },
+ {
+  "id": 333,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 334,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 335,
+  "sens": "voisin",
+  "motif": "Même alinéa 17, mais la déclaration ne dit pas quelle modification elle demande."
+ },
+ {
+  "id": 336,
+  "sens": "voisin",
+  "motif": "L'amendement compense la prime Ségur en PLFSS 2025 pour les ESSMS privés non lucratifs chargés de la lutte contre les addictions, et non du secteur PA/PH."
+ },
+ {
+  "id": 337,
+  "sens": "meme",
+  "motif": "L'amendement à la PPL narcotrafic supprime l'alinéa 2 de l'article 20 qui interdisait la désignation par LRAR de l'avocat chef de file."
+ },
+ {
+  "id": 338,
+  "sens": "bruit",
+  "motif": "L'amendement maintient la réduction d'impôt pour frais de scolarité et n'a aucun rapport avec la taxe sur les transactions financières."
+ },
+ {
+  "id": 339,
+  "sens": "voisin",
+  "motif": "La déclaration mentionne une audition générale autour de la proposition de loi n° 1638 sans demander précisément le conditionnement du taux réduit de TVA introduit ici dans le PLF 2025."
+ },
+ {
+  "id": 340,
+  "sens": "meme",
+  "motif": "Le dispositif supprime les alinéas 5 à 8 et 10 de l'article 6 du PLFSS 2025 qui écartaient la déduction forfaitaire spécifique du calcul des allègements généraux de charges."
+ },
+ {
+  "id": 341,
+  "sens": "meme",
+  "motif": "L'amendement majore de 35 millions d'euros les crédits du programme 102 pour la formation des salariés en parcours d'IAE au PLF 2026."
+ },
+ {
+  "id": 342,
+  "sens": "meme",
+  "motif": "L'amendement répartit les sièges des organismes paritaires à parts égales entre nombre d'entreprises et de salariés : l'équité demandée."
+ },
+ {
+  "id": 343,
+  "sens": "bruit",
+  "motif": "L'organisation demande d'intégrer le recyclage dans les projets d'intérêt national majeur alors que l'amendement vise uniquement les dispositifs de capture et d'élimination du carbone à l'article 8."
+ },
+ {
+  "id": 344,
+  "sens": "meme",
+  "motif": "L'amendement répartit les sièges des organismes paritaires à parts égales entre nombre d'entreprises et de salariés : l'équité demandée."
+ },
+ {
+  "id": 345,
+  "sens": "meme",
+  "motif": "L'amendement au PLF 2025 majore de 40,5 millions d'euros les crédits de l'action droit d'asile afin de revaloriser l'ADA et annuler la baisse de 7 %."
+ },
+ {
+  "id": 346,
+  "sens": "meme",
+  "motif": "L'amendement complète l'article 19 du PLFSS 2026 pour que les parcours préventifs tiennent compte des recommandations validées de la HAS."
+ },
+ {
+  "id": 347,
+  "sens": "voisin",
+  "motif": "Même sujet, mais mesure différente ou demande satisfaite en partie seulement."
+ },
+ {
+  "id": 348,
+  "sens": "meme",
+  "motif": "L'amendement majore de 35 millions d'euros les crédits du programme 102 pour la formation des salariés en parcours au sein des SIAE au PLF 2026."
+ },
+ {
+  "id": 349,
+  "sens": "meme",
+  "motif": "Le dispositif instaure à l'article 1er de la proposition de loi un seuil spécifique de franchise en base de TVA de 25 000 euros pour les activités du bâtiment et des travaux publics."
+ },
+ {
+  "id": 350,
+  "sens": "meme",
+  "motif": "L'amendement supprime les alinéas 4 à 10 et 12 de l'article 6 du PLFSS 2025 pour maintenir la prise en compte de la DFS dans le calcul des allègements généraux."
+ },
+ {
+  "id": 351,
+  "sens": "voisin",
+  "motif": "Même sujet, mais mesure différente ou demande satisfaite en partie seulement."
+ },
+ {
+  "id": 352,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 353,
+  "sens": "meme",
+  "motif": "Le dispositif ajoute les délits douaniers de contrefaçon en bande organisée à l'article 706-73 du CPP pour ouvrir les techniques spéciales d'enquête du titre XXV."
+ },
+ {
+  "id": 354,
+  "sens": "meme",
+  "motif": "L'amendement budgétaire sur l'article 49 du PLF 2026, dont l'exposé précise le transfert de crédits en l'absence de dispositif textuel, augmente de 35 millions d'euros les moyens de formation des salariés en parcours IAE sur le programme 102."
+ },
+ {
+  "id": 355,
+  "sens": "bruit",
+  "motif": "L'amendement augmente les crédits de formation des salariés en parcours d'IAE et n'a aucun rapport avec la vente de bière sans licence."
+ },
+ {
+  "id": 356,
+  "sens": "meme",
+  "motif": "Le dispositif instaure dans le PLFSS 2026 le paiement différé et la facturation directe au représentant légal des frais médicaux restant à la charge des personnes majeures protégées."
+ },
+ {
+  "id": 357,
+  "sens": "meme",
+  "motif": "Le dispositif remplace peut également tenir par tient à l'article L. 165-2 du CSS pour obliger le CEPS à prendre en compte la sécurité d'approvisionnement et les sites de production."
+ },
+ {
+  "id": 358,
+  "sens": "meme",
+  "motif": "En supprimant l'alinéa 10 de l'article 1er de la proposition de loi, l'amendement supprime l'extension de l'examen triennal des conditions d'occupation du logement social à tout le territoire national."
+ },
+ {
+  "id": 359,
+  "sens": "meme",
+  "motif": "L'amendement alourdit les sanctions pénales et ajoute des peines complémentaires en cas d'exercice illégal de la profession d'expert-comptable dans le PJL fraudes."
+ },
+ {
+  "id": 360,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 361,
+  "sens": "voisin",
+  "motif": "Même sujet, mais mesure différente ou demande satisfaite en partie seulement."
+ },
+ {
+  "id": 362,
+  "sens": "meme",
+  "motif": "L'amendement supprime l'alinéa 2 de l'article 20 de la PPL narcotrafic interdisant la désignation par LRAR de l'avocat chef de file."
+ },
+ {
+  "id": 363,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 364,
+  "sens": "voisin",
+  "motif": "L'amendement modifie l'article 8 sur la déclaration de projet en visant la réutilisation et le réemploi, non les projets d'intérêt national majeur ni le recyclage."
+ },
+ {
+  "id": 365,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 366,
+  "sens": "meme",
+  "motif": "Bien que le tableau de crédits soit absent du champ dispositif, cet amendement budgétaire du PLF 2026 augmente les crédits du programme 102 pour la formation des salariés en parcours d'IAE, conformément à la demande."
+ },
+ {
+  "id": 367,
+  "sens": "meme",
+  "motif": "L'amendement augmente de 35 millions d'euros les crédits du programme 102 dédiés à la formation des salariés en parcours dans les SIAE au PLF 2026."
+ },
+ {
+  "id": 368,
+  "sens": "voisin",
+  "motif": "Le dispositif modifie uniquement l'article 238 bis du CGI relatif au mécénat des entreprises et n'ouvre pas l'éligibilité aux dons des particuliers."
+ },
+ {
+  "id": 369,
+  "sens": "meme",
+  "motif": "L'amendement supprime les alinéas 5 à 12 de l'article 6 du PLFSS 2025 afin d'empêcher la suppression de la prise en compte de la DFS dans les allègements généraux."
+ },
+ {
+  "id": 370,
+  "sens": "voisin",
+  "motif": "Même sujet, mais mesure différente ou demande satisfaite en partie seulement."
+ },
+ {
+  "id": 371,
+  "sens": "meme",
+  "motif": "L'amendement précise à l'article 199 undecies C du CGI la définition des logements sociaux neufs ouvrant droit au crédit d'impôt en outre-mer."
+ },
+ {
+  "id": 372,
+  "sens": "meme",
+  "motif": "En supprimant les alinéas 4 à 10 et 12 de l'article 6 du PLFSS 2025, l'amendement maintient la prise en compte de la déduction forfaitaire spécifique dans le calcul des allègements généraux, avec d'autres dispositions du même article."
+ },
+ {
+  "id": 373,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 374,
+  "sens": "meme",
+  "motif": "L'amendement au PLF 2025 modifie l'article 502 du CGI pour permettre aux brasseurs de vendre leur production sans licence."
+ },
+ {
+  "id": 375,
+  "sens": "voisin",
+  "motif": "La déclaration vise seulement à échanger sur la suppression du Hcéres sans exprimer de demande précise, alors que l'amendement propose sa suppression budgétaire."
+ },
+ {
+  "id": 376,
+  "sens": "meme",
+  "motif": "L'amendement budgétaire sur l'article 49 du PLF 2026, dont l'exposé indique le mouvement de crédits sans dispositif textuel, augmente de 35 millions d'euros les crédits du programme 102 dédiés à la formation des salariés en parcours IAE."
+ },
+ {
+  "id": 377,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 378,
+  "sens": "bruit",
+  "motif": "L'amendement concerne la réduction d'impôt pour frais de scolarité dans le PLF 2026 et n'a aucun lien avec le comité de suivi DILCRAH."
+ },
+ {
+  "id": 379,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 380,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 381,
+  "sens": "meme",
+  "motif": "L'amendement prolonge jusqu'au 31 décembre 2026 le crédit d'impôt pour la formation du chef d'entreprise à l'article 244 quater M du CGI."
+ },
+ {
+  "id": 382,
+  "sens": "meme",
+  "motif": "L'amendement au PLFSS 2025 institue dans jusqu'à 20 départements une expérimentation permettant aux SAD autorisés d'accueillir un pourcentage minimum de bénéficiaires de l'aide sociale."
+ },
+ {
+  "id": 383,
+  "sens": "meme",
+  "motif": "L'amendement modifie l'article 502 du CGI pour permettre aux brasseurs de vendre les bières issues de leur production sans détenir de licence."
+ },
+ {
+  "id": 384,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 385,
+  "sens": "meme",
+  "motif": "L'amendement ajoute les ESSMS privés à but non lucratif à la liste des structures exonérées de taxe sur les salaires à l'article 231 du CGI."
+ },
+ {
+  "id": 386,
+  "sens": "meme",
+  "motif": "L'amendement crée l'article L. 2133-3 du code de la santé publique rendant obligatoire la mention du Nutri-Score sur les publicités alimentaires, sauf contribution dérogatoire."
+ },
+ {
+  "id": 387,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 388,
+  "sens": "meme",
+  "motif": "Le dispositif modifie les articles 278-0 bis A et 279-0 bis du CGI dans le budget 2026 pour supprimer l'exclusion du taux réduit de TVA à 5,5 % visant les systèmes de chauffage performants hybrides."
+ },
+ {
+  "id": 389,
+  "sens": "meme",
+  "motif": "L'amendement relève de 100 millions d'euros l'ONDAM 2024 des secteurs personnes âgées et personnes handicapées pour compenser les revalorisations Ségur des ESSMS non lucratifs."
+ },
+ {
+  "id": 390,
+  "sens": "voisin",
+  "motif": "L'organisation demande une TVA à 5,5 % sur les livraisons de gaz contenant 50 % de biogaz, mais le dispositif ne l'applique qu'aux seuls abonnements."
+ },
+ {
+  "id": 391,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 392,
+  "sens": "voisin",
+  "motif": "Même sujet, mais mesure différente ou demande satisfaite en partie seulement."
+ },
+ {
+  "id": 393,
+  "sens": "voisin",
+  "motif": "Même sujet, mais mesure différente ou demande satisfaite en partie seulement."
+ },
+ {
+  "id": 394,
+  "sens": "oppose",
+  "motif": "L'amendement supprime l'article 1er bis qui inscrivait le potentiel agricole dans les intérêts fondamentaux de la Nation au code pénal."
+ },
+ {
+  "id": 395,
+  "sens": "bruit",
+  "motif": "La demande vise la modification de l'alinéa 17 de l'article 6 du PLFSS 2025 sur les cotisations patronales alors que l'amendement crée une expérimentation sur les services autonomie à domicile après l'article 21."
+ },
+ {
+  "id": 396,
+  "sens": "meme",
+  "motif": "L'amendement crée l'article L. 2133-3 du code de la santé publique rendant obligatoire la mention du Nutri-Score sur les publicités alimentaires, sauf contribution dérogatoire."
+ },
+ {
+  "id": 397,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 398,
+  "sens": "meme",
+  "motif": "L'amendement supprime les alinéas de l'article 6 du PLFSS 2025 réduisant le SMIC pris en compte dans les allègements généraux, ainsi que les mesures sur la PPV et la DFS."
+ },
+ {
+  "id": 399,
+  "sens": "voisin",
+  "motif": "L'amendement modifie uniquement l'article 238 bis du CGI relatif aux dons d'entreprises, sans ouvrir l'éligibilité aux dons des particuliers demandée par l'organisation."
+ },
+ {
+  "id": 400,
+  "sens": "oppose",
+  "motif": "L'amendement fait le contraire de ce que l'organisation demande."
+ },
+ {
+  "id": 401,
+  "sens": "voisin",
+  "motif": "La déclaration évoque seulement des échanges sur la suppression du Hcéres sans demander cette suppression, tandis que l'amendement supprime sa dotation."
+ },
+ {
+  "id": 402,
+  "sens": "meme",
+  "motif": "L'amendement supprime les alinéas 27 et 28 de l'article 22 du PLFSS 2026 pour préserver l'échelle tarifaire publique dans les GCS public-privé."
+ },
+ {
+  "id": 403,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 404,
+  "sens": "meme",
+  "motif": "Au PLF 2026 article 49, l'amendement abonde de 35 millions d'euros l'action 03 du programme 102 pour la formation des salariés en parcours dans les SIAE."
+ },
+ {
+  "id": 405,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 406,
+  "sens": "meme",
+  "motif": "L'amendement rend obligatoire la prise en compte par le CEPS de la sécurité d'approvisionnement et du lieu de production dans le prix des dispositifs médicaux."
+ },
+ {
+  "id": 407,
+  "sens": "voisin",
+  "motif": "L'objet demande de modifier l'alinéa 17 sans préciser le sens de la modification, tandis que le dispositif y ajoute les cotisations vieillesse déplafonnées."
+ },
+ {
+  "id": 408,
+  "sens": "meme",
+  "motif": "L'amendement budgétaire sur l'article 49 du PLF 2026, dont l'exposé détaille le mouvement de crédits sans dispositif textuel, majore de 35 millions d'euros les crédits du programme 102 pour la formation des salariés en parcours IAE."
+ },
+ {
+  "id": 409,
+  "sens": "meme",
+  "motif": "L'amendement modifie l'article 502 du CGI pour permettre aux brasseurs de vendre les bières issues de leur production sans licence."
+ },
+ {
+  "id": 410,
+  "sens": "meme",
+  "motif": "L'amendement au PLF 2026 prolonge au II le crédit d'impôt formation du chef d'entreprise de l'article 244 quater M du CGI jusqu'au 31 décembre 2026."
+ },
+ {
+  "id": 411,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 412,
+  "sens": "meme",
+  "motif": "L'amendement au PLF 2026 supprime l'alinéa 13 de l'article 5 afin de maintenir la réduction d'impôt pour frais de scolarité."
+ },
+ {
+  "id": 413,
+  "sens": "meme",
+  "motif": "L'amendement crée au PLF 2025 le programme Soutien à l'accompagnement des agriculteurs à la transition au sein de la mission AAFAR."
+ },
+ {
+  "id": 414,
+  "sens": "meme",
+  "motif": "Le dispositif relève de 100 millions d'euros les sous-objectifs ONDAM 2024 personnes âgées et personnes handicapées pour compenser les primes Ségur des ESSMS non lucratifs."
+ },
+ {
+  "id": 415,
+  "sens": "bruit",
+  "motif": "L'amendement concerne les crédits et effectifs du Centre national de la propriété forestière, sans rapport avec la consommation de viande."
+ },
+ {
+  "id": 416,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 417,
+  "sens": "meme",
+  "motif": "Le dispositif abroge le 2° de l'article L. 300-1-1 du code de l'urbanisme pour supprimer l'étude d'optimisation de la densité des opérations d'aménagement soumises à évaluation environnementale."
+ },
+ {
+  "id": 418,
+  "sens": "meme",
+  "motif": "Le dispositif majore de 40 millions d'euros en AE et CP le programme Handicap et dépendance pour compenser la complémentaire santé obligatoire des ESAT issue de la loi plein emploi."
+ },
+ {
+  "id": 419,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 420,
+  "sens": "bruit",
+  "motif": "Rien de commun, ou seulement un titre, un nom de ministère ou une formule."
+ },
+ {
+  "id": 421,
+  "sens": "meme",
+  "motif": "L'amendement répartit les sièges des organismes paritaires à parts égales entre nombre d'entreprises et de salariés : l'équité demandée."
+ },
+ {
+  "id": 422,
+  "sens": "meme",
+  "motif": "La suppression des alinéas 5 à 8 et 10 retire la fin de la prise en compte de la DFS dans les allègements, ce que demande l'organisation."
+ },
+ {
+  "id": 423,
+  "sens": "bruit",
+  "motif": "La demande porte sur l'assainissement non collectif, l'amendement sur le stockage d'eau agricole et les zones humides."
+ },
+ {
+  "id": 424,
+  "sens": "voisin",
+  "motif": "L'amendement déplace seulement des crédits entre sous-objectifs de l'ONDAM sans créer l'expérimentation demandée, et dans un autre texte financier."
+ },
+ {
+  "id": 425,
+  "sens": "voisin",
+  "motif": "L'amendement prolonge le SRP+10 jusqu'en avril 2025 et les promotions jusqu'en 2026, soit moins que les trois ans demandés pour les deux."
+ },
+ {
+  "id": 426,
+  "sens": "meme",
+  "motif": "La suppression de la seconde phrase de l'alinéa 36 retire aux professionnels du CTS la mission de réduction des inégalités territoriales, comme demandé."
+ },
+ {
+  "id": 427,
+  "sens": "meme",
+  "motif": "L'amendement ouvre le régime du mécénat des articles 200 et 238 bis à la rénovation du patrimoine remarquable des gares, comme le demande l'organisation."
+ },
+ {
+  "id": 428,
+  "sens": "bruit",
+  "motif": "La demande porte sur la collecte et la destruction de l'ivoire, l'amendement sur le stockage d'eau agricole et les zones humides."
+ }
+]

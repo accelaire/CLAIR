@@ -28,7 +28,7 @@ Le passage **intraday** ne rafraîchit que ce qui change dans la journée : l'ag
   title="Déroulé du batch nocturne"
   chart={`flowchart TD
     A[Cron Railway] --> B[Événements institutionnels<br/>liste curée dans le code]
-    B --> C{Pour chacune des 38 sources,<br/>dans l'ordre}
+    B --> C{Pour chacune des 39 sources,<br/>dans l'ordre}
     C -->|ETag / Last-Modified inchangés| D[Ignorée<br/>sync_logs : skipped]
     C -->|changée, ou source « toujours »| E[Synchronisée<br/>sync_logs : started puis completed / failed]
     D --> C
@@ -85,13 +85,14 @@ L'ordre suit les dépendances : les commissions avant les députés (dont les ma
 33. `clair:petitions_textes`
 34. `clair:textes_repris`
 35. `clair:preuves_lobbying`
-36. `senat:videos`
-37. `assemblee_nationale:videos`
-38. `interieur:candidatures`
+36. `clair:concordances`
+37. `senat:videos`
+38. `assemblee_nationale:videos`
+39. `interieur:candidatures`
 
 Le détail de chaque source est sur la page [Sources de données](/donnees/sources-de-donnees). Les résultats des élections et les mandats locaux des candidats ne sont dans aucun des deux batchs : ils se lancent à la main (voir [Commandes CLI](/donnees/commandes-cli)).
 
-**Fraîcheur.** Avant de télécharger, le batch compare l'`ETag` et le `Last-Modified` de la ressource à ceux enregistrés dans `source_states`. S'ils sont identiques, la source est ignorée (sauf avec `--force`). Les sources sans en-tête exploitable sont marquées « toujours » et relues à chaque passage.
+**Fraîcheur.** Avant de télécharger, le batch compare l'`ETag` et le `Last-Modified` de la ressource à ceux enregistrés dans `source_states`. S'ils sont identiques, la source est ignorée (sauf avec `--force`). Les sources sans en-tête exploitable sont marquées « toujours » et relues à chaque passage, sauf `clair:concordances`, qui ne tourne qu'une fois par semaine.
 
 **Échecs.** Une source en échec est journalisée (`sync_logs.statut = 'failed'`) et n'arrête pas le batch : elle est retirée des sources « changées », ce qui empêche les étapes qui en dépendent de tourner sur une lecture ratée. Le processus ne sort en erreur que si au moins une source a échoué **et** qu'aucune n'a été synchronisée avec succès. Un échec partiel se lit dans le récapitulatif et dans les logs d'erreur ; rejouer un batch entier pour une seule source resolliciterait toutes les autres.
 
@@ -170,6 +171,8 @@ En fin de batch, la CLI attend 120 s, puis appelle `POST /api/v1/homepage/warm` 
 | `textes-articles.ts` | Texte des articles des textes de l'Assemblée, amendés ou déposés |
 | `textes-repris.ts`, `textes-repris-regle.ts` | Textes repris : comparaison mot pour mot des propositions de loi déposées à l'Assemblée (`dossiers_reprises`), la règle à part, sans base ni réseau |
 | `preuves-lobbying.ts` | D'où vient le texte d'un amendement : import des citations, jumeaux et passages communs relus, vérification nocturne, dépublication |
+| `concordances-candidates.ts`, `concordances-regle.ts` | Passages communs à une déclaration HATVP et à un amendement : recherche hebdomadaire, rangée dans une file de relecture, jamais publiée seule. La règle est à part, sans base ni réseau |
+| `relecture-concordances.ts` | Relecture de cette file par lots avec leurres : préparation du lot, contrôle et pose des verdicts |
 | `index-legi.ts` | Index de la base LEGI de la DILA (textes et articles de loi, pour les liens vers Légifrance) |
 | `a-la-une/` | « À la une au Parlement » : règles du score et du cycle de vie (`regles.ts`), collecte des signaux (`signaux.ts`), sources de presse écartées (`sources.ts`), vecteurs (`vecteurs.ts`), juge de rattachement (`juge.ts`), titre et chapô (`redaction.ts`), journal des appels (`journal.ts`), un passage (`index.ts`) |
 | `renvois-legi.ts` | Renvois au droit en vigueur dans le dispositif et l'exposé des amendements, et dans le titre des scrutins, rattachés à l'index LEGI (grammaire de `@tricoteuses/tisseuse`) |

@@ -3260,6 +3260,56 @@ program
   });
 
 program
+  .command('chercher-concordances')
+  .option('--dry-run', 'Compter sans écrire')
+  .description('Chercher les passages communs aux déclarations HATVP et aux amendements, et les ranger dans la file de relecture (chaque semaine par le smart-sync)')
+  .action(async (options: { dryRun?: boolean }) => {
+    try {
+      const { rechercherConcordances } = await import('./workers/concordances-candidates.js');
+      console.log(JSON.stringify(await rechercherConcordances({ dryRun: options.dryRun }), null, 2));
+      process.exit(0);
+    } catch (error) {
+      logger.error({ error: errorMessage(error) }, 'chercher-concordances failed');
+      process.exit(1);
+    }
+  });
+
+program
+  .command('preparer-relecture-concordances')
+  .argument('<dossier>', 'Dossier où écrire lot.json, consigne.md et cle.json')
+  .option('--max <n>', 'Nombre de couples, les plus anciens en attente d\'abord', '100')
+  .description('Préparer un lot de passages communs à relire, avec des leurres')
+  .action(async (dossier: string, options: { max: string }) => {
+    try {
+      const max = Number(options.max);
+      if (!Number.isInteger(max) || max < 1) throw new Error(`--max invalide : ${options.max}`);
+      const { preparerRelecture } = await import('./workers/relecture-concordances.js');
+      const r = await preparerRelecture(dossier, max);
+      console.log(r.couples === 0 ? 'Rien à relire' : `${r.couples} couples, ${r.elements} éléments à lire (leurres compris) ; ${r.restants} couples restent en attente`);
+      process.exit(0);
+    } catch (error) {
+      logger.error({ error: errorMessage(error) }, 'preparer-relecture-concordances failed');
+      process.exit(1);
+    }
+  });
+
+program
+  .command('importer-relecture-concordances')
+  .argument('<dossier>', 'Dossier qui contient cle.json et verdicts.json')
+  .option('--dry-run', 'Contrôler le lot sans écrire')
+  .description('Poser les verdicts d\'un lot relu, refusé si plus de 10 % des leurres sont acceptés')
+  .action(async (dossier: string, options: { dryRun?: boolean }) => {
+    try {
+      const { importerRelecture } = await import('./workers/relecture-concordances.js');
+      console.log(JSON.stringify(await importerRelecture(dossier, { dryRun: options.dryRun }), null, 2));
+      process.exit(0);
+    } catch (error) {
+      logger.error({ error: errorMessage(error) }, 'importer-relecture-concordances failed');
+      process.exit(1);
+    }
+  });
+
+program
   .command('depublier-preuve-lobbying')
   .argument('<type>', 'acteur (toutes ses mentions), source, jumeau ou concordance')
   .option('--amendement <uid>', "Uid de l'amendement qui affiche le lien")
