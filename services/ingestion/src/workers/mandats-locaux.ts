@@ -362,6 +362,25 @@ export function estFonctionLocaleEnVue(m: { famille: string; role: string }): bo
 }
 
 /**
+ * Tous les mandats locaux que le répertoire donne en cours, par fiche, pour
+ * vérifier un « conseiller municipal depuis 2014 ». Ceux qu'une réserve retient
+ * y sont, sauf ceux que le Sénat dit finis : dans le doute, le texte passe.
+ */
+export async function chargerMandatsLocauxEnCours(
+  prisma: Pick<PrismaClient, 'mandatLocal'>,
+): Promise<Map<string, { famille: string; role: string }[]>> {
+  const lignes = await prisma.mandatLocal.findMany({
+    where: { disparuLe: null, OR: [{ reserve: null }, { reserve: { not: 'termine_senat' } }] },
+    select: { parlementaireId: true, famille: true, role: true },
+  });
+  const parFiche = new Map<string, { famille: string; role: string }[]>();
+  for (const { parlementaireId, ...m } of lignes) {
+    parFiche.set(parlementaireId, [...(parFiche.get(parlementaireId) ?? []), m]);
+  }
+  return parFiche;
+}
+
+/**
  * Les fonctions locales publiées et en vue, par fiche : dans le prompt de la
  * fiche IA et dans son empreinte. Les autres mandats n'y sont pas : un texte
  * qui les citerait deviendrait faux sans que rien ne le régénère.

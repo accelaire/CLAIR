@@ -22,6 +22,7 @@
 // =============================================================================
 
 import { computeContentHash } from './content-hash.js';
+import { defautsDatesMandats, type DatesMandatsContexte } from './dates-mandats.js';
 import { PROMPT_PARLEMENTAIRE_VERSION } from './prompts.js';
 
 export interface SignatureEditorialeInput {
@@ -232,6 +233,8 @@ export interface DefautsBioContexte {
   actif: boolean;
   chambre: string;
   mandatsParlementaires: { dateFin: Date | null }[];
+  /** Mandats et fonctions de nos tables, pour vérifier les dates du texte. */
+  dates?: DatesMandatsContexte;
 }
 
 /** Extrait autour d'une correspondance, pour le journal et le message de retry. */
@@ -284,6 +287,8 @@ export function defautsBio(texte: string, ctx: DefautsBioContexte): string[] {
     signaler(presentDeRole(roleDe(autre)), "présenté au présent comme membre de l'autre chambre");
     signaler(siegeDans(autre), "présenté au présent comme membre de l'autre chambre");
   }
+
+  if (ctx.dates) defauts.push(...defautsDatesMandats(texte, ctx.dates));
 
   return defauts;
 }

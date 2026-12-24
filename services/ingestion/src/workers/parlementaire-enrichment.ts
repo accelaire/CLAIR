@@ -13,8 +13,9 @@ import {
   type ParlementairePromptData,
 } from '../llm/prompts.js';
 import { defautsBio, signatureEditoriale } from '../llm/bio-parlementaire.js';
+import { mandatsContinus } from '../llm/dates-mandats.js';
 import { chargerFonctionsHorsChambre, jourCivil } from './fonctions-hors-chambre.js';
-import { chargerFonctionsLocalesEnVue } from './mandats-locaux.js';
+import { chargerFonctionsLocalesEnVue, chargerMandatsLocauxEnCours } from './mandats-locaux.js';
 import { fetchWikipediaBio } from '../sources/wikipedia/client.js';
 import { fetchWikidataFacts } from '../sources/wikidata/client.js';
 import { estPatrimoine, LIBELLES_DOCUMENT, TYPES_PARLEMENTAIRES } from '../sources/hatvp/declarations-normalisation.js';
@@ -165,9 +166,10 @@ export async function enrichParlementairesIA(
   const limiter = pLimit(concurrency);
   // Postes ministériels, présidences et fonctions locales, par fiche : dans le prompt et dans
   // l'empreinte (quelques centaines de lignes, lues une fois).
-  const [fonctionsHorsChambre, fonctionsLocales] = await Promise.all([
+  const [fonctionsHorsChambre, fonctionsLocales, mandatsLocaux] = await Promise.all([
     chargerFonctionsHorsChambre(prisma),
     chargerFonctionsLocalesEnVue(prisma),
+    chargerMandatsLocauxEnCours(prisma),
   ]);
 
   // Plus de dépendance web dure. Le socle sourcé de chaque fiche, c'est NOTRE dossier
@@ -425,6 +427,10 @@ export async function enrichParlementairesIA(
               dateFin: f.dateFin ? jourCivil(f.dateFin) : null,
             })),
             fonctionsLocales: fonctionsLocales.get(parl.id),
+            mandatsDiscontinus: !mandatsContinus({
+              mandatsParlementaires: parl.mandatsParlementaires,
+              postesMinisteriels: fonctions.filter(f => f.gouvernement !== null),
+            }),
             lobbyingActions: lobbyActions.map(a => ({
               lobbyiste: a.lobbyiste.nom,
               type: a.lobbyiste.type,
@@ -464,7 +470,16 @@ export async function enrichParlementairesIA(
           // Une consigne ne suffit pas : le modèle écrit encore des âges, des
           // chiffres d'activité ou un mandat terminé au présent. Une fiche qui en
           // porte n'est pas publiée ; chaque nouvel essai lui renvoie ses fautes.
-          const ctxDefauts = { actif: parl.actif, chambre: parl.chambre, mandatsParlementaires: parl.mandatsParlementaires };
+          const ctxDefauts = {
+            actif: parl.actif,
+            chambre: parl.chambre,
+            mandatsParlementaires: parl.mandatsParlementaires,
+            dates: {
+              mandatsParlementaires: parl.mandatsParlementaires,
+              postesMinisteriels: fonctions.filter(f => f.gouvernement !== null),
+              mandatsLocaux: mandatsLocaux.get(parl.id) ?? [],
+            },
+          };
           let fiche = decouperFiche(await mistral.complete(
             SYSTEM_PROMPT_PARLEMENTAIRE,
             userPrompt,

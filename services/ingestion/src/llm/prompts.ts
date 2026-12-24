@@ -883,6 +883,8 @@ export interface ParlementairePromptData {
 
   /** Mairies et présidences locales en cours, sans date (Répertoire national des élus). */
   fonctionsLocales?: { libelle: string }[];
+  /** Vrai si un passage au gouvernement ou un trou sépare deux de ses mandats. */
+  mandatsDiscontinus?: boolean;
 
   // Lobbying ciblant ce parlementaire
   lobbyingActions: LobbyingTarget[];
@@ -973,6 +975,12 @@ export function buildParlementaireResumePrompt(data: ParlementairePromptData): s
         ? `${m.anneeFin}`
         : data.actif ? 'en cours' : 'terminé (année non publiée)';
       parts.push(`${periode} : ${m.anneeDebut} → ${fin}`);
+    }
+    if (data.mandatsParlementaires.length > 1) {
+      parts.push("Si tu énumères ses réélections, va jusqu'à la dernière de cette liste.");
+      if (data.mandatsDiscontinus) {
+        parts.push("Il y a eu une interruption (gouvernement ou mandat non consécutif) : n'écris pas « sans interruption » ni « sans discontinuer ».");
+      }
     }
   }
 

@@ -7,6 +7,8 @@ import { PrismaClient } from '@prisma/client';
 import { groupeDuVote } from '../utils/groupe-epoque.js';
 import { voteSurLEnsemble } from '../utils/vote-ensemble.js';
 import { defautsBio } from '../llm/bio-parlementaire.js';
+import { chargerFonctionsHorsChambre } from '../workers/fonctions-hors-chambre.js';
+import { chargerMandatsLocauxEnCours } from '../workers/mandats-locaux.js';
 import { predictionsSurLaMesure } from '../llm/sort-du-texte.js';
 import { citationRetrouvee } from '../workers/petitions-textes-regles.js';
 import { composerFaits, controlerRedaction, lexiqueGroupes, lireFaits } from '../workers/a-la-une/redaction.js';
@@ -899,11 +901,15 @@ export async function runIAQualityChecks(prisma: PrismaClient): Promise<IAQualit
   }
 
   // 3. Fiches parlementaires : mêmes défauts que ceux refusés à l'écriture.
+  const [horsChambre, mandatsLocaux] = await Promise.all([
+    chargerFonctionsHorsChambre(prisma),
+    chargerMandatsLocauxEnCours(prisma),
+  ]);
   const fiches = await prisma.parlementaire.findMany({
     where: { resumeIA: { not: null } },
     select: {
-      slug: true, actif: true, chambre: true,
-      mandatsParlementaires: { select: { dateFin: true } },
+      id: true, slug: true, actif: true, chambre: true,
+      mandatsParlementaires: { select: { chambre: true, legislature: true, mandature: true, dateDebut: true, dateFin: true } },
       resumeIA: true, parcoursIA: true, positionsClesIA: true, faitsNotablesIA: true,
     },
     orderBy: { slug: 'asc' },
@@ -913,7 +919,14 @@ export async function runIAQualityChecks(prisma: PrismaClient): Promise<IAQualit
       slug: f.slug,
       defauts: defautsBio(
         [f.resumeIA, f.parcoursIA, f.positionsClesIA, f.faitsNotablesIA].filter(Boolean).join('\n\n'),
-        f,
+        {
+          ...f,
+          dates: {
+            mandatsParlementaires: f.mandatsParlementaires,
+            postesMinisteriels: (horsChambre.get(f.id) ?? []).filter(p => p.gouvernement !== null),
+            mandatsLocaux: mandatsLocaux.get(f.id) ?? [],
+          },
+        },
       ),
     }))
     .filter(f => f.defauts.length > 0);
