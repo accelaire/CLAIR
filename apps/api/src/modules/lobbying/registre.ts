@@ -7,7 +7,15 @@ import type { Prisma } from '@prisma/client';
  */
 export const AU_REGISTRE = { sortiDuRegistreLe: null } satisfies Prisma.LobbyisteWhereInput;
 
-export const ACTIVITE_AU_REGISTRE = { lobbyiste: AU_REGISTRE } satisfies Prisma.ActiviteLobbyWhereInput;
+/** Fiches que la HATVP publie aujourd'hui : les seules des listes générales et des compteurs. */
+export const ACTIVITE_AU_REGISTRE = { retireeLe: null, lobbyiste: AU_REGISTRE } satisfies Prisma.ActiviteLobbyWhereInput;
+
+/**
+ * Fiches que la HATVP a retirées du répertoire et que CLAIR a gardées. Servies à
+ * part, sur la seule fiche de l'organisation, avec la date du constat. Les
+ * masquées sont des saisies en double, ou des rectifications demandées.
+ */
+export const ACTIVITE_RETIREE = { retireeLe: { not: null }, masquee: null } satisfies Prisma.ActiviteLobbyWhereInput;
 
 /** Filtre sur la date de publication de la fiche d'activité, bornes « AAAA-MM-JJ » incluses. */
 export function periodeDePublication(

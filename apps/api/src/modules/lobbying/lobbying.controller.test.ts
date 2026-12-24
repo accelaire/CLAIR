@@ -10,11 +10,13 @@ import { periodeDePublication } from './registre';
 
 const ID = '49f04082-7635-412d-a76b-1cacea34230b';
 const inscrite = { sortiDuRegistreLe: null };
+const publiee = { retireeLe: null, lobbyiste: inscrite };
+const retiree = { retireeLe: { not: null }, masquee: null };
 const jour = (j: string) => new Date(`${j}T00:00:00Z`);
 
 const organisation = (champs: object = {}) => ({
   id: ID, nom: 'BOURY TALLON & ASSOCIES', budgetAnnuel: 0, budgetLibelle: '< 10 000 euros', effectifDeclare: 14, sourceData: { brut: true },
-  dateCessation: null, sortiDuRegistreLe: null, secteurs: [], _count: { activites: 1713, clients: 80, mandats: 0 }, ...champs,
+  dateCessation: null, sortiDuRegistreLe: null, secteurs: [], nbActivites: 1713, _count: { activites: 4, clients: 80, mandats: 0 }, ...champs,
 });
 const activite = (champs: object = {}) => ({
   id: 'GVTUKD23', lobbyisteId: ID, objet: 'Défendre la filière', observation: 'Réunion', datePublication: jour('2026-03-28'),
@@ -72,7 +74,7 @@ describe('Lobbying : routes', () => {
     ]);
     const { statut, corps } = await lire(`/${ID}`);
     expect(statut).toBe(200);
-    expect(corps.data).toMatchObject({ actionsCount: 1713, clientsCount: 80, mandatsCount: 0 });
+    expect(corps.data).toMatchObject({ actionsCount: 1713, clientsCount: 80, mandatsCount: 0, activitesRetireesCount: 4 });
     expect(corps.data.dernierExercice).toMatchObject({ id: 2, montantMin: 0, montantLibelle: '< 10 000 euros', activitesCount: 3 });
     expect(corps.data.exercices).toHaveLength(3);
     expect(corps.data).not.toHaveProperty('sourceData');
@@ -86,7 +88,7 @@ describe('Lobbying : routes', () => {
     expect(statut).toBe(200);
     expect(corps.data).toMatchObject({
       sortiDuRegistreLe: '2026-12-24T00:00:00.000Z', dateCessation: '2020-12-31T00:00:00.000Z', motifCessation: 'CESSATION',
-      budgetAnnuel: null, budgetLibelle: null, dernierExercice: null, exercices: [], actions: [], actionsCount: 0,
+      budgetAnnuel: null, budgetLibelle: null, dernierExercice: null, exercices: [], actions: [], actionsCount: 0, activitesRetireesCount: 4,
     });
     expect(app.mockPrisma.activiteLobby.findMany).not.toHaveBeenCalled();
   });
@@ -123,7 +125,7 @@ describe('Lobbying : routes', () => {
     app.mockPrisma.activiteLobby.findFirst.mockResolvedValue(activite());
     const { corps } = await lire('/activites/GVTUKD23');
     expect(corps.data.tiers).toHaveLength(12);
-    expect(app.mockPrisma.activiteLobby.findFirst.mock.calls[0]![0].where).toEqual({ id: 'GVTUKD23', lobbyiste: inscrite });
+    expect(app.mockPrisma.activiteLobby.findFirst.mock.calls[0]![0].where).toEqual({ id: 'GVTUKD23', OR: [publiee, retiree] });
   });
 
   it('filtre les dates de publication côté serveur, bornes incluses, tri total', async () => {
@@ -132,18 +134,25 @@ describe('Lobbying : routes', () => {
     const { where, orderBy } = app.mockPrisma.activiteLobby.findMany.mock.calls[0]![0];
     expect(where).toEqual({
       lobbyisteId: ID,
-      lobbyiste: inscrite,
+      ...publiee,
       ciblesTypes: { has: 'ministre' },
       datePublication: { gte: jour('2026-01-01'), lte: jour('2026-03-31') },
     });
     expect(orderBy.at(-1)).toEqual({ id: 'asc' });
   });
 
+  it('les fiches retirées se demandent à part, organisation sortie comprise, sans les masquées', async () => {
+    app.mockPrisma.activiteLobby.findMany.mockResolvedValue([activite({ retireeLe: jour('2026-12-24'), dernierePresenceLe: jour('2026-08-26') })]);
+    const { corps } = await lire(`/${ID}/activites?retirees=true`);
+    expect(app.mockPrisma.activiteLobby.findMany.mock.calls[0]![0].where).toEqual({ lobbyisteId: ID, ...retiree });
+    expect(corps.data[0]).toMatchObject({ retireeLe: '2026-12-24T00:00:00.000Z', dernierePresenceLe: '2026-08-26T00:00:00.000Z' });
+  });
+
   it('la liste des activités filtre par domaines, décision et type de cible', async () => {
     expect((await lire('/activites?secteurs=eau,sante&decision=lois&cible=autorite&sort=lobbyiste')).statut).toBe(200);
     const { where, orderBy } = app.mockPrisma.activiteLobby.findMany.mock.calls[0]![0];
     expect(where).toEqual({
-      lobbyiste: inscrite,
+      ...publiee,
       secteurs: { hasEvery: ['eau', 'sante'] },
       ciblesTypes: { has: 'autorite' },
       decisions: { hasSome: ['Lois, y compris constitutionnelles'] },
@@ -162,9 +171,9 @@ describe('Lobbying : routes', () => {
     const { corps } = await lire(`/${ID}/clients`);
     expect(corps.data[0]).toMatchObject({ nom: 'EDF SA', ancien: false, lobbyiste: { id: 'x', nom: 'EDF' } });
     expect(corps.data[1]).toMatchObject({ ancien: true, lobbyiste: null });
-    expect(app.mockPrisma.clientLobby.findMany.mock.calls[0]![0].where).toEqual({ cabinetId: ID, cabinet: inscrite });
+    expect(app.mockPrisma.clientLobby.findMany.mock.calls[0]![0].where).toEqual({ cabinetId: ID, retireLe: null, cabinet: inscrite });
     await lire(`/${ID}/mandats`);
-    expect(app.mockPrisma.clientLobby.findMany.mock.calls[1]![0].where).toEqual({ lobbyisteId: ID, cabinet: inscrite });
+    expect(app.mockPrisma.clientLobby.findMany.mock.calls[1]![0].where).toEqual({ lobbyisteId: ID, retireLe: null, cabinet: inscrite });
   });
 
   it('la liste ne porte que sur les inscrites, et cherche aussi le nom d’usage et le sigle', async () => {

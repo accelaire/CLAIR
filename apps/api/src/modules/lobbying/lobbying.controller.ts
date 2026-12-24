@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { ApiError } from '../../utils/errors';
 import { buildTextSearchCondition } from '../../utils/search';
 import { CHAMPS_ACTIVITE, parDecision, PLUS_RECENTES, TYPES_CIBLE, versActivite, type Secteurs } from './activites';
-import { ACTIVITE_AU_REGISTRE, AU_REGISTRE, periodeDePublication } from './registre';
+import { ACTIVITE_AU_REGISTRE, ACTIVITE_RETIREE, AU_REGISTRE, periodeDePublication } from './registre';
 
 // Cache TTL: 12 hours
 const CACHE_TTL_12H = 43200;
@@ -42,6 +42,10 @@ const activitesLobbyisteQuerySchema = pageQuerySchema.extend({
   cible: z.enum(TYPES_CIBLE).optional(),
   dateFrom: jourSchema,
   dateTo: jourSchema,
+});
+
+const activitesDeLaFicheQuerySchema = activitesLobbyisteQuerySchema.extend({
+  retirees: z.enum(['true', 'false']).default('false'),
 });
 
 const activitesQuerySchema = activitesLobbyisteQuerySchema.extend({
@@ -83,6 +87,7 @@ const parNom = (recherche: string): Prisma.LobbyisteWhereInput => ({
 function filtreActivites({ secteur, secteurs }: { secteur?: string; secteurs?: string }): Prisma.ActiviteLobbyWhereInput {
   const slugs = listeDeSlugs(secteurs);
   return {
+    retireeLe: null,
     lobbyiste: { ...AU_REGISTRE, ...(secteur && { secteur: contient(secteur) }) },
     ...(slugs.length > 0 && { secteurs: { hasEvery: slugs } }),
   };
@@ -182,7 +187,7 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
           orderBy = { budgetAnnuel: { sort: order, nulls: 'last' } };
           break;
         case 'actions':
-          orderBy = { activites: { _count: order } };
+          orderBy = { nbActivites: order };
           break;
         default:
           orderBy = { nom: order };
@@ -192,7 +197,6 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
         fastify.prisma.lobbyiste.findMany({
           where,
           include: {
-            _count: { select: { activites: true } },
             secteurs: {
               include: { secteur: true },
             },
@@ -207,12 +211,12 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
       const result = {
         data: lobbyistes.map((l) => ({
           ...l,
-          actionsCount: l._count.activites,
+          actionsCount: l.nbActivites,
+          nbActivites: undefined,
           secteursList: l.secteurs.map((ls) => ({
             slug: ls.secteur.id,
             label: ls.secteur.label,
           })),
-          _count: undefined,
           secteurs: undefined,
           // sourceData retiré des listes par cohérence avec scrutins et
           // parlementaires. Il est null en base aujourd'hui, mais rien ne
@@ -256,6 +260,7 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
           FROM activites_lobby a
           JOIN lobbyistes l ON l.id = a.lobbyiste_id AND l.sorti_du_registre_le IS NULL
           CROSS JOIN LATERAL UNNEST(a.secteurs) AS s(slug)
+          WHERE a.retiree_le IS NULL
           GROUP BY s.slug`,
       ]);
       const activitesParSecteur = new Map(activites.map((a) => [a.slug, a.nombre]));
@@ -349,7 +354,7 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
         'Fiche d\'une organisation. `exercices` les donne tous, du plus récent au plus ancien ; `dernierExercice` est le dernier dont la tranche de dépenses est publiée. ' +
         '`actions` ne donne que les 50 activités les plus récentes : `actionsCount` est le total, `/lobbying/{id}/activites` la liste complète. ' +
         'Une organisation désinscrite porte `dateCessation` et `motifCessation`. Si elle ne figure plus au répertoire, `sortiDuRegistreLe` est la date où CLAIR l\'a constaté, ' +
-        'et ses déclarations ne sont plus servies.',
+        'et `actionsCount` vaut 0. `activitesRetireesCount` compte les fiches que la HATVP ne publie plus et que CLAIR a gardées (`/lobbying/{id}/activites?retirees=true`).',
       params: ID_JSON,
     },
     handler: async (request, _reply) => {
@@ -359,7 +364,7 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
         where: { id },
         include: {
           secteurs: { include: { secteur: true } },
-          _count: { select: { activites: true, clients: true, mandats: { where: { cabinet: AU_REGISTRE } } } },
+          _count: { select: { activites: { where: ACTIVITE_RETIREE }, clients: { where: { retireLe: null } }, mandats: { where: { retireLe: null, cabinet: AU_REGISTRE } } } },
         },
       });
 
@@ -367,14 +372,15 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
         throw new ApiError(404, 'Lobbyiste non trouvé');
       }
 
-      const { _count: comptes, secteurs, sourceData: _sourceData, ...champs } = lobbyiste;
+      const { _count: comptes, secteurs, sourceData: _sourceData, nbActivites, ...champs } = lobbyiste;
       const identite = {
         ...champs,
         secteursList: secteurs.map((ls) => ({ slug: ls.secteur.id, label: ls.secteur.label })),
+        activitesRetireesCount: comptes.activites,
       };
 
-      // Hors du répertoire : la HATVP ne publie plus ses déclarations, et les
-      // nôtres datent du dernier fichier où elle figurait.
+      // Hors du répertoire : le budget et les compteurs en base datent du dernier
+      // fichier où elle figurait. Restent ses fiches retirées, servies à part.
       if (lobbyiste.sortiDuRegistreLe) {
         return {
           data: {
@@ -398,12 +404,12 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
 
       const [exercices, activites, libelles] = await Promise.all([
         fastify.prisma.exerciceLobby.findMany({
-          where: { lobbyisteId: id },
+          where: { lobbyisteId: id, retireLe: null },
           orderBy: [{ dateFin: 'desc' }, { dateDebut: 'desc' }, { id: 'desc' }],
-          include: { _count: { select: { activites: true } } },
+          include: { _count: { select: { activites: { where: { retireeLe: null } } } } },
         }),
         fastify.prisma.activiteLobby.findMany({
-          where: { lobbyisteId: id },
+          where: { lobbyisteId: id, retireeLe: null },
           select: CHAMPS_ACTIVITE,
           orderBy: PLUS_RECENTES,
           take: ACTIVITES_DE_LA_FICHE,
@@ -432,7 +438,7 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
           exercices: exercicesServis,
           clientsCount: comptes.clients,
           mandatsCount: comptes.mandats,
-          actionsCount: comptes.activites,
+          actionsCount: nbActivites,
           actions: activites.map((a) => versActivite(a, libelles)),
         },
       };
@@ -451,11 +457,24 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
         description: `De la plus récemment publiée à la plus ancienne. ${DESCRIPTION_ACTIVITE}`,
         deprecated,
         params: ID_JSON,
-        querystring: { type: 'object', properties: { ...PAGE_JSON, cible: CIBLE_JSON, ...PERIODE_JSON } },
+        querystring: {
+          type: 'object',
+          properties: {
+            ...PAGE_JSON,
+            cible: CIBLE_JSON,
+            ...PERIODE_JSON,
+            retirees: {
+              type: 'string',
+              enum: ['true', 'false'],
+              default: 'false',
+              description: '`true` : à la place, les fiches que la HATVP ne publie plus et que CLAIR a gardées. `retireeLe` est le jour où leur absence a été constatée, `dernierePresenceLe` celui où elles y figuraient encore, s\'il est plus ancien que la veille. La HATVP ne dit pas pourquoi elle les retire',
+            },
+          },
+        },
       },
       handler: async (request, _reply) => {
         const { id } = lobbyisteParamsSchema.parse(request.params);
-        const { page, limit, cible, dateFrom, dateTo } = activitesLobbyisteQuerySchema.parse(request.query);
+        const { page, limit, cible, dateFrom, dateTo, retirees } = activitesDeLaFicheQuerySchema.parse(request.query);
 
         const lobbyiste = await fastify.prisma.lobbyiste.findUnique({ where: { id }, select: { id: true } });
         if (!lobbyiste) {
@@ -464,7 +483,7 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
 
         const where: Prisma.ActiviteLobbyWhereInput = {
           lobbyisteId: id,
-          ...ACTIVITE_AU_REGISTRE,
+          ...(retirees === 'true' ? ACTIVITE_RETIREE : ACTIVITE_AU_REGISTRE),
           ...(cible && { ciblesTypes: { has: cible } }),
           ...periodeDePublication(dateFrom, dateTo),
         };
@@ -487,14 +506,14 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
       url: '/:id/clients',
       summary: 'Clients déclarés par une organisation',
       description: 'Organisations pour lesquelles elle déclare agir. `lobbyiste` est renseigné si le client est lui-même au répertoire (rapproché par identifiant national).',
-      where: (id: string): Prisma.ClientLobbyWhereInput => ({ cabinetId: id, cabinet: AU_REGISTRE }),
+      where: (id: string): Prisma.ClientLobbyWhereInput => ({ cabinetId: id, retireLe: null, cabinet: AU_REGISTRE }),
       cote: 'client',
     },
     {
       url: '/:id/mandats',
       summary: 'Organisations qui déclarent celle-ci comme cliente',
       description: 'Cabinets et autres représentants d\'intérêts, inscrits au répertoire, qui la déclarent comme cliente.',
-      where: (id: string): Prisma.ClientLobbyWhereInput => ({ lobbyisteId: id, cabinet: AU_REGISTRE }),
+      where: (id: string): Prisma.ClientLobbyWhereInput => ({ lobbyisteId: id, retireLe: null, cabinet: AU_REGISTRE }),
       cote: 'cabinet',
     },
   ] as const;
@@ -677,7 +696,7 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
       const { fiche } = ficheParamsSchema.parse(request.params);
       const [activite, libelles] = await Promise.all([
         fastify.prisma.activiteLobby.findFirst({
-          where: { id: fiche, ...ACTIVITE_AU_REGISTRE },
+          where: { id: fiche, OR: [ACTIVITE_AU_REGISTRE, ACTIVITE_RETIREE] },
           select: { ...CHAMPS_ACTIVITE, lobbyiste: { select: { id: true, nom: true, type: true, categorieLibelle: true, secteur: true, siteWeb: true } } },
         }),
         libellesDesSecteurs(),
