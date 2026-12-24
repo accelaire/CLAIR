@@ -1,4 +1,5 @@
 import type { RefObject } from 'react';
+import { mesurer } from '../../lib/mesure';
 
 // Les onglets des fiches de députés et de sénateurs : votes, interventions,
 // amendements, questions au Gouvernement posées et, pour un ministre, reçues,
@@ -79,7 +80,10 @@ export function BarreOngletsFiche({
         {onglets.map((o) => (
           <button
             key={o}
-            onClick={() => choisir(o)}
+            onClick={() => {
+              if (o !== actif) mesurer('Onglet de fiche', { onglet: o });
+              choisir(o);
+            }}
             className={`shrink-0 whitespace-nowrap pb-4 ${
               actif === o ? 'border-b-2 border-primary font-medium text-primary' : 'text-muted-foreground hover:text-foreground'
             }`}

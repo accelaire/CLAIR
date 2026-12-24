@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { MessageCircle, X, Check, Loader2 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { mesurer } from '@/lib/mesure';
 
 const SILENCE_DURATION_MS = 45 * 24 * 60 * 60 * 1000; // 45 jours en millisecondes
 
@@ -121,6 +122,7 @@ export function FeedbackWidget() {
   useEffect(() => {
     if (shouldNudge && typeof window !== 'undefined') {
       sessionStorage.setItem('clair_fb_nudge_displayed', '1');
+      mesurer('Invitation à donner son avis', {});
     }
   }, [shouldNudge]);
 

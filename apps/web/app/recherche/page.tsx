@@ -15,6 +15,8 @@ import { scrutinHref } from '@/lib/scrutin-url';
 import { formatDossierTitre, getDossierEtat } from '@/lib/dossiers';
 import { useDebouncedCallback } from 'use-debounce';
 import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
+import { useMesureRecherche } from '@/hooks/useMesureRecherche';
+import { issueRecherche } from '@/lib/mesure';
 import { legislatureLabel, mandatureLabel } from '@/lib/periodes';
 import { creditPhoto, libellePoste, moisAnnee, photoDe, type PersonneGouvernement, type PhotoCommons } from '@/lib/gouvernements';
 import { COULEUR_ETAPE, LIBELLE_CHAMBRE, cheminPetition, dateLongue, libelleEtape, signaturesEnClair, type ChambrePetition, type TypeEtapePetition } from '@/lib/petitions';
@@ -420,12 +422,21 @@ const cleDe = (r: Resultat): string =>
         ? `petition-${r.chambre}-${r.numero}`
         : `${r._type}-${r.id}`;
 
-function CarteResultat({ resultat, enAvant = false }: { resultat: Resultat; enAvant?: boolean }) {
+function CarteResultat({
+  resultat,
+  enAvant = false,
+  onOuvrir,
+}: {
+  resultat: Resultat;
+  enAvant?: boolean;
+  onOuvrir: (categorie: Categorie, place: 'meilleur' | 'liste') => void;
+}) {
   const c = carteDe(resultat);
   const Icone = c.icone;
   return (
     <Link
       href={c.href}
+      onClick={() => onOuvrir(CATEGORIE_DU_TYPE[resultat._type], enAvant ? 'meilleur' : 'liste')}
       className={`block rounded-lg border p-4 transition-all hover:border-primary hover:shadow-md ${
         enAvant ? 'border-primary/40 bg-primary/5' : 'bg-card'
       }`}
@@ -547,6 +558,7 @@ export default function RecherchePage() {
   const error = tout ? requeteTout.error : requeteFiltree.error;
   const meta: Meta | undefined = requeteTout.data?.meta ?? requeteFiltree.data?.pages[0]?.meta;
   const counts = meta?.counts;
+  const mesurerOuverture = useMesureRecherche(debouncedQuery, enabled && meta ? issueRecherche(meta) : undefined);
   const resultatsFiltres = requeteFiltree.data?.pages.flatMap((p) => p.data) ?? [];
 
   // Le meilleur résultat, en tête, et retiré de sa section.
@@ -695,7 +707,7 @@ export default function RecherchePage() {
                   <Star className="h-4 w-4 text-primary" />
                   Meilleur résultat
                 </h2>
-                <CarteResultat resultat={meilleur} enAvant />
+                <CarteResultat resultat={meilleur} enAvant onOuvrir={mesurerOuverture} />
               </section>
             )}
             {CATEGORIES.map((c) => {
@@ -722,7 +734,7 @@ export default function RecherchePage() {
                   </div>
                   <div className="space-y-2">
                     {items.map((r) => (
-                      <CarteResultat key={cleDe(r)} resultat={r} />
+                      <CarteResultat key={cleDe(r)} resultat={r} onOuvrir={mesurerOuverture} />
                     ))}
                   </div>
                 </section>
@@ -742,7 +754,7 @@ export default function RecherchePage() {
               <Approximatif />
               <div className="space-y-3">
                 {resultatsFiltres.map((r) => (
-                  <CarteResultat key={cleDe(r)} resultat={r} />
+                  <CarteResultat key={cleDe(r)} resultat={r} onOuvrir={mesurerOuverture} />
                 ))}
               </div>
             </>
