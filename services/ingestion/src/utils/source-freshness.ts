@@ -300,6 +300,14 @@ export const SOURCES: Record<string, SourceConfig> = {
     url: 'https://www.assemblee-nationale.fr/dyn/opendata/',
     alwaysSync: true,
   },
+  'clair:preuves_lobbying': {
+    source: 'clair',
+    dataType: 'preuves_lobbying',
+    // Relu dans la base, une dizaine de secondes : la phrase citée est-elle
+    // toujours dans l'exposé, le passage commun toujours des deux côtés ?
+    url: 'https://www.hatvp.fr/le-repertoire/',
+    alwaysSync: true,
+  },
   'assemblee_nationale:videos': {
     source: 'assemblee_nationale',
     dataType: 'videos',

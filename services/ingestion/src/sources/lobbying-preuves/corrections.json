@@ -1,0 +1,261 @@
+{
+  "inscriptions": {
+    "sncf": {
+      "identifiantNational": "H659245363",
+      "preuve": "Société nationale SNCF, 266 activités ; 808332670 (SNCF) est sortie du registre"
+    },
+    "coordination-sud": {
+      "identifiantNational": "398699538",
+      "preuve": "site coordinationsud.org"
+    },
+    "unafo": {
+      "identifiantNational": "321877904",
+      "preuve": "même nom"
+    },
+    "cniv": {
+      "identifiantNational": "448179333",
+      "preuve": "même sigle"
+    },
+    "sfap": {
+      "identifiantNational": "390473353",
+      "preuve": "site sfap.org"
+    },
+    "snrl": {
+      "identifiantNational": "484500038",
+      "preuve": "site snrl.fr"
+    },
+    "syndeac": {
+      "identifiantNational": "316344076",
+      "preuve": "site syndeac.org"
+    },
+    "la-cimade": {
+      "identifiantNational": "775666597",
+      "preuve": "site lacimade.org"
+    },
+    "alliance-contre-le-tabac": {
+      "identifiantNational": "383552676",
+      "preuve": "rebaptisée Contre-Feu ; ses déclarations renvoient à alliancecontreletabac.org"
+    },
+    "france-hydro-electricite": {
+      "identifiantNational": "420030967",
+      "preuve": "même nom"
+    },
+    "reneta": {
+      "identifiantNational": "753093020",
+      "preuve": "même nom"
+    },
+    "fnadepa": {
+      "identifiantNational": "351159439",
+      "preuve": "même nom d'usage"
+    },
+    "respire": {
+      "identifiantNational": "532334588",
+      "preuve": "même nom d'usage, site respire-asso.org"
+    },
+    "empreintes": {
+      "identifiantNational": "400998142",
+      "preuve": "site empreintes-asso.com, accompagnement du deuil"
+    },
+    "medadom": {
+      "identifiantNational": "821788809",
+      "preuve": "société Synapse, site medadom.com, téléconsultation"
+    },
+    "effy": {
+      "identifiantNational": "509302469",
+      "preuve": "même nom"
+    },
+    "quota-climat": {
+      "identifiantNational": "W751264971",
+      "preuve": "même nom"
+    },
+    "synalaf": {
+      "identifiantNational": "324311513",
+      "preuve": "site synalaf.com"
+    },
+    "kairos-affaires-publiques": {
+      "identifiantNational": "818757601",
+      "preuve": "Kairos MSC, site kairos-affaires-publiques.com"
+    },
+    "helio-advisory": {
+      "identifiantNational": "999339963",
+      "preuve": "même nom d'usage"
+    },
+    "knauf-insulation": {
+      "identifiantNational": "341033728",
+      "preuve": "même nom"
+    },
+    "bloom": {
+      "identifiantNational": "501642326",
+      "preuve": "site bloomassociation.org"
+    },
+    "afilog": {
+      "identifiantNational": "449270578",
+      "preuve": "même nom"
+    },
+    "trainline": {
+      "identifiantNational": "512277450",
+      "preuve": "même nom"
+    },
+    "paz": {
+      "identifiantNational": "H240456298",
+      "preuve": "Projet Animaux Zoopolis, nom donné dans la phrase"
+    },
+    "sgdl": {
+      "identifiantNational": "392843249",
+      "preuve": "site sgdl.org"
+    },
+    "federation-des-cooperatives-d-hlm": {
+      "identifiantNational": "444067037",
+      "preuve": "même nom, site hlm.coop"
+    }
+  },
+  "antennesInscrites": [
+    {
+      "antenneDe": "federation-francaise-du-batiment-ffb",
+      "slug": "federation-francaise-du-batiment-du-bas-rhin",
+      "nom": "Fédération française du bâtiment du Bas-Rhin",
+      "identifiantNational": "778868182",
+      "ecritures": [
+        "FFB Bas-Rhin"
+      ]
+    },
+    {
+      "antenneDe": "federation-francaise-du-batiment-ffb",
+      "slug": "federation-francaise-du-batiment-des-yvelines",
+      "nom": "Fédération Française du Bâtiment des Yvelines",
+      "identifiantNational": "785048752",
+      "ecritures": [
+        "FFB des Yvelines"
+      ]
+    },
+    {
+      "antenneDe": "federation-francaise-du-batiment-ffb",
+      "slug": "federation-francaise-du-batiment-du-cantal",
+      "nom": "Fédération française du bâtiment du Cantal",
+      "identifiantNational": "779079243",
+      "ecritures": [
+        "FFB du Cantal"
+      ]
+    },
+    {
+      "antenneDe": "federation-francaise-du-batiment-ffb",
+      "slug": "federation-francaise-du-batiment-d-indre-et-loire",
+      "nom": "Fédération française du bâtiment d'Indre-et-Loire",
+      "identifiantNational": "775347347",
+      "ecritures": [
+        "Fédération Française du Bâtiment d'Indre et Loire"
+      ]
+    },
+    {
+      "antenneDe": "federation-francaise-du-batiment-ffb",
+      "slug": "federation-francaise-du-batiment-de-l-allier",
+      "nom": "Fédération française du bâtiment de l'Allier",
+      "identifiantNational": "779040633",
+      "ecritures": [
+        "Fédération Française du Bâtiment de l'Allier"
+      ]
+    },
+    {
+      "antenneDe": "federation-francaise-du-batiment-ffb",
+      "slug": "federation-francaise-du-batiment-du-gard",
+      "nom": "Fédération française du bâtiment du Gard",
+      "identifiantNational": "775914880",
+      "ecritures": [
+        "Fédération Française du Bâtiment du Gard"
+      ]
+    },
+    {
+      "antenneDe": "federation-francaise-du-batiment-ffb",
+      "slug": "federation-francaise-du-batiment-de-la-haute-marne",
+      "nom": "Fédération française du bâtiment de la Haute-Marne",
+      "identifiantNational": "780465639",
+      "ecritures": [
+        "Fédération française du bâtiment de la Haute-Marne"
+      ]
+    },
+    {
+      "antenneDe": "jeunes-agriculteurs",
+      "slug": "jeunes-agriculteurs-de-l-ardeche",
+      "nom": "Jeunes Agriculteurs de l'Ardèche",
+      "identifiantNational": "382072247",
+      "ecritures": [
+        "Jeunes Agriculteurs de l'Ardèche"
+      ]
+    },
+    {
+      "antenneDe": "jeunes-agriculteurs",
+      "slug": "jeunes-agriculteurs-du-bas-rhin",
+      "nom": "Jeunes Agriculteurs du Bas-Rhin",
+      "identifiantNational": "332642008",
+      "ecritures": [
+        "Jeunes Agriculteurs du Bas-Rhin"
+      ]
+    },
+    {
+      "antenneDe": "jeunes-agriculteurs",
+      "slug": "jeunes-agriculteurs-du-tarn",
+      "nom": "Jeunes Agriculteurs du Tarn",
+      "identifiantNational": "777187659",
+      "ecritures": [
+        "Jeunes Agriculteurs du Tarn"
+      ]
+    }
+  ],
+  "antennes": {
+    "capeb": [
+      "CAPEB du Tarn",
+      "CAPEB 62",
+      "CAPEB Ariège",
+      "CAPEB Loiret",
+      "CAPEB de la Manche",
+      "CAPEB Mayotte",
+      "CAPEB d'Indre-et-Loire"
+    ],
+    "conseil-national-de-l-ordre-des-medecins": [
+      "Conseil départemental de l'Ordre des médecins de l'Aveyron"
+    ],
+    "cpme": [
+      "CPME Guadeloupe"
+    ],
+    "fnsea": [
+      "FNSEA du Gard"
+    ],
+    "gites-de-france": [
+      "Gîtes de France Eure"
+    ],
+    "jeunes-agriculteurs": [
+      "Jeunes Agriculteurs de Guadeloupe"
+    ],
+    "medef": [
+      "MEDEF de la Martinique"
+    ],
+    "mouvement-associatif": [
+      "Mouvement associatif de Bretagne",
+      "Mouvement Associatif de La Réunion"
+    ],
+    "prom-haies-nouvelle-aquitaine": [
+      "Prom'Haies Nouvelle-Aquitaine"
+    ],
+    "snspp-pats": [
+      "SNSPP-PATS de Gironde"
+    ],
+    "terre-de-liens": [
+      "Terre de Liens Alsace"
+    ],
+    "u2p": [
+      "U2P Bas-Rhin"
+    ],
+    "unea": [
+      "UNEA 32"
+    ],
+    "unicem": [
+      "UNICEM Bourgogne-Franche-Comté",
+      "UNICEM Grand Est",
+      "Union nationale des industries de carrières et matériaux (UNICEM) Occitanie",
+      "Union nationale des industries de carrières et matériaux de construction (UNICEM) Occitanie"
+    ],
+    "union-de-syndicats-de-pharmaciens-d-officine": [
+      "USPO 67"
+    ]
+  }
+}
