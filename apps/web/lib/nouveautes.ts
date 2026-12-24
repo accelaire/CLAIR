@@ -17,6 +17,7 @@ import { aujourdhuiParis } from './petitions';
 const NOUVEAUTES: Record<string, string> = {
   '/gouvernements': '2027-01-31',
   '/petitions': '2027-01-31',
+  '/sondages': '2027-01-31',
 };
 
 /** Ce chemin mène à une section encore signalée comme nouvelle. */

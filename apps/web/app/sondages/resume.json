@@ -1,0 +1,53 @@
+{
+  "genere": "2026-12-24",
+  "distance": 115,
+  "enquetes": 49,
+  "instituts": 8,
+  "ecart2022": 7.8,
+  "scenario": {
+    "presents": [
+      "Philippe",
+      "Attal",
+      "Retailleau",
+      "Lisnard"
+    ],
+    "instituts": 7
+  },
+  "lignes": [
+    {
+      "candidat": "Le Pen",
+      "nom": "Marine Le Pen",
+      "moyenne": 30.9,
+      "min": 28.75,
+      "max": 34
+    },
+    {
+      "candidat": "Mélenchon",
+      "nom": "Jean-Luc Mélenchon",
+      "moyenne": 17.9,
+      "min": 14,
+      "max": 20.5
+    },
+    {
+      "candidat": "Lisnard",
+      "nom": "David Lisnard",
+      "moyenne": 14.7,
+      "min": 10.5,
+      "max": 17
+    },
+    {
+      "candidat": "Glucksmann",
+      "nom": "Raphaël Glucksmann",
+      "moyenne": 11.1,
+      "min": 9.5,
+      "max": 12
+    },
+    {
+      "candidat": "Philippe",
+      "nom": "Édouard Philippe",
+      "moyenne": 6.7,
+      "min": 5.5,
+      "max": 8.25
+    }
+  ]
+}

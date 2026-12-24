@@ -50,7 +50,10 @@ const navigation: NavItem[] = [
   },
   {
     name: 'Élections',
-    items: [{ name: 'Sénatoriales 2026', href: '/senatoriales-2026' }],
+    items: [
+      { name: 'Sondages 2027', href: '/sondages' },
+      { name: 'Sénatoriales 2026', href: '/senatoriales-2026' },
+    ],
   },
   { name: 'Lobbying', href: '/lobbying' },
   {

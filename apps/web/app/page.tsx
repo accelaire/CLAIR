@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { Search, ArrowRight, Calendar, ChevronLeft, ChevronRight, Landmark, Building2, Users, Lightbulb, Vote } from 'lucide-react';
 import { SENATORIALES_2026, renouvellementAVenir, resultatsEnDirect } from '@/lib/senatoriales';
 import { EncartResultatsSenatoriales } from '@/components/senatoriales/EncartResultats';
+import { EncartSondages } from '@/components/sondages/EncartSondages';
 import { api } from '@/lib/api';
 import { useCountUp } from '@/hooks/useCountUp';
 import { useLiveNow } from '@/hooks/useLiveNow';
@@ -732,6 +733,7 @@ export default function HomePage() {
           </div>
 
           <EncartResultatsSenatoriales />
+          <EncartSondages />
         </div>
       </section>
 
