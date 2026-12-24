@@ -1143,9 +1143,17 @@ Une étape d'agenda pointe vers sa réunion (`reunions`), une étape « rapport 
         text adresse  "nullable"
         text code_postal  "nullable"
         text ville  "nullable"
+        text categorie_libelle  "nullable"
         float budget_annuel  "nullable"
+        text budget_libelle  "nullable"
+        timestamp exercice_debut  "nullable"
+        timestamp exercice_fin  "nullable"
+        float effectif_declare  "nullable"
+        bool defaut_declaration
         int nb_lobbyistes  "nullable"
         text site_web  "nullable"
+        timestamp date_cessation  "nullable"
+        timestamp sorti_du_registre_le  "nullable"
         text identifiant_national UK  "nullable"
         jsonb source_data  "nullable"
         timestamp created_at
@@ -1160,6 +1168,8 @@ Une étape d'agenda pointe vers sa réunion (`reunions`), une étape « rapport 
         int description_id FK
         timestamp date_debut
         timestamp date_fin  "nullable"
+        timestamp exercice_debut  "nullable"
+        timestamp exercice_fin  "nullable"
         float budget  "nullable"
         text resultat  "nullable"
         text texte_vise  "nullable"

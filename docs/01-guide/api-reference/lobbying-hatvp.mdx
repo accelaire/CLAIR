@@ -13,10 +13,20 @@ Les données viennent du répertoire des représentants d'intérêts de la HATVP
 | :--- | :--- | :--- |
 | `GET` | `/api/v1/lobbying` | Liste paginée des représentants d'intérêts, filtrable par `secteurs` (slugs séparés par des virgules, tous requis) et `search` (nom) |
 | `GET` | `/api/v1/lobbying/secteurs` | Secteurs normalisés, avec le nombre de lobbyistes et d'actions de chacun |
-| `GET` | `/api/v1/lobbying/stats` | Statistiques d'ensemble : totaux, répartition par type, secteurs principaux |
+| `GET` | `/api/v1/lobbying/stats` | Statistiques d'ensemble : organisations inscrites, activités, répartition par type, secteurs principaux. Aucun total en euros : la HATVP ne publie que des tranches |
 | `GET` | `/api/v1/lobbying/actions` | Actions déclarées, paginées, filtrables notamment par texte visé et par secteurs |
 | `GET` | `/api/v1/lobbying/actions/recent` | Dernières actions déclarées |
-| `GET` | `/api/v1/lobbying/:id` | Fiche d'un représentant d'intérêts |
-| `GET` | `/api/v1/lobbying/:id/actions` | Actions déclarées par un représentant d'intérêts |
+| `GET` | `/api/v1/lobbying/:id` | Fiche d'un représentant d'intérêts, avec ses 50 activités les plus récentes ; `actionsCount` donne le total |
+| `GET` | `/api/v1/lobbying/:id/actions` | Toutes les activités d'un représentant d'intérêts, paginées, filtrables par date de publication (`dateFrom`, `dateTo`) |
 
-Paramètres et schémas de réponse : [explorateur de l'API](/api). Les réponses de ce module sont mises en cache 12 h.
+## 📐 Lire les champs
+
+- **Dépenses** : la HATVP publie une tranche par exercice, jamais un montant. `budgetLibelle` la donne telle quelle, pour l'exercice `exerciceDebut` → `exerciceFin` (le dernier dont le montant est publié). `budgetAnnuel`, déprécié, n'est que la borne basse de cette tranche, `0` pour « < 10 000 € ». Ne pas l'additionner.
+- **Effectif** : `effectifDeclare` est l'effectif du même exercice, en équivalent temps plein (`0.2` existe). `nbLobbyistes` compte les personnes nommées au registre.
+- **Défaut de déclaration** : `defautDeclaration` est vrai si la HATVP le signale sur le dernier exercice clos.
+- **Catégorie** : `categorieLibelle` est le libellé officiel ; `type` n'en est qu'un regroupement pour le filtre (`entreprise`, `association`, `cabinet`, `syndicat`, `organisation_pro`, `autre`).
+- **Dates d'une activité** : `dateDebut` est la date de publication de la fiche d'activité, `exerciceDebut` → `exerciceFin` l'exercice déclaré. La HATVP ne publie ni la date de l'action, ni le nom de la personne rencontrée.
+- **Périmètre** : seules les organisations présentes au répertoire du jour sont servies ; les autres répondent 404. `dateCessation` donne la désinscription publiée par la HATVP.
+- **Comptage** : une même activité (même objet, mêmes domaines) déclarée sur plusieurs exercices n'est comptée qu'une fois.
+
+Paramètres et schémas de réponse : [explorateur de l'API](/api). La liste, les secteurs, les statistiques et `/actions` sont mis en cache 12 h.
