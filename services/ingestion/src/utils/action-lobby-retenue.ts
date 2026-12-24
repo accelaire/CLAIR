@@ -11,12 +11,16 @@
  *
  * On retient donc une activité par clé, selon une règle qui ne dépend ni de
  * l'ordre du fichier ni de l'état de la base : la publication la plus récente,
- * puis, à date égale ou inconnue, la plus petite valeur dans l'ordre lexical.
+ * puis, à date égale ou inconnue, l'exercice le plus récent, puis la plus petite
+ * valeur dans l'ordre lexical.
  * Seul compte qu'elle soit stable d'une nuit à l'autre.
  */
 export interface ActionCandidate {
   /** Date de publication de l'activité, `null` quand la source n'en donne pas. */
   datePublication: Date | null;
+  /** Exercice déclaré (« AAAA-MM-JJ »), celui de la même activité que la date. */
+  exerciceDebut: string | null;
+  exerciceFin: string | null;
   cible: string | null;
   cibleTypeId: number | null;
   texteVise: string | null;
@@ -27,9 +31,11 @@ export function actionRetenue<T extends ActionCandidate>(a: T, b: T): T {
   const da = a.datePublication?.getTime() ?? -Infinity;
   const db = b.datePublication?.getTime() ?? -Infinity;
   if (da !== db) return da > db ? a : b;
+  const exercice = (a.exerciceFin ?? '').localeCompare(b.exerciceFin ?? '');
+  if (exercice !== 0) return exercice > 0 ? a : b;
   return valeurs(a) <= valeurs(b) ? a : b;
 }
 
 function valeurs(c: ActionCandidate): string {
-  return JSON.stringify([c.cible, c.cibleTypeId, c.texteVise, c.texteViseNom]);
+  return JSON.stringify([c.cible, c.cibleTypeId, c.texteVise, c.texteViseNom, c.exerciceDebut]);
 }

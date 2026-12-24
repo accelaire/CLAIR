@@ -12,95 +12,10 @@ import { createWriteStream } from 'fs';
 import { pipeline } from 'stream/promises';
 import { parse } from 'csv-parse/sync';
 import { logger } from '../../utils/logger';
+import { dateFrancaise, nombreCsv, type ExerciceHatvp } from './exercices';
 
 /** Ligne d'un CSV HATVP parsé avec `columns: true` (toutes les valeurs sont des chaînes). */
 type CsvRow = Record<string, string>;
-
-// =============================================================================
-// TYPES - Structure des données HATVP
-// =============================================================================
-
-export interface HATVPRepresentant {
-  identifiantNational: string;
-  denomination: string;
-  formeJuridique?: string;
-  categorieOrganisation?: string;
-  typeIdentifiantNational?: string;
-  // L'identifiant national peut être le SIREN
-  adresse?: {
-    numero?: string;
-    voie?: string;
-    codePostal?: string;
-    ville?: string;
-    pays?: string;
-  };
-  lienSiteWeb?: string;
-  lienPageTwitter?: string;
-  lienPageFacebook?: string;
-  activites?: HATVPActivite[];
-  actionsRepresentationInteret?: HATVPActivite[];
-  exercices?: HATVPExercice[];
-  dirigeants?: HATVPResponsable[];
-  collaborateurs?: HATVPResponsable[];
-  domainesIntervention?: Array<{ label?: string }>;
-  listSecteursActivites?: Array<{ label?: string }>;
-  clients?: HATVPClient[];
-}
-
-export interface HATVPActivite {
-  id?: string;
-  typeAction?: string;
-  objet?: string; // Description de l'action
-  description?: string;
-  dateDebut?: string;
-  dateFin?: string;
-  cadreIntervention?: string;
-  decisions?: HATVPDecision[];
-  decisionsConcernees?: HATVPDecision[];
-  responsablesPublicsVises?: HATVPResponsablePublic[];
-  reponsablesPublics?: HATVPResponsablePublic[]; // Note: typo dans l'API HATVP
-}
-
-export interface HATVPDecision {
-  type?: string;
-  intitule?: string;
-  url?: string;
-}
-
-export interface HATVPResponsablePublic {
-  nom?: string;
-  prenom?: string;
-  fonction?: string;
-  categorie?: string;
-}
-
-export interface HATVPExercice {
-  exerciceId?: string;
-  annee?: number;
-  chiffreAffaires?: number;
-  montantDepense?: number; // Dépenses de lobbying
-  depensesLobbying?: number;
-  nombrePersonnes?: number;
-  nombreSalaries?: number;
-  nombreActivite?: number;
-  tempsConsacre?: string;
-}
-
-export interface HATVPResponsable {
-  nom?: string;
-  prenom?: string;
-  fonction?: string;
-}
-
-export interface HATVPClient {
-  denomination?: string;
-  siren?: string;
-  activites?: HATVPActivite[];
-}
-
-export interface HATVPOpenData {
-  publications: HATVPRepresentant[];
-}
 
 // =============================================================================
 // CLIENT
@@ -159,7 +74,8 @@ export class HATVPClient {
       denomination: string;
       identifiantNational: string;
       typeIdentifiant: string;
-      categorie: string;
+      categorie: string | null;
+      dateCessation: Date | null;
       adresse: string | null;
       codePostal: string | null;
       ville: string | null;
@@ -175,15 +91,7 @@ export class HATVPClient {
       datePublication: string | null;
       domaines: string[];
     }>;
-    exercices: Array<{
-      exerciceId: string;
-      lobbyisteId: string;
-      dateDebut: string | null;
-      dateFin: string | null;
-      montantDepense: number | null;
-      nombreActivite: number;
-      nombreSalaries: number | null;
-    }>;
+    exercices: Array<ExerciceHatvp & { lobbyisteId: string; nombreActivite: number }>;
     actionDetails: Array<{
       activiteId: string;
       actionId: string;
@@ -281,7 +189,8 @@ export class HATVPClient {
           denomination: row.denomination ?? '',
           identifiantNational: row.identifiant_national ?? '',
           typeIdentifiant: row.type_identifiant_national ?? '',
-          categorie: row.label_categorie_organisation || 'Autre',
+          categorie: row.label_categorie_organisation?.trim() || null,
+          dateCessation: dateFrancaise(row.dateCessation),
           adresse: row.adresse || null,
           codePostal: row.code_postal || null,
           ville: row.ville || null,
@@ -309,31 +218,21 @@ export class HATVPClient {
       const exercices = exercicesRaw
         .filter((row: CsvRow) => lobbyisteIds.has(row.representants_id))
         .map((row: CsvRow) => {
-          // Le budget est en fourchette: utiliser la borne inférieure (montant_depense_inf)
-          // ou parser le texte "≥ X € et < Y €"
-          let montantDepense: number | null = null;
-          if (row.montant_depense_inf && !isNaN(parseFloat(row.montant_depense_inf))) {
-            montantDepense = parseFloat(row.montant_depense_inf);
-          } else if (row.montant_depense && typeof row.montant_depense === 'string') {
-            // Try to extract first number from text like "≥ 75 000 € et < 100 000 €"
-            const match = row.montant_depense.replace(/\s/g, '').match(/(\d+)/);
-            if (match?.[1]) montantDepense = parseInt(match[1], 10);
-          }
-
-          // Nombre de salariés peut être un float comme "1.0"
-          let nombreSalaries: number | null = null;
-          if (row.nombre_salaries) {
-            nombreSalaries = Math.round(parseFloat(row.nombre_salaries));
-          }
+          // Un exercice sans déclaration a `montant_depense` vide mais
+          // `montant_depense_inf` à 0, comme la tranche « < 10 000 € » : c'est
+          // le libellé, et lui seul, qui dit si un montant est publié.
+          const montantLibelle = row.montant_depense?.trim() || null;
 
           return {
             exerciceId: row.exercices_id ?? '',
             lobbyisteId: row.representants_id ?? '',
             dateDebut: row.date_debut || null,
             dateFin: row.date_fin || null,
-            montantDepense,
+            montantDepense: montantLibelle ? nombreCsv(row.montant_depense_inf) : null,
+            montantLibelle,
             nombreActivite: parseInt(row.nombre_activites || '0', 10),
-            nombreSalaries,
+            nombreSalaries: nombreCsv(row.nombre_salaries),
+            defautDeclaration: row.declaration_incomplete === 'True',
           };
         });
 
@@ -522,232 +421,6 @@ export class HATVPClient {
         // Ignore
       }
     }
-  }
-
-  // ===========================================================================
-  // GET REPRESENTANTS
-  // ===========================================================================
-
-  async getRepresentants(limit?: number): Promise<HATVPRepresentant[]> {
-    const jsonUrl = `${this.baseUrl}/agora_repertoire_opendata.json`;
-    const tempDir = path.join(os.tmpdir(), 'clair-hatvp');
-    const jsonPath = path.join(tempDir, 'hatvp_data.json');
-
-    try {
-      // Clean up previous temp files
-      await fs.promises.rm(tempDir, { recursive: true, force: true });
-      await fs.promises.mkdir(tempDir, { recursive: true });
-
-      // Download
-      logger.info({ url: jsonUrl }, 'Downloading HATVP data...');
-      await this.downloadFile(jsonUrl, jsonPath);
-
-      // Check file size
-      const stats = await fs.promises.stat(jsonPath);
-      logger.info(
-        { sizeBytes: stats.size, sizeMB: (stats.size / 1024 / 1024).toFixed(2) },
-        'HATVP data downloaded'
-      );
-
-      // Parse JSON (streaming would be better for 80MB but this should work)
-      logger.info('Parsing HATVP JSON...');
-      const content = await fs.promises.readFile(jsonPath, 'utf-8');
-      const data = JSON.parse(content) as HATVPOpenData;
-
-      let representants = data.publications || [];
-      logger.info({ total: representants.length }, 'Representants loaded');
-
-      // Apply limit if specified
-      if (limit && limit > 0) {
-        representants = representants.slice(0, limit);
-      }
-
-      return representants;
-    } finally {
-      // Cleanup temp files
-      try {
-        await fs.promises.rm(tempDir, { recursive: true, force: true });
-      } catch (e) {
-        // Ignore cleanup errors
-      }
-    }
-  }
-
-  // ===========================================================================
-  // TRANSFORM TO DB FORMAT
-  // ===========================================================================
-
-  transformLobbyiste(raw: HATVPRepresentant): {
-    identifiantNational: string | null;
-    siren: string | null;
-    nom: string;
-    type: string;
-    secteur: string | null;
-    adresse: string | null;
-    codePostal: string | null;
-    ville: string | null;
-    budgetAnnuel: number | null;
-    nbLobbyistes: number | null;
-    siteWeb: string | null;
-    sourceData: HATVPRepresentant;
-  } {
-    // Déterminer le type basé sur la catégorie
-    const categorieMap: Record<string, string> = {
-      'Société commerciale': 'entreprise',
-      'Association': 'association',
-      'Cabinet de conseil': 'cabinet',
-      'Syndicat professionnel': 'syndicat',
-      'Organisation professionnelle': 'organisation_pro',
-      'Fondation': 'association',
-      'Groupement d\'intérêt': 'organisation_pro',
-      'Etablissement public': 'organisation_pro',
-      'Fédération': 'organisation_pro',
-      'Chambre consulaire': 'organisation_pro',
-      'Avocat': 'cabinet',
-      'Autre': 'entreprise',
-    };
-
-    const type = categorieMap[raw.categorieOrganisation || ''] || 'entreprise';
-
-    // Calculer le budget et nombre de lobbyistes depuis le dernier exercice
-    const exercices = Array.isArray(raw.exercices) ? raw.exercices : [];
-    const dernierExercice = exercices
-      .sort((a, b) => (b.annee || 0) - (a.annee || 0))[0];
-
-    // Extraire les secteurs d'activité
-    const secteurs = raw.listSecteursActivites || raw.domainesIntervention || [];
-    const secteur = secteurs
-      .map((s) => (typeof s === 'string' ? s : s?.label))
-      .filter(Boolean)
-      .join(', ') || null;
-
-    // Construire l'adresse
-    const adresse = raw.adresse
-      ? [raw.adresse.numero, raw.adresse.voie].filter(Boolean).join(' ') || null
-      : null;
-
-    // Extraire le SIREN si le type d'identifiant est SIREN
-    const siren = raw.typeIdentifiantNational === 'SIREN' ? raw.identifiantNational : null;
-
-    return {
-      identifiantNational: raw.identifiantNational || null,
-      siren,
-      nom: raw.denomination,
-      type,
-      secteur: secteur?.substring(0, 500) || null, // Limiter la taille
-      adresse,
-      codePostal: raw.adresse?.codePostal || null,
-      ville: raw.adresse?.ville || null,
-      budgetAnnuel: dernierExercice?.montantDepense || dernierExercice?.depensesLobbying || null,
-      nbLobbyistes: dernierExercice?.nombreSalaries || dernierExercice?.nombrePersonnes || null,
-      siteWeb: raw.lienSiteWeb || null,
-      sourceData: raw,
-    };
-  }
-
-  transformActions(
-    raw: HATVPRepresentant,
-    lobbyisteId: string
-  ): Array<{
-    lobbyisteId: string;
-    cible: string | null;
-    cibleNom: string | null;
-    description: string;
-    dateDebut: Date;
-    dateFin: Date | null;
-    texteVise: string | null;
-    texteViseNom: string | null;
-    sourceUrl: string | null;
-  }> {
-    const actions: Array<{
-      lobbyisteId: string;
-      cible: string | null;
-      cibleNom: string | null;
-      description: string;
-      dateDebut: Date;
-      dateFin: Date | null;
-      texteVise: string | null;
-      texteViseNom: string | null;
-      sourceUrl: string | null;
-    }> = [];
-
-    // Helper pour s'assurer qu'on a un tableau
-    const ensureArray = <T>(val: T | T[] | undefined | null): T[] => {
-      if (!val) return [];
-      if (Array.isArray(val)) return val;
-      return [val];
-    };
-
-    // Extraire les activités depuis différentes sources possibles
-    const activites = [
-      ...ensureArray(raw.activites),
-      ...ensureArray(raw.actionsRepresentationInteret),
-    ];
-
-    // Aussi extraire les activités des clients (pour les cabinets de conseil)
-    const clients = ensureArray(raw.clients);
-    const clientActivites = clients.flatMap((c) => [
-      ...ensureArray(c?.activites),
-    ]);
-
-    for (const activite of [...activites, ...clientActivites]) {
-      // Utiliser objet ou description comme description
-      const descriptionBase = activite.objet || activite.description || activite.typeAction;
-      if (!descriptionBase) continue;
-
-      // Déterminer la cible - chercher dans les deux champs possibles
-      let cible: string | null = null;
-      let cibleNom: string | null = null;
-
-      const responsables = activite.responsablesPublicsVises || activite.reponsablesPublics || [];
-      const responsable = responsables[0];
-      if (responsable) {
-        const categorie = (responsable.categorie || responsable.fonction || '').toLowerCase();
-        if (categorie.includes('député') || categorie.includes('assemblee') || categorie.includes('assemblée')) {
-          cible = 'depute';
-        } else if (categorie.includes('ministre') || categorie.includes('cabinet') || categorie.includes('gouvernement')) {
-          cible = 'ministre';
-        } else if (categorie.includes('sénat') || categorie.includes('senat')) {
-          cible = 'senateur';
-        } else {
-          cible = 'administration';
-        }
-        cibleNom = [responsable.prenom, responsable.nom].filter(Boolean).join(' ') || null;
-      }
-
-      // Extraire les décisions visées - chercher dans les deux champs possibles
-      const allDecisions = [...(activite.decisions || []), ...(activite.decisionsConcernees || [])];
-      const decision = allDecisions[0];
-      const texteVise = decision?.intitule || null;
-      const texteViseNom = decision?.type || null;
-      const sourceUrl = decision?.url || null;
-
-      // Dates
-      const dateDebut = activite.dateDebut ? new Date(activite.dateDebut) : new Date();
-      const dateFin = activite.dateFin ? new Date(activite.dateFin) : null;
-
-      // Vérifier que la date est valide
-      if (isNaN(dateDebut.getTime())) continue;
-
-      const description =
-        descriptionBase ||
-        [activite.typeAction, activite.cadreIntervention].filter(Boolean).join(' - ') ||
-        'Action de représentation';
-
-      actions.push({
-        lobbyisteId,
-        cible,
-        cibleNom,
-        description: description.substring(0, 2000), // Limiter la taille
-        dateDebut,
-        dateFin: dateFin && !isNaN(dateFin.getTime()) ? dateFin : null,
-        texteVise: texteVise?.substring(0, 500) || null,
-        texteViseNom: texteViseNom?.substring(0, 200) || null,
-        sourceUrl,
-      });
-    }
-
-    return actions;
   }
 }
 

@@ -3,6 +3,7 @@
 // =============================================================================
 
 import { cleMotion, dossierMotionSansReferences } from '../utils/motions-censure';
+import { CATEGORIES_HATVP, cleCategorie } from '../sources/hatvp/categories';
 import pLimit from 'p-limit';
 import { PrismaClient } from '@prisma/client';
 import { LEGISLATURE_AN_COURANTE } from '../workers/mandats';
@@ -67,6 +68,12 @@ function normaliserSql(colonne: string): string {
 // à mesurer le périmètre d'ingestion et non la qualité du rattachement.
 const SCRUTINS_PERIMETRE_AMENDEMENTS =
   `((s.chambre = 'senat' AND s.session >= '${SENAT_SESSION_AMENDEMENTS_MIN}') OR s.legislature = ${LEGISLATURE_AN_COURANTE})`;
+
+// Catégories HATVP connues, sous la forme que donne `normaliserSql` : apostrophes et
+// accents varient d'une ligne à l'autre du registre.
+const CATEGORIES_SQL = Object.keys(CATEGORIES_HATVP)
+  .map((libelle) => `'${cleCategorie(libelle).replace(/[^a-z0-9]+/g, ' ').trim()}'`)
+  .join(', ');
 
 // =============================================================================
 // Types
@@ -2198,7 +2205,37 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
     type: 'threshold',
     label: 'Nombre de lobbyistes',
     min: 3500,
-    query: `SELECT COUNT(*)::int AS value FROM lobbyistes`,
+    query: `SELECT COUNT(*)::int AS value FROM lobbyistes WHERE sorti_du_registre_le IS NULL`,
+  },
+  lobbyistes_categorie_inconnue: {
+    type: 'invariant',
+    // Une catégorie absente de `sources/hatvp/categories.ts` tombe en « autre » :
+    // 1 080 syndicats et fédérations sont restés rangés en « entreprise » par défaut.
+    label: 'Lobbyistes inscrits sans catégorie HATVP connue',
+    min: 0,
+    max: 0,
+    query: `SELECT COUNT(*)::int AS value FROM lobbyistes
+            WHERE sorti_du_registre_le IS NULL
+              AND (categorie_libelle IS NULL
+                OR ${normaliserSql('categorie_libelle')} NOT IN (${CATEGORIES_SQL}))`,
+  },
+  lobbyistes_budget_sans_tranche: {
+    type: 'invariant',
+    // La HATVP publie une tranche par exercice, jamais un montant.
+    label: 'Lobbyistes inscrits avec un budget sans tranche ni exercice',
+    min: 0,
+    max: 0,
+    query: `SELECT COUNT(*)::int AS value FROM lobbyistes
+            WHERE sorti_du_registre_le IS NULL
+              AND num_nulls(budget_annuel, budget_libelle, exercice_debut, exercice_fin, effectif_declare) NOT IN (0, 5)`,
+  },
+  actions_lobby_sans_exercice: {
+    type: 'invariant',
+    label: 'Activités de lobbying affichées sans exercice',
+    min: 0,
+    max: 0,
+    query: `SELECT COUNT(*)::int AS value FROM actions_lobby a JOIN lobbyistes l ON l.id = a.lobbyiste_id
+            WHERE l.sorti_du_registre_le IS NULL AND (a.exercice_debut IS NULL OR a.exercice_fin IS NULL)`,
   },
   actions_lobby_count: {
     type: 'threshold',

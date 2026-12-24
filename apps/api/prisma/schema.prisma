@@ -2217,16 +2217,31 @@ model Lobbyiste {
   id      String  @id @default(uuid())
   siren   String? // Not unique: multiple entities can share same SIREN (regional branches, etc.)
   nom     String
-  type    String // 'entreprise', 'association', 'cabinet', 'syndicat', 'organisation_pro'
+  type    String // 'entreprise', 'association', 'cabinet', 'syndicat', 'organisation_pro', 'autre'
   secteur String?
 
   adresse    String?
   codePostal String? @map("code_postal")
   ville      String?
 
-  budgetAnnuel Float?  @map("budget_annuel")
-  nbLobbyistes Int?    @map("nb_lobbyistes")
+  // Catégorie telle que la HATVP la publie. `type` n'en est qu'un regroupement, pour le filtre.
+  categorieLibelle String? @map("categorie_libelle")
+
+  // Dernier exercice dont la tranche de dépenses est publiée. La HATVP ne donne
+  // jamais un montant : `budget_annuel` n'est que la borne basse (0 pour
+  // « < 10 000 € »), à ne montrer qu'avec `budget_libelle` et l'exercice.
+  budgetAnnuel      Float?    @map("budget_annuel")
+  budgetLibelle     String?   @map("budget_libelle")
+  exerciceDebut     DateTime? @map("exercice_debut") @db.Date
+  exerciceFin       DateTime? @map("exercice_fin") @db.Date
+  effectifDeclare   Float?    @map("effectif_declare") // Décimal : 0,2 ou 0,05 existent
+  defautDeclaration Boolean   @default(false) @map("defaut_declaration") // Signalé par la HATVP sur le dernier exercice clos
+
+  nbLobbyistes Int?    @map("nb_lobbyistes") // Personnes nommées au registre
   siteWeb      String? @map("site_web")
+
+  dateCessation     DateTime? @map("date_cessation") @db.Date // Désinscription publiée par la HATVP
+  sortiDuRegistreLe DateTime? @map("sorti_du_registre_le") @db.Date // Absence constatée : masquée partout
 
   actions  ActionLobby[]
   secteurs LobbyisteSecteur[]
@@ -2265,8 +2280,13 @@ model ActionLobby {
   descriptionId     Int               @map("description_id")
   actionDescription ActionDescription @relation(fields: [descriptionId], references: [id])
 
+  // Publication de la fiche d'activité : la HATVP ne donne pas la date de l'action
   dateDebut DateTime  @map("date_debut")
   dateFin   DateTime? @map("date_fin")
+
+  // Exercice sur lequel porte la fiche dont vient `date_debut`
+  exerciceDebut DateTime? @map("exercice_debut") @db.Date
+  exerciceFin   DateTime? @map("exercice_fin") @db.Date
 
   budget   Float?
   resultat String? // 'succes', 'echec', 'en_cours', 'inconnu'

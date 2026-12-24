@@ -84,7 +84,7 @@ export const SCHEDULES: Record<string, ScheduleConfig> = {
     enabled: true,
     handler: async () => {
       logger.info('Running weekly lobbying sync...');
-      await syncLobbyistes({ limit: 1000, includeActions: true });
+      await syncLobbyistes({ includeActions: true });
       logger.info('Weekly lobbying sync completed');
     },
   },

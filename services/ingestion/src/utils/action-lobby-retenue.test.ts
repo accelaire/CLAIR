@@ -3,6 +3,8 @@ import { actionRetenue, type ActionCandidate } from './action-lobby-retenue';
 
 const action = (o: Partial<ActionCandidate>): ActionCandidate => ({
   datePublication: null,
+  exerciceDebut: null,
+  exerciceFin: null,
   cible: null,
   cibleTypeId: null,
   texteVise: null,
@@ -23,6 +25,14 @@ describe('actionRetenue', () => {
     const sansDate = action({ cible: 'a' });
     expect(actionRetenue(sansDate, datee)).toBe(datee);
     expect(actionRetenue(datee, sansDate)).toBe(datee);
+  });
+
+  it("à même date de publication, retient l'exercice le plus récent", () => {
+    const date = new Date('2023-04-07');
+    const ancien = action({ datePublication: date, exerciceDebut: '2019-01-01', exerciceFin: '2019-12-31', cible: 'a' });
+    const recent = action({ datePublication: date, exerciceDebut: '2022-01-01', exerciceFin: '2022-12-31', cible: 'b' });
+    expect(actionRetenue(ancien, recent)).toBe(recent);
+    expect(actionRetenue(recent, ancien)).toBe(recent);
   });
 
   it('départage deux activités de même date sur leurs valeurs, dans les deux sens', () => {
