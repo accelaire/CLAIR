@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest';
+import { anneeDeNaissance, extraitUtile, introduction } from './extrait';
+
+const article = [
+  'Jeanne Dupont, née le 3 mai 1970 à Lyon, est une femme politique française.',
+  '',
+  '== Biographie ==',
+  'Elle étudie le droit. ' + 'Elle milite. '.repeat(40),
+  '=== Vie privée ===',
+  'Elle est mariée.',
+  '=== Affaire judiciaire ===',
+  'Elle est mise en examen en 2019.',
+  '== Prises de position ==',
+  'Elle défend la forêt.',
+  '== Au Sénat ==',
+  'Elle siège aux finances. Elle est condamnée en 2020 par le tribunal. Elle préside la commission en 2021.',
+  '== Détail des mandats et fonctions ==',
+  '=== Mandats locaux ===',
+  'Maire de Bron de 2008 à 2017.',
+  '== Notes et références ==',
+  'Le Monde, 2019.',
+].join('\n');
+
+describe('extraitUtile', () => {
+  it('rend l’introduction et le corps, dans l’ordre de l’article', () => {
+    const e = extraitUtile(article, 5000);
+    expect(e.startsWith('Jeanne Dupont, née le 3 mai 1970')).toBe(true);
+    expect(e.indexOf('Elle étudie le droit')).toBeLessThan(e.indexOf('Elle siège aux finances'));
+    expect(e.indexOf('Elle siège aux finances')).toBeLessThan(e.indexOf('Maire de Bron de 2008 à 2017.'));
+    expect(e).not.toContain('==');
+  });
+
+  it('écarte une phrase sur une procédure, et garde ses voisines', () => {
+    expect(extraitUtile(article, 5000)).toContain('Elle siège aux finances. Elle préside la commission en 2021.');
+  });
+
+  it('ne dépasse jamais la taille, même avec beaucoup de sections (Éric Ciotti)', () => {
+    const long = `Intro.\n${Array.from({ length: 30 }, (_, i) => `== Partie ${i} ==\n${'Une phrase. '.repeat(60)}`).join('\n')}`;
+    expect(extraitUtile(long, 3000).length).toBeLessThanOrEqual(3000);
+  });
+
+  it('écarte la vie privée, les affaires, les prises de position et les notes', () => {
+    const e = extraitUtile(article, 5000);
+    for (const absent of ['mariée', 'mise en examen', 'forêt', 'Le Monde']) expect(e).not.toContain(absent);
+  });
+
+  it('garde les mandats datés quand la place manque, sans dépasser', () => {
+    const e = extraitUtile(article, 400);
+    expect(e).toContain('Maire de Bron de 2008 à 2017.');
+    expect(e.length).toBeLessThanOrEqual(400);
+  });
+
+  it('coupe en fin de phrase', () => {
+    expect(extraitUtile(article, 600)).toMatch(/Elle milite\.(?:\n|$)/);
+  });
+});
+
+describe('introduction et année de naissance', () => {
+  it('s’arrête au premier titre', () => {
+    expect(introduction(article)).toBe('Jeanne Dupont, née le 3 mai 1970 à Lyon, est une femme politique française.');
+  });
+
+  it.each([
+    ['Philippe Paul, né le 25 janvier 1965 à Douarnenez, est un homme politique.', 1965],
+    ['Il est né le 1er\u00a0mars\u00a01750 à Metz.', 1750],
+    ['Jean Martin (né en 1980) est un sénateur.', 1980],
+    ['Jean Martin est un homme politique français, élu en 2017.', null],
+  ])('lit « %s »', (texte, annee) => {
+    expect(anneeDeNaissance(texte)).toBe(annee);
+  });
+});

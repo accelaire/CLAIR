@@ -116,6 +116,7 @@ describe('defautsBio — ancien parlementaire devenu maire (prod, 2026-12-24)', 
   it.each([
     "Depuis 2026, il est maire de Carcassonne, cumulant ainsi des responsabilités locales et nationales.",
     "Depuis 2026, il est maire d'Annecy, cumulant ainsi une responsabilité locale avec son expérience nationale.",
+    "Il est maire de Carcassonne, une fonction qu'il exerce parallèlement à ses engagements politiques nationaux.",
     'Elle exerce la fonction de maire de Bagnols-sur-Cèze, tout en conservant un rôle actif dans les instances locales et nationales.',
   ])('refuse un rôle national actuel « %s »', (phrase) => {
     expect(defautsBio(phrase, ancienDepute).some(d => d.startsWith('rôle national'))).toBe(true);

@@ -925,6 +925,7 @@ export function buildParlementaireResumePrompt(data: ParlementairePromptData): s
     const dernier = data.mandatsParlementaires?.at(-1);
     const fin = dernier?.anneeFin != null ? ` en ${dernier.anneeFin}` : '';
     parts.push(`Statut : mandat de ${role} terminé${fin} — n'est plus ${role} aujourd'hui.`);
+    parts.push("Seul son mandat parlementaire est connu comme terminé : n'écris pas que la personne n'a plus aucun mandat électif.");
   }
 
   if (data.groupe) {
@@ -1043,11 +1044,13 @@ export function buildParlementaireResumePrompt(data: ParlementairePromptData): s
 
   // Bio Wikipedia
   if (data.wikipediaBio) {
-    const bio = data.wikipediaBio.length > 2000
-      ? data.wikipediaBio.slice(0, 2000) + '...'
-      : data.wikipediaBio;
     parts.push('\n--- Biographie Wikipedia ---');
-    parts.push(bio);
+    parts.push(data.wikipediaBio);
+    parts.push(
+      "De cet article, reprends seulement, avec tes propres mots, les études, les métiers, les mandats, les fonctions, les candidatures et les partis, avec leurs années. "
+      + "N'en reprends ni origine familiale ou vie privée, ni procédure judiciaire, accusation ou polémique, ni parrainage ou soutien, ni étiquette ou jugement sur la personne. "
+      + "Ne dis rien du résultat d'une candidature que l'article ne donne pas.",
+    );
   }
 
   // Faits structurés Wikidata (sourcés, vérifiables)

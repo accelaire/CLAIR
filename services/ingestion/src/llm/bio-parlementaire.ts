@@ -182,7 +182,7 @@ const CHIFFRE_ACTIVITE = new RegExp(
 const PERIODE_CLOSE = "(?:jusqu['’](?:en|à|au)|entre\\s+\\d{4}\\s+et|de\\s+\\d{4}\\s+à)(?![\\p{L}])";
 const ROLE_NATIONAL_ACTUEL = new RegExp(
   `(?<![^.])(?![^.]*${PERIODE_CLOSE})[^.]*?(?<![\\p{L}])`
-    + '(?:cumul(?:e|ant)|conserv(?:e|ant)|gard(?:e|ant))(?![\\p{L}])'
+    + '(?:cumul(?:e|ant)|conserv(?:e|ant)|gard(?:e|ant)|exerce\\s[^.]{0,40}parallèlement\\s+à)(?![\\p{L}])'
     + '[^.]*(?<![\\p{L}])(?:national(?:e|es)?|nationaux|parlementaires?)(?![\\p{L}])',
   'iu',
 );

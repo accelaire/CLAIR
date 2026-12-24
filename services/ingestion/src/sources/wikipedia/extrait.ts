@@ -1,0 +1,99 @@
+// =============================================================================
+// Réduire un article de Wikipédia à ce qui sert à une fiche de parlementaire
+// =============================================================================
+//
+// L'article arrive en texte brut, titres de section en `== Titre ==`. Un article
+// long ne tient pas dans le prompt : l'introduction d'abord, puis la section qui
+// date les mandats (« Détail des mandats et fonctions »), presque toujours en
+// fin d'article, puis le reste dans l'ordre jusqu'à la taille permise.
+// =============================================================================
+
+interface Section {
+  titre: string;
+  /** Titres des sections qui la contiennent. */
+  parents: string[];
+  texte: string;
+}
+
+const TITRE = /^(={2,6})\s*(.+?)\s*\1\s*$/;
+
+// Sections sans intérêt pour une fiche (appareil de l'article), ou qu'un résumé
+// automatique ne doit pas reprendre : famille, affaires, polémiques, et prises de
+// position, que la fiche tire des votes et non du choix des rédacteurs de
+// Wikipédia. Une procédure résumée sans sa suite (appel, relaxe) serait fausse
+// et grave.
+const SECTIONS_ECARTEES =
+  /^(?:notes?|références?|voir aussi|liens? externes?|articles? connexes?|annexes?|bibliographie|publications?|ouvrages?|œuvres?|filmographie|décorations?|distinctions?|sources?)(?![\p{L}])|vie privée|famille|affaires? (?:judiciaire|fiscale|et)|judiciaire|condamnation|mise en examen|controverse|polémique|accusation|enquêtes? |jeunesse|origines|enfance|prises? de position|positionnement|positions |opinions|idées|thèmes|climato|critiques|image |réception|propos /iu;
+
+// Les mêmes sujets, phrase par phrase, dans les sections gardées.
+const PHRASE_ECARTEE =
+  /(?<![\p{L}])(?:condamn|mise? en examen|tribuna|prud['’]hom|plainte|polémi|controvers|scandal|accus|racis|antisémit|diffam|garde à vue|perquisition|détournement|harcèlement)/iu;
+
+function sansPhrasesEcartees(texte: string): string {
+  return texte
+    .split('\n')
+    // Fin de phrase : ponctuation, espace, majuscule ou guillemet ouvrant.
+    .map(ligne => ligne.split(/(?<=[.!?]["»]?)\s+(?=[\p{Lu}«"])/u).filter(p => !PHRASE_ECARTEE.test(p)).join(' '))
+    .filter(Boolean)
+    .join('\n');
+}
+
+const SECTION_DES_MANDATS = /mandats|fonctions (?:politiques|électives|gouvernementales)/iu;
+
+function decouper(article: string): Section[] {
+  const sections: Section[] = [{ titre: '', parents: [], texte: '' }];
+  const pile: { niveau: number; titre: string }[] = [];
+  for (const ligne of article.split('\n')) {
+    const m = TITRE.exec(ligne.trim());
+    if (!m) {
+      sections[sections.length - 1]!.texte += `${ligne}\n`;
+      continue;
+    }
+    const niveau = m[1]!.length;
+    while (pile.length > 0 && pile[pile.length - 1]!.niveau >= niveau) pile.pop();
+    sections.push({ titre: m[2]!, parents: pile.map(p => p.titre), texte: '' });
+    pile.push({ niveau, titre: m[2]! });
+  }
+  return sections.map(s => ({ ...s, texte: sansPhrasesEcartees(s.texte.trim()) }));
+}
+
+/** Coupe à la dernière fin de phrase ou de ligne qui tient dans `max`. */
+function couper(texte: string, max: number): string {
+  if (max <= 0) return '';
+  if (texte.length <= max) return texte;
+  const debut = texte.slice(0, max);
+  const fin = Math.max(debut.lastIndexOf('. ') + 1, debut.lastIndexOf('\n'));
+  return fin > 0 ? debut.slice(0, fin).trim() : '';
+}
+
+export function introduction(article: string): string {
+  return decouper(article)[0]!.texte;
+}
+
+export function extraitUtile(article: string, max: number): string {
+  const [intro, ...reste] = decouper(article);
+  const gardees = reste.filter(s =>
+    s.texte && ![s.titre, ...s.parents].some(t => SECTIONS_ECARTEES.test(t)));
+  const desMandats = (s: Section) => [s.titre, ...s.parents].some(t => SECTION_DES_MANDATS.test(t));
+  const parPriorite = [...gardees.filter(desMandats), ...gardees.filter(s => !desMandats(s))];
+
+  let place = max - intro!.texte.length;
+  const retenues = new Map<Section, string>();
+  for (const s of parPriorite) {
+    const enTete = `\n${s.titre} :\n`;
+    const texte = couper(s.texte, place - enTete.length);
+    // Une section coupée après une phrase ou deux n'apprend rien.
+    if (!texte || (texte.length < s.texte.length && texte.length < 200)) continue;
+    retenues.set(s, enTete + texte);
+    place -= enTete.length + texte.length;
+  }
+  // Rendu dans l'ordre de l'article, quelle que soit la priorité.
+  return couper(intro!.texte, max) + gardees.map(s => retenues.get(s) ?? '').join('');
+}
+
+/** Année de « né le 25 janvier 1965 » ou « née en 1965 », cherchée au début de l'article. */
+export function anneeDeNaissance(article: string): number | null {
+  const m = /(?<![\p{L}])née?s?\s(?:[^.()\d]{0,60}?\s)?(?:le\s+\d{1,2}(?:er)?\s+\p{L}+|en)\s+(\d{4})(?!\d)/iu
+    .exec(article.slice(0, 1500).replace(/\u00a0/g, ' '));
+  return m ? Number(m[1]) : null;
+}

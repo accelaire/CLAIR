@@ -4,10 +4,14 @@
 // =============================================================================
 
 import { logger } from '../../utils/logger.js';
+import { anneeDeNaissance, extraitUtile, introduction } from './extrait.js';
 import { getWikimedia, WikimediaIndisponible } from '../wikimedia-http.js';
 
 const WIKIPEDIA_API_URL = 'https://fr.wikipedia.org/w/api.php';
-const MAX_EXTRACT_CHARS = 4000;
+/** Taille de l'extrait transmis au modèle, environ 1 700 jetons. */
+export const MAX_EXTRACT_CHARS = 6000;
+/** Articles lus au plus par recherche avant d'abandonner (homonymes écartés). */
+const CANDIDATS_MAX = 4;
 /** Nouvelles tentatives après un 429, un 5xx ou une coupure réseau */
 const REPRISES = 3;
 
@@ -29,88 +33,112 @@ export interface WikipediaResult {
 }
 
 /**
- * Recherche et extrait le contenu Wikipedia FR pour un parlementaire.
- * Utilise l'API opensearch + extracts pour obtenir le texte brut.
+ * Article Wikipédia FR d'un parlementaire, réduit à ce qui sert à sa fiche.
+ * Une page d'homonymie est écartée, comme l'article de quelqu'un né une autre
+ * année : le 2026-12-24, 23 fiches au moins lisaient une page d'homonymie, et
+ * celle de Sébastien Humbert, né en 1990, l'article d'un homonyme né en 1750.
+ *
  * Lève `WikimediaIndisponible` si Wikipédia ne répond pas : une panne n'est
  * pas une absence d'article.
  */
 export async function fetchWikipediaBio(
   prenom: string,
   nom: string,
-  options?: { role?: string }
+  options?: { role?: string; dateNaissance?: Date | null },
 ): Promise<WikipediaResult | null> {
-  const role = options?.role ?? 'homme politique';
-
-  // Stratégie de recherche : nom complet d'abord, puis avec contexte politique
-  const queries = [
-    `${prenom} ${nom}`,
-    `${prenom} ${nom} ${role}`,
+  const lus = new Set<string>();
+  const recherches = [
+    () => titresParPrefixe(`${prenom} ${nom}`),
+    // Un article titré autrement (« X (homme politique) » hors des premiers résultats).
+    () => titresParContenu(`"${prenom} ${nom}" ${options?.role ?? 'homme politique'}`),
   ];
 
-  for (const query of queries) {
-    const result = await searchAndExtract(query, nom);
-    if (result) return result;
+  for (const chercher of recherches) {
+    const titres = (await chercher())
+      .filter(t => sansAccents(t).includes(sansAccents(nom)) && !lus.has(t))
+      .slice(0, CANDIDATS_MAX);
+    for (const titre of titres) {
+      lus.add(titre);
+      const article = await lireArticle(titre, options?.dateNaissance ?? null);
+      if (article) return article;
+    }
   }
-
   return null;
 }
 
-async function searchAndExtract(
-  query: string,
-  nom: string,
-): Promise<WikipediaResult | null> {
-  // Étape 1 : Recherche via opensearch
-  const [, titles] = await lireWikipedia<[string, string[]]>({
+const sansAccents = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+async function titresParPrefixe(recherche: string): Promise<string[]> {
+  const [, titres] = await lireWikipedia<[string, string[]]>({
     action: 'opensearch',
-    search: query,
-    limit: '5',
+    search: recherche,
+    limit: '10',
     namespace: '0',
   });
-  if (!titles || titles.length === 0) return null;
+  return titres ?? [];
+}
 
-  // Filtrer les résultats : le titre doit contenir le nom de famille
-  const nomLower = nom.toLowerCase();
-  const matchingTitle = titles.find(t => t.toLowerCase().includes(nomLower));
-  if (!matchingTitle) return null;
+async function titresParContenu(recherche: string): Promise<string[]> {
+  const data = await lireWikipedia<{ query?: { search?: { title: string }[] } }>({
+    action: 'query',
+    list: 'search',
+    srsearch: recherche,
+    srlimit: '5',
+  });
+  return (data.query?.search ?? []).map(r => r.title);
+}
 
-  // Étape 2 : Extraire le contenu de la page
+async function lireArticle(titre: string, dateNaissance: Date | null): Promise<WikipediaResult | null> {
   const data = await lireWikipedia<{
-    query?: { pages?: Record<string, { title: string; extract?: string; missing?: boolean }> };
+    query?: {
+      pages?: Record<string, {
+        title: string;
+        extract?: string;
+        missing?: boolean;
+        pageprops?: { disambiguation?: string };
+      }>;
+    };
   }>({
     action: 'query',
-    titles: matchingTitle,
-    prop: 'extracts',
-    exintro: '0',           // Article complet, pas juste l'intro
-    explaintext: '1',       // Texte brut (pas HTML)
-    exchars: String(MAX_EXTRACT_CHARS),
+    titles: titre,
+    redirects: '1',
+    prop: 'extracts|pageprops',
+    ppprop: 'disambiguation',
+    // Article complet : ni `exintro`, que MediaWiki lit comme vrai dès qu'il est
+    // présent, même à « 0 », ni `exchars`, qu'il plafonne à 1 200 caractères.
+    explaintext: '1',
   });
 
-  const pages = data.query?.pages;
-  if (!pages) return null;
+  const page = Object.values(data.query?.pages ?? {})[0];
+  if (!page || page.missing !== undefined || !page.extract) return null;
+  if (page.pageprops?.disambiguation !== undefined) return null;
 
-  const page = Object.values(pages)[0];
-  if (!page || page.missing || !page.extract) return null;
-
-  // Vérifier que l'article parle bien d'un politique (heuristique simple)
-  const extractLower = page.extract.toLowerCase();
+  // Vérifier que l'article parle bien d'un politique (heuristique simple), sur
+  // la seule introduction : un article long contient toujours l'un de ces mots.
+  const intro = introduction(page.extract).toLowerCase();
   const politicalTerms = [
     'député', 'sénateur', 'sénatrice', 'politique', 'parlementaire',
     'assemblée nationale', 'sénat', 'ministre', 'élu', 'élue',
     'législature', 'parti', 'groupe politique', 'mandat',
   ];
-  const isPolitical = politicalTerms.some(term => extractLower.includes(term));
-
-  if (!isPolitical) {
+  if (!politicalTerms.some(term => intro.includes(term))) {
     logger.debug({ title: page.title }, 'Wikipedia article found but not political, skipping');
     return null;
   }
 
-  const encodedTitle = encodeURIComponent(page.title.replace(/ /g, '_'));
+  const naissance = anneeDeNaissance(page.extract);
+  if (naissance && dateNaissance && naissance !== dateNaissance.getUTCFullYear()) {
+    logger.info(
+      { title: page.title, naissance, attendue: dateNaissance.getUTCFullYear() },
+      "Article Wikipédia d'un homonyme écarté",
+    );
+    return null;
+  }
 
   return {
     title: page.title,
-    extract: page.extract,
-    pageUrl: `https://fr.wikipedia.org/wiki/${encodedTitle}`,
+    extract: extraitUtile(page.extract, MAX_EXTRACT_CHARS),
+    pageUrl: `https://fr.wikipedia.org/wiki/${encodeURIComponent(page.title.replace(/ /g, '_'))}`,
     found: true,
   };
 }

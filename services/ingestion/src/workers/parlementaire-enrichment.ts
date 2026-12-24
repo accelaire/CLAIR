@@ -272,6 +272,7 @@ export async function enrichParlementairesIA(
         slug: true,
         prenom: true,
         nom: true,
+        dateNaissance: true,
         chambre: true,
         profession: true,
         actif: true,
@@ -375,7 +376,7 @@ export async function enrichParlementairesIA(
           // elle s'écrivait sans ses sources, et l'empreinte (qui ne les compte
           // pas) la gardait ainsi jusqu'à la rotation suivante.
           const role = parl.chambre === 'senat' ? 'sénateur' : 'député';
-          const wikiBio = await fetchWikipediaBio(parl.prenom, parl.nom, { role });
+          const wikiBio = await fetchWikipediaBio(parl.prenom, parl.nom, { role, dateNaissance: parl.dateNaissance });
           const wikidata = await fetchWikidataFacts(parl.prenom, parl.nom);
 
           // Build prompt data
