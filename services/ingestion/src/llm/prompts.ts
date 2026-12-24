@@ -830,13 +830,6 @@ interface VoteStats {
   amendementsAdoptes: number | null;
 }
 
-interface LobbyingTarget {
-  lobbyiste: string;
-  type: string;
-  description: string;
-  secteurs: string[];
-}
-
 export interface ParlementairePromptData {
   prenom: string;
   nom: string;
@@ -888,8 +881,6 @@ export interface ParlementairePromptData {
   /** Vrai si un passage au gouvernement ou un trou sépare deux de ses mandats. */
   mandatsDiscontinus?: boolean;
 
-  // Lobbying ciblant ce parlementaire
-  lobbyingActions: LobbyingTarget[];
 
   // Déclarations HATVP
   declarations: { type: string; label: string; datePublication?: string | null; urlDossier?: string | null }[];
@@ -1028,15 +1019,6 @@ export function buildParlementaireResumePrompt(data: ParlementairePromptData): s
       // commissions d'enquête, comme un sujet (« commission d'enquête sur le
       // CNPE »). Le libellé de l'institution dit déjà de quel organe il s'agit.
       parts.push(`${m.dateDebut}${finStr} : ${m.qualite} — ${m.institution}`);
-    }
-  }
-
-  // Actions de lobbying ciblant ce parlementaire
-  if (data.lobbyingActions.length > 0) {
-    parts.push('\n--- Actions de lobbying le ciblant ---');
-    for (const a of data.lobbyingActions.slice(0, 5)) {
-      const secteurs = a.secteurs.length > 0 ? ` [${a.secteurs.join(', ')}]` : '';
-      parts.push(`${a.lobbyiste} (${a.type})${secteurs} : ${a.description}`);
     }
   }
 

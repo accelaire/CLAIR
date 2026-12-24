@@ -518,7 +518,6 @@ describe('buildParlementaireResumePrompt — ancien parlementaire', () => {
       mandats: [
         { typeOrgane: 'COMPER', institution: 'Commission permanente', qualite: 'Membre', dateDebut: '2024-07-18' },
       ],
-      lobbyingActions: [],
       declarations: [],
       ...over,
     });

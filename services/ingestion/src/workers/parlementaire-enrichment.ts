@@ -347,17 +347,6 @@ export async function enrichParlementairesIA(
             return;
           }
 
-          // Fetch lobbying actions targeting this parlementaire
-          const lobbyActions = await prisma.actionLobby.findMany({
-            where: { parlementaireId: parl.id },
-            select: {
-              lobbyiste: { select: { nom: true, type: true } },
-              actionDescription: { select: { texte: true } },
-              secteurs: { select: { secteur: { select: { label: true } } } },
-            },
-            take: 10,
-          });
-
           // Déclarations HATVP, telles que la HATVP les liste aujourd'hui (G4, #127)
           const declarations = await prisma.hatvpDeclaration.findMany({
             where: { declarant: { parlementaireId: parl.id } },
@@ -432,12 +421,6 @@ export async function enrichParlementairesIA(
               mandatsParlementaires: parl.mandatsParlementaires,
               postesMinisteriels: fonctions.filter(f => f.gouvernement !== null),
             }),
-            lobbyingActions: lobbyActions.map(a => ({
-              lobbyiste: a.lobbyiste.nom,
-              type: a.lobbyiste.type,
-              description: a.actionDescription.texte,
-              secteurs: a.secteurs.map(s => s.secteur.label),
-            })),
             // Le patrimoine d'un parlementaire n'est pas publié : consultable en
             // préfecture seulement (Code électoral, art. LO 135-2). Pas de date
             // de « publication » pour lui.
