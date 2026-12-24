@@ -17,6 +17,7 @@
 
 import { FastifyPluginAsync } from 'fastify';
 import { lastmodParlementaire } from './lastmod-parlementaire';
+import { AU_REGISTRE } from '../lobbying/registre';
 
 /** Le sitemap est régénéré une fois par jour, après l'ingestion de 04:00 UTC. */
 const CACHE_TTL_24H = 86400;
@@ -69,6 +70,7 @@ export const sitemapRoutes: FastifyPluginAsync = async (fastify) => {
           orderBy: { date: 'desc' },
         }),
         fastify.prisma.lobbyiste.findMany({
+          where: AU_REGISTRE,
           select: { id: true, updatedAt: true },
         }),
         // Même périmètre que la liste publique /dossiers : uniquement les

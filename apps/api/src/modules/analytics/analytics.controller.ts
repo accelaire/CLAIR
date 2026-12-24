@@ -6,6 +6,7 @@
 import { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { INTERVENTIONS_DE_FOND } from '../../utils/interventions';
+import { ACTION_AU_REGISTRE, AU_REGISTRE } from '../lobbying/registre';
 
 // Cache TTL: 12 hours (analytics data doesn't change frequently)
 const CACHE_TTL_12H = 43200;
@@ -84,9 +85,9 @@ export const analyticsRoutes: FastifyPluginAsync = async (fastify) => {
             ? { scrutin: { date: { gte: dateFrom } } }
             : undefined,
         }),
-        fastify.prisma.lobbyiste.count(),
+        fastify.prisma.lobbyiste.count({ where: AU_REGISTRE }),
         fastify.prisma.actionLobby.count({
-          where: dateFrom ? { dateDebut: { gte: dateFrom } } : undefined,
+          where: { ...ACTION_AU_REGISTRE, ...(dateFrom && { dateDebut: { gte: dateFrom } }) },
         }),
         fastify.prisma.groupePolitique.count({ where: { actif: true } }),
         fastify.prisma.intervention.count({
@@ -354,6 +355,7 @@ export const analyticsRoutes: FastifyPluginAsync = async (fastify) => {
       const sectorCounts = await fastify.prisma.lobbyiste.groupBy({
         by: ['secteur'],
         where: {
+          ...AU_REGISTRE,
           secteur: { not: null },
         },
         _count: { id: true },
@@ -746,55 +748,6 @@ export const analyticsRoutes: FastifyPluginAsync = async (fastify) => {
         }));
 
       return { data: result };
-    },
-  });
-
-  // ===========================================================================
-  // GET /api/v1/analytics/lobbying-top - Top lobbyistes par budget
-  // ===========================================================================
-  fastify.get('/lobbying-top', {
-    schema: {
-      tags: ['Analytics'],
-      summary: 'Top lobbyistes',
-      description: 'Retourne les lobbyistes les plus importants par budget',
-      querystring: {
-        type: 'object',
-        properties: {
-          limit: { type: 'integer', minimum: 1, maximum: 50, default: 15 },
-        },
-      },
-    },
-    handler: async (request, _reply) => {
-      const { limit = 15 } = request.query as { limit?: number };
-
-      const lobbyistes = await fastify.prisma.lobbyiste.findMany({
-        where: {
-          budgetAnnuel: { not: null, gt: 0 },
-        },
-        orderBy: { budgetAnnuel: 'desc' },
-        take: limit,
-        select: {
-          id: true,
-          nom: true,
-          type: true,
-          secteur: true,
-          budgetAnnuel: true,
-          nbLobbyistes: true,
-          _count: { select: { actions: true } },
-        },
-      });
-
-      return {
-        data: lobbyistes.map((l) => ({
-          id: l.id,
-          nom: l.nom,
-          type: l.type,
-          secteur: l.secteur,
-          budget: l.budgetAnnuel,
-          nbLobbyistes: l.nbLobbyistes,
-          nbActions: l._count.actions,
-        })),
-      };
     },
   });
 };

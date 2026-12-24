@@ -9,6 +9,7 @@ import { isStrictlyInternalRequest } from '../../utils/internal-auth';
 import { INTERVENTIONS_DE_FOND } from '../../utils/interventions';
 import { debutDuJourAParis } from '../../utils/jour-paris';
 import { dernieresEtapes } from '../petitions/petitions.service';
+import { ACTION_AU_REGISTRE, AU_REGISTRE } from '../lobbying/registre';
 
 // Cache 27h — survit au sync (CRON 5h, durée max ~2h) + marge
 // Le cache est renouvelé activement par l'ingestion après chaque sync
@@ -184,8 +185,8 @@ export const homepageRoutes: FastifyPluginAsync = async (fastify) => {
         fastify.prisma.parlementaire.count({ where: { chambre: 'assemblee' } }),
         fastify.prisma.parlementaire.count({ where: { chambre: 'senat' } }),
         fastify.prisma.scrutin.count(),
-        fastify.prisma.lobbyiste.count(),
-        fastify.prisma.actionLobby.count(),
+        fastify.prisma.lobbyiste.count({ where: AU_REGISTRE }),
+        fastify.prisma.actionLobby.count({ where: ACTION_AU_REGISTRE }),
         fastify.prisma.intervention.count({ where: INTERVENTIONS_DE_FOND }),
         fastify.prisma.amendement.count(),
         fastify.prisma.dossierLegislatif.count({ where: { scrutins: { some: {} } } }),
@@ -230,14 +231,15 @@ export const homepageRoutes: FastifyPluginAsync = async (fastify) => {
           take: 6,
         }),
         fastify.prisma.actionLobby.findMany({
+          where: ACTION_AU_REGISTRE,
           select: {
-            id: true, cible: true, dateDebut: true,
+            id: true, cible: true, dateDebut: true, exerciceDebut: true, exerciceFin: true,
             actionDescription: { select: { texte: true } },
             lobbyiste: {
               select: { id: true, nom: true, type: true, secteur: true, siteWeb: true },
             },
           },
-          orderBy: { dateDebut: 'desc' },
+          orderBy: [{ dateDebut: 'desc' }, { id: 'asc' }],
           take: 6,
         }),
         fastify.prisma.dossierLegislatif.findMany({
