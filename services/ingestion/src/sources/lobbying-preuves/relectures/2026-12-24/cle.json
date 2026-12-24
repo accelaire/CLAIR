@@ -1,0 +1,3705 @@
+{
+ "genere": "2026-12-24T21:43:43.413Z",
+ "elements": {
+  "1": {
+   "couples": [
+    {
+     "fiche": "C34WG9DV",
+     "uid": "AMANR5L17PO59048B1906P2D1N000180"
+    }
+   ],
+   "empreinte": "1bc5869347b8520a8ebbee77e1fc0ff82bd022a028749923676c826ca9857cc7"
+  },
+  "2": {
+   "couples": [
+    {
+     "fiche": "9V0KY69V",
+     "uid": "AMANR5L17PO59048B0324P2D1N000161"
+    },
+    {
+     "fiche": "9V0KY69V",
+     "uid": "AMANR5L17PO838901B0324P2D1N000132"
+    }
+   ],
+   "empreinte": "0a89633bf6fd16ea92216c1aaec88e26b1a109b87b42c80fbbc1c21d17d9a26e"
+  },
+  "3": {
+   "couples": [
+    {
+     "fiche": "2VRWYGUH",
+     "uid": "SENAT-AMD-S2024-2025-129-1114"
+    }
+   ],
+   "empreinte": "7f944c2404e0c9491da5a5a93e41feb507f025fa0c18fe621fbbe28167bfcb13"
+  },
+  "4": {
+   "couples": [
+    {
+     "fiche": "DVSJXUZV",
+     "uid": "SENAT-AMD-S2023-2024-127-I-496"
+    }
+   ],
+   "empreinte": "ddc984381b119a7ce65cda9c6e23e149ef0675042a54eb244fa2b69da244954d"
+  },
+  "5": {
+   "couples": [
+    {
+     "fiche": "OHZAQ0L3",
+     "uid": "SENAT-AMD-S2023-2024-77-572"
+    }
+   ],
+   "empreinte": "2969228d6fac2cb580babd0196c56f5fa70cde3c5e637ceaab99506efcd6b637"
+  },
+  "6": {
+   "couples": [
+    {
+     "fiche": "0VEQ5S7V",
+     "uid": "SENAT-AMD-S2023-2024-77-160"
+    }
+   ],
+   "empreinte": "adf4bc9ae62b00ddc91394054e24c53e26a3c9398c6fd9c91313efced4f0ab3c"
+  },
+  "7": {
+   "couples": [
+    {
+     "fiche": "6VBQQP6V",
+     "uid": "SENAT-AMD-S2023-2024-550-COM-207"
+    }
+   ],
+   "empreinte": "2f98e7f230a65b4d154d7ee7346fcc041c5c2ca43e7f421bada9ab22a068f6ad"
+  },
+  "8": {
+   "couples": [
+    {
+     "fiche": "2VRWYGUH",
+     "uid": "AMANR5L17PO838901B0325P0D1N001869"
+    }
+   ],
+   "empreinte": "9c282968a5412acacd46cf591e751dfd00fead51cdc670a14a6baaa539e2e56d"
+  },
+  "9": {
+   "couples": [
+    {
+     "fiche": "W3UWQAEV",
+     "uid": "SENAT-AMD-S2022-2023-737-338"
+    }
+   ],
+   "empreinte": "102571ab5a5989a429a1b9e4227642c0ec27cf3c324a2908541813f4d9c1281d"
+  },
+  "10": {
+   "couples": [],
+   "empreinte": "1c64d0f9cc93d7beaaaa1d7ba85a3558795c7793c2badcfd04dbc233df17885e"
+  },
+  "11": {
+   "couples": [
+    {
+     "fiche": "UHQ7O5EV",
+     "uid": "SENAT-AMD-S2023-2024-639-COM-145"
+    }
+   ],
+   "empreinte": "622c70479635c874dc7f73beb5623c75b30e0e952e82d9067592ba7ee9c6feac"
+  },
+  "12": {
+   "couples": [
+    {
+     "fiche": "2VRWLK5H",
+     "uid": "SENAT-AMD-S2022-2023-662-55"
+    }
+   ],
+   "empreinte": "d244020264339c5c6a8f08607ff4831cb8d85e67b20c829e08a67f0fdcd518f7"
+  },
+  "13": {
+   "couples": [
+    {
+     "fiche": "LV14GS8V",
+     "uid": "SENAT-AMD-S2024-2025-129-639"
+    }
+   ],
+   "empreinte": "97fbf04f75277b83e5fca0f02e613773f2336a49574daa3a48a0b9e073fc0ca4"
+  },
+  "14": {
+   "couples": [
+    {
+     "fiche": "SVFQ6TMH",
+     "uid": "SENAT-AMD-S2023-2024-573-COM-6"
+    }
+   ],
+   "empreinte": "240cf41c8388933e9dd0e3786389ab1db46d38af123563713e9d6954078dc0df"
+  },
+  "15": {
+   "couples": [
+    {
+     "fiche": "UHQ1UMXV",
+     "uid": "AMANR5L17PO838901B1906P2D1N001947"
+    }
+   ],
+   "empreinte": "35c1bade20580edac26aa52ee102bd1ab3ba9ecd70d6973e40fd8596454440ef"
+  },
+  "16": {
+   "couples": [
+    {
+     "fiche": "GVT1JSG3",
+     "uid": "AMANR5L17PO838901B1906P2D1N002092"
+    },
+    {
+     "fiche": "GVT1JSG3",
+     "uid": "AMANR5L17PO59048B1906P2D1N000646"
+    },
+    {
+     "fiche": "GVT1JSG3",
+     "uid": "AMANR5L17PO59051B1906P2D1N000120"
+    }
+   ],
+   "empreinte": "5c3c93fdbfcaded6b19f729bd6916b21b233e558ffb4a43c1400c4d6c77b5040"
+  },
+  "17": {
+   "couples": [],
+   "empreinte": "b5d6cfb9df9d5cddf2a3fbbc1c44dab6f0509c7fe1e17e2f98836c6186c216e4"
+  },
+  "18": {
+   "couples": [
+    {
+     "fiche": "0V5D8ASV",
+     "uid": "SENAT-AMD-S2023-2024-127-I-399"
+    }
+   ],
+   "empreinte": "777717dc181bf56a28c3abb9d4bac187ee8c08f0af5b0e2ca10ecd0225769c9a"
+  },
+  "19": {
+   "couples": [
+    {
+     "fiche": "0V2PINUV",
+     "uid": "AMANR5L17PO420120B0325P0D1N001182"
+    }
+   ],
+   "empreinte": "8b8933e7386f8e6d1f2083652536d252261a423801e02e706febfd591c45d626"
+  },
+  "20": {
+   "couples": [
+    {
+     "fiche": "2VRWYGUH",
+     "uid": "AMANR5L17PO838901B0325P0D1N000585"
+    }
+   ],
+   "empreinte": "e569c26c4b30f0076fd38bd526b5009ba92b09d46698f3d5c91f6d658f666e1f"
+  },
+  "21": {
+   "couples": [],
+   "empreinte": "d02aa17690b8f723464057ac41c332c9df3937810631ff87ec95a5f23adc6a65"
+  },
+  "22": {
+   "couples": [
+    {
+     "fiche": "C34WG9DV",
+     "uid": "AMANR5L17PO59048B1906P2D1N000257"
+    },
+    {
+     "fiche": "C34WG9DV",
+     "uid": "AMANR5L17PO838901B1906P2D1N001140"
+    }
+   ],
+   "empreinte": "9889b29b3925b4f342e85c4505e3c38540ea957607ccae73eca0abf5ca6fb36c"
+  },
+  "23": {
+   "couples": [
+    {
+     "fiche": "LV14GS8V",
+     "uid": "SENAT-AMD-S2024-2025-143-I-1670"
+    }
+   ],
+   "empreinte": "af72872951a19d0c689557cd8749a757f05f8a68beec7486c1d3b1bc15e1a238"
+  },
+  "24": {
+   "couples": [],
+   "empreinte": "2ca1c56caf591fd0e48e8bf41a7829277a78573bdf624fb3b5b22c018a00312b"
+  },
+  "25": {
+   "couples": [],
+   "empreinte": "4c1eaaefc266eb7e082a052c63e468a4f1c542a73333d5e108e16a3437bad40a"
+  },
+  "26": {
+   "couples": [
+    {
+     "fiche": "0V2PCT5V",
+     "uid": "AMANR5L17PO838901B0538P0D1N000106"
+    }
+   ],
+   "empreinte": "4a5ba4b9f9af9be56dbde918c17ae9bb7649ee10b8a25af179acaa034c39f5fc"
+  },
+  "27": {
+   "couples": [
+    {
+     "fiche": "YVIK0EIH",
+     "uid": "SENAT-AMD-S2022-2023-607-COM-265"
+    }
+   ],
+   "empreinte": "93dce2fb54e888276d105edf29ced5581b9e412501b409e0773c81fed221091f"
+  },
+  "28": {
+   "couples": [
+    {
+     "fiche": "QV7OYJ2V",
+     "uid": "SENAT-AMD-S2023-2024-127-I-496"
+    }
+   ],
+   "empreinte": "ce57c3c961817240de8a8c8a650b1d8bb81c9d42e043cea04d93993cf0a18316"
+  },
+  "29": {
+   "couples": [],
+   "empreinte": "cb076e2c67ca85bb80130cecd1ea1ccbc136bea0610af8ce8c19ad2c8c6912ce"
+  },
+  "30": {
+   "couples": [
+    {
+     "fiche": "2VRWYGUH",
+     "uid": "SENAT-AMD-S2024-2025-129-1115"
+    }
+   ],
+   "empreinte": "e9ff5d12897bbbd5873a162edc4c542aa1974b9e874b925f43a2a9f3a1b721e5"
+  },
+  "31": {
+   "couples": [
+    {
+     "fiche": "0V2WDLQ3",
+     "uid": "SENAT-AMD-S2025-2026-316-24"
+    }
+   ],
+   "empreinte": "29bdb3ab196b789a8064da5fd8b5f0fe311ac5291b97f5f687bc232f4214f4fe"
+  },
+  "32": {
+   "couples": [
+    {
+     "fiche": "GVT1JSG3",
+     "uid": "AMANR5L17PO419604B1009P0D1N000035"
+    }
+   ],
+   "empreinte": "43477e2e137aeb892095ef103114e481dc96687d36b9190274d8f502113a3a91"
+  },
+  "33": {
+   "couples": [
+    {
+     "fiche": "Q36AUOQV",
+     "uid": "AMANR5L17PO419604B0324P2D1N000056"
+    },
+    {
+     "fiche": "Q36AUOQV",
+     "uid": "AMANR5L17PO838901B0324P2D1N000401"
+    }
+   ],
+   "empreinte": "82074ef89b6c56b9faf41f5f1414cec76ea3284ac746e3362a909710457842c8"
+  },
+  "34": {
+   "couples": [
+    {
+     "fiche": "DVS227AV",
+     "uid": "SENAT-AMD-S2023-2024-550-COM-43"
+    }
+   ],
+   "empreinte": "1b536d4bcdc6b812f1997cdc1c17ca7102e0a5727d83f864bfaf102c81728548"
+  },
+  "35": {
+   "couples": [
+    {
+     "fiche": "YVIFTDYV",
+     "uid": "AMANR5L17PO838901B0325P0D1N001989"
+    }
+   ],
+   "empreinte": "691ff6adfcbd1d4d768af8d747f05b2f4484175b5db68ed061c5431bfbbb6417"
+  },
+  "36": {
+   "couples": [
+    {
+     "fiche": "0V2LAJEH",
+     "uid": "AMANR5L17PO838901B0324P1D1N000337"
+    }
+   ],
+   "empreinte": "90093fcc917112cdb6ad84e618aaa91f86635e3fb1c2464295d5cf0eb176dc86"
+  },
+  "37": {
+   "couples": [
+    {
+     "fiche": "GVTUDU23",
+     "uid": "AMANR5L17PO838901B0324P2D1N000024"
+    }
+   ],
+   "empreinte": "062c563ddd3f25688e68a26737176d5ecd7aad612366d6e335cd3ab17ed56645"
+  },
+  "38": {
+   "couples": [
+    {
+     "fiche": "GVT1JSG3",
+     "uid": "AMANR5L17PO838901BTC1357P0D1N000043"
+    }
+   ],
+   "empreinte": "0e92653a2036f4f33c618934aaea29010b597346c3680e173b2a0efa617fd437"
+  },
+  "39": {
+   "couples": [
+    {
+     "fiche": "GVTUDU23",
+     "uid": "AMANR5L17PO419610B0324P2D1N000278"
+    }
+   ],
+   "empreinte": "d34fb694e9b657a1c8174a8853f2ee4404809f33099b539f321e9ccf00b05313"
+  },
+  "40": {
+   "couples": [
+    {
+     "fiche": "Y3K4RZDH",
+     "uid": "AMANR5L17PO838901B0325P0D1N001465"
+    }
+   ],
+   "empreinte": "5e06890d5d22bb297c34cc0facf611d724dba8dda040c0819fca1d042a9ffc7c"
+  },
+  "41": {
+   "couples": [
+    {
+     "fiche": "9V0KY69V",
+     "uid": "SENAT-AMD-S2024-2025-143-I-1557"
+    }
+   ],
+   "empreinte": "b4721b50a1709fbb14cfe56125a20f971108ccdb53cab0f5220c2952258834a2"
+  },
+  "42": {
+   "couples": [
+    {
+     "fiche": "LV1DAML3",
+     "uid": "AMANR5L17PO838901B0325P0D1N001103"
+    }
+   ],
+   "empreinte": "379b779adb8113313eb03eea4d8a4e951c977b728b2e2b97b40154eb030777a3"
+  },
+  "43": {
+   "couples": [
+    {
+     "fiche": "C34WG9DV",
+     "uid": "AMANR5L17PO838901B1906P2D1N000406"
+    }
+   ],
+   "empreinte": "ee55d103803792a98cf8aac241e49f333a67d96c9479279bc12470f6c56f5e62"
+  },
+  "44": {
+   "couples": [
+    {
+     "fiche": "2VRWYGUH",
+     "uid": "SENAT-AMD-S2024-2025-129-1243"
+    }
+   ],
+   "empreinte": "df217baa9ef173c7665d5e037fc8f75c94f86684b241aff7fde2ebad6d10de98"
+  },
+  "45": {
+   "couples": [],
+   "empreinte": "687187a4cbc14c4afc2e183ff19f70dd2c06c36ae48513868bd1598d3a82023e"
+  },
+  "46": {
+   "couples": [
+    {
+     "fiche": "UHQ1UMXV",
+     "uid": "AMANR5L17PO838901B1906P2D1N003586"
+    },
+    {
+     "fiche": "UHQ1UMXV",
+     "uid": "AMANR5L17PO838901B1906P2D1N000449"
+    }
+   ],
+   "empreinte": "37312732218836d8a402f2d4af62d723d4b6dbf41d14938984527c71a869ab8e"
+  },
+  "47": {
+   "couples": [
+    {
+     "fiche": "LV1DYN43",
+     "uid": "SENAT-AMD-S2022-2023-607-COM-217"
+    }
+   ],
+   "empreinte": "cb2dec37377ab38b2d53f87251f9788a877d287d188e7785b6fb0084408d632e"
+  },
+  "48": {
+   "couples": [
+    {
+     "fiche": "YVNWTMNV",
+     "uid": "SENAT-AMD-S2023-2024-639-COM-200"
+    }
+   ],
+   "empreinte": "3229205092df8259b69625f5be3cd290d23bee5fc6a023788bdf389f7ec8d96d"
+  },
+  "49": {
+   "couples": [],
+   "empreinte": "f0279d68c376ebfb576e02bc9c3e944513de9eb980fe89a65f2e781fdf30e378"
+  },
+  "50": {
+   "couples": [
+    {
+     "fiche": "SVFQ6TMH",
+     "uid": "SENAT-AMD-S2023-2024-573-COM-34"
+    }
+   ],
+   "empreinte": "6cc9068c15b3cab61594c9403eabf0d60558ced431b51274f810545326fbf6f7"
+  },
+  "51": {
+   "couples": [
+    {
+     "fiche": "PVXIWMUV",
+     "uid": "SENAT-AMD-S2023-2024-639-COM-465"
+    }
+   ],
+   "empreinte": "1a25d4bc4f0821d6051e990937d50042ca91440e9f07789521072b5ed8604a73"
+  },
+  "52": {
+   "couples": [],
+   "empreinte": "9e11d9a1631b0b0678aae345bc81519ada36bdfc228c2e2035a74b6ca7549e1f"
+  },
+  "53": {
+   "couples": [
+    {
+     "fiche": "EVJFX4GH",
+     "uid": "SENAT-AMD-S2023-2024-127-I-496"
+    }
+   ],
+   "empreinte": "578d96938d616f3eedfda04a97f81779136d04de87c8660ca42d38bdfa8305d7"
+  },
+  "54": {
+   "couples": [
+    {
+     "fiche": "2VRWYGUH",
+     "uid": "AMANR5L17PO838901B0325P0D1N000240"
+    }
+   ],
+   "empreinte": "9af742e4896f37df0c2e77277580e82f60f6597ad22b030239800cbf88e460e9"
+  },
+  "55": {
+   "couples": [
+    {
+     "fiche": "LV1DYN43",
+     "uid": "SENAT-AMD-S2022-2023-737-319"
+    }
+   ],
+   "empreinte": "2b38d97b0310b755c3b39ef6e494f04dd67916efdfd64372f8725f3abff183fe"
+  },
+  "56": {
+   "couples": [
+    {
+     "fiche": "2VR22Z53",
+     "uid": "SENAT-AMD-S2024-2025-543-COM-7"
+    }
+   ],
+   "empreinte": "8eb59dbfe99472dc4d38e1a99fb6298f1fc269297dc228c50cfe153b3443b527"
+  },
+  "57": {
+   "couples": [
+    {
+     "fiche": "Y3K4RZDH",
+     "uid": "AMANR5L17PO838901B0325P0D1N000323"
+    }
+   ],
+   "empreinte": "dee21df80695f9648317a3986f86288625249a31eacec45f2a6e025e7ddad8af"
+  },
+  "58": {
+   "couples": [
+    {
+     "fiche": "OHZALLO3",
+     "uid": "SENAT-AMD-S2022-2023-434 rect.-340"
+    }
+   ],
+   "empreinte": "37a9e96d194af64215a3dd3fac3bbd90b406c76843cd160a8a7509a05c9a4d50"
+  },
+  "59": {
+   "couples": [
+    {
+     "fiche": "O3WIF2EH",
+     "uid": "SENAT-AMD-S2025-2026-138-II-2346"
+    }
+   ],
+   "empreinte": "069f989ec971ddaca704c509083d59808e6912c1fe674a1bde652b5ee1797f30"
+  },
+  "60": {
+   "couples": [
+    {
+     "fiche": "C34WG9DV",
+     "uid": "AMANR5L17PO838901B1906P2D1N002061"
+    }
+   ],
+   "empreinte": "217ead53c1695f02a1aff7e33307f472d5846b37dfeab1eacd2929348b01b556"
+  },
+  "61": {
+   "couples": [
+    {
+     "fiche": "Y3K4775H",
+     "uid": "AMANR5L17PO838901B0324P1D1N000728"
+    }
+   ],
+   "empreinte": "de391d53c1b5a2bed11dbd5c5512b7dd567b1c310dab8b58d0738d57c72af5ef"
+  },
+  "62": {
+   "couples": [
+    {
+     "fiche": "6VBQQP6V",
+     "uid": "SENAT-AMD-S2023-2024-550-COM-382"
+    }
+   ],
+   "empreinte": "5e2ad6fa4e6bf90260ba184cbc07a66583ef03a2a02c62b8758961836acbfcf7"
+  },
+  "63": {
+   "couples": [
+    {
+     "fiche": "LV14GS8V",
+     "uid": "AMANR5L17PO59048B0324P1D1N000659"
+    }
+   ],
+   "empreinte": "b685d30236b609750bde70441b31f4144426db0756063f69f8c964d50f00513c"
+  },
+  "64": {
+   "couples": [
+    {
+     "fiche": "YVIFFF9V",
+     "uid": "SENAT-AMD-S2024-2025-129-1157"
+    }
+   ],
+   "empreinte": "d4aa2ebff5d47f66065ff981e72d57858260f7f8ec71380156a3a9166835bcf0"
+  },
+  "65": {
+   "couples": [
+    {
+     "fiche": "C34WG9DV",
+     "uid": "SENAT-AMD-S2025-2026-138-II-1342"
+    }
+   ],
+   "empreinte": "c562e443964cda5514394db19c3051641b9621bbe6908af30b83b61aa43ffe07"
+  },
+  "66": {
+   "couples": [
+    {
+     "fiche": "0VESS4MH",
+     "uid": "SENAT-AMD-S2024-2025-129-787"
+    }
+   ],
+   "empreinte": "f59e4ac1e8d0abd2f72ad8124276119360c03caf0fa9d51f135b16d9426b463d"
+  },
+  "67": {
+   "couples": [
+    {
+     "fiche": "2VRWYGUH",
+     "uid": "AMANR5L17PO838901B0325P0D1N000239"
+    }
+   ],
+   "empreinte": "4afe69be74ec4c9927d8bbecee7aedf0c7e123f2b21f06758c9b88548ba06644"
+  },
+  "68": {
+   "couples": [
+    {
+     "fiche": "2VRWYGUH",
+     "uid": "SENAT-AMD-S2024-2025-129-870"
+    }
+   ],
+   "empreinte": "eaea8eec5bb3621981903805555bc4e43026f81a97865e290b57abdb0a3b080d"
+  },
+  "69": {
+   "couples": [
+    {
+     "fiche": "YVIFFF9V",
+     "uid": "SENAT-AMD-S2024-2025-129-787"
+    }
+   ],
+   "empreinte": "1f8b5b88bfa8ae3ccf5e533ad990a4c079284cb75c69c8532026f5ef362fe01b"
+  },
+  "70": {
+   "couples": [
+    {
+     "fiche": "QV7T6EIH",
+     "uid": "SENAT-AMD-S2025-2026-138-II-686"
+    }
+   ],
+   "empreinte": "bf57121820bff9482d03cf0d2b7aeaea0ea3bd623b2570879479078859630eb8"
+  },
+  "71": {
+   "couples": [
+    {
+     "fiche": "O386XO0H",
+     "uid": "SENAT-AMD-S2024-2025-394-40"
+    }
+   ],
+   "empreinte": "5567943fb25eb3bb2daa7232b5f6c84427faa02deacb2ba875ff3af805f4fa3f"
+  },
+  "72": {
+   "couples": [],
+   "empreinte": "a77461078680861b338a4dbc7ff0ff0333d348261d596e0d6fa8967599dc7273"
+  },
+  "73": {
+   "couples": [
+    {
+     "fiche": "O3W8F7EV",
+     "uid": "SENAT-AMD-S2023-2024-127-I-186"
+    }
+   ],
+   "empreinte": "1c9fd07e0de0c9f668ef9d5466b7e3b3b23010235c5d4686835922e9ec788ec5"
+  },
+  "74": {
+   "couples": [
+    {
+     "fiche": "A3YUY0RV",
+     "uid": "AMANR5L17PO838901B1906P1D1N002268"
+    }
+   ],
+   "empreinte": "381b8eb70429bc2ad1b70d53f87b1acc92cf64aae066b36c6cec6674e038b546"
+  },
+  "75": {
+   "couples": [
+    {
+     "fiche": "2VRWYGUH",
+     "uid": "AMANR5L17PO838901B0325P0D1N001216"
+    }
+   ],
+   "empreinte": "55747ccd4db44c7b60e34dd6c7442c8ce28616ec4a5eacf24e4c55d161c573c8"
+  },
+  "76": {
+   "couples": [
+    {
+     "fiche": "0V5XL0DH",
+     "uid": "SENAT-AMD-S2025-2026-138-I-1741"
+    }
+   ],
+   "empreinte": "f6abcbe52d0843e18e4c5be1570e2783eba3f0f6b98cb61ba0ab6e1bd07597bc"
+  },
+  "77": {
+   "couples": [
+    {
+     "fiche": "YVIFQ64V",
+     "uid": "AMANR5L17PO838901B1906P1D1N000414"
+    }
+   ],
+   "empreinte": "06f06f128e492eb6e1bf799870cc50abf7379f450be314c824ff734dc3eca302"
+  },
+  "78": {
+   "couples": [],
+   "empreinte": "4e574220864ffd43e552ab5ddf48cb6713b2728aab2f20524826c523dd37dea7"
+  },
+  "79": {
+   "couples": [
+    {
+     "fiche": "A3YUY0RV",
+     "uid": "SENAT-AMD-S2024-2025-143-II-2019"
+    }
+   ],
+   "empreinte": "185323849c9680f8b9250656a6ab8a694199b877f883cfb0e076900394564dc7"
+  },
+  "80": {
+   "couples": [
+    {
+     "fiche": "C34WG9DV",
+     "uid": "SENAT-AMD-S2025-2026-138-II-1314"
+    }
+   ],
+   "empreinte": "c011b3e1e2a374ea2465e58450454c3f9aaf799ed428cb02b848fe2c292aca04"
+  },
+  "81": {
+   "couples": [
+    {
+     "fiche": "5HASGA9H",
+     "uid": "AMANR5L17PO838901BTC1573P0D1N000526"
+    },
+    {
+     "fiche": "5HASGA9H",
+     "uid": "AMANR5L17PO838901BTC1573P0D1N000639"
+    }
+   ],
+   "empreinte": "0867a8e9e7f26ad1f3bf9e0c25cec30a65981c89188be28aaf833cc21cee7d12"
+  },
+  "82": {
+   "couples": [
+    {
+     "fiche": "0V2LY67H",
+     "uid": "SENAT-AMD-S2024-2025-143-I-315"
+    }
+   ],
+   "empreinte": "c361a97b7af690e94440a9c88c52fa5c6c14489fb7aa5a31d3b1d3d50efb56d8"
+  },
+  "83": {
+   "couples": [],
+   "empreinte": "fc2872e2254362df1b0d13224eac977768820ca41cc23c3cdb60780683224be0"
+  },
+  "84": {
+   "couples": [
+    {
+     "fiche": "YVIFQ64V",
+     "uid": "AMANR5L17PO59048B1906P1D1N000271"
+    }
+   ],
+   "empreinte": "709525454bb7a7a9336aaa0f21f6d20fc99c32d26b364eca2e4a8a45c30eb4de"
+  },
+  "85": {
+   "couples": [
+    {
+     "fiche": "LV14P6RV",
+     "uid": "AMANR5L17PO838901B0622P0D1N000175"
+    }
+   ],
+   "empreinte": "82f1e80834f341a5ee945bd0ed60028393fd4dbc76fe24c04f26ef1263992386"
+  },
+  "86": {
+   "couples": [
+    {
+     "fiche": "C34WG9DV",
+     "uid": "AMANR5L17PO59048B1906P2D1N000059"
+    }
+   ],
+   "empreinte": "820b9a2b467a6cc0c4ae4f682be3dfce967d0fcb683ad8b0ed7f533ab1ad7a3f"
+  },
+  "87": {
+   "couples": [
+    {
+     "fiche": "ZV92BQAH",
+     "uid": "SENAT-AMD-S2024-2025-129-777"
+    }
+   ],
+   "empreinte": "6aa8adbb3d4885b84505ed0e1221d1506b8012fc70b5440822251b73d2d3765b"
+  },
+  "88": {
+   "couples": [
+    {
+     "fiche": "0V2LAJEH",
+     "uid": "AMANR5L17PO838901B0324P2D1N003725"
+    }
+   ],
+   "empreinte": "2a0880bc477c13665a796d9cee79c3b49b8ef1ba415c34ffa7d2038b61b91929"
+  },
+  "89": {
+   "couples": [
+    {
+     "fiche": "GVTUDU23",
+     "uid": "SENAT-AMD-S2024-2025-143-II-1221"
+    }
+   ],
+   "empreinte": "0d47c2a9f785e251c8277ef07f9f158d728b22adecc617f1259ba53ed450f10e"
+  },
+  "90": {
+   "couples": [
+    {
+     "fiche": "EVJFX4GH",
+     "uid": "SENAT-AMD-S2023-2024-127-I-497"
+    }
+   ],
+   "empreinte": "915de47fee4a68033c3a9ee0764bbdab80ec95d4e642a2836dbae8914f87e242"
+  },
+  "91": {
+   "couples": [
+    {
+     "fiche": "C34WG9DV",
+     "uid": "AMANR5L17PO838901B1906P2D1N001787"
+    }
+   ],
+   "empreinte": "1b073ba8b4f0511f82cb0c79775321052242cd113aa2d1d1e0d46f2371be647b"
+  },
+  "92": {
+   "couples": [
+    {
+     "fiche": "O3W8F7EV",
+     "uid": "SENAT-AMD-S2023-2024-127-I-1844"
+    }
+   ],
+   "empreinte": "e65356dae8929408261af8778b48be1b4de2ba74d171633f779a476b77b2301f"
+  },
+  "93": {
+   "couples": [],
+   "empreinte": "db2ed47320f1384b840e40aad60f65aef8c1b13a3d28d53612e82c5c3971feae"
+  },
+  "94": {
+   "couples": [
+    {
+     "fiche": "A3YP0W43",
+     "uid": "AMANR5L17PO59048B0324P2D1N002311"
+    },
+    {
+     "fiche": "A3YP0W43",
+     "uid": "AMANR5L17PO838901B0324P2D1N003409"
+    }
+   ],
+   "empreinte": "9d6d3abcf84afaa0b4e72c6c103e7e0cab72c13bed38e941c70dabb017f970cb"
+  },
+  "95": {
+   "couples": [
+    {
+     "fiche": "O3W8F7EV",
+     "uid": "SENAT-AMD-S2023-2024-127-I-255"
+    }
+   ],
+   "empreinte": "218b0bf22162836db828fdec2f6700504060ddcaed9de8b5224335904f134133"
+  },
+  "96": {
+   "couples": [
+    {
+     "fiche": "EVJ6W8R3",
+     "uid": "SENAT-AMD-S2024-2025-129-809"
+    }
+   ],
+   "empreinte": "d972eb59a3e3d26ce0f8c4ef1126cd3aa6816f1e8b570d6ecddd895510025494"
+  },
+  "97": {
+   "couples": [
+    {
+     "fiche": "2VRWYGUH",
+     "uid": "AMANR5L17PO838901B0325P0D1N001877"
+    }
+   ],
+   "empreinte": "aa255407fbc09e8a99e47adfdb171a753ed6c232a143a2cf6ecbb31c18d5ceb8"
+  },
+  "98": {
+   "couples": [
+    {
+     "fiche": "6VBQF9AV",
+     "uid": "AMANR5L17PO838901BTC1191P0D1N000688"
+    }
+   ],
+   "empreinte": "6a371cd8e18e8001c3621551f8a6de86b5ddc647f937887e5ec3942112f91c95"
+  },
+  "99": {
+   "couples": [
+    {
+     "fiche": "C34WG9DV",
+     "uid": "AMANR5L17PO420120B1906P2D1N000127"
+    }
+   ],
+   "empreinte": "b461e5f50ed3905fb39de4ad2c4c1a5962ff799cbe2859f7735ed4f1392500a8"
+  },
+  "100": {
+   "couples": [
+    {
+     "fiche": "C34WG9DV",
+     "uid": "AMANR5L17PO838901B1906P2D1N002466"
+    }
+   ],
+   "empreinte": "50cc093a135e3891ef85b28bcce96719ee0fd14fca8dced4070dbb29f46dd15e"
+  },
+  "101": {
+   "couples": [
+    {
+     "fiche": "9V0K9XOV",
+     "uid": "AMANR5L17PO838901B1906P1D1N001971"
+    },
+    {
+     "fiche": "9V0K9XOV",
+     "uid": "AMANR5L17PO838901B1906P1D1N002724"
+    }
+   ],
+   "empreinte": "886bac6a781a56c53b7ef2195a44db1c4b5b70a85809ca7985beb8ac2c8c785a"
+  },
+  "102": {
+   "couples": [
+    {
+     "fiche": "C34WG9DV",
+     "uid": "SENAT-AMD-S2025-2026-138-II-437"
+    }
+   ],
+   "empreinte": "357130d70ff9dcf2c79470f385c2a21515b5451b0b07aeaedc483c1dfd2dbd66"
+  },
+  "103": {
+   "couples": [
+    {
+     "fiche": "UHQ17MKV",
+     "uid": "AMANR5L17PO838901B0324P2D1N000337"
+    }
+   ],
+   "empreinte": "20cef08558de52119e9ebddaf9e9cdc2519146f6fa501957afeda9e7e11c9b58"
+  },
+  "104": {
+   "couples": [],
+   "empreinte": "af373fa9e6c98f579dd1e5542e6a7c54c0df10f52ebe55a437ba44b0389ba50c"
+  },
+  "105": {
+   "couples": [
+    {
+     "fiche": "YVIF6BZV",
+     "uid": "AMANR5L17PO59048B1906P1D1N000521"
+    }
+   ],
+   "empreinte": "0f56f4847acbdf5c2ee97891d2c1d941ea6470af6514c1d4defb469c0d8b8a93"
+  },
+  "106": {
+   "couples": [
+    {
+     "fiche": "A3YU2NDV",
+     "uid": "AMANR5L17PO420120B2141P0D1N000559"
+    },
+    {
+     "fiche": "A3YU2NDV",
+     "uid": "AMANR5L17PO838901B2141P0D1N000270"
+    }
+   ],
+   "empreinte": "9739de28b32900140948b438bca593e2dbca0ae8e3b02685c2512d458bbd5d55"
+  },
+  "107": {
+   "couples": [
+    {
+     "fiche": "YVNWQQYV",
+     "uid": "AMANR5L17PO838901B0324P1D1N002938"
+    }
+   ],
+   "empreinte": "d912d332c8442c6414e337659c24b422fe0f462dda0200523b0b0f9c09cecd00"
+  },
+  "108": {
+   "couples": [
+    {
+     "fiche": "2VRWYGUH",
+     "uid": "AMANR5L17PO838901B0325P0D1N000584"
+    }
+   ],
+   "empreinte": "d077f3657a229dc7a9ae3c59149ba839d18bbacd0ecccd3307713efa1a37bdf6"
+  },
+  "109": {
+   "couples": [
+    {
+     "fiche": "X3CZCPAV",
+     "uid": "AMANR5L17PO838901B1906P2D1N001193"
+    },
+    {
+     "fiche": "X3CZCPAV",
+     "uid": "AMANR5L17PO420120B1906P2D1N000011"
+    },
+    {
+     "fiche": "X3CZCPAV",
+     "uid": "AMANR5L17PO59048B1906P2D1N000150"
+    }
+   ],
+   "empreinte": "6e4abeb98b803a133baef9ed85549bcdbf3827b95564ae39d2547d6f0cc38407"
+  },
+  "110": {
+   "couples": [
+    {
+     "fiche": "PVXIGDAV",
+     "uid": "SENAT-AMD-S2025-2026-138-I-356"
+    }
+   ],
+   "empreinte": "39a7ad1f19fe39f6245df8e6b04e9555e91ed46e111401a13f0da050904b8fe0"
+  },
+  "111": {
+   "couples": [],
+   "empreinte": "0c40c26428af70fb6878892d19487aaf34650c997614cf09ebfbe7ea86bb057e"
+  },
+  "112": {
+   "couples": [
+    {
+     "fiche": "0VESS4MH",
+     "uid": "SENAT-AMD-S2024-2025-129-413"
+    }
+   ],
+   "empreinte": "6c582d055ea7da2b2b65cacecf50fe51aa83a0482b9926fb61ea3883da54da1b"
+  },
+  "113": {
+   "couples": [
+    {
+     "fiche": "A3YUY0RV",
+     "uid": "AMANR5L17PO838901BTC1573P0D1N000526"
+    },
+    {
+     "fiche": "A3YUY0RV",
+     "uid": "AMANR5L17PO838901BTC1573P0D1N000639"
+    }
+   ],
+   "empreinte": "0e9082fe17f4e181e63c7434251fdbf38ba995fd950ae01d88789c080e522b19"
+  },
+  "114": {
+   "couples": [
+    {
+     "fiche": "GVT1JSG3",
+     "uid": "AMANR5L17PO838901B1906P2D1N001239"
+    },
+    {
+     "fiche": "GVT1JSG3",
+     "uid": "AMANR5L17PO59048B1906P2D1N001584"
+    }
+   ],
+   "empreinte": "f9b8bd145c0faf6415ed36f9546bbd9cb3550e8823fd26396711130a1b947561"
+  },
+  "115": {
+   "couples": [
+    {
+     "fiche": "9V0K9CNV",
+     "uid": "AMANR5L17PO838901B1907P0D1N002250"
+    }
+   ],
+   "empreinte": "f3e9ecbb3c33a1f4ad3e1eb891135fe51a406b282b46e94f71432aee4b91c125"
+  },
+  "116": {
+   "couples": [
+    {
+     "fiche": "Y3K4RZDH",
+     "uid": "AMANR5L17PO838901B0325P0D1N000653"
+    }
+   ],
+   "empreinte": "5bca2ce76958d3b419999da96333b00572a1e89e0149f7b405aa0a678b13b67f"
+  },
+  "117": {
+   "couples": [
+    {
+     "fiche": "X3CZBGKV",
+     "uid": "SENAT-AMD-S2025-2026-138-I-198"
+    }
+   ],
+   "empreinte": "f78f471244e82deb4678d5b17141fb5bf689b867412fc2710d68932e80e65c1e"
+  },
+  "118": {
+   "couples": [
+    {
+     "fiche": "UVPU9APH",
+     "uid": "SENAT-AMD-S2022-2023-220-COM-53"
+    }
+   ],
+   "empreinte": "adf5e51d38e13a04594950fec3b0bb0cf5bac65ce2c752a096005a3712d22a5b"
+  },
+  "119": {
+   "couples": [
+    {
+     "fiche": "0VESAZ2H",
+     "uid": "SENAT-AMD-S2025-2026-112-220"
+    }
+   ],
+   "empreinte": "8bd3bc091f1f3dd8d8e8b3d9260dd91c4c3df001c0453679252f447049454f7d"
+  },
+  "120": {
+   "couples": [
+    {
+     "fiche": "A3YUY0RV",
+     "uid": "AMANR5L17PO838901B1906P1D1N002454"
+    }
+   ],
+   "empreinte": "a1756a558ce6fc9eac7765c31b87f7bd417157b13d0d65cc1baf2bcadb581f08"
+  },
+  "121": {
+   "couples": [
+    {
+     "fiche": "JVDP6O0V",
+     "uid": "SENAT-AMD-S2023-2024-77-745"
+    }
+   ],
+   "empreinte": "8f421ca68f7657db5bd0e0eb6a2085f8c7ed73dda36660966df53dc53faadd47"
+  },
+  "122": {
+   "couples": [
+    {
+     "fiche": "DVSJXUZV",
+     "uid": "SENAT-AMD-S2023-2024-127-I-497"
+    }
+   ],
+   "empreinte": "8f4b98df271abb080fd056c5cbc54fb115a04f985fa83d6a10063580004f742d"
+  },
+  "123": {
+   "couples": [],
+   "empreinte": "ddbc53d448c7c7d7cbc142a4d1e7a146c11f3b598b766bad76bdc6f24e578646"
+  },
+  "124": {
+   "couples": [],
+   "empreinte": "8c515a44bf5bba12a2e68b79c1a9ff032c37dcc65ba9b20fdae820dd134e022a"
+  },
+  "125": {
+   "couples": [
+    {
+     "fiche": "YVIFFF9V",
+     "uid": "SENAT-AMD-S2024-2025-129-530"
+    }
+   ],
+   "empreinte": "c5e64d4637ecb8535e5e1bdb7044d39390386311fea92b47268b288eb319e91e"
+  },
+  "126": {
+   "couples": [],
+   "empreinte": "87da372753c805189c8e2a92b2898eba51c62099a8ce3b97ff470c2f0ea914dc"
+  },
+  "127": {
+   "couples": [
+    {
+     "fiche": "W3UN2ZAV",
+     "uid": "AMANR5L17PO420120B0325P0D1N001286"
+    }
+   ],
+   "empreinte": "ca2ec31a09f6369ba5bc2c6f4f7d8931112bf6b11c8168c194e31fd0b68de391"
+  },
+  "128": {
+   "couples": [
+    {
+     "fiche": "UVPEUMJ3",
+     "uid": "SENAT-AMD-S2024-2025-129-1092"
+    }
+   ],
+   "empreinte": "2cdabcc893d20d218644fcc1182954da37ff30d682828a36a5c360e81b629910"
+  },
+  "129": {
+   "couples": [],
+   "empreinte": "ee6b673fe566167ac7075855b28cc11424920416501776c66e4e936c4891028c"
+  },
+  "130": {
+   "couples": [
+    {
+     "fiche": "6VBQF9AV",
+     "uid": "AMANR5L17PO59048B1906P2D1N001176"
+    }
+   ],
+   "empreinte": "38737191023b1f0876ac878138401fce6961cf4f3f912e22eb4e79a421e4a121"
+  },
+  "131": {
+   "couples": [
+    {
+     "fiche": "UVPEUMJ3",
+     "uid": "SENAT-AMD-S2024-2025-129-1156"
+    }
+   ],
+   "empreinte": "6c620e35f90d2d465132a86d82a67caf61e0a3d7825c3133e810abe8bc15043c"
+  },
+  "132": {
+   "couples": [
+    {
+     "fiche": "2VRWYGUH",
+     "uid": "AMANR5L17PO420120B0325P0D1N000219"
+    }
+   ],
+   "empreinte": "daa86403559f4aace5403d2e1d167fd00a06b35faca86365ebf94a4f9a0a41a4"
+  },
+  "133": {
+   "couples": [
+    {
+     "fiche": "UHQ7O5EV",
+     "uid": "SENAT-AMD-S2023-2024-639-COM-63"
+    }
+   ],
+   "empreinte": "4c23576152269cf32cdb17db0f82a4d1acd827f3a52bf9d5c6e043657c5f78dd"
+  },
+  "134": {
+   "couples": [
+    {
+     "fiche": "C34WG9DV",
+     "uid": "AMANR5L17PO59048B1906P2D1N000627"
+    }
+   ],
+   "empreinte": "61fecf0eca54ae1a79f6ab77955a0759c9ea379cccfb4bad4acca29e77d30f53"
+  },
+  "135": {
+   "couples": [
+    {
+     "fiche": "C34WRXPV",
+     "uid": "AMANR5L17PO838901B1906P2D1N002087"
+    },
+    {
+     "fiche": "C34WRXPV",
+     "uid": "AMANR5L17PO59048B1906P2D1N001141"
+    }
+   ],
+   "empreinte": "22c499fbd47fcf29536c66a170cec514d8d48bf0f9933a62f1a37325291636e5"
+  },
+  "136": {
+   "couples": [
+    {
+     "fiche": "O3W8F7EV",
+     "uid": "SENAT-AMD-S2023-2024-127-I-1091"
+    }
+   ],
+   "empreinte": "d5b2a4544a042271b0cefcb1523bd355943c1d0c4f42e1b641504074ecb8e27f"
+  },
+  "137": {
+   "couples": [
+    {
+     "fiche": "0V2LY67H",
+     "uid": "AMANR5L17PO59048B0324P1D1N000518"
+    }
+   ],
+   "empreinte": "9e5f2cf3828e305be5a01f98827239699d7711bfdeb9f108cb9347c6e3692e9f"
+  },
+  "138": {
+   "couples": [
+    {
+     "fiche": "C34SB11H",
+     "uid": "SENAT-AMD-S2025-2026-138-I-356"
+    }
+   ],
+   "empreinte": "0f734a943bd5e24645cf40a9c6422bd5b77a4f4af71631c959856dac2a978663"
+  },
+  "139": {
+   "couples": [
+    {
+     "fiche": "YVNWR04V",
+     "uid": "AMANR5L17PO59051B0907P0D1N000304"
+    }
+   ],
+   "empreinte": "ce3713208e063ee1f08e951a6d33b6dbeb0b95227ce3d06486a08e533484a1ed"
+  },
+  "140": {
+   "couples": [
+    {
+     "fiche": "OHZUIPFV",
+     "uid": "AMANR5L17PO838901B0324P2D1N001485"
+    }
+   ],
+   "empreinte": "d9aaa12e3e287082091e52e97c8af597c2ab3ef0e9d6d136619637f5aa494168"
+  },
+  "141": {
+   "couples": [
+    {
+     "fiche": "LV1DYN43",
+     "uid": "SENAT-AMD-S2022-2023-737-113"
+    }
+   ],
+   "empreinte": "633263e91c4a396d1415d0f10fcb457a06580d44a275706f1141e7d6ad6ebde6"
+  },
+  "142": {
+   "couples": [
+    {
+     "fiche": "6VBO29M3",
+     "uid": "AMANR5L17PO838901B0325P0D1N001857"
+    }
+   ],
+   "empreinte": "42ddc156c3ce9d6b641e8d58d2e2559c283ef41b3736bf3f78c888a2e1d821bc"
+  },
+  "143": {
+   "couples": [
+    {
+     "fiche": "0VES1R9H",
+     "uid": "SENAT-AMD-S2025-2026-112-71"
+    }
+   ],
+   "empreinte": "7c9b83726fd35387e99fb9c1e18d6bcbe65d44b56b0a9165474a26e3a5977fba"
+  },
+  "144": {
+   "couples": [
+    {
+     "fiche": "6VBQQP6V",
+     "uid": "SENAT-AMD-S2023-2024-550-COM-64"
+    }
+   ],
+   "empreinte": "b3646f38301f9aae1c8827345437ecdbea5b4885120b667c5049b5c16ea136ca"
+  },
+  "145": {
+   "couples": [
+    {
+     "fiche": "SVFQL7AH",
+     "uid": "SENAT-AMD-S2022-2023-737-302"
+    }
+   ],
+   "empreinte": "aa10b1a6ba722a36d39985ee4289849607d4c969bf05e9216b74509606168256"
+  },
+  "146": {
+   "couples": [
+    {
+     "fiche": "UHQ1FTLV",
+     "uid": "AMANR5L17PO59048B0324P1D1N001418"
+    }
+   ],
+   "empreinte": "65ad78f1ca010641155e84f2b96ea3b8f5096b05387c4acc790c14586f8ab93d"
+  },
+  "147": {
+   "couples": [
+    {
+     "fiche": "C34WG9DV",
+     "uid": "AMANR5L17PO59048B1906P2D1N001693"
+    },
+    {
+     "fiche": "C34WG9DV",
+     "uid": "AMANR5L17PO838901B1906P2D1N001792"
+    }
+   ],
+   "empreinte": "20c48b34616c5e0fe27ebf5b3dbd4f831ba9c821bc623030a840f745e6b1ed1a"
+  },
+  "148": {
+   "couples": [
+    {
+     "fiche": "A3YP0W43",
+     "uid": "AMANR5L17PO838901B0324P2D1N000088"
+    }
+   ],
+   "empreinte": "3c1d41f6369ee034a4d749813345a8a145801091001eafefb3692433766533b6"
+  },
+  "149": {
+   "couples": [],
+   "empreinte": "3669cd70d720cdb451c3abf891b1b70cd14cfb7cac6040ef026151ec614eaa1f"
+  },
+  "150": {
+   "couples": [
+    {
+     "fiche": "YVNF0PY3",
+     "uid": "SENAT-AMD-S2022-2023-205-COM-28"
+    }
+   ],
+   "empreinte": "bb2cd1384b655556f995dc23936fb3db41430d9e4c95db3829e14d8e43bc065f"
+  },
+  "151": {
+   "couples": [
+    {
+     "fiche": "Q36A62IV",
+     "uid": "AMANR5L17PO420120B1907P0D1N000290"
+    }
+   ],
+   "empreinte": "3da3a3a8e84d6f4c17989a1ccd41f594baa17773d3ab25079197cb9f8dcccbb0"
+  },
+  "152": {
+   "couples": [
+    {
+     "fiche": "2VRWYGUH",
+     "uid": "AMANR5L17PO838901B0538P0D1N000102"
+    }
+   ],
+   "empreinte": "b756e3937e971e06c08e71c5c25f9f49fdd917c58473639ee03cf8e08f4cabd3"
+  },
+  "153": {
+   "couples": [
+    {
+     "fiche": "Y3K4775H",
+     "uid": "AMANR5L17PO838901B0324P1D1N000725"
+    }
+   ],
+   "empreinte": "0cfa14a1579fc2183eec70fc26f2cef0c9b64e33006b5d057fe16a7abc7a9b35"
+  },
+  "154": {
+   "couples": [
+    {
+     "fiche": "BHOWZQP3",
+     "uid": "AMANR5L17PO838901B1907P0D1N001945"
+    }
+   ],
+   "empreinte": "cb53efed5c89a034c676b34890d4a7ee9c5b4d126f4c1014500aacddac74e8a7"
+  },
+  "155": {
+   "couples": [
+    {
+     "fiche": "6VBQQP6V",
+     "uid": "SENAT-AMD-S2023-2024-550-COM-42"
+    }
+   ],
+   "empreinte": "64f8560e9477c1b24bbef6c386c90c9496e64fa1f51ed95bd2919add38cc60a3"
+  },
+  "156": {
+   "couples": [],
+   "empreinte": "860e5eb582a61753d78f70a53e81b1aec8a62b007b6516a6315d9fe2a8511b94"
+  },
+  "157": {
+   "couples": [
+    {
+     "fiche": "JVDP6O0V",
+     "uid": "SENAT-AMD-S2023-2024-77-69"
+    }
+   ],
+   "empreinte": "32924f5ebd82012724abadade4e7eb29bd9e897dd03af42f23037086c4de9cd8"
+  },
+  "158": {
+   "couples": [
+    {
+     "fiche": "DVS24PTV",
+     "uid": "SENAT-AMD-S2023-2024-443-37"
+    }
+   ],
+   "empreinte": "0ef9b3552c96c333c0e6af3bb84c04a13c815eec29780c543b598fde69147bea"
+  },
+  "159": {
+   "couples": [],
+   "empreinte": "959421716d6c73dcfff9e11c9551f10b18ce65b0118df52091cbb1fbe0f3fed0"
+  },
+  "160": {
+   "couples": [
+    {
+     "fiche": "UHQF1FCV",
+     "uid": "AMANR5L17PO59048B2247P0D1N000585"
+    }
+   ],
+   "empreinte": "1428a782e0ce3f0328199b3829e489b56d2a9b51a78d3c4fa74809fcc11935a1"
+  },
+  "161": {
+   "couples": [],
+   "empreinte": "44ff7935d0cd57a00271f8867b6bb4d8c8c37930d8345bee8aa85d7fbe4559fa"
+  },
+  "162": {
+   "couples": [
+    {
+     "fiche": "SVFTZNBH",
+     "uid": "AMANR5L17PO838901B0905P0D1N000039"
+    }
+   ],
+   "empreinte": "d98bc4a56263382476b663c5d9c1d1e007cc5257650b304ddb8da5a92e459f2b"
+  },
+  "163": {
+   "couples": [
+    {
+     "fiche": "Q36AUOQV",
+     "uid": "AMANR5L17PO59048B0324P2D1N000090"
+    }
+   ],
+   "empreinte": "700b25626fb0acbac24bcbed6352cf605539c71febecdcdfeb14553d87fb4c65"
+  },
+  "164": {
+   "couples": [],
+   "empreinte": "8c2edfb116e9bfc77bfe721ded13db8d7d3fb68514c89ac57be9b4dec46093d5"
+  },
+  "165": {
+   "couples": [
+    {
+     "fiche": "9V0K9XOV",
+     "uid": "SENAT-AMD-S2025-2026-138-I-1574"
+    }
+   ],
+   "empreinte": "b41819da82fc2308033ff8924836b884168181c4acc611b469c0eebddf3098b3"
+  },
+  "166": {
+   "couples": [
+    {
+     "fiche": "DHMWDG1V",
+     "uid": "AMANR5L17PO838901BTC1573P0D1N000526"
+    },
+    {
+     "fiche": "DHMWDG1V",
+     "uid": "AMANR5L17PO838901BTC1573P0D1N000639"
+    }
+   ],
+   "empreinte": "e55969923cca04bb51477620bebc68dff44fbb30920d275f081e3fc8055cb4c9"
+  },
+  "167": {
+   "couples": [],
+   "empreinte": "6de2fdddf169f376e302212eacb6cda2ed0dca111f9a8893b5501cf7708d0d6e"
+  },
+  "168": {
+   "couples": [
+    {
+     "fiche": "9V0K9XOV",
+     "uid": "AMANR5L17PO838901B1906P1D1N002587"
+    }
+   ],
+   "empreinte": "f79815e9a1c742fdcf490743c33fa072e8a2ff457da69d5955015bc12dabbd5d"
+  },
+  "169": {
+   "couples": [
+    {
+     "fiche": "0V2LY67H",
+     "uid": "SENAT-AMD-S2024-2025-143-I-256"
+    }
+   ],
+   "empreinte": "b1130822de881b30d4a8da1eb0cbae24d69166bc538541434f80c4ebf8a95d77"
+  },
+  "170": {
+   "couples": [
+    {
+     "fiche": "0V2LLF7H",
+     "uid": "AMANR5L17PO59048B0324P2D1N000161"
+    },
+    {
+     "fiche": "0V2LLF7H",
+     "uid": "AMANR5L17PO838901B0324P2D1N000132"
+    }
+   ],
+   "empreinte": "96f4286f6186510c1693f3be548854feef90a70a08947146cdc909f8acfc13ba"
+  },
+  "171": {
+   "couples": [
+    {
+     "fiche": "QV7T965H",
+     "uid": "AMANR5L17PO59048B1906P1D1N000990"
+    }
+   ],
+   "empreinte": "7b827166494595a47a0b93b21030b983410142862b96165cb529f5cf01e2899e"
+  },
+  "172": {
+   "couples": [
+    {
+     "fiche": "Y3K4RZDH",
+     "uid": "AMANR5L17PO838901B0325P0D1N001464"
+    }
+   ],
+   "empreinte": "a0f73958a5daf7fa2db9814ea98dd818bd96d26cb03207604bf061adc8744e01"
+  },
+  "173": {
+   "couples": [
+    {
+     "fiche": "X3CZ4NDV",
+     "uid": "SENAT-AMD-S2024-2025-143-II-1617"
+    }
+   ],
+   "empreinte": "4b17a4e3924d93c328b73d6731d9fa01b03b2ca9ccadd196989a6ffbcebcc53a"
+  },
+  "174": {
+   "couples": [],
+   "empreinte": "65040b2f4abffb6746c4598b6d77e4c139cf054eb3928df5989b6ffcbb292852"
+  },
+  "175": {
+   "couples": [
+    {
+     "fiche": "OHZUIPFV",
+     "uid": "AMANR5L17PO838901B0324P2D1N000337"
+    }
+   ],
+   "empreinte": "82e4eaa85009e82ae02dabce822e03154cf95f62325512ab3cf23c77f0efd01b"
+  },
+  "176": {
+   "couples": [],
+   "empreinte": "c1a4a09ea4cb23d9d2967297aa5cc3e49cab52b97e571ce82e21ec5d1e444fe5"
+  },
+  "177": {
+   "couples": [
+    {
+     "fiche": "YVIFY7CV",
+     "uid": "AMANR5L17PO59048B0324P2D1N000373"
+    }
+   ],
+   "empreinte": "29454cba5bfa5ee7738e76ae0843cd08e00a9eceda411bad1045e2771ca7ddc4"
+  },
+  "178": {
+   "couples": [
+    {
+     "fiche": "O386B54H",
+     "uid": "SENAT-AMD-S2023-2024-635-106"
+    }
+   ],
+   "empreinte": "8508009f1698dfb8a4973a606200d0ec69900bcab106393e0e0bf461454b8510"
+  },
+  "179": {
+   "couples": [
+    {
+     "fiche": "0V5DFUZV",
+     "uid": "SENAT-AMD-S2023-2024-77-472"
+    }
+   ],
+   "empreinte": "625742b47c2d91b7d88506c0e4723a54cf9dfc3fd2bf746e64999beac3c26045"
+  },
+  "180": {
+   "couples": [],
+   "empreinte": "dd3852cbdba7fbaad9259abbdd2797db117a13c500ecd20aa15d86dcb71a6a68"
+  },
+  "181": {
+   "couples": [
+    {
+     "fiche": "X3CZZX9V",
+     "uid": "SENAT-AMD-S2023-2024-192-COM-7"
+    }
+   ],
+   "empreinte": "573e738ebc112a0edd897205b4447a8ef69d3fa54d7b277807c97ecc73261bc2"
+  },
+  "182": {
+   "couples": [
+    {
+     "fiche": "W3UWFGCV",
+     "uid": "SENAT-AMD-S2024-2025-129-512"
+    }
+   ],
+   "empreinte": "4cea9fa45a26bd3e525f14c7e26c6e2270194056ec406784e19d141b7bb48839"
+  },
+  "183": {
+   "couples": [
+    {
+     "fiche": "YVNFK1J3",
+     "uid": "SENAT-AMD-S2022-2023-710-COM-121"
+    }
+   ],
+   "empreinte": "89e47165eb45a2300bf2912e73763044f37efd5620155765ea34749dd6cfd8d2"
+  },
+  "184": {
+   "couples": [],
+   "empreinte": "9a2e928876308ccf06f19a8ceba4e861cf214f1079566e93226a3a946bb6dd24"
+  },
+  "185": {
+   "couples": [
+    {
+     "fiche": "Y3G7X5IV",
+     "uid": "SENAT-AMD-S2025-2026-138-I-1555"
+    }
+   ],
+   "empreinte": "43e68a279bfe4d06341c1f6fedeafc349a9a9c3a61d9e829b7df9f13180d93ba"
+  },
+  "186": {
+   "couples": [
+    {
+     "fiche": "0V2PMERV",
+     "uid": "SENAT-AMD-S2023-2024-127-I-1710"
+    }
+   ],
+   "empreinte": "cfb206552f22f2d106f01d22aa6080567f07ba8474cf8c724626dc420f42223f"
+  },
+  "187": {
+   "couples": [
+    {
+     "fiche": "A3YU2NDV",
+     "uid": "SENAT-AMD-S2025-2026-122-855"
+    }
+   ],
+   "empreinte": "3b4c529186c92c80a6614888aca7ba1b9f15ecc7e12ff1ad15d6960963a2a698"
+  },
+  "188": {
+   "couples": [
+    {
+     "fiche": "OHZAQ0L3",
+     "uid": "SENAT-AMD-S2023-2024-77-745"
+    }
+   ],
+   "empreinte": "9d1fe9d55000171d7d73d4549d94d9e95e972a73ae5da4128defaab7a3d7cdf2"
+  },
+  "189": {
+   "couples": [
+    {
+     "fiche": "C34WG9DV",
+     "uid": "AMANR5L17PO59048B1906P2D1N000072"
+    },
+    {
+     "fiche": "C34WG9DV",
+     "uid": "AMANR5L17PO838901B1906P2D1N003025"
+    }
+   ],
+   "empreinte": "43c9132c62ea1b3f8f55e3e034501d13aedf4fe068e345a62caf94f044184bba"
+  },
+  "190": {
+   "couples": [
+    {
+     "fiche": "YVIK0EIH",
+     "uid": "SENAT-AMD-S2022-2023-607-COM-305"
+    }
+   ],
+   "empreinte": "5968e1225f30e47e71992546b620fd6714249394f2a2c9f3782c9abbbd2470b4"
+  },
+  "191": {
+   "couples": [
+    {
+     "fiche": "A3YP0W43",
+     "uid": "SENAT-AMD-S2024-2025-143-II-1073"
+    }
+   ],
+   "empreinte": "95a2e5360beab7dec476817aa045edbf752a69a3482936eb58e295170f471b9b"
+  },
+  "192": {
+   "couples": [
+    {
+     "fiche": "EVJF1CYH",
+     "uid": "SENAT-AMD-S2023-2024-127-I-496"
+    }
+   ],
+   "empreinte": "a25b7a8a7c79e3755f4428968203cc8fa184c79c877b20cb71ad43949292133a"
+  },
+  "193": {
+   "couples": [
+    {
+     "fiche": "YVIF6BZV",
+     "uid": "AMANR5L17PO838901B1906P1D1N001368"
+    }
+   ],
+   "empreinte": "717d05ddcc430e2fec9a1dd06ad3da73c8d0a2b5fe292adb0535dd39427d7dd3"
+  },
+  "194": {
+   "couples": [
+    {
+     "fiche": "SVFQL7AH",
+     "uid": "SENAT-AMD-S2022-2023-737-338"
+    }
+   ],
+   "empreinte": "896de44ac66c5768dfd7c99440c2d519c8f139c9b634444369e91599489ca96a"
+  },
+  "195": {
+   "couples": [
+    {
+     "fiche": "Q36A62IV",
+     "uid": "SENAT-AMD-S2025-2026-122-483"
+    }
+   ],
+   "empreinte": "83702664dc2c2b7fdcaa67c37ad603f145acb749c44ce77b6280299b89a66bf3"
+  },
+  "196": {
+   "couples": [
+    {
+     "fiche": "GVTUXTZ3",
+     "uid": "SENAT-AMD-S2023-2024-49-113"
+    }
+   ],
+   "empreinte": "b25554bc184fdcfeed0271e1a7cf8150369129aee172ea53f2cfab627ec547dd"
+  },
+  "197": {
+   "couples": [],
+   "empreinte": "9fd0205ce2ebc6b64a4f0f61aeb8dc9aab2e0a34623df74a6b2b162ddd399fd7"
+  },
+  "198": {
+   "couples": [],
+   "empreinte": "4a2f17d85954990216218bff1c3a70b318d4c4022948f86ba806e27155cf187e"
+  },
+  "199": {
+   "couples": [
+    {
+     "fiche": "A3YP0W43",
+     "uid": "SENAT-AMD-S2024-2025-143-II-132"
+    }
+   ],
+   "empreinte": "d17c630ba9db6afe498506a549b5560ae778d07023718278729ca2feb5cef77b"
+  },
+  "200": {
+   "couples": [
+    {
+     "fiche": "QV7OYC9V",
+     "uid": "SENAT-AMD-S2023-2024-77-483"
+    }
+   ],
+   "empreinte": "0bbd2c8f0f64ea721524a72453f0da66fb473ac9f91802b024ff22f4ca2de568"
+  },
+  "201": {
+   "couples": [
+    {
+     "fiche": "Y3K4RZDH",
+     "uid": "AMANR5L17PO838901B0325P0D1N000478"
+    }
+   ],
+   "empreinte": "83a826fd040f85dcc6d82f8541e51b9fa9c8bc375bbb2da66302691eca422740"
+  },
+  "202": {
+   "couples": [
+    {
+     "fiche": "O3W87XFV",
+     "uid": "SENAT-AMD-S2022-2023-802-212"
+    }
+   ],
+   "empreinte": "0bd1c27f6051b66fd0cc7736a97dc39b9baeb890552ad6150e340b134a5be8ea"
+  },
+  "203": {
+   "couples": [
+    {
+     "fiche": "UVPU2FNH",
+     "uid": "AMANR5L17PO838901B0324P2D1N003713"
+    }
+   ],
+   "empreinte": "408d44f28c8250b4c117b7c67c1684807b47c19fecbeaa02762ff4e24ec7a622"
+  },
+  "204": {
+   "couples": [
+    {
+     "fiche": "YVIKDIJH",
+     "uid": "SENAT-AMD-S2024-2025-143-II-2019"
+    }
+   ],
+   "empreinte": "f202f1f28c4fa578fc6749964e3ab582dab74af099b0c87aba8a37e66c10f81c"
+  },
+  "205": {
+   "couples": [
+    {
+     "fiche": "0VEQ9P5V",
+     "uid": "SENAT-AMD-S2022-2023-237-4"
+    }
+   ],
+   "empreinte": "dfa0b3eb7d275dfcf5525198963ef9a22c3379d4ef60020bc11f6e09b589f036"
+  },
+  "206": {
+   "couples": [
+    {
+     "fiche": "A3YP0W43",
+     "uid": "AMANR5L17PO838901B0324P2D1N000932"
+    }
+   ],
+   "empreinte": "bf8e52cacdcc7866c2e38af35e7126c437aa635a026bdecf45f481f9382a1d24"
+  },
+  "207": {
+   "couples": [
+    {
+     "fiche": "LV1DYN43",
+     "uid": "SENAT-AMD-S2022-2023-737-4"
+    }
+   ],
+   "empreinte": "6fbf1fe9ce5c6e9d550124df826636297ec8770c5842bc993a121f178b0b66cc"
+  },
+  "208": {
+   "couples": [
+    {
+     "fiche": "C34WRXPV",
+     "uid": "AMANR5L17PO59048B1906P2D1N001061"
+    }
+   ],
+   "empreinte": "7b9dfc433eca70120124d5898ad582204c1b324b1179736727c23c8eb60a8ac5"
+  },
+  "209": {
+   "couples": [
+    {
+     "fiche": "0V2LY67H",
+     "uid": "SENAT-AMD-S2024-2025-143-I-336"
+    }
+   ],
+   "empreinte": "edfa01a635269e5f45619c8517e011e9b3a386d28acdb1b9e3757ac121191044"
+  },
+  "210": {
+   "couples": [
+    {
+     "fiche": "0VES8MCH",
+     "uid": "AMANR5L17PO420120B1907P0D1N000635"
+    },
+    {
+     "fiche": "0VES8MCH",
+     "uid": "AMANR5L17PO838901B1907P0D1N001822"
+    }
+   ],
+   "empreinte": "b748b830a2ec1694b1a7960791dfed99feea2679d9e3f84a262ac1bc02f348ea"
+  },
+  "211": {
+   "couples": [
+    {
+     "fiche": "C34WG9DV",
+     "uid": "AMANR5L17PO59048B1906P2D1N000303"
+    },
+    {
+     "fiche": "C34WG9DV",
+     "uid": "AMANR5L17PO838901B1906P2D1N000177"
+    }
+   ],
+   "empreinte": "a9e99de214c52ed1eb55b20b67c7eb7fc6e3a04b333707261f7b2097f9b754c1"
+  },
+  "212": {
+   "couples": [
+    {
+     "fiche": "C34WG9DV",
+     "uid": "AMANR5L17PO59048B1906P2D1N000440"
+    }
+   ],
+   "empreinte": "d487ff7b704cd9c0eba84f606e8f614ae11b46ef1faed76b0c38fbd19ab4fd0f"
+  },
+  "213": {
+   "couples": [
+    {
+     "fiche": "QV7OYC9V",
+     "uid": "SENAT-AMD-S2023-2024-77-669"
+    }
+   ],
+   "empreinte": "ed9b43a67c126569e622128a1379d3d3d00fb13780b7e1144c583ba1d4c65b6b"
+  },
+  "214": {
+   "couples": [
+    {
+     "fiche": "2VRWYGUH",
+     "uid": "SENAT-AMD-S2024-2025-129-1242"
+    }
+   ],
+   "empreinte": "dc1d2e1cfe00aefe2e0c7e114e30872bc02ad87e95b0e62a1cc37120142dac94"
+  },
+  "215": {
+   "couples": [
+    {
+     "fiche": "OHZAQ0L3",
+     "uid": "SENAT-AMD-S2023-2024-77-69"
+    }
+   ],
+   "empreinte": "c64fcdccaed3cc0773c8534d6f0d5ff29bd811f4c783b9b5acdfd6a504de59e9"
+  },
+  "216": {
+   "couples": [
+    {
+     "fiche": "EVJ6KYY3",
+     "uid": "SENAT-AMD-S2024-2025-143-I-336"
+    }
+   ],
+   "empreinte": "7676a0cc1a5e4c69539367f2d41d26f45307cfb06a5035991e8d988d98c8f090"
+  },
+  "217": {
+   "couples": [
+    {
+     "fiche": "O386B54H",
+     "uid": "SENAT-AMD-S2023-2024-550-COM-217"
+    }
+   ],
+   "empreinte": "d410df4e62fc796c18487db620259d49004b1d666ff5e6db1da7e2384155efb7"
+  },
+  "218": {
+   "couples": [
+    {
+     "fiche": "LV1DYN43",
+     "uid": "SENAT-AMD-S2022-2023-737-358"
+    }
+   ],
+   "empreinte": "13a0a79344ddda7a805d03188dd28470f0005159f13a72281ec19a83cb4aea2d"
+  },
+  "219": {
+   "couples": [
+    {
+     "fiche": "Y3K4775H",
+     "uid": "AMANR5L17PO838901B0324P1D1N003386"
+    }
+   ],
+   "empreinte": "7d5a59f2b144f1b2e58134f4c2c5567313a70c8052c7a9209d1a662257826195"
+  },
+  "220": {
+   "couples": [
+    {
+     "fiche": "C34WG9DV",
+     "uid": "AMANR5L17PO59048B1906P2D1N000332"
+    },
+    {
+     "fiche": "C34WG9DV",
+     "uid": "AMANR5L17PO838901B1906P2D1N002879"
+    }
+   ],
+   "empreinte": "ed574cbfa9d890c9f42f31123400434d97a5fafaaad719145cd7cb2cdacc277a"
+  },
+  "221": {
+   "couples": [
+    {
+     "fiche": "DVS227AV",
+     "uid": "SENAT-AMD-S2023-2024-635-57"
+    },
+    {
+     "fiche": "DVS227AV",
+     "uid": "SENAT-AMD-S2023-2024-550-COM-65"
+    }
+   ],
+   "empreinte": "a9a3114e2f57cbf7db9c921683e3dee234bbae2a302b90116b23d05ea5631e0c"
+  },
+  "222": {
+   "couples": [
+    {
+     "fiche": "0V5D174V",
+     "uid": "SENAT-AMD-S2022-2023-531-COM-12"
+    }
+   ],
+   "empreinte": "e1a239c803b3a1413d87cd7e1ddcfe9e8643c470dfd40c40f4f376066241b204"
+  },
+  "223": {
+   "couples": [
+    {
+     "fiche": "O3W8QKTV",
+     "uid": "SENAT-AMD-S2022-2023-747-COM-26"
+    }
+   ],
+   "empreinte": "cccc98ffd7e5b213de8c3ca26e9f09298e341947dc9c3574410e16722edd8d74"
+  },
+  "224": {
+   "couples": [
+    {
+     "fiche": "GVTUXTZ3",
+     "uid": "SENAT-AMD-S2023-2024-49-232"
+    }
+   ],
+   "empreinte": "48a357985e163b9e49bf82acf5d41c48f74feb0fa1347f4a3d8b84c06cfe8941"
+  },
+  "225": {
+   "couples": [
+    {
+     "fiche": "0V2LAJEH",
+     "uid": "SENAT-AMD-S2023-2024-639-COM-454"
+    },
+    {
+     "fiche": "0V2LAJEH",
+     "uid": "SENAT-AMD-S2023-2024-639-COM-202"
+    }
+   ],
+   "empreinte": "a1fc6d5280150b610d505e749bb1a02b187821498d9f763e47904e49222d4697"
+  },
+  "226": {
+   "couples": [
+    {
+     "fiche": "0V2PINUV",
+     "uid": "SENAT-AMD-S2024-2025-129-1177"
+    }
+   ],
+   "empreinte": "9bc8f651c76c06f5ce31a2e322996df35d375ed431d3c0261cbaa3623610e099"
+  },
+  "227": {
+   "couples": [
+    {
+     "fiche": "UVPEUMJ3",
+     "uid": "SENAT-AMD-S2024-2025-129-412"
+    }
+   ],
+   "empreinte": "e48b8b444899227cd5dd69663116ab78a000f0fecd8d51343b74b6970f3982db"
+  },
+  "228": {
+   "couples": [
+    {
+     "fiche": "YVIF6BZV",
+     "uid": "SENAT-AMD-S2025-2026-138-I-1996"
+    }
+   ],
+   "empreinte": "0e58bf3a3b2881e36bfee34c2de21636b73a289a33094929b37ecac083cea04a"
+  },
+  "229": {
+   "couples": [
+    {
+     "fiche": "A3Y9PP6H",
+     "uid": "AMANR5L17PO838901B0622P0D1N000175"
+    }
+   ],
+   "empreinte": "0c953de095972516dd0e118664a5b0e5b2a32fac1c1e3f5a5192ad3a91dc5000"
+  },
+  "230": {
+   "couples": [
+    {
+     "fiche": "C34WG9DV",
+     "uid": "AMANR5L17PO59048B1906P2D1N002057"
+    }
+   ],
+   "empreinte": "99e965f5e3b3b43de8873e9019f98b6c539296f06bb7fede6caba2f312e78bd3"
+  },
+  "231": {
+   "couples": [
+    {
+     "fiche": "0VESS4MH",
+     "uid": "SENAT-AMD-S2024-2025-129-530"
+    }
+   ],
+   "empreinte": "d8dc256c7671b25154b566d616fa34c077a00bea09fd9e44ecb30686c9b307cf"
+  },
+  "232": {
+   "couples": [],
+   "empreinte": "be3c99659d112f2195f6eda420b9b10a50ec4ea115d1b3617364bb86f8d0234f"
+  },
+  "233": {
+   "couples": [
+    {
+     "fiche": "C34WG9DV",
+     "uid": "AMANR5L17PO838901B1906P2D1N001137"
+    }
+   ],
+   "empreinte": "f91d483a51599f42aabfaf52919e7da1bd279ca6905487101b67c7b8e94c7f04"
+  },
+  "234": {
+   "couples": [
+    {
+     "fiche": "Y3G7X5IV",
+     "uid": "AMANR5L17PO59048B1906P1D1N000740"
+    },
+    {
+     "fiche": "Y3G7X5IV",
+     "uid": "AMANR5L17PO838901B1906P1D1N000867"
+    }
+   ],
+   "empreinte": "1a040c6bf8aa01ddd4a124704c5b18fe2a274632df07584089b00c6f54065c23"
+  },
+  "235": {
+   "couples": [
+    {
+     "fiche": "DVS22QAV",
+     "uid": "SENAT-AMD-S2023-2024-635-425"
+    }
+   ],
+   "empreinte": "9fb883ab239659ee122e86a82d6aac66f3cae870ba89b66f9fcde4c5ce4a8d9f"
+  },
+  "236": {
+   "couples": [
+    {
+     "fiche": "Y3K4RZDH",
+     "uid": "SENAT-AMD-S2024-2025-129-400"
+    }
+   ],
+   "empreinte": "1dd85787f2b4306fc00a2d79c23fc55b48d452efe07b8c35f3338334161d888e"
+  },
+  "237": {
+   "couples": [],
+   "empreinte": "4622a654625ea1b77684072d07fd9c4ebde2ea4278e287d8fb563bf53b8b61a2"
+  },
+  "238": {
+   "couples": [],
+   "empreinte": "8b0b3b4cb16126bfdd382332b69660dbfc44e9fb5b9a596df27c44035422b892"
+  },
+  "239": {
+   "couples": [
+    {
+     "fiche": "UHQF1FCV",
+     "uid": "AMANR5L17PO59048B1906P1D1N000521"
+    }
+   ],
+   "empreinte": "0f56f4847acbdf5c2ee97891d2c1d941ea6470af6514c1d4defb469c0d8b8a93"
+  },
+  "240": {
+   "couples": [
+    {
+     "fiche": "2VRWYGUH",
+     "uid": "AMANR5L17PO838901B0325P0D1N001215"
+    }
+   ],
+   "empreinte": "347b0951a86a33e4620fcf5661e4fb9be8325c49c5880030b095b43638a59557"
+  },
+  "241": {
+   "couples": [
+    {
+     "fiche": "O3WIBQWH",
+     "uid": "SENAT-AMD-S2025-2026-138-II-1873"
+    }
+   ],
+   "empreinte": "c1ad0087ffb7b3a9908bd7bb2b2e8abae2486bc297df717d5578ce0c64b1f5f5"
+  },
+  "242": {
+   "couples": [
+    {
+     "fiche": "UHQF1FCV",
+     "uid": "AMANR5L17PO838901B1906P1D1N001368"
+    }
+   ],
+   "empreinte": "717d05ddcc430e2fec9a1dd06ad3da73c8d0a2b5fe292adb0535dd39427d7dd3"
+  },
+  "243": {
+   "couples": [
+    {
+     "fiche": "0V2LAJEH",
+     "uid": "SENAT-AMD-S2023-2024-639-COM-88"
+    }
+   ],
+   "empreinte": "4763ac277cb28f661feb041fed32381860f45b591b40dbb8890f5f6a97eac34f"
+  },
+  "244": {
+   "couples": [
+    {
+     "fiche": "PVXAYSB3",
+     "uid": "AMANR5L17PO838901B0324P2D1N003713"
+    }
+   ],
+   "empreinte": "11a731190a3972e64afc9ef77b985f2dc86ae22bb3d2e1d3d9fd34443134d7d0"
+  },
+  "245": {
+   "couples": [
+    {
+     "fiche": "PVXIWMUV",
+     "uid": "SENAT-AMD-S2023-2024-639-COM-203"
+    }
+   ],
+   "empreinte": "a823c926b147d99690c3b27eb92377e0c9f77ae2eab3535993cee4567d6ed52e"
+  },
+  "246": {
+   "couples": [
+    {
+     "fiche": "A3YUY0RV",
+     "uid": "AMANR5L17PO838901BTC1437P0D1N003009"
+    }
+   ],
+   "empreinte": "fc787566c71a1df0e84a7b9ae4dfe469399d32fe1cfe1bde4ca1696847a4a67d"
+  },
+  "247": {
+   "couples": [],
+   "empreinte": "c4f3bd633f9caa6bfd66e733fd9e2013c00f264ba2bc6557d562595d010cdfc0"
+  },
+  "248": {
+   "couples": [
+    {
+     "fiche": "C34WG9DV",
+     "uid": "AMANR5L17PO838901B1906P2D1N000005"
+    }
+   ],
+   "empreinte": "e586f3d7ac18f65c2a7f4b0145770b31b579ccda712ccf90788df6045055bf76"
+  },
+  "249": {
+   "couples": [
+    {
+     "fiche": "YVIFTDYV",
+     "uid": "AMANR5L17PO838901B0325P0D1N001737"
+    }
+   ],
+   "empreinte": "20b9883dc13df28183d18b4aa11d79931cce937afec6425392a83fca402d1c63"
+  },
+  "250": {
+   "couples": [
+    {
+     "fiche": "JVDP6O0V",
+     "uid": "SENAT-AMD-S2023-2024-77-134"
+    }
+   ],
+   "empreinte": "b7805b6cfa638887ae4739f8655249512126bcc256d36f1ebea3c85fde7340da"
+  },
+  "251": {
+   "couples": [
+    {
+     "fiche": "LV1D0NC3",
+     "uid": "SENAT-AMD-S2022-2023-531-COM-12"
+    }
+   ],
+   "empreinte": "0ed3c97dd07f3f37dbba283943d9d9ad2f5013fc39be122fbddc3b45645e3b53"
+  },
+  "252": {
+   "couples": [
+    {
+     "fiche": "C34EM2OV",
+     "uid": "SENAT-AMD-S2022-2023-802-170"
+    }
+   ],
+   "empreinte": "4226e3fdfd0938405ca2ae65608a7afba4295ca4b0de7e14baa0ec155825cb6e"
+  },
+  "253": {
+   "couples": [
+    {
+     "fiche": "QV7OYC9V",
+     "uid": "SENAT-AMD-S2023-2024-77-798"
+    }
+   ],
+   "empreinte": "c477e06f9206a07d78da45df8c96f10e8ffa840c9819731c203958d18a8bc5ba"
+  },
+  "254": {
+   "couples": [],
+   "empreinte": "4153d9b2dd2fca330a1108cdd231f98491a2e09642a67d6318bbe8a36e2ed2cf"
+  },
+  "255": {
+   "couples": [
+    {
+     "fiche": "DHMWDG1V",
+     "uid": "SENAT-AMD-S2024-2025-143-II-2019"
+    }
+   ],
+   "empreinte": "cfb01d1876ecba980280f58bc1f4c6774cfda79ab6a9746b38ab6e1c838554d2"
+  },
+  "256": {
+   "couples": [
+    {
+     "fiche": "PVXI6TDV",
+     "uid": "SENAT-AMD-S2024-2025-129-809"
+    }
+   ],
+   "empreinte": "e70ade0fa7453c969ec1064419a8a4585c519f5f83232acf5ded6ffa80e387f0"
+  },
+  "257": {
+   "couples": [
+    {
+     "fiche": "OHZUREBV",
+     "uid": "SENAT-AMD-S2025-2026-138-I-1665"
+    }
+   ],
+   "empreinte": "61bea8d2d57ef3ce1bcb30b1ccf49b08038568574d2c3deba9b68ab2cc74c730"
+  },
+  "258": {
+   "couples": [
+    {
+     "fiche": "0VES7MXH",
+     "uid": "SENAT-AMD-S2023-2024-639-COM-304"
+    }
+   ],
+   "empreinte": "4ca4bb88f4877f13f46c99ca33610a2d498467a768878beadef44ab9f4414a13"
+  },
+  "259": {
+   "couples": [
+    {
+     "fiche": "Y3K4RZDH",
+     "uid": "SENAT-AMD-S2024-2025-129-412"
+    }
+   ],
+   "empreinte": "f0d7e6424724f3ef4459fc00cbbdafdd21aa379f133b7accc21a57e5b49c1046"
+  },
+  "260": {
+   "couples": [
+    {
+     "fiche": "OHZUREBV",
+     "uid": "SENAT-AMD-S2025-2026-138-I-63"
+    }
+   ],
+   "empreinte": "91eeeae4b920a1809a2c3e45399867390b736258e78cf928bbd797358bdbdbcf"
+  },
+  "261": {
+   "couples": [
+    {
+     "fiche": "PVXIBW0V",
+     "uid": "AMANR5L17PO838901B1906P2D1N001367"
+    }
+   ],
+   "empreinte": "1a7bab59318b5ae49298c61af92e38a6f940256461e55713da9aee9ff299f0f3"
+  },
+  "262": {
+   "couples": [
+    {
+     "fiche": "X3CZ0A6V",
+     "uid": "SENAT-AMD-S2025-2026-138-II-1558"
+    }
+   ],
+   "empreinte": "341149c97c0b4ece900ae702c85830aa5f98637b08aa6122e8398c8ef0505f5e"
+  },
+  "263": {
+   "couples": [
+    {
+     "fiche": "LV1DYN43",
+     "uid": "SENAT-AMD-S2022-2023-607-COM-9"
+    }
+   ],
+   "empreinte": "2efe5bbb7c4ddc0a22d2f28dd1c3375d3210585ce18309d631eeeed78314f878"
+  },
+  "264": {
+   "couples": [
+    {
+     "fiche": "QV7T6EIH",
+     "uid": "SENAT-AMD-S2025-2026-138-II-680"
+    }
+   ],
+   "empreinte": "20b5d0e67ebf34b85f9cb3bfb2c3afed239864696fc2c44fe1606400d4a58c4a"
+  },
+  "265": {
+   "couples": [
+    {
+     "fiche": "C34WG9DV",
+     "uid": "SENAT-AMD-S2025-2026-138-II-438"
+    }
+   ],
+   "empreinte": "c112cf28474af812d156187f2af5d65af3e2beb5b702f63ae600859d3738cf6e"
+  },
+  "266": {
+   "couples": [
+    {
+     "fiche": "QV7OYC9V",
+     "uid": "SENAT-AMD-S2023-2024-77-633"
+    }
+   ],
+   "empreinte": "f2ca768963699b0af17239e0c08a5d1cb9ba7a18b1e28f1674dfe52603b87cf4"
+  },
+  "267": {
+   "couples": [
+    {
+     "fiche": "9V0K9CNV",
+     "uid": "AMANR5L17PO420120B1907P0D1N001310"
+    }
+   ],
+   "empreinte": "a92590c9e2e748a5c3815d89003cebd1360dfd3478505aeced85bc1a2795a134"
+  },
+  "268": {
+   "couples": [
+    {
+     "fiche": "ZV9R7PK3",
+     "uid": "SENAT-AMD-S2025-2026-24-COM-46"
+    }
+   ],
+   "empreinte": "231b8892b6a610f1305910ee63ce7176c840756fad2ae9d98ad28f88cf5c6235"
+  },
+  "269": {
+   "couples": [
+    {
+     "fiche": "0VESQD5H",
+     "uid": "AMANR5L17PO838901B0325P0D1N000510"
+    }
+   ],
+   "empreinte": "e389f91cf66d0f66564b595956ffbd05c27c08e7e3772f2a8da0742348613ec4"
+  },
+  "270": {
+   "couples": [
+    {
+     "fiche": "LV1DYN43",
+     "uid": "SENAT-AMD-S2022-2023-737-269"
+    }
+   ],
+   "empreinte": "9d5008b96b4a16d77e8b6ec286a81d60da37cc0639916262ef5ec620d38615e3"
+  },
+  "271": {
+   "couples": [
+    {
+     "fiche": "9V0K2K8V",
+     "uid": "SENAT-AMD-S2025-2026-122-305"
+    }
+   ],
+   "empreinte": "93b5d5e2e9a23d40476c3964fe6c7b3af7ee26c7dbb2bc64a2f519188e74e4a9"
+  },
+  "272": {
+   "couples": [
+    {
+     "fiche": "UHQ1UMXV",
+     "uid": "SENAT-AMD-S2025-2026-138-II-1259"
+    }
+   ],
+   "empreinte": "8c5902f482bbad89991b3cbabc02b198f81830ec801c42c6c59fa4565fb6ace8"
+  },
+  "273": {
+   "couples": [
+    {
+     "fiche": "DVS227AV",
+     "uid": "SENAT-AMD-S2023-2024-550-COM-383"
+    }
+   ],
+   "empreinte": "6c09dd9db9b30f54850c42b60685782074eff23084b39cc47f1da8a3f44d05c7"
+  },
+  "274": {
+   "couples": [
+    {
+     "fiche": "LV14CEQV",
+     "uid": "SENAT-AMD-S2023-2024-639-COM-87"
+    }
+   ],
+   "empreinte": "82a9c96bea58899d7f0b596784b37dc14f5b57fcddd7cb6c67a12ace64cd30c9"
+  },
+  "275": {
+   "couples": [
+    {
+     "fiche": "YVNWTAKV",
+     "uid": "AMANR5L17PO420120B0325P0D1N001235"
+    }
+   ],
+   "empreinte": "5325017035e3cfca739ffc30ab5c379d8cb76e851716afbe667f5c249c1dd499"
+  },
+  "276": {
+   "couples": [
+    {
+     "fiche": "YVNWQQYV",
+     "uid": "AMANR5L17PO59048B0324P1D1N001902"
+    }
+   ],
+   "empreinte": "43ad2dc2575685809a32c7a41227e97c49f4b54de48a519b3d22db4d5e6a149c"
+  },
+  "277": {
+   "couples": [
+    {
+     "fiche": "C34WG9DV",
+     "uid": "SENAT-AMD-S2025-2026-138-II-1209"
+    }
+   ],
+   "empreinte": "154eb41140cb7902da6b4f12f25e701a427bddf8b1696408160ab7d255646bb8"
+  },
+  "278": {
+   "couples": [
+    {
+     "fiche": "C34SB11H",
+     "uid": "SENAT-AMD-S2025-2026-138-I-1038"
+    }
+   ],
+   "empreinte": "b8040b79ed750b7f968f15d795ad9fd2a6c0d1d5422367847548a9a601e255e4"
+  },
+  "279": {
+   "couples": [
+    {
+     "fiche": "PVXI4R6V",
+     "uid": "SENAT-AMD-S2024-2025-352-COM-47"
+    }
+   ],
+   "empreinte": "74780b4ec1cb91928d0546f1ee0549bbbde6994ac80613112ab3ef0c748dcd20"
+  },
+  "280": {
+   "couples": [
+    {
+     "fiche": "GVT1JSG3",
+     "uid": "AMANR5L17PO59048B1906P2D1N002077"
+    },
+    {
+     "fiche": "GVT1JSG3",
+     "uid": "AMANR5L17PO838901B1906P2D1N003557"
+    }
+   ],
+   "empreinte": "537f92d72260b3fda1ac711f8b14ee538718cba6546c304f896eb9ba46429aaa"
+  },
+  "281": {
+   "couples": [
+    {
+     "fiche": "UVPEUMJ3",
+     "uid": "SENAT-AMD-S2024-2025-129-400"
+    }
+   ],
+   "empreinte": "0c29859b2dda7dac1b7d4ac5a9f099c9cdf5edd188b1a41958efa258c3e96965"
+  },
+  "282": {
+   "couples": [
+    {
+     "fiche": "C34WG9DV",
+     "uid": "SENAT-AMD-S2025-2026-138-II-1295"
+    }
+   ],
+   "empreinte": "a3cab1e1486ee08ec0631d69af67dd5ffe5df897963e6b6ec2bef12757073556"
+  },
+  "283": {
+   "couples": [
+    {
+     "fiche": "W3UWQAEV",
+     "uid": "SENAT-AMD-S2022-2023-737-302"
+    }
+   ],
+   "empreinte": "c1887daad0919a9bc82887a73fd53db3a4114f027ecd5fccc9e03ea94a9491b0"
+  },
+  "284": {
+   "couples": [
+    {
+     "fiche": "JVDP6O0V",
+     "uid": "SENAT-AMD-S2023-2024-77-572"
+    }
+   ],
+   "empreinte": "e6000d2a6e7c50dff4d1cc74dcc53ccd0e0f3f33f17cfd4e73fff98d8fafa2d6"
+  },
+  "285": {
+   "couples": [
+    {
+     "fiche": "C34WG9DV",
+     "uid": "AMANR5L17PO59048B1906P2D1N000210"
+    }
+   ],
+   "empreinte": "86258bab37e9b72f850cee7c5196c6ceff7707aea5b5e6046db2b942a0e06a73"
+  },
+  "286": {
+   "couples": [
+    {
+     "fiche": "DVS227AV",
+     "uid": "SENAT-AMD-S2023-2024-635-178"
+    }
+   ],
+   "empreinte": "91cb278e6d68ddc994c48c36c349297c415ed31679d0a51d7163463d0b8c439b"
+  },
+  "287": {
+   "couples": [
+    {
+     "fiche": "C34WG9DV",
+     "uid": "AMANR5L17PO838901B1906P2D1N000898"
+    }
+   ],
+   "empreinte": "7a9098ffc6be95c3151e7ea708b5e0850a4c5845753c8a7617579da700dcc607"
+  },
+  "288": {
+   "couples": [
+    {
+     "fiche": "YVIFFF9V",
+     "uid": "SENAT-AMD-S2024-2025-129-413"
+    }
+   ],
+   "empreinte": "19428ab5271654ae6652fccf098a4fbd08cc051f762c246a8ca640805da9c534"
+  },
+  "289": {
+   "couples": [
+    {
+     "fiche": "0V5D8ASV",
+     "uid": "SENAT-AMD-S2023-2024-127-I-843"
+    }
+   ],
+   "empreinte": "cdd6159d9b2764fb7b98a21594861952a17815aacf76dfc912e756ce22835126"
+  },
+  "290": {
+   "couples": [
+    {
+     "fiche": "PVXIGDAV",
+     "uid": "SENAT-AMD-S2025-2026-138-I-1038"
+    }
+   ],
+   "empreinte": "1167c9e5f1366642c85ee4c15bcb67706d5d023d61a777774d14d80cc6fb1039"
+  },
+  "291": {
+   "couples": [
+    {
+     "fiche": "A3YP0W43",
+     "uid": "AMANR5L17PO838901B0324P2D1N002451"
+    },
+    {
+     "fiche": "A3YP0W43",
+     "uid": "AMANR5L17PO59048B0324P2D1N002348"
+    }
+   ],
+   "empreinte": "c9c9ef1f877c0624c8e10010de7615c0d51c40b8a8992f2a7235854d2215a0b8"
+  },
+  "292": {
+   "couples": [
+    {
+     "fiche": "6VBQQP6V",
+     "uid": "SENAT-AMD-S2023-2024-635-177"
+    }
+   ],
+   "empreinte": "db662db7808c5bc0037e1ed19b5d52036795de8431c8fcbb74faf37a9d52e8a7"
+  },
+  "293": {
+   "couples": [
+    {
+     "fiche": "UHQ1GS9V",
+     "uid": "SENAT-AMD-S2025-2026-122-1345"
+    }
+   ],
+   "empreinte": "fbfe5f62b7b902214aef2f817d91eee294801322451e0ac0442332ca73955cb5"
+  },
+  "294": {
+   "couples": [
+    {
+     "fiche": "2VRWYGUH",
+     "uid": "AMANR5L17PO420120B0325P0D1N000221"
+    }
+   ],
+   "empreinte": "5192b4cfdf6917ebda5e6724bcb2f3f41266a08d6e6725462a568607f851586a"
+  },
+  "295": {
+   "couples": [
+    {
+     "fiche": "YVNWTAKV",
+     "uid": "AMANR5L17PO838901B0325P0D1N001989"
+    }
+   ],
+   "empreinte": "20195577fe05630aab2f113a73159d0401f27a49c31ae9ae8b04cfed6e479994"
+  },
+  "296": {
+   "couples": [
+    {
+     "fiche": "OHZA8X53",
+     "uid": "SENAT-AMD-S2023-2024-127-I-1198"
+    }
+   ],
+   "empreinte": "eb5191de4cc06428fa0e0739cd651012bd28163eda9e2e4cdef543ffe26f1fff"
+  },
+  "297": {
+   "couples": [
+    {
+     "fiche": "UHQ1UMXV",
+     "uid": "SENAT-AMD-S2025-2026-138-II-1256"
+    }
+   ],
+   "empreinte": "1730646ef5d072cdb04f8a789b3f68d5ce0664d8744a122b1b7735f55c7f9dcd"
+  },
+  "298": {
+   "couples": [
+    {
+     "fiche": "0V2PIKMV",
+     "uid": "AMANR5L17PO838901B0324P2D1N003713"
+    }
+   ],
+   "empreinte": "d2abb751283dd4c11cc1e95e34e886488353e579c0fce743606292cdbab44039"
+  },
+  "299": {
+   "couples": [],
+   "empreinte": "f0852e28bfb171bc18396d5a65ba7b9cac7c77fce87c77df99680ab0f5319beb"
+  },
+  "300": {
+   "couples": [
+    {
+     "fiche": "QV7OYJ2V",
+     "uid": "SENAT-AMD-S2023-2024-127-I-497"
+    }
+   ],
+   "empreinte": "651c643687e865e3ea78114a2c439781a2720c2d71f48765ae627e8fe18c6e08"
+  },
+  "301": {
+   "couples": [
+    {
+     "fiche": "UHQ1FTLV",
+     "uid": "AMANR5L17PO838901B0324P1D1N003256"
+    }
+   ],
+   "empreinte": "125471cfdace6037df62fdc94be012748b39a87b17854adc9196b242ddeab6d8"
+  },
+  "302": {
+   "couples": [
+    {
+     "fiche": "LV1DYN43",
+     "uid": "SENAT-AMD-S2022-2023-607-COM-325"
+    }
+   ],
+   "empreinte": "590e98fe0ad8dfb54d2441970502570f3a765da54bc4659b6558165bc91852fd"
+  },
+  "303": {
+   "couples": [
+    {
+     "fiche": "2VRWYGUH",
+     "uid": "AMANR5L17PO420120B0325P0D1N000311"
+    }
+   ],
+   "empreinte": "0436ce1bb2c0d9b9c9c3a28a20b341e77abc6f82552a992878c9ba4b2d79b845"
+  },
+  "304": {
+   "couples": [
+    {
+     "fiche": "X3CFR4T3",
+     "uid": "SENAT-AMD-S2023-2024-127-II-900"
+    }
+   ],
+   "empreinte": "23b0cab21cf4839f11e0a2efbb1924a9231880c93ade6cb9e3991b087927ee6b"
+  },
+  "305": {
+   "couples": [
+    {
+     "fiche": "OHZUIPFV",
+     "uid": "AMANR5L17PO838901B0324P2D1N001807"
+    }
+   ],
+   "empreinte": "4ce50721d9c54d84b08e221ffb27e28ba48249494a56d087c5ab683ceffdd8b1"
+  },
+  "306": {
+   "couples": [
+    {
+     "fiche": "Y3K4775H",
+     "uid": "SENAT-AMD-S2024-2025-143-I-1532"
+    }
+   ],
+   "empreinte": "8a2b87a4cdebf68c9c6c6cd98152f84123279ced4cc76efab8734294bedfde33"
+  },
+  "307": {
+   "couples": [
+    {
+     "fiche": "C34WG9DV",
+     "uid": "SENAT-AMD-S2025-2026-138-II-157"
+    }
+   ],
+   "empreinte": "a7cb517a71574800d264636f7b8f4f5d80e99f8fec574e72479f73625e6940b0"
+  },
+  "308": {
+   "couples": [
+    {
+     "fiche": "SVFQB65H",
+     "uid": "SENAT-AMD-S2023-2024-127-I-1710"
+    }
+   ],
+   "empreinte": "510d810731b9cd20104dd012d06bc6cd6d77bfa435dab3f96f29ed8cd200d79f"
+  },
+  "309": {
+   "couples": [
+    {
+     "fiche": "X3CZCPAV",
+     "uid": "AMANR5L17PO420120B1906P2D1N000041"
+    },
+    {
+     "fiche": "X3CZCPAV",
+     "uid": "AMANR5L17PO838901B1906P2D1N002075"
+    }
+   ],
+   "empreinte": "5e71eea2fbb92e76b72ac653049ba5f11d892d0ee68f8750d3873fe24a542c4f"
+  },
+  "310": {
+   "couples": [
+    {
+     "fiche": "6VBQF9AV",
+     "uid": "AMANR5L17PO838901BTC1191P0D1N001026"
+    }
+   ],
+   "empreinte": "66a71be3bf451e84ab329f48b6a722140f09f1ef24c8f0f7ebeddaaf77a54e10"
+  },
+  "311": {
+   "couples": [
+    {
+     "fiche": "2VRWYGUH",
+     "uid": "AMANR5L17PO420120B0325P0D1N000389"
+    }
+   ],
+   "empreinte": "a89e835dd55f958ecacf80a64adf97a69d8d7b8acfd0cb4410f02166f05b92ed"
+  },
+  "312": {
+   "couples": [
+    {
+     "fiche": "PVXIGDAV",
+     "uid": "SENAT-AMD-S2025-2026-138-I-1117"
+    }
+   ],
+   "empreinte": "5b0ed21be6707e203df342f69276ddfdd102d737090196de1bba302a5bf85dea"
+  },
+  "313": {
+   "couples": [
+    {
+     "fiche": "2VRWYGUH",
+     "uid": "SENAT-AMD-S2024-2025-129-871"
+    }
+   ],
+   "empreinte": "d564fa7b4f03de2d4da19ba6e36d41119a83dfa4ddaddfa648caf1c2b932b679"
+  },
+  "314": {
+   "couples": [],
+   "empreinte": "dfeb2b875e0ccd4c742e891ec5524140e1b570e87312f611e69ef29552b5c861"
+  },
+  "315": {
+   "couples": [
+    {
+     "fiche": "C34WRXPV",
+     "uid": "SENAT-AMD-S2025-2026-138-II-1177"
+    }
+   ],
+   "empreinte": "05645c252411a60d31070afcb194d2a7ae9d4ab08703878ec5feeb3af837b9ef"
+  },
+  "316": {
+   "couples": [
+    {
+     "fiche": "0V5DFUZV",
+     "uid": "SENAT-AMD-S2023-2024-77-155"
+    }
+   ],
+   "empreinte": "511d45889c977704c66bfc04e12a631c1d78d1ecd5db58c4d70d5d6e4571fefc"
+  },
+  "317": {
+   "couples": [
+    {
+     "fiche": "Y3G7X5IV",
+     "uid": "SENAT-AMD-S2025-2026-138-I-737"
+    }
+   ],
+   "empreinte": "a2677b27fea555396961d2302353269b0830140c178f5556e5f249c91bf280bb"
+  },
+  "318": {
+   "couples": [
+    {
+     "fiche": "C34WG9DV",
+     "uid": "AMANR5L17PO838901B1906P2D1N000442"
+    }
+   ],
+   "empreinte": "20aac0505a03439859a760668f34ce8e932cedc047c456ff25d73ed462351d31"
+  },
+  "319": {
+   "couples": [
+    {
+     "fiche": "Y3K4RZDH",
+     "uid": "AMANR5L17PO838901B0325P0D1N001927"
+    }
+   ],
+   "empreinte": "588cba76d314b58d207a14d0927b02ff411dd94a908937d3c258f5375495299d"
+  },
+  "320": {
+   "couples": [
+    {
+     "fiche": "YVIFFF9V",
+     "uid": "SENAT-AMD-S2024-2025-129-401"
+    }
+   ],
+   "empreinte": "997d1d05ac9156faa8686e0ee9ed45fdf1c1e6b0e8aaed970674988452001ede"
+  },
+  "321": {
+   "couples": [
+    {
+     "fiche": "0V5XL0DH",
+     "uid": "AMANR5L17PO838901B1906P1D1N001026"
+    }
+   ],
+   "empreinte": "449fb028f970d765d160217d876d6a3c21ba22cd97a2f90ddcf6d2720b65b689"
+  },
+  "322": {
+   "couples": [
+    {
+     "fiche": "UHQF1FCV",
+     "uid": "SENAT-AMD-S2025-2026-138-I-1996"
+    }
+   ],
+   "empreinte": "0e58bf3a3b2881e36bfee34c2de21636b73a289a33094929b37ecac083cea04a"
+  },
+  "323": {
+   "couples": [
+    {
+     "fiche": "Y3G7WNAV",
+     "uid": "SENAT-AMD-S2024-2025-129-809"
+    }
+   ],
+   "empreinte": "063a43f85492e0a7d5232d6858351a18e9eb79ada1abc7085a47aae62761f1f9"
+  },
+  "324": {
+   "couples": [
+    {
+     "fiche": "Y3K4RZDH",
+     "uid": "AMANR5L17PO838901B0325P0D1N002219"
+    }
+   ],
+   "empreinte": "70735f12cca8fee88929d84bca3cb66efa4a52227cb7137e3b04b024b7879821"
+  },
+  "325": {
+   "couples": [
+    {
+     "fiche": "YVNFK1J3",
+     "uid": "SENAT-AMD-S2022-2023-710-COM-110"
+    }
+   ],
+   "empreinte": "dec961fca771f5363344673f42e8c08a946e44932b16468ded2b3f8582d92900"
+  },
+  "326": {
+   "couples": [
+    {
+     "fiche": "YVNWTMNV",
+     "uid": "SENAT-AMD-S2023-2024-639-COM-444"
+    }
+   ],
+   "empreinte": "cac28d5022963a212ce98ba26d2279a237a26d84ee51109ad9db9038451a4502"
+  },
+  "327": {
+   "couples": [
+    {
+     "fiche": "W3UW65EV",
+     "uid": "SENAT-AMD-S2023-2024-127-II-780"
+    }
+   ],
+   "empreinte": "7cd2bcd4425a2e6c58362dbd3b2f50395cc08a380f0a9646df85d2340a0ccb6c"
+  },
+  "328": {
+   "couples": [],
+   "empreinte": "d8607984cdc79f61f666c2a8659d69bd2f72c81be1fc04c4957818bd3407d15e"
+  },
+  "329": {
+   "couples": [
+    {
+     "fiche": "0V5D8ASV",
+     "uid": "SENAT-AMD-S2023-2024-127-I-700"
+    }
+   ],
+   "empreinte": "768a76dd6e74e5c1e34c427b09033a23a9c277400a3914a18ff46979af78f389"
+  },
+  "330": {
+   "couples": [
+    {
+     "fiche": "UHQ1UMXV",
+     "uid": "SENAT-AMD-S2025-2026-138-II-1282"
+    }
+   ],
+   "empreinte": "f9c4b253d229e8ecb869f1907b2bc910b6f3be5a2704ff3cf886423a815af8f1"
+  },
+  "331": {
+   "couples": [
+    {
+     "fiche": "2VRWYGUH",
+     "uid": "AMANR5L17PO420120B0325P0D1N000390"
+    }
+   ],
+   "empreinte": "aba81e2a6bb6f5681be3f1dd8883dd9c0d09f4b2cb7cd29e53301e2f47724ff8"
+  },
+  "332": {
+   "couples": [
+    {
+     "fiche": "0VES1R9H",
+     "uid": "SENAT-AMD-S2025-2026-24-COM-46"
+    }
+   ],
+   "empreinte": "fc2f80eab9afc82caeae01bc9f403fe80b55b75f73694ce9b8f4dd096c3eecbc"
+  },
+  "333": {
+   "couples": [
+    {
+     "fiche": "LV1DYN43",
+     "uid": "SENAT-AMD-S2022-2023-607-COM-155"
+    }
+   ],
+   "empreinte": "1aac1ecac0b404a4b831e9904ac80d61e018f17c5f3bd1b04e33ee97969e975d"
+  },
+  "334": {
+   "couples": [],
+   "empreinte": "de1e7e94ec6802a5b9dce94b540d1a5c64d89b1e5af1a56641e93a1a2f003214"
+  },
+  "335": {
+   "couples": [
+    {
+     "fiche": "0VESS4MH",
+     "uid": "SENAT-AMD-S2024-2025-129-1157"
+    }
+   ],
+   "empreinte": "32ad0933d8f869ab19a210c77eb512ed3dde5b51be716749adf745b95e07b452"
+  },
+  "336": {
+   "couples": [
+    {
+     "fiche": "2VRWYGUH",
+     "uid": "AMANR5L17PO420120B0325P0D1N001274"
+    }
+   ],
+   "empreinte": "567f2ff26c03861bdf6d77ff118109a8a16e924d582e35a98cdc5dd69f0390e8"
+  },
+  "337": {
+   "couples": [
+    {
+     "fiche": "YVNWR04V",
+     "uid": "AMANR5L17PO59051B0907P0D1N000217"
+    }
+   ],
+   "empreinte": "f0043a1ea5e5b5c3ca36abdc1123a77ac9942e22e0a8c335389caee4c10b9a98"
+  },
+  "338": {
+   "couples": [],
+   "empreinte": "c80ee4607c140054e7d061a54c0860a93f38762e9232630dd1d4cd04b2461ce9"
+  },
+  "339": {
+   "couples": [
+    {
+     "fiche": "Q36AUOQV",
+     "uid": "AMANR5L17PO838901B0324P1D1N000875"
+    },
+    {
+     "fiche": "Q36AUOQV",
+     "uid": "AMANR5L17PO59048B0324P1D1N000022"
+    }
+   ],
+   "empreinte": "5652adc431b29b935905bff3c1f9be0b4db73d40940b815bbb1b6fce5c8a7a8a"
+  },
+  "340": {
+   "couples": [
+    {
+     "fiche": "Y3K4RZDH",
+     "uid": "AMANR5L17PO838901B0325P0D1N000865"
+    }
+   ],
+   "empreinte": "bc0ce088a9e8e609c047edb72bd9e22768914a9071fa0eae444a464bf2c95f25"
+  },
+  "341": {
+   "couples": [
+    {
+     "fiche": "C34WG9DV",
+     "uid": "SENAT-AMD-S2025-2026-138-II-677"
+    }
+   ],
+   "empreinte": "1f50e8b0d50230d8503d4e4be718631e2c21f5e9b5f3f998d8d6f2c2d1152bcb"
+  },
+  "342": {
+   "couples": [
+    {
+     "fiche": "ZV92Y94H",
+     "uid": "SENAT-AMD-S2023-2024-192-COM-2"
+    }
+   ],
+   "empreinte": "253f505d560f2ae23e51bb0ed31a56805314153237038bb726b3f898daf79333"
+  },
+  "343": {
+   "couples": [
+    {
+     "fiche": "LV1DYN43",
+     "uid": "SENAT-AMD-S2022-2023-737-114"
+    }
+   ],
+   "empreinte": "6300860176572ee21a062791f70adafdaeafa0ac6d7e28cdb8a4b7fc74bd3d21"
+  },
+  "344": {
+   "couples": [
+    {
+     "fiche": "GVT1URL3",
+     "uid": "SENAT-AMD-S2023-2024-192-COM-2"
+    }
+   ],
+   "empreinte": "44f9471b43b4d964f0f5c5832b2e6f617e42ffd8bdf8003e34c1f31f2862a0e2"
+  },
+  "345": {
+   "couples": [
+    {
+     "fiche": "0V5DRQQV",
+     "uid": "AMANR5L17PO59048B0324P2D1N001808"
+    },
+    {
+     "fiche": "0V5DRQQV",
+     "uid": "AMANR5L17PO838901B0324P2D1N002198"
+    }
+   ],
+   "empreinte": "a58ddb69e213438614730dcbeb331b313761e2a1d3a0ee6643afb3bc5e5970c2"
+  },
+  "346": {
+   "couples": [
+    {
+     "fiche": "A3YU2NDV",
+     "uid": "SENAT-AMD-S2025-2026-122-556"
+    }
+   ],
+   "empreinte": "3a2132c1c89f889dab356b9fce285f4de1664beab668f87ee9dc94603f0aba17"
+  },
+  "347": {
+   "couples": [
+    {
+     "fiche": "X3CZJEYV",
+     "uid": "AMANR5L17PO838901B0622P0D1N000402"
+    }
+   ],
+   "empreinte": "3633f7850ffca9e1e152f6fcec03765788d1bee407a3be51ae23fdec46b43127"
+  },
+  "348": {
+   "couples": [
+    {
+     "fiche": "C34WG9DV",
+     "uid": "AMANR5L17PO838901B1906P2D1N003084"
+    }
+   ],
+   "empreinte": "6fa8f768fa816912c2c08b42659f1d91538034033fd5a446a26b74ee808007a4"
+  },
+  "349": {
+   "couples": [
+    {
+     "fiche": "Y3K4YBDH",
+     "uid": "SENAT-AMD-S2025-2026-26-3"
+    }
+   ],
+   "empreinte": "a9c23d81c714ca72eab6c990020cde020a539a268d76c2b9620ab71822dd3717"
+  },
+  "350": {
+   "couples": [
+    {
+     "fiche": "Y3K4RZDH",
+     "uid": "SENAT-AMD-S2024-2025-129-1156"
+    }
+   ],
+   "empreinte": "cb6322e18ff3b2f5e1ebf8673dc82a5abe13bdb205e5dbe13b76f96b141bd56c"
+  },
+  "351": {
+   "couples": [
+    {
+     "fiche": "UHQ1UMXV",
+     "uid": "AMANR5L17PO59048B1906P2D1N002261"
+    },
+    {
+     "fiche": "UHQ1UMXV",
+     "uid": "AMANR5L17PO838901B1906P2D1N000987"
+    }
+   ],
+   "empreinte": "a78da20b095e85cda991685107c492d66167d91cef1fad7b1857d04d08899f77"
+  },
+  "352": {
+   "couples": [
+    {
+     "fiche": "GVTUDU23",
+     "uid": "AMANR5L17PO838901B0324P2D1N001527"
+    }
+   ],
+   "empreinte": "f5850428300f87ae19c9aafb1b8741561ad607345f454106cb3c51846ace81ee"
+  },
+  "353": {
+   "couples": [
+    {
+     "fiche": "Y3G7CMIV",
+     "uid": "SENAT-AMD-S2024-2025-254-32"
+    }
+   ],
+   "empreinte": "7a2ca7dcc1336188551d03f47016b5cbd0fca2162fda1f21475bb131a7deddfa"
+  },
+  "354": {
+   "couples": [
+    {
+     "fiche": "C34WG9DV",
+     "uid": "AMANR5L17PO59048B1906P2D1N002392"
+    }
+   ],
+   "empreinte": "1c488d1a22e4e15fed932a28df4f45d2c29fcd4909e393d44bfd5c893ebba95f"
+  },
+  "355": {
+   "couples": [],
+   "empreinte": "9a0e29586315da3a8cd6110fa22bb3b4b34cc572a1e1bef429f04aa0adafd2e6"
+  },
+  "356": {
+   "couples": [
+    {
+     "fiche": "DVS2BXXV",
+     "uid": "SENAT-AMD-S2025-2026-122-1277"
+    }
+   ],
+   "empreinte": "0460b8c45db5a5c4d3d958b54e4e32ea6f7eafb7d30386ad2d65ccf3d382fe78"
+  },
+  "357": {
+   "couples": [
+    {
+     "fiche": "9V0K2K8V",
+     "uid": "SENAT-AMD-S2025-2026-122-1535"
+    }
+   ],
+   "empreinte": "a80dfe29ab726475023694a7f0157373ca206d2540ecf053974f3a825b93c1fd"
+  },
+  "358": {
+   "couples": [
+    {
+     "fiche": "SVFTZNBH",
+     "uid": "AMANR5L17PO419610B0905P0D1N000103"
+    }
+   ],
+   "empreinte": "12e3d9e430cd6736ea8011fde3015f5b5e80287e8cfb9703e94d6ceef4a53d10"
+  },
+  "359": {
+   "couples": [
+    {
+     "fiche": "ZV9R7PK3",
+     "uid": "SENAT-AMD-S2025-2026-112-71"
+    }
+   ],
+   "empreinte": "d94ba9d74afda627ca02d8dbdb757d68846b84646a82ab26fb0c7bd49fb6b5d9"
+  },
+  "360": {
+   "couples": [
+    {
+     "fiche": "GVTUDU23",
+     "uid": "SENAT-AMD-S2024-2025-143-I-827"
+    }
+   ],
+   "empreinte": "7c87db73f64323fc12c9a25134d12f79f2e965010ef2d8ead080290ca1a092fe"
+  },
+  "361": {
+   "couples": [
+    {
+     "fiche": "PVXIPXWV",
+     "uid": "SENAT-AMD-S2024-2025-129-809"
+    }
+   ],
+   "empreinte": "063a43f85492e0a7d5232d6858351a18e9eb79ada1abc7085a47aae62761f1f9"
+  },
+  "362": {
+   "couples": [
+    {
+     "fiche": "YVNWR04V",
+     "uid": "AMANR5L17PO59051B0907P0D1N000147"
+    }
+   ],
+   "empreinte": "72dd502b8b48f70969b01d775fd7abae3bdd2113ac36e1732c1f04a322b4ad27"
+  },
+  "363": {
+   "couples": [],
+   "empreinte": "795b9d7283ee3af5ee4c0155de84c6a3b6d5f2aa5466f176ff40346cd4dd505f"
+  },
+  "364": {
+   "couples": [
+    {
+     "fiche": "LV1DYN43",
+     "uid": "SENAT-AMD-S2022-2023-737-137"
+    }
+   ],
+   "empreinte": "f90c44b70ea119051b5d7e5f606974cc52804c24397befd61719d433edc4fcb8"
+  },
+  "365": {
+   "couples": [
+    {
+     "fiche": "A3YUY0RV",
+     "uid": "SENAT-AMD-S2025-2026-138-I-1659"
+    }
+   ],
+   "empreinte": "128ad62017c65b616a735d4eb3b028f7cf4748824c485cd9ad2cbf56f72411dc"
+  },
+  "366": {
+   "couples": [
+    {
+     "fiche": "C34WG9DV",
+     "uid": "AMANR5L17PO59048B1906P2D1N001599"
+    },
+    {
+     "fiche": "C34WG9DV",
+     "uid": "AMANR5L17PO838901B1906P2D1N000500"
+    }
+   ],
+   "empreinte": "c506225bf22a91781f6e35f791e41d98dfce2b89ca95195f872845a4f47040a5"
+  },
+  "367": {
+   "couples": [
+    {
+     "fiche": "C34WG9DV",
+     "uid": "AMANR5L17PO59048B1906P2D1N001809"
+    }
+   ],
+   "empreinte": "6a8b9e4c1b9c6dbd2cd200659ea1901f68fc80cd6235e97a09cb8198288adb2b"
+  },
+  "368": {
+   "couples": [
+    {
+     "fiche": "QV7T965H",
+     "uid": "SENAT-AMD-S2025-2026-138-I-968"
+    }
+   ],
+   "empreinte": "c2395cdd9050059b27fff1fe30e3cf8edf4e41536adf6713d9f178234cd40c0c"
+  },
+  "369": {
+   "couples": [
+    {
+     "fiche": "Y3K4RZDH",
+     "uid": "SENAT-AMD-S2024-2025-129-531"
+    }
+   ],
+   "empreinte": "7530a191a9634afe1a35bceca8903d81e92097ce1df24a9491dff096e0726efa"
+  },
+  "370": {
+   "couples": [
+    {
+     "fiche": "2VRWYGUH",
+     "uid": "AMANR5L17PO838901B0538P0D1N000103"
+    }
+   ],
+   "empreinte": "f7244944727a2fb2f2668fa6101e625e22f13e01265476c8109ab2af000b028a"
+  },
+  "371": {
+   "couples": [
+    {
+     "fiche": "0V2LEUWH",
+     "uid": "AMANR5L17PO838901B0324P1D1N001424"
+    }
+   ],
+   "empreinte": "cceefc83aa95fe511ef3e313ae7c4cb87a14683d6f0923f2e49222dab6874c2d"
+  },
+  "372": {
+   "couples": [
+    {
+     "fiche": "Y3K4RZDH",
+     "uid": "SENAT-AMD-S2024-2025-129-1092"
+    }
+   ],
+   "empreinte": "405820465331a0e80693a2b806ad23baea6bf41956351a580e5d6ba50b49a8e9"
+  },
+  "373": {
+   "couples": [],
+   "empreinte": "9171a4c727e91c33e62cf179335717bd65d5b5f80511e7ccdc59cd3ce8fc6a98"
+  },
+  "374": {
+   "couples": [
+    {
+     "fiche": "EVJ6KYY3",
+     "uid": "AMANR5L17PO59048B0324P1D1N000518"
+    }
+   ],
+   "empreinte": "01cd86a56be6aeb1d1059035ff6b4dbf4c9fe6bf6caa82b608130ac80ed2f8ba"
+  },
+  "375": {
+   "couples": [
+    {
+     "fiche": "6VBQF9AV",
+     "uid": "AMANR5L17PO838901B1906P2D1N001774"
+    }
+   ],
+   "empreinte": "9975e3686625a0b8e09b698e913dd48c35d03425b2c719c69dfbf2ba68620b89"
+  },
+  "376": {
+   "couples": [
+    {
+     "fiche": "C34WG9DV",
+     "uid": "AMANR5L17PO838901B1906P2D1N000363"
+    }
+   ],
+   "empreinte": "77ccbedd8b0d7f3df8c5ec8ca858cab646a3987181be26e54685a1769c44963b"
+  },
+  "377": {
+   "couples": [],
+   "empreinte": "41f8d96eaf948c06698eabe98f18928cc9430a6ef4fee9464675e05c0e029fc2"
+  },
+  "378": {
+   "couples": [],
+   "empreinte": "4ff37d1106f1438381526afd06e41cee0162f9dd300b637d2ddb22fdb828bb61"
+  },
+  "379": {
+   "couples": [
+    {
+     "fiche": "OHZAQ0L3",
+     "uid": "SENAT-AMD-S2023-2024-77-134"
+    }
+   ],
+   "empreinte": "99074f498ee5ca9a6078dc992665ecf8532e1298ffd55cf6c4c1b547fe8856e3"
+  },
+  "380": {
+   "couples": [],
+   "empreinte": "01a07803d9fbc2901dfeb816ec58d2aa124b06554a25a9d2782af900a0cbf919"
+  },
+  "381": {
+   "couples": [
+    {
+     "fiche": "9V0K9XOV",
+     "uid": "AMANR5L17PO838901B1906P1D1N001916"
+    }
+   ],
+   "empreinte": "9483f541d342f9607a8673613ff34ce51712e0cbe51ad48c53119dd4d30ece09"
+  },
+  "382": {
+   "couples": [
+    {
+     "fiche": "QV7T4D7H",
+     "uid": "SENAT-AMD-S2024-2025-129-510"
+    }
+   ],
+   "empreinte": "0d2435634d7c7526695c10712fcfef18cd0e95c7188b76a29bd252999f63fcfd"
+  },
+  "383": {
+   "couples": [
+    {
+     "fiche": "EVJ6KYY3",
+     "uid": "SENAT-AMD-S2024-2025-143-I-256"
+    }
+   ],
+   "empreinte": "486ad07a0366b9de58d74e562e22b5fa2acc5013ddb3cd76c59831c67869a9ff"
+  },
+  "384": {
+   "couples": [],
+   "empreinte": "48df9dd21b51f85e61962318dff90e57d5616c50d351d594e1ce5a7c997c4ff8"
+  },
+  "385": {
+   "couples": [
+    {
+     "fiche": "9V0069MV",
+     "uid": "SENAT-AMD-S2024-2025-129-872"
+    }
+   ],
+   "empreinte": "3d6fb6842d4a3ead24f09c2a823a3c570df78386aec2c0c7afac8273c48b0500"
+  },
+  "386": {
+   "couples": [
+    {
+     "fiche": "YVNWTAKV",
+     "uid": "AMANR5L17PO838901B0325P0D1N001737"
+    }
+   ],
+   "empreinte": "2c8a33814b1c1730f33a78cd42b4bb45d4078b7492b054d7ed853d8a756f4766"
+  },
+  "387": {
+   "couples": [],
+   "empreinte": "b8efe2d9c029e811c7a75e7d5f047f7451b14fb1c5d974acc5dd189487ad848b"
+  },
+  "388": {
+   "couples": [
+    {
+     "fiche": "OHZUREBV",
+     "uid": "SENAT-AMD-S2025-2026-138-I-2405"
+    }
+   ],
+   "empreinte": "778fb95983f7f126c5e8921cd302c41442d827eec913d9600062811a43c0eeac"
+  },
+  "389": {
+   "couples": [
+    {
+     "fiche": "2VRWYGUH",
+     "uid": "AMANR5L17PO838901B0325P0D1N000208"
+    }
+   ],
+   "empreinte": "56499e8b150d5a8828bd4306190306217d2ee20012db145b27d6d12dceb0afb7"
+  },
+  "390": {
+   "couples": [
+    {
+     "fiche": "C34SB11H",
+     "uid": "SENAT-AMD-S2025-2026-138-I-1117"
+    }
+   ],
+   "empreinte": "5485462399323a43d25ad3adab16baaab1e3d3dbf036f3fdc87ebc6aad17f198"
+  },
+  "391": {
+   "couples": [],
+   "empreinte": "1d9ceddb7323e2d9bd2987e56a2ac55eba2266d72f3ac8f7cd05920145ce7280"
+  },
+  "392": {
+   "couples": [
+    {
+     "fiche": "SVFQBALH",
+     "uid": "SENAT-AMD-S2022-2023-607-COM-267"
+    }
+   ],
+   "empreinte": "f55f3198f57ad4f5c870075e84cf90e3d746b35a76e742f7690cb341d1536d4c"
+  },
+  "393": {
+   "couples": [
+    {
+     "fiche": "EVJF1CYH",
+     "uid": "SENAT-AMD-S2023-2024-127-I-497"
+    }
+   ],
+   "empreinte": "a1373c11a430b95ea9c6e386cedb5787d041eca9c408ba9ca959309d38cd6714"
+  },
+  "394": {
+   "couples": [
+    {
+     "fiche": "O386B4BH",
+     "uid": "SENAT-AMD-S2023-2024-639-COM-292"
+    }
+   ],
+   "empreinte": "e8d83d5f18fc3c64766527b8a6e30efed097f63e32b45e2954613c85311e51d1"
+  },
+  "395": {
+   "couples": [],
+   "empreinte": "f9b10fe375bef425bdff2dcb146b9448ad51e41799c4bc1db7925cc69c581dd4"
+  },
+  "396": {
+   "couples": [
+    {
+     "fiche": "YVIFTDYV",
+     "uid": "AMANR5L17PO420120B0325P0D1N001235"
+    }
+   ],
+   "empreinte": "52c668fa38ef71e478ff213dd5ceffe3c1f368041a35b12e13edd7982f2055d2"
+  },
+  "397": {
+   "couples": [],
+   "empreinte": "948c549fb879885ad535cdc994333928b05885e32b44705abca23cdb164583cd"
+  },
+  "398": {
+   "couples": [
+    {
+     "fiche": "UVPEUMJ3",
+     "uid": "SENAT-AMD-S2024-2025-129-531"
+    }
+   ],
+   "empreinte": "29059f41a8c0c88bd105283c025c831af77ea883159308605525fa299b617e9f"
+  },
+  "399": {
+   "couples": [
+    {
+     "fiche": "QV7T965H",
+     "uid": "AMANR5L17PO838901B1906P1D1N003765"
+    }
+   ],
+   "empreinte": "20d41cca63597dd874a4d8c95a8d8c5d3f6ce7370f435d308d22d521111c0769"
+  },
+  "400": {
+   "couples": [
+    {
+     "fiche": "YVN4WGP3",
+     "uid": "SENAT-AMD-S2025-2026-763-640"
+    }
+   ],
+   "empreinte": "5366ef2e567faaf9754fe7d84aa09a67a37a740c1ac3ecb975172910ffceaa88"
+  },
+  "401": {
+   "couples": [
+    {
+     "fiche": "6VBQF9AV",
+     "uid": "AMANR5L17PO419604B1906P2D1N000270"
+    }
+   ],
+   "empreinte": "798e737e44592cbf51009fa3a82563770933938cabd68417e5ab4ddfd33e2416"
+  },
+  "402": {
+   "couples": [
+    {
+     "fiche": "Q36A62IV",
+     "uid": "AMANR5L17PO838901B1907P0D1N002107"
+    }
+   ],
+   "empreinte": "3f1d56b54e9da685ef0af92b6c24c10d38c08cede3e299a6b12ca324a9921154"
+  },
+  "403": {
+   "couples": [],
+   "empreinte": "67b952259c642c6dc13e72345478513450fb01a285240e7d48d29f58f298acbc"
+  },
+  "404": {
+   "couples": [
+    {
+     "fiche": "C34WG9DV",
+     "uid": "AMANR5L17PO838901B1906P2D1N003091"
+    }
+   ],
+   "empreinte": "8fed063e995c0fef0008cec242345b56091390d10aa96359af1098b5e9312761"
+  },
+  "405": {
+   "couples": [
+    {
+     "fiche": "0V2LLF7H",
+     "uid": "SENAT-AMD-S2024-2025-143-I-1557"
+    }
+   ],
+   "empreinte": "976428119928d91d79b57efdca31845e4974eb733afe58b51f143fae19413e83"
+  },
+  "406": {
+   "couples": [
+    {
+     "fiche": "9V0K2K8V",
+     "uid": "SENAT-AMD-S2025-2026-122-170"
+    }
+   ],
+   "empreinte": "c39a797e896534151887ceb15e4e4dd91b14599d69d87f5eb6d1877d11ed3661"
+  },
+  "407": {
+   "couples": [
+    {
+     "fiche": "0VESS4MH",
+     "uid": "SENAT-AMD-S2024-2025-129-401"
+    }
+   ],
+   "empreinte": "b10c7aa8ef0fd6954959a2561b0d869c7ed1e6992a677807868b5625d153dbc8"
+  },
+  "408": {
+   "couples": [
+    {
+     "fiche": "C34WG9DV",
+     "uid": "AMANR5L17PO59048B1906P2D1N000460"
+    }
+   ],
+   "empreinte": "de1595c62a877e841500f12671573ef18134d0cbca357b5d16cdd4f225f315ef"
+  },
+  "409": {
+   "couples": [
+    {
+     "fiche": "EVJ6KYY3",
+     "uid": "SENAT-AMD-S2024-2025-143-I-315"
+    }
+   ],
+   "empreinte": "dd6b18403d3c6ca057cbc91116585b78f78041ae0e383dc2fe5a2990b48b2ea7"
+  },
+  "410": {
+   "couples": [
+    {
+     "fiche": "9V0K9XOV",
+     "uid": "AMANR5L17PO838901B1906P1D1N002309"
+    }
+   ],
+   "empreinte": "4c203614ad2950f6293555861a5dbda533f4c99e155427b476534052e0391d98"
+  },
+  "411": {
+   "couples": [],
+   "empreinte": "61724d164e4b6084ffc6346dcaedaf31b5c6230d71959cd0abc0028b12567bd8"
+  },
+  "412": {
+   "couples": [
+    {
+     "fiche": "UHQF1FCV",
+     "uid": "AMANR5L17PO838901B2247P0D1N001569"
+    }
+   ],
+   "empreinte": "1084bbd9f1e2fdc56b28df63c90313a375d2f32032fcdf4d4e00e858bd6189c2"
+  },
+  "413": {
+   "couples": [
+    {
+     "fiche": "UHQ17MKV",
+     "uid": "AMANR5L17PO838901B0324P2D1N001485"
+    }
+   ],
+   "empreinte": "0196274f464d855518d36d55f0c0f601c841ba07a8c4260997346bb41521fde1"
+  },
+  "414": {
+   "couples": [
+    {
+     "fiche": "2VRWYGUH",
+     "uid": "AMANR5L17PO420120B0325P0D1N001270"
+    }
+   ],
+   "empreinte": "051a5d33ae9ba8a2d393c95beb5b795c41e555b7f47a1c0874b2ecf32d657fac"
+  },
+  "415": {
+   "couples": [
+    {
+     "fiche": "A3YUY0RV",
+     "uid": "SENAT-AMD-S2025-2026-138-II-136"
+    }
+   ],
+   "empreinte": "aefe0dcb7a8862c9ed638f3533f4a6c6c0092236bb810f4b16b2d4d531eacd68"
+  },
+  "416": {
+   "couples": [
+    {
+     "fiche": "GVT1JSG3",
+     "uid": "AMANR5L17PO838901B1906P2D1N002623"
+    }
+   ],
+   "empreinte": "2184a7243d2cb27066fed590a11c7c33b59772ce4aab3f881198de07e743abf6"
+  },
+  "417": {
+   "couples": [
+    {
+     "fiche": "C34WGMSV",
+     "uid": "SENAT-AMD-S2024-2025-694-15"
+    }
+   ],
+   "empreinte": "aa13edb62b2322ddae48f838cf516de95d7fa4630476471e217a3c3d3b978acf"
+  },
+  "418": {
+   "couples": [
+    {
+     "fiche": "0V2PCT5V",
+     "uid": "SENAT-AMD-S2024-2025-143-II-1806"
+    }
+   ],
+   "empreinte": "b05a689e6b1fe274b9cb52fa4a82f876db545c21204e986b4df86c4781600480"
+  },
+  "419": {
+   "couples": [],
+   "empreinte": "11f466b36295fd8711e5de44d1e42465d0a586e62f351bc979692430c9dfeb23"
+  },
+  "420": {
+   "couples": [],
+   "empreinte": "7192d341672a9f0284dda4fa2666b17ea8b947a4f3860433a04548c85cec7067"
+  },
+  "421": {
+   "couples": [
+    {
+     "fiche": "6VBQQFCV",
+     "uid": "SENAT-AMD-S2023-2024-192-COM-2"
+    }
+   ],
+   "empreinte": "06eb7bc0e8157bbce60f7731bba5ae99cb82d86488a5571b72a4ac45a99724da"
+  },
+  "422": {
+   "couples": [
+    {
+     "fiche": "Y3K4RZDH",
+     "uid": "AMANR5L17PO838901B0325P0D1N000546"
+    }
+   ],
+   "empreinte": "30154f0b4c28e559e2a25059b465df061609c66d53add5ef3471c0a75777be51"
+  },
+  "423": {
+   "couples": [
+    {
+     "fiche": "5HASGA9H",
+     "uid": "AMANR5L17PO838901BTC1437P0D1N003009"
+    }
+   ],
+   "empreinte": "a2abd2993fe07f16c583fb1bf72d09e9c932d39962d6aed9a612864845ee6472"
+  },
+  "424": {
+   "couples": [
+    {
+     "fiche": "0VES8MCH",
+     "uid": "AMANR5L17PO838901B0622P0D1N000173"
+    }
+   ],
+   "empreinte": "d8ac5c29974334b172c2520ba309ae57408da3c6a8a062b7faf09e3032997f2a"
+  },
+  "425": {
+   "couples": [
+    {
+     "fiche": "YVIKOO0H",
+     "uid": "SENAT-AMD-S2022-2023-327-22"
+    }
+   ],
+   "empreinte": "c2ef847890f91ff18149faad6ec01e40ed5ba54f1b1b5f77d58d9434ed9ee3e5"
+  },
+  "426": {
+   "couples": [
+    {
+     "fiche": "W3UWY2KV",
+     "uid": "SENAT-AMD-S2022-2023-747-COM-26"
+    }
+   ],
+   "empreinte": "c5d6fbb115628fdeee069ee5fc0e3b34fda09b02a1837fd291f67ff065b0591d"
+  },
+  "427": {
+   "couples": [
+    {
+     "fiche": "QV7T965H",
+     "uid": "SENAT-AMD-S2025-2026-138-I-833"
+    }
+   ],
+   "empreinte": "0781ec2c8ee170e1dffbb532099c250a587ea5b9dc2d9549da69d2c51588654b"
+  },
+  "428": {
+   "couples": [
+    {
+     "fiche": "DHMWDG1V",
+     "uid": "AMANR5L17PO838901BTC1437P0D1N003009"
+    }
+   ],
+   "empreinte": "d3f688937c2c5812379e6405a988555d2aecece714616808fb5d2b35ed15b5c0"
+  }
+ }
+}
