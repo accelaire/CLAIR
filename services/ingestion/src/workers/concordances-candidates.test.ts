@@ -9,6 +9,10 @@ const { base } = vi.hoisted(() => ({
   },
 }));
 vi.mock('@prisma/client', () => ({ PrismaClient: vi.fn(() => base), Prisma: { sql: vi.fn() } }));
+vi.mock('../utils/lecture-curseur', () => ({
+  lireParCurseur: (_db: unknown, _requete: unknown, traiter: (l: AsyncIterable<object[]>) => unknown) =>
+    traiter((async function* () { yield [{ id: 'A', dateDepot: '2025-10-20', dossierId: 'D', dispositif: null, expose: MESURE }]; })()),
+}));
 
 import { rechercherConcordances } from './concordances-candidates';
 
@@ -24,9 +28,7 @@ beforeEach(() => {
   base.$queryRaw
     .mockReset()
     .mockResolvedValueOnce(['nouvelle', 'attente', 'jugee', 'demande', 'changee'].map(fiche))
-    .mockResolvedValueOnce([])
-    .mockResolvedValueOnce([{ id: 'A', dateDepot: '2025-10-20', dossierId: 'D', dispositif: null, expose: MESURE }])
-    .mockResolvedValue([]);
+    .mockResolvedValueOnce([]);
   base.amendement.findMany.mockResolvedValue([{ id: 'A', dispositif: null, exposeSommaire: MESURE }]);
   base.$transaction.mockImplementation((f: (tx: typeof base) => unknown) => f(base));
   base.concordance.findMany.mockResolvedValue([

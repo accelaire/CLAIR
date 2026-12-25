@@ -1,11 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { base } = vi.hoisted(() => {
+const { base, lots } = vi.hoisted(() => {
   const table = () => ({ findMany: vi.fn(), createMany: vi.fn(), update: vi.fn(), updateMany: vi.fn(), deleteMany: vi.fn() });
   const tables = { acteurCite: table(), amendementSource: table(), amendementJumeau: table(), ecritureEnAttente: table(), amendement: table() };
-  return { base: { ...tables, $queryRaw: vi.fn(), $transaction: vi.fn(async (f: (tx: unknown) => Promise<void>) => f(tables)) } };
+  return { base: { ...tables, $transaction: vi.fn(async (f: (tx: unknown) => Promise<void>) => f(tables)) }, lots: [] as object[][] };
 });
 vi.mock('@prisma/client', () => ({ PrismaClient: vi.fn(() => base), Prisma: { sql: vi.fn() } }));
+vi.mock('../utils/lecture-curseur', () => ({
+  lireParCurseur: (_db: unknown, _requete: unknown, traiter: (l: AsyncIterable<object[]>) => unknown) =>
+    traiter((async function* () { yield* lots; })()),
+}));
 
 import { comparerLiens, recalculerCitations } from './citations-amendements';
 import { METHODE_CITATIONS } from './citations-regle';
@@ -16,7 +20,7 @@ const amendement = (id: string, expose: string) => ({ id, chambre: 'assemblee', 
 const lien = (id: string, champs: object = {}) => ({ id, retireLe: null, motifRetrait: null, ...champs });
 
 function corpus(...amendements: ReturnType<typeof amendement>[]) {
-  base.$queryRaw.mockResolvedValueOnce(amendements).mockResolvedValueOnce([]);
+  lots.splice(0, lots.length, amendements);
   base.amendement.findMany.mockResolvedValue(amendements.map((a) => ({ id: a.id, exposeSommaire: a.expose })));
 }
 
@@ -25,7 +29,7 @@ beforeEach(() => {
     for (const f of Object.values(t)) f.mockReset();
     t.findMany.mockResolvedValue([]);
   }
-  base.$queryRaw.mockReset();
+  lots.length = 0;
   base.$transaction.mockClear();
   base.acteurCite.findMany.mockResolvedValue([
     { id: 'fnsea', nom: 'FNSEA', ecritures: [{ texte: 'FNSEA' }] },
@@ -95,6 +99,24 @@ describe('recalculerCitations', () => {
     expect(enAttente).toEqual({ aRelire: 1, nouvelles: 0 });
     expect(base.ecritureEnAttente.update.mock.calls).toEqual([[{ where: { cle: 'ligue du machin' }, data: expect.objectContaining({ occurrences: 1 }) }]]);
     expect(base.ecritureEnAttente.deleteMany).toHaveBeenCalledWith({ where: { cle: { in: ['disparu'] }, statut: 'a_relire' } });
+  });
+
+  it('rend la même file quel que soit l’ordre de lecture', async () => {
+    const amendements = [
+      amendement('a1', 'Cet amendement a été travaillé avec la Ligue du Bidule.'),
+      amendement('a2', 'Il a été travaillé avec la Ligue du bidule.'),
+      amendement('a3', 'Il a été rédigé avec la Ligue du bidule.'),
+      amendement('a4', 'Il a été rédigé avec la Ligue du Bidule.'),
+    ];
+    for (const ordre of [amendements, [...amendements].reverse()]) {
+      base.ecritureEnAttente.createMany.mockClear();
+      corpus(...ordre);
+      await recalculerCitations();
+      // Deux fois chaque écriture : celle du plus petit id l'emporte.
+      expect(base.ecritureEnAttente.createMany.mock.calls[0]![0].data).toEqual([
+        { cle: 'ligue du bidule', mention: 'Ligue du Bidule', occurrences: 4, exemple: 'Cet amendement a été travaillé avec la Ligue du Bidule.' },
+      ]);
+    }
   });
 
   it('n’écrit rien à blanc', async () => {
