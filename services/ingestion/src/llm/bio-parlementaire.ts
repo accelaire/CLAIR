@@ -23,6 +23,7 @@
 
 import { computeContentHash } from './content-hash.js';
 import { defautsDatesMandats, type DatesMandatsContexte } from './dates-mandats.js';
+import { defautsPresidences, type FonctionsCommissionContexte } from './presidences-commission.js';
 import { PROMPT_PARLEMENTAIRE_VERSION } from './prompts.js';
 
 export interface SignatureEditorialeInput {
@@ -52,6 +53,8 @@ export interface SignatureEditorialeInput {
    * donne que celle du mandat en cours.
    */
   fonctionsLocales?: { cle: string }[];
+  /** Présidences de commission en cours (`presidencesEnCours`) : en changer périme la fiche. */
+  presidencesCommission?: string[];
 }
 
 /**
@@ -89,6 +92,7 @@ export function signatureEditoriale(p: SignatureEditorialeInput): string {
     .sort()
     .join(',');
   const locales = (p.fonctionsLocales ?? []).map(f => f.cle).sort().join(',');
+  const presidences = (p.presidencesCommission ?? []).join(',');
   return computeContentHash(
     `v${PROMPT_PARLEMENTAIRE_VERSION}`,
     p.nom,
@@ -101,6 +105,7 @@ export function signatureEditoriale(p: SignatureEditorialeInput): string {
     mandats,
     ...(fonctions ? [`fonctions:${fonctions}`] : []),
     ...(locales ? [`locales:${locales}`] : []),
+    ...(presidences ? [`presidences:${presidences}`] : []),
   );
 }
 
@@ -156,11 +161,11 @@ function presentDeRole(roles: string): RegExp {
   );
 }
 
-/** « siège à l'Assemblée », « siège au Sénat » : la présence dans une chambre. */
+/** « siège à l'Assemblée », « siège au Sénat » : le verbe, pas « il a retrouvé son siège au Sénat ». */
 function siegeDans(chambre: 'assemblee' | 'senat'): RegExp {
   return chambre === 'senat'
-    ? /\bsiège\s+(?:actuellement\s+|toujours\s+)?(?:au\s+Sénat|au\s+Palais\s+du\s+Luxembourg)/iu
-    : /\bsiège\s+(?:actuellement\s+|toujours\s+)?(?:à\s+l['’]Assemblée|au\s+Palais\s+Bourbon)/iu;
+    ? /(?<!\b(?:son|leur|un)\s)\bsiège\s+(?:actuellement\s+|toujours\s+)?(?:au\s+Sénat|au\s+Palais\s+du\s+Luxembourg)/iu
+    : /(?<!\b(?:son|leur|un)\s)\bsiège\s+(?:actuellement\s+|toujours\s+)?(?:à\s+l['’]Assemblée|au\s+Palais\s+Bourbon)/iu;
 }
 
 // Chiffres d'activité : périmés au scrutin suivant, et affichés à jour par la
@@ -180,9 +185,11 @@ const CHIFFRE_ACTIVITE = new RegExp(
 // - un rôle national au présent : « il est maire de Carcassonne, cumulant ainsi
 //   des responsabilités locales et nationales ». Un cumul passé et borné (« il
 //   cumule les deux mandats jusqu'en 2017 ») reste permis ;
-const PERIODE_CLOSE = "(?:jusqu['’](?:en|à|au)|entre\\s+\\d{4}\\s+et|de\\s+\\d{4}\\s+à)(?![\\p{L}])";
+const PERIODE_CLOSE = "(?:jusqu['’](?:en|à|au)|entre\\s+\\d{4}\\s+et|de\\s+\\d{4}\\s+à)(?![\\p{L}])"
+  // « a été une figure du Rhône, cumulant des mandats locaux et nationaux » : au passé.
+  + "|(?<![\\p{L}])a\\s+été\\s(?:(?!(?<![\\p{L}])est(?![\\p{L}]))[^.])*cumulant";
 const ROLE_NATIONAL_ACTUEL = new RegExp(
-  `(?<![^.])(?![^.]*${PERIODE_CLOSE})[^.]*?(?<![\\p{L}])`
+  `(?<![^.])(?![^.]*(?:${PERIODE_CLOSE}))[^.]*?(?<![\\p{L}])`
     + '(?:cumul(?:e|ant)|conserv(?:e|ant)|gard(?:e|ant)|exerce\\s[^.]{0,40}parallèlement\\s+à)(?![\\p{L}])'
     + '[^.]*(?<![\\p{L}])(?:national(?:e|es)?|nationaux|parlementaires?)(?![\\p{L}])',
   'iu',
@@ -240,6 +247,8 @@ export interface DefautsBioContexte {
   mandatsParlementaires: { dateFin: Date | null }[];
   /** Mandats et fonctions de nos tables, pour vérifier les dates du texte. */
   dates?: DatesMandatsContexte;
+  /** Fonctions en commission de nos tables, pour vérifier les présidences du texte. */
+  commissions?: FonctionsCommissionContexte;
 }
 
 /** Extrait autour d'une correspondance, pour le journal et le message de retry. */
@@ -295,6 +304,10 @@ export function defautsBio(texte: string, ctx: DefautsBioContexte): string[] {
   }
 
   if (ctx.dates) defauts.push(...defautsDatesMandats(texte, ctx.dates));
+  if (ctx.commissions) {
+    const chambres = new Set((ctx.dates?.mandatsParlementaires ?? [{ chambre }]).map(m => (m.chambre === 'senat' ? 'senat' as const : 'assemblee' as const)));
+    defauts.push(...defautsPresidences(texte, ctx.commissions, [...chambres]));
+  }
 
   return defauts;
 }

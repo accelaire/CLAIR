@@ -8,6 +8,7 @@ import { groupeDuVote } from '../utils/groupe-epoque.js';
 import { voteSurLEnsemble } from '../utils/vote-ensemble.js';
 import { defautsBio } from '../llm/bio-parlementaire.js';
 import { chargerFonctionsHorsChambre } from '../workers/fonctions-hors-chambre.js';
+import { chargerFonctionsCommission } from '../workers/fonctions-commission.js';
 import { chargerMandatsLocauxEnCours } from '../workers/mandats-locaux.js';
 import { predictionsSurLaMesure } from '../llm/sort-du-texte.js';
 import { citationRetrouvee } from '../workers/petitions-textes-regles.js';
@@ -901,9 +902,10 @@ export async function runIAQualityChecks(prisma: PrismaClient): Promise<IAQualit
   }
 
   // 3. Fiches parlementaires : mêmes défauts que ceux refusés à l'écriture.
-  const [horsChambre, mandatsLocaux] = await Promise.all([
+  const [horsChambre, mandatsLocaux, commissions] = await Promise.all([
     chargerFonctionsHorsChambre(prisma),
     chargerMandatsLocauxEnCours(prisma),
+    chargerFonctionsCommission(prisma),
   ]);
   const fiches = await prisma.parlementaire.findMany({
     where: { resumeIA: { not: null } },
@@ -926,6 +928,7 @@ export async function runIAQualityChecks(prisma: PrismaClient): Promise<IAQualit
             postesMinisteriels: (horsChambre.get(f.id) ?? []).filter(p => p.gouvernement !== null),
             mandatsLocaux: mandatsLocaux.get(f.id) ?? [],
           },
+          commissions: { fonctions: commissions.parFiche.get(f.id) ?? [], presideesAujourdHui: commissions.presideesAujourdHui },
         },
       ),
     }))
