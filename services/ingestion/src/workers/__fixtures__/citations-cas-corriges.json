@@ -68,5 +68,42 @@
     "phrase": "Pour répondre à ces failles connues, la présente proposition de loi instaure l’immatriculation au RCS, qui apparaît comme la réponse adaptée et qui est portée et soutenue par le Conseil national des greffiers des tribunaux de commerce.",
     "raison": "Le Conseil soutient l’immatriculation instaurée par la proposition de loi ; il n’est pas dit source de l’amendement.",
     "attendu": []
+  },
+  {
+    "phrase": "Cet amendement, issu d’échanges avec l’Association pour le droit de mourir dans la dignité et l’Ordre national des infirmiers, vise à garantir que des représentants d’associations agréées pour représenter les usagers dans les instances hospitalières ou de santé publique et que des infirmiers figurent dans la composition de la commission de contrôle et d’évaluation de l’aide à mourir.",
+    "raison": "« dans la » appartient au nom de l’association : la liste continue avec l’Ordre national des infirmiers.",
+    "attendu": [
+      {
+        "acteur": "association-pour-le-droit-de-mourir-dans-la-dignite-admd",
+        "antenneLocale": false
+      },
+      {
+        "acteur": "ordre-national-des-infirmiers",
+        "antenneLocale": false
+      }
+    ]
+  },
+  {
+    "phrase": "Cet amendement est issu de discussions avec le WWF France, l’UFC Que Choisir et l’ONG Transport & Environnement.",
+    "raison": "« que » appartient au nom « UFC-Que Choisir » : la liste continue avec Transport & Environnement.",
+    "attendu": [
+      {
+        "acteur": "wwf-france",
+        "antenneLocale": false
+      },
+      {
+        "acteur": "ufc-que-choisir",
+        "antenneLocale": false
+      },
+      {
+        "acteur": "transport-environnement-france",
+        "antenneLocale": false
+      }
+    ]
+  },
+  {
+    "phrase": "Cette dernière est une réflexion initiée en 2017 et portée par un collectif d’organisations regroupant citoyens, chercheurs et professionnels de l’agriculture, de l’alimentation et de l’éducation populaire (ISF-Agrista, Réseau CIVAM, VRAC France, Réseau Salariat…).",
+    "raison": "Ces organisations portent la réflexion citée ; elles ne sont pas dites sources de l’amendement.",
+    "attendu": []
   }
 ]

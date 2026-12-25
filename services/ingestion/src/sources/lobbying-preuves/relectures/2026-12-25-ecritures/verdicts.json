@@ -1,0 +1,446 @@
+[
+ {
+  "id": 1,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Surfrider Foundation Europe",
+  "motif": "ONG précise extérieure à l'État citée comme source de l'amendement ; absente des candidats."
+ },
+ {
+  "id": 2,
+  "decision": "refusee",
+  "motif": "Établissement public administratif de l'État (Cerema) sous tutelle ministérielle."
+ },
+ {
+  "id": 3,
+  "decision": "organisation",
+  "acteur": "chambres-d-agriculture-france",
+  "motif": "Réseau national des chambres d'agriculture cité comme source, correspondant à l'acteur existant.",
+  "ecritures": [
+   "Chambres d’agriculture"
+  ]
+ },
+ {
+  "id": 4,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Union nationale des Missions Locales",
+  "ecritures": [
+   "Union nationale des Missions Locales",
+   "UNML"
+  ],
+  "motif": "Association nationale précise extérieure à l'État citée comme source ; absente des candidats."
+ },
+ {
+  "id": 5,
+  "decision": "refusee",
+  "motif": "La phrase ne présente pas l'Agefiph comme source de l'amendement (faux positif sur « services proposés par l'Agefiph »)."
+ },
+ {
+  "id": 6,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "MJC de France",
+  "motif": "Confédération associative précise citée comme source de l'amendement ; absente des candidats."
+ },
+ {
+  "id": 7,
+  "decision": "refusee",
+  "motif": "Nom tronqué d'un organe ministériel de l'État (CGAAER), de plus cité pour un rapport."
+ },
+ {
+  "id": 8,
+  "decision": "refusee",
+  "motif": "Mouvement de jeunesse d'un parti politique (Parti socialiste)."
+ },
+ {
+  "id": 9,
+  "decision": "organisation",
+  "acteur": "ligue-nationale-de-basket",
+  "motif": "Ligue sportive professionnelle citée comme source, correspondant à l'acteur Ligue nationale de basket."
+ },
+ {
+  "id": 10,
+  "decision": "refusee",
+  "motif": "Autorité publique indépendante de l'État, de plus non citée comme source de l'amendement."
+ },
+ {
+  "id": 11,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Collectif Démocratie, Éthique et Solidarités",
+  "ecritures": [
+   "Collectif Démocratie, Éthique et Solidarités"
+  ],
+  "motif": "Collectif précis cité comme source, mention simplement coupée à la virgule ; absent des candidats."
+ },
+ {
+  "id": 12,
+  "decision": "refusee",
+  "motif": "Institution publique (assemblée délibérante d'une collectivité territoriale)."
+ },
+ {
+  "id": 13,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Helio Advisory",
+  "motif": "Entreprise privée citée comme source de l'amendement ; absente des candidats."
+ },
+ {
+  "id": 14,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "CyberCercle",
+  "motif": "Cercle de réflexion privé cité comme source de l'amendement ; aucun candidat."
+ },
+ {
+  "id": 15,
+  "decision": "refusee",
+  "motif": "Personne physique représentant l'État (ambassadeur aux pôles), citée pour une stratégie."
+ },
+ {
+  "id": 16,
+  "decision": "refusee",
+  "motif": "Élus (députés) cités comme auteurs d'une proposition de loi."
+ },
+ {
+  "id": 17,
+  "decision": "refusee",
+  "motif": "Fragment tronqué d'une instance consultative de l'État (Conseil national de la mer et des littoraux)."
+ },
+ {
+  "id": 18,
+  "decision": "refusee",
+  "motif": "Élu (député) cité pour une mission d'information parlementaire."
+ },
+ {
+  "id": 19,
+  "decision": "refusee",
+  "motif": "Débris de phrase faisant référence à la position de l'État français."
+ },
+ {
+  "id": 20,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Collège des infirmières puéricultrices",
+  "ecritures": [
+   "Collège des infirmières puéricultrices"
+  ],
+  "motif": "Organisation professionnelle précise citée comme source ; le sigle partagé CIP est exclu des écritures."
+ },
+ {
+  "id": 21,
+  "decision": "refusee",
+  "motif": "Corps d'inspection de l'État (ministère des Finances), cité pour un rapport."
+ },
+ {
+  "id": 22,
+  "decision": "refusee",
+  "motif": "Organe ministériel de l'État (Conseil général de l'alimentation, de l'agriculture et des espaces ruraux)."
+ },
+ {
+  "id": 23,
+  "decision": "refusee",
+  "motif": "Impôt (taxe additionnelle à la taxe foncière sur les propriétés non bâties), pas une organisation."
+ },
+ {
+  "id": 24,
+  "decision": "refusee",
+  "motif": "Nom imprécis sans organisation nationale correspondante exacte (candidats tous départementaux ; ambiguïté entre FFB, FNTP ou antenne locale)."
+ },
+ {
+  "id": 25,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "CFDT Agri-Agro",
+  "motif": "Fédération syndicale sectorielle précise citée comme source, distincte de la confédération CFDT ; absente des candidats."
+ },
+ {
+  "id": 26,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Collectif pour les conditions dignes et égalitaires des enseignants contractuels en écoles d'architecture",
+  "ecritures": [
+   "Collectif pour les conditions dignes et égalitaires des enseignants contractuels en écoles d’architecture"
+  ],
+  "motif": "Collectif précis cité comme source, mention simplement suivie des mots en trop « et voté » ; absent des candidats."
+ },
+ {
+  "id": 27,
+  "decision": "refusee",
+  "motif": "Catégorie générique de structures (ateliers et chantiers d'insertion publics), non citée comme source de l'amendement."
+ },
+ {
+  "id": 28,
+  "decision": "refusee",
+  "motif": "Nom coupé trop court (amputé de « Acteurs du »), fragment générique renvoyant à un regroupement de quatre organisations."
+ },
+ {
+  "id": 29,
+  "decision": "organisation",
+  "acteur": "terres-en-villes",
+  "motif": "Réseau associatif cité comme source, correspondant à l'acteur Terres en villes (sans s final dans la mention)."
+ },
+ {
+  "id": 30,
+  "decision": "refusee",
+  "motif": "Nom coupé trop court et générique ; en outre le CRAFS est une structure hospitalière publique (AP-HP)."
+ },
+ {
+  "id": 31,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Syndicat des avocats de France",
+  "motif": "Syndicat professionnel précis cité comme source de l'amendement ; absent des candidats."
+ },
+ {
+  "id": 32,
+  "decision": "organisation",
+  "acteur": "unea",
+  "motif": "Organisation patronale/associative citée comme source, correspondant exactement à l'acteur UNEA."
+ },
+ {
+  "id": 33,
+  "decision": "organisation",
+  "acteur": "territoires-zero-chomeur-de-longue-duree",
+  "ecritures": [
+   "Territoire Zéro Chômeur Longue Durée"
+  ],
+  "motif": "Association citée comme source, correspondant à l'acteur Territoires zéro chômeur de longue durée."
+ },
+ {
+  "id": 34,
+  "decision": "organisation",
+  "acteur": "ctip",
+  "motif": "Fédération professionnelle citée comme source, correspondant exactement à la FIPS (acteur ctip)."
+ },
+ {
+  "id": 35,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Label Vie",
+  "motif": "Association précise citée comme source de l'amendement ; absente des candidats."
+ },
+ {
+  "id": 36,
+  "decision": "organisation",
+  "acteur": "france-universites",
+  "motif": "Association nationale des présidents d'université citée comme source, correspondant à l'acteur France Universités."
+ },
+ {
+  "id": 37,
+  "decision": "refusee",
+  "motif": "Nom coupé trop court (amputé de « Chambres d' »), fragment ambigu pouvant recouper d'autres entités (ex. Veolia Agriculture France)."
+ },
+ {
+  "id": 38,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Syndicat national des infirmiers de bloc opératoire",
+  "ecritures": [
+   "SNIBO",
+   "Syndicat national des infirmiers de bloc opératoire"
+  ],
+  "motif": "Syndicat professionnel précis cité comme source, mention simplement tronquée en fin de libellé ; absent des candidats."
+ },
+ {
+  "id": 39,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Institut pour la Justice",
+  "motif": "Association précise citée comme source de l'amendement ; absente des candidats."
+ },
+ {
+  "id": 40,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Association pour la recherche sur la SLA (ARSLA)",
+  "ecritures": [
+   "Association pour la recherche sur la SLA"
+  ],
+  "motif": "La phrase donne le nom entier, coupé dans la mention ; association précise, citée comme source."
+ },
+ {
+  "id": 41,
+  "decision": "refusee",
+  "motif": "Groupe politique parlementaire au Sénat (Groupe Écologiste – Solidarité et Territoires)."
+ },
+ {
+  "id": 42,
+  "decision": "refusee",
+  "motif": "Accolement de deux organisations nationales distinctes (Jeunes Agriculteurs et FNSEA) ne formant pas une organisation unique ; candidats tous locaux."
+ },
+ {
+  "id": 43,
+  "decision": "refusee",
+  "motif": "Élue (députée) et dirigeante politique."
+ },
+ {
+  "id": 44,
+  "decision": "organisation",
+  "acteur": "departements-de-france",
+  "ecritures": [
+   "Département de France"
+  ],
+  "motif": "Départements de France, déjà au dictionnaire, écrit au singulier."
+ },
+ {
+  "id": 45,
+  "decision": "refusee",
+  "motif": "Établissement public administratif de l'État (agence sanitaire sous tutelle ministérielle)."
+ },
+ {
+  "id": 46,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Réseau français des Villes-Santé de l'OMS",
+  "ecritures": [
+   "Réseau Français des Villes Santé OMS",
+   "Réseau français des Villes-Santé",
+   "RFVS"
+  ],
+  "motif": "Association de collectivités précise citée comme source de l'amendement ; absente des candidats."
+ },
+ {
+  "id": 47,
+  "decision": "organisation",
+  "acteur": "union-des-fabricants-unifab",
+  "motif": "Phrase : « l'Union des fabricants (UNIFAB) » ; « union des fabricants » seul est trop courant.",
+  "ecritures": [
+   "Union des fabricants (UNIFAB)"
+  ]
+ },
+ {
+  "id": 48,
+  "decision": "refusee",
+  "motif": "Débris coupé après virgule du nom « Collectif Démocratie, Éthique et Solidarités » (traité à l'id 11)."
+ },
+ {
+  "id": 49,
+  "decision": "refusee",
+  "motif": "Institution publique de Sécurité sociale (CNAM), citée via son rapport annuel « Charges et produits »."
+ },
+ {
+  "id": 50,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Collectif Vacataires",
+  "ecritures": [
+   "collectif Vacataires",
+   "Vacataires.org"
+  ],
+  "motif": "Collectif précis cité comme source de l'amendement (collectif Vacataires.org) ; absent des candidats."
+ },
+ {
+  "id": 51,
+  "decision": "refusee",
+  "motif": "Élu (député) cité comme auteur d'un amendement antérieur."
+ },
+ {
+  "id": 52,
+  "decision": "refusee",
+  "motif": "Établissement public national d'enseignement supérieur (EPSCP), institution publique relevant de l'État."
+ },
+ {
+  "id": 53,
+  "decision": "refusee",
+  "motif": "Autorité administrative indépendante de l'État, citée pour un avis."
+ },
+ {
+  "id": 54,
+  "decision": "organisation",
+  "acteur": "fehap",
+  "motif": "Fédération précise citée comme source, correspondant exactement à l'acteur FEHAP."
+ },
+ {
+  "id": 55,
+  "decision": "organisation",
+  "acteur": "cnaoc",
+  "motif": "Confédération professionnelle citée comme source, correspondant exactement à l'acteur CNAOC."
+ },
+ {
+  "id": 56,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Collège national professionnel des infirmiers de bloc opératoire diplômés d'État",
+  "ecritures": [
+   "CNPibode",
+   "collège national professionnel des infirmiers de bloc opératoire"
+  ],
+  "motif": "Organisation professionnelle précise citée comme source de l'amendement ; aucun candidat."
+ },
+ {
+  "id": 57,
+  "decision": "refusee",
+  "motif": "Instance consultative de l'État (comité spécialisé du Conseil national de la mer et des littoraux)."
+ },
+ {
+  "id": 58,
+  "decision": "refusee",
+  "motif": "Élus (députés) cités comme auteurs d'une proposition de loi."
+ },
+ {
+  "id": 59,
+  "decision": "refusee",
+  "motif": "Débris de phrase (faux positif sur « réalisées par l'Armée... »), pas une organisation source."
+ },
+ {
+  "id": 60,
+  "decision": "refusee",
+  "motif": "Autorité publique indépendante de l'État (Autorité de régulation des transports), citée pour un recensement."
+ },
+ {
+  "id": 61,
+  "decision": "refusee",
+  "motif": "Établissement public administratif de Sécurité sociale (Caisse nationale de l'Assurance maladie)."
+ },
+ {
+  "id": 62,
+  "decision": "refusee",
+  "motif": "Sigle générique partagé par toutes les fédérations départementales (ici coupé de « de l'Ardèche ») ; le candidat HATVP est local et ambigu."
+ },
+ {
+  "id": 63,
+  "decision": "refusee",
+  "motif": "Débris de phrase et entreprise non citée comme source de l'amendement (au contraire visée par la critique)."
+ },
+ {
+  "id": 64,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Association de promotion et d'identification des cycles et de la mobilité active (APIC)",
+  "ecritures": [
+   "APIC (identification des vélos)"
+  ],
+  "motif": "Association citée comme source ; le sigle est partagé avec les intermédiaires en crédit, seule la forme entière de la phrase est reconnue."
+ },
+ {
+  "id": 65,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "MSD",
+  "motif": "Laboratoire pharmaceutique précis cité comme source ; les candidats ne sont que des filiales spécialisées distinctes (MSD Vaccins et MSD Santé Animale)."
+ },
+ {
+  "id": 66,
+  "decision": "organisation",
+  "acteur": "jeunes-agriculteurs",
+  "motif": "Syndicat agricole national cité comme source ; ses candidats locaux sont écartés au profit de l'acteur national existant dans lot.json (id 8)."
+ },
+ {
+  "id": 67,
+  "decision": "refusee",
+  "motif": "Débris de phrase tronqué désignant une instance consultative de l'État (Conseil national de la mer et des littoraux)."
+ },
+ {
+  "id": 68,
+  "decision": "refusee",
+  "motif": "Nom coupé trop court (extrait de « Confédération générale des Scop et des Scic ») ; « Scic » est une forme juridique générique."
+ },
+ {
+  "id": 69,
+  "decision": "organisation",
+  "acteur": "aides",
+  "motif": "Association de lutte contre le VIH/sida citée comme source, correspondant exactement à l'acteur AIDES."
+ }
+]
