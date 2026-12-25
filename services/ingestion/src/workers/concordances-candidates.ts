@@ -13,6 +13,7 @@
 // =============================================================================
 
 import { Prisma, PrismaClient } from '@prisma/client';
+import { lireParCurseur } from '../utils/lecture-curseur';
 import { logger } from '../utils/logger';
 import { tranches } from '../utils/synchro-differentielle';
 import { chercherCandidats, extraire, METHODE_CONCORDANCES, type Candidat, type Fiche, type TexteAmendement } from './concordances-regle';
@@ -21,7 +22,6 @@ import { TEXTE_CHANGE } from './preuves-lobbying';
 let client: PrismaClient | undefined;
 const db = (): PrismaClient => (client ??= new PrismaClient());
 
-const LECTURE = 5000;
 const TAILLE_LOT = 1000;
 /** Au-delà d'un tel afflux, c'est la règle ou une source qui a cassé : rien n'est écrit. */
 const NOUVEAUX_MAX = 3000;
@@ -29,19 +29,9 @@ const NOUVEAUX_MAX = 3000;
 /** Les mêmes amendements que les citations : l'Assemblée depuis la 17e législature, et le Sénat. */
 const PERIMETRE = Prisma.sql`(a.chambre = 'senat' OR a.legislature >= 17)`;
 
-async function* lireAmendements(depuis: string): AsyncGenerator<TexteAmendement[]> {
-  let dernier = '';
-  for (;;) {
-    const lot = await db().$queryRaw<TexteAmendement[]>`
-      SELECT a.id, a.date_depot::date::text AS "dateDepot", a.dossier_id AS "dossierId", a.dispositif, a.expose_sommaire AS expose
-      FROM amendements a
-      WHERE a.id > ${dernier} AND ${PERIMETRE} AND a.date_depot >= ${depuis}::date
-      ORDER BY a.id LIMIT ${LECTURE}`;
-    if (lot.length === 0) return;
-    yield lot;
-    dernier = lot[lot.length - 1]!.id;
-  }
-}
+const amendementsDepuis = (depuis: string): Prisma.Sql => Prisma.sql`
+  SELECT a.id, a.date_depot::date::text AS "dateDepot", a.dossier_id AS "dossierId", a.dispositif, a.expose_sommaire AS expose
+  FROM amendements a WHERE ${PERIMETRE} AND a.date_depot >= ${depuis}::date`;
 
 /** Calcule les couples candidats, sans rien écrire. */
 export async function calculerCandidats(): Promise<Awaited<ReturnType<typeof chercherCandidats>> & { fiches: number }> {
@@ -56,7 +46,9 @@ export async function calculerCandidats(): Promise<Awaited<ReturnType<typeof che
     UNION
     SELECT titre FROM legi_textes WHERE nature IN ('LOI', 'LOI_ORGANIQUE', 'LOI_CONSTIT', 'ORDONNANCE', 'CODE')`;
   const depuis = fiches.reduce((min, f) => (f.debut < min ? f.debut : min), '9999-12-31');
-  const resultat = await chercherCandidats(fiches, lireAmendements(depuis), titres.map((t) => t.titre));
+  const resultat = await lireParCurseur(db(), amendementsDepuis(depuis), (lots: AsyncIterable<TexteAmendement[]>) =>
+    chercherCandidats(fiches, lots, titres.map((t) => t.titre)),
+  );
   return { ...resultat, fiches: fiches.length };
 }
 

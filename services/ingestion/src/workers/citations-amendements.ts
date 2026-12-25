@@ -17,6 +17,7 @@ import { Prisma, PrismaClient } from '@prisma/client';
 import corrections from '../sources/lobbying-preuves/corrections.json';
 import ecarts from '../sources/lobbying-preuves/ecarts.json';
 import { nomDeLAntenne } from '../sources/lobbying-preuves/livraison';
+import { lireParCurseur } from '../utils/lecture-curseur';
 import { logger } from '../utils/logger';
 import { contientPassage, suiteDeMots } from '../utils/passage';
 import { tranches } from '../utils/synchro-differentielle';
@@ -27,7 +28,6 @@ import { PLUS_RECONNU, RETRAITS_AUTOMATIQUES, TEXTE_CHANGE } from './preuves-lob
 let client: PrismaClient | undefined;
 const db = (): PrismaClient => (client ??= new PrismaClient());
 
-const LECTURE = 5000;
 const TAILLE_LOT = 1000;
 /** Au-delà, c'est la règle, le dictionnaire ou une source qui a cassé : rien n'est écrit. */
 const PART_RETIREE_MAX = 0.05;
@@ -45,18 +45,10 @@ interface AmendementLu {
   expose: string | null;
 }
 
-async function* lireAmendements(): AsyncGenerator<AmendementLu[]> {
-  let dernier = '';
-  for (;;) {
-    const lot = await db().$queryRaw<AmendementLu[]>`
-      SELECT a.id, a.chambre, a.texte_ref AS "texteRef", a.dossier_id AS "dossierId", a.id_discussion_identique AS "idDiscussionIdentique",
-             a.dispositif, a.expose_sommaire AS expose
-      FROM amendements a WHERE a.id > ${dernier} AND ${PERIMETRE} ORDER BY a.id LIMIT ${LECTURE}`;
-    if (lot.length === 0) return;
-    yield lot;
-    dernier = lot[lot.length - 1]!.id;
-  }
-}
+const AMENDEMENTS = Prisma.sql`
+  SELECT a.id, a.chambre, a.texte_ref AS "texteRef", a.dossier_id AS "dossierId", a.id_discussion_identique AS "idDiscussionIdentique",
+         a.dispositif, a.expose_sommaire AS expose
+  FROM amendements a WHERE ${PERIMETRE}`;
 
 /** Les organisations citées par un exposé, chacune une fois : la phrase au lien le plus direct, la première à égalité. */
 export function citationsDe(expose: string | null, lecteur: Lecteur): { citations: Array<Citation & { phrase: string }>; inconnus: Array<{ nom: string; phrase: string }> } {
@@ -142,35 +134,64 @@ interface EnAttente {
 const cleSource = (s: { amendementId: string; acteurId: string }): string => `${s.amendementId}|${s.acteurId}`;
 const cleJumeau = (j: { amendementId: string; citantId: string }): string => `${j.amendementId}|${j.citantId}`;
 
+/**
+ * Un nom inconnu et ses façons d'être écrit. Les amendements arrivent dans un ordre
+ * quelconque : à égalité, le plus petit `id` tranche, sinon la file changerait chaque nuit.
+ */
+class NomInconnu {
+  private readonly ecrits = new Map<string, { fois: number; premier: string; phrase: string }>();
+
+  ajouter(amendementId: string, nom: string, phrase: string): void {
+    const e = this.ecrits.get(nom);
+    if (!e) this.ecrits.set(nom, { fois: 1, premier: amendementId, phrase });
+    else {
+      e.fois++;
+      if (amendementId < e.premier) Object.assign(e, { premier: amendementId, phrase });
+    }
+  }
+
+  /** L'écriture la plus fréquente, et la phrase du premier amendement où le nom figure. */
+  bilan(): Omit<EnAttente, 'cle'> {
+    const parAnciennete = [...this.ecrits].sort(([, a], [, b]) => (a.premier < b.premier ? -1 : 1));
+    return {
+      mention: parAnciennete.reduce((le, e) => (e[1].fois > le[1].fois ? e : le))[0],
+      occurrences: parAnciennete.reduce((n, [, e]) => n + e.fois, 0),
+      exemple: parAnciennete[0]![1].phrase,
+    };
+  }
+}
+
 /** Lit tout le corpus, sans rien écrire. */
 async function calculer(lecteur: Lecteur): Promise<{ amendementsLus: number; sources: Map<string, SourceVoulue>; jumeaux: Map<string, JumeauVoulu>; enAttente: EnAttente[] }> {
   const sources = new Map<string, SourceVoulue>();
   const fiches: FicheJumeau[] = [];
   /** Vrai si l'amendement cite une organisation, faux s'il ne cite que des antennes locales. */
   const citants = new Map<string, boolean>();
-  const inconnus = new Map<string, { ecrits: Map<string, number>; exemple: string }>();
+  const inconnus = new Map<string, NomInconnu>();
   let amendementsLus = 0;
 
-  for await (const lot of lireAmendements()) {
-    amendementsLus += lot.length;
-    for (const a of lot) {
-      const { citations, inconnus: noms } = citationsDe(a.expose, lecteur);
-      for (const c of citations) {
-        // Une antenne relue garde le nom que la relecture lui a donné, plus complet.
-        const nomTelQuel = c.antenne && (nomDeLAntenne(c.phrase, (corrections.antennes as Record<string, string[]>)[c.acteurId] ?? []) ?? c.antenne);
-        const s = { amendementId: a.id, acteurId: c.acteurId, relation: c.relation, phrase: c.phrase, nomTelQuel, methode: METHODE_CITATIONS };
-        sources.set(cleSource(s), s);
-        citants.set(a.id, (citants.get(a.id) ?? false) || nomTelQuel === null);
+  await lireParCurseur(db(), AMENDEMENTS, async (lots: AsyncIterable<AmendementLu[]>) => {
+    for await (const lot of lots) {
+      amendementsLus += lot.length;
+      for (const a of lot) {
+        const { citations, inconnus: noms } = citationsDe(a.expose, lecteur);
+        for (const c of citations) {
+          // Une antenne relue garde le nom que la relecture lui a donné, plus complet.
+          const nomTelQuel = c.antenne && (nomDeLAntenne(c.phrase, (corrections.antennes as Record<string, string[]>)[c.acteurId] ?? []) ?? c.antenne);
+          const s = { amendementId: a.id, acteurId: c.acteurId, relation: c.relation, phrase: c.phrase, nomTelQuel, methode: METHODE_CITATIONS };
+          sources.set(cleSource(s), s);
+          citants.set(a.id, (citants.get(a.id) ?? false) || nomTelQuel === null);
+        }
+        for (const { nom, phrase } of noms) {
+          const cle = suiteDeMots(nom).trim();
+          let vu = inconnus.get(cle);
+          if (!vu) inconnus.set(cle, (vu = new NomInconnu()));
+          vu.ajouter(a.id, nom, phrase);
+        }
+        fiches.push(ficheJumeau(a));
       }
-      for (const { nom, phrase } of noms) {
-        const cle = suiteDeMots(nom).trim();
-        const vu = inconnus.get(cle) ?? { ecrits: new Map<string, number>(), exemple: phrase };
-        vu.ecrits.set(nom, (vu.ecrits.get(nom) ?? 0) + 1);
-        inconnus.set(cle, vu);
-      }
-      fiches.push(ficheJumeau(a));
     }
-  }
+  });
 
   const couples = couplesAComparer(fiches, (id) => !citants.has(id), (id) => citants.get(id) === true);
   const suites = new Map<string, Set<string>>();
@@ -187,12 +208,7 @@ async function calculer(lecteur: Lecteur): Promise<{ amendementsLus: number; sou
     jumeaux.set(cleJumeau(j), j);
   }
 
-  const enAttente = [...inconnus].map(([cle, { ecrits, exemple }]) => ({
-    cle,
-    mention: [...ecrits].reduce((le, e) => (e[1] > le[1] ? e : le))[0],
-    occurrences: [...ecrits.values()].reduce((n, k) => n + k, 0),
-    exemple,
-  }));
+  const enAttente = [...inconnus].map(([cle, vu]) => ({ cle, ...vu.bilan() }));
   return { amendementsLus, sources, jumeaux, enAttente };
 }
 
