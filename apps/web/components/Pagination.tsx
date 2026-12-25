@@ -14,13 +14,14 @@ import Link from 'next/link';
  */
 
 interface Props {
+  /** Avec ses filtres, s'il en a : « /lobbying/citations?dossier=X ». */
   basePath: string;
   currentPage: number;
   totalPages: number;
 }
 
 function buildHref(basePath: string, page: number): string {
-  return page === 1 ? basePath : `${basePath}?page=${page}`;
+  return page === 1 ? basePath : `${basePath}${basePath.includes('?') ? '&' : '?'}page=${page}`;
 }
 
 /**

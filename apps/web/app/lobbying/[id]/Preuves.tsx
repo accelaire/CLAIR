@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { amendementHref } from '@/lib/amendements';
-import { dossierTitreCourtLisible } from '@/lib/dossiers';
+import { dossierTitreCourant } from '@/lib/dossiers';
 import { jourLocal } from '@/lib/lobbying';
 import {
   premierSignataire,
@@ -83,7 +83,8 @@ export function Concordances({ id, visible }: { id: string; visible: boolean }) 
   );
 }
 
-function EnTete({ amendement: a }: { amendement: AmendementCite }) {
+/** Numéro, auteur, sort et dossier d'un amendement. */
+export function EnTete({ amendement: a }: { amendement: AmendementCite }) {
   const auteur = premierSignataire(a.auteurLibelle);
   const titre = `Amendement n°${a.numero}`;
   return (
@@ -106,7 +107,7 @@ function EnTete({ amendement: a }: { amendement: AmendementCite }) {
       <p className="break-words text-sm text-muted-foreground">
         {[
           a.chambre === 'senat' ? 'Sénat' : 'Assemblée nationale',
-          a.dossier && (dossierTitreCourtLisible(a.dossier.titreCourt) || a.dossier.titre),
+          a.dossier && dossierTitreCourant(a.dossier),
           a.articleVise,
           a.dateDepot && `déposé le ${jourLocal(a.dateDepot)}`,
         ]

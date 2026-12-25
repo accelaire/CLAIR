@@ -47,3 +47,13 @@ export function dossierTitreCourtLisible(titreCourt: string | null | undefined):
   if (/^[A-Z0-9]{8,}$/.test(titreCourt)) return null;
   return titreCourt;
 }
+
+/**
+ * Titre d'un dossier dans une phrase : son intitulé s'il est complet (« Projet
+ * de loi de finances pour 2026 »), le titre court quand il n'en est que la fin
+ * (« pour 2026 », au Sénat, dont le titre court est « Budget 2026 »).
+ */
+export function dossierTitreCourant(d: { titre?: string | null; titreCourt?: string | null }): string {
+  const complet = d.titre && /^\p{Lu}/u.test(d.titre) ? d.titre : null;
+  return complet ?? dossierTitreCourtLisible(d.titreCourt) ?? d.titre ?? 'Dossier législatif';
+}

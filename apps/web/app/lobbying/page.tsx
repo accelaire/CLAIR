@@ -7,7 +7,9 @@ import {
   pageListe,
   type ParametresUrl,
 } from '@/lib/liste-ssr';
+import { REVALIDATE_PREUVES_S, statsSiOuvert, type AccueilLobbying } from '@/lib/lobbying-accueil';
 import { Pagination } from '@/components/Pagination';
+import { Accueil } from './Accueil';
 import PageClient, { type LobbyistesResponse } from './PageClient';
 
 // Rendu à la demande : sans ça, le HTML servi n'est que le squelette de
@@ -59,6 +61,10 @@ export default async function LobbyingPage({
     REVALIDATE_LISTE_S,
   );
 
+  // Une recherche ou la suite de la liste s'ouvre sur l'annuaire, sans repasser par l'accueil.
+  const stats = page === 1 ? await statsSiOuvert() : null;
+  const contenu = stats && (await fetchFromApi<{ data: AccueilLobbying }>(`${CHEMIN}/accueil`, REVALIDATE_PREUVES_S))?.data;
+
   // Au-delà de la dernière page, l'API répond une liste vide en 200. La rendre
   // ouvrirait un espace explorable sans fond, où chaque `?page=` supplémentaire
   // est une URL de plus à explorer pour rien.
@@ -66,7 +72,8 @@ export default async function LobbyingPage({
 
   return (
     <>
-      <PageClient initialLobbyistes={initialLobbyistes ?? undefined} initialPage={page ?? 1} />
+      {stats && contenu && <Accueil accueil={contenu} stats={stats} />}
+      <PageClient initialLobbyistes={initialLobbyistes ?? undefined} initialPage={page ?? 1} avecAccueil={!!contenu} />
       {page !== null && initialLobbyistes && (
         <div className="container mx-auto px-4 pb-8">
           <Pagination
