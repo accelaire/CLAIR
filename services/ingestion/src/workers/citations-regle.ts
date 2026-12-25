@@ -13,15 +13,16 @@
 //      (`ecritures_acteurs`). Un nom absent ne publie rien : il est rendu à part,
 //      pour relecture.
 //
-// Portée du script qui a donné la livraison du 24/12/2026 : même résultat sur ses
-// 5 176 phrases de contrôle (`citations-regle.test.ts`). Toute modification change
-// les citations publiées : incrémenter METHODE_CITATIONS et rejouer ces phrases.
+// Portée du script qui a donné la livraison du 24/12/2026 (v1) : même résultat sur
+// ses 5 176 phrases de contrôle, sauf celles de `citations-cas-corriges.json`, que la
+// livraison lisait mal (v2). Toute modification change les citations publiées :
+// incrémenter METHODE_CITATIONS et rejouer ces phrases (`citations-regle.test.ts`).
 // =============================================================================
 
 import { suiteDeMots } from '../utils/passage';
 
-/** Version de la règle, écrite sur chaque citation. */
-export const METHODE_CITATIONS = 'citations-v1';
+/** Version de la règle, écrite sur chaque citation qu'elle crée ou change. */
+export const METHODE_CITATIONS = 'citations-v2';
 
 export type Relation = 'source' | 'soutenu' | 'demande';
 
@@ -172,12 +173,22 @@ const FORMES: ReadonlyArray<{ forme: Forme; motif: RegExp }> = (
   ] as const
 ).map(([forme, source]) => ({ forme, motif: motif(source, 'i') }));
 
+/** « L'amendement n° 2670, travaillé avec X, proposait déjà » : X est la source d'un autre amendement. */
+const AUTRE_AMENDEMENT = motif(r`(?:\b[lL]['’]\s*|\b[uU]n\s+)(?:sous[- ]?)?amendement\s+(?:n(?:°|o\b|\.)\s*|num[ée]ro\s+)?(?:[A-Z]{1,4}[- ]?){0,2}\d`);
+const CET_AMENDEMENT = motif(r`\b(?:cet|ce|pr[ée]sent|notre)\s+(?:sous[- ]?)?amendement`, 'i');
+/** « médecins nommés sur proposition de X », « association créée à l'initiative de X » : X n'a pas proposé l'amendement. */
+const NOMME_OU_CREE = motif(
+  r`\b(?:nomm|d[ée]sign|cr[ée]|fond|lanc|constitu)[ée]e?s?(?:\s+en\s+\d{4})?\s*,?\s+(?:[àa] l['’]\s*initiative|[àa] la (?:demande|suggestion)|sur (?:une? |la )?(?:proposition|recommandation|demande|initiative))`,
+  'i',
+);
+
 /** Là où s'arrête le nom : ponctuation, relative, « afin de », « vise à »… */
 const FIN = motif(
   r`[;:.!?«»"“”]|\s[–—-]\s|,?\s+(?:qui|que|dont|afin|visant|vise(?:nt)?|permet\w*|concernant|propose(?:nt)?|a pour|ont pour|est\b|sont\b|` +
     r`souhaite(?:nt)?|demande(?:nt)?|entend\w*|tend\b|cherche|pr[ée]voit|consiste|en vue|lors\b|dans (?:le|la|l['’]|un|une|sa|son|leur|ses)\b|sur (?:la|le|les|l['’]|un|une|ce)\b|` +
     r`pour\s+(?:que\b|[a-zà-ÿ'’]+(?:er|ir|re)\b|une?\b|la\b|le\b|l['’]|les\b)|s['’]inscrit|a [ée]t[ée]|ont [ée]t[ée]|ainsi (?:qu['’]il|que le pr)|il s['’]agit|cet amendement|ce sous|le pr[ée]sent|` +
     r`instaure|introduit|supprime|modifie|pr[ée]cise|cr[ée]e\b|[ée]tend\b|r[ée]tablit|ajoute|porte\b|reprend|r[ée]pond|int[èe]gre|car\b|mais\b|` +
+    r`(?:cr[ée]|fond|lanc)[ée]e?s?(?:\s+en\s+\d{4})?\s*,?\s+(?:[àa] l['’]\s*initiative|par)\b|` +
     r`et (?:faisant|vise\w*|propose\w*|permet\w*|d[ée]pos[ée]\w*|adopt[ée]\w*|a |ayant)|tout en|adopt[ée]\w*|d[ée]pos[ée]\w*|publi[ée]\w*|relati(?:f|ve)s?\b|remis\b|compl[èe]te|garantit|` +
     r`en (?:pr[ée]voyant|permettant|proposant|ajoutant|supprimant|faisant)|` +
     r`rappelle|sugg[èe]re|inscrit|ouvre|fixe|limite|renforce|clarifie|assure|insiste|appelle|transpose|exclut|oblige|autorise|substitue|remplace|corrige|adapte|aligne|maintient|r[ée]affirme|encadre|interdit|facilite)\b`,
@@ -232,6 +243,12 @@ const SUITE_LOCALE = motif(
 /** Le reste du lieu : « -et-Loire », « -Rhône-Alpes », « de Marne ». */
 const FIN_DU_LIEU = motif(r`^(?:[-\s](?:(?:et|de|du|des|la|le|en|sur)[-\s]|[ld]['’])*\p{Lu}\p{L}+)*`);
 
+/** Le lieu vient avant le nom : « l'antenne Bretagne de l'Association… », « la section régionale Bourgogne du syndicat… ». */
+const ANTENNE_AVANT = motif(
+  r`\b(?:section|antenne|d[ée]l[ée]gation|branche|comit[ée]|f[ée]d[ée]ration|union|coordination)\s+(?:(?:r[ée]gionale?|d[ée]partementale?|locale?|territoriale?)\b[^,;()|]{0,40}?|` +
+    r`(?:de\s+|du\s+|d['’])?(?:${LIEU})\b[^,;()|]{0,30}?)\s(?:de la|de l['’]|des|du|de|d['’])\s*(?:(?:syndicat|association|organisation|f[ée]d[ée]ration)(?:\s+[a-zà-ÿ]+)?\s+)?$`,
+);
+
 /** Sans accents ni apostrophe courbe, à longueur constante : les positions restent valables. */
 function aplatir(texte: string): string {
   let plat = '';
@@ -279,6 +296,7 @@ export interface Lecture {
 
 const SER = 'syndicat-des-energies-renouvelables-ser';
 const UNAF_FAMILLES = 'unaf';
+const SMA_MUSIQUES = 'sma-musiques-actuelles';
 const UNAF_APICULTEURS = 'union-nationale-de-l-apiculture-francaise';
 
 /** Début de phrase sur lequel un écart se reconnaît : la fin varie d'un exposé à l'autre. */
@@ -334,7 +352,10 @@ export class Lecteur {
       const m = tournure.exec(p);
       const suite = m?.groups?.m;
       if (!m || !suite) continue;
-      const amorce = p.slice(m.index, p.length - suite.length);
+      const avant = p.slice(0, p.length - suite.length);
+      if (AUTRE_AMENDEMENT.test(avant) && !CET_AMENDEMENT.test(avant)) continue;
+      const amorce = avant.slice(m.index);
+      if (forme === 'initiative' && NOMME_OU_CREE.test(amorce)) continue;
       // La ponctuation d'une parenthèse ne finit pas le nom.
       const portee = jusquaLaFin(suite.slice(0, 700).replace(/\([^)]*\)/g, (par) => par.replace(/[;:.!?«»–]/g, ',')));
       const plat = aplatir(portee);
@@ -367,6 +388,8 @@ export class Lecteur {
   private departager(phrase: string, trouves: Map<string, Citation>): void {
     // SER : aussi le groupe Socialiste, Écologiste et Républicain du Sénat.
     if (phrase.includes('SER') && /groupe|CRCE|GEST|s[ée]nat/i.test(phrase)) trouves.delete(SER);
+    // SMA : aussi le Service militaire adapté, outre-mer.
+    if (/LADOM|militaire/i.test(phrase)) trouves.delete(SMA_MUSIQUES);
     // UNAF : les familles, ou les apiculteurs.
     const unaf = trouves.get(UNAF_FAMILLES);
     if (unaf && /apicult/i.test(phrase)) {
@@ -377,6 +400,8 @@ export class Lecteur {
 }
 
 function nomDAntenne(suite: string, portee: string, debut: number, fin: number): string | null {
+  const avant = ANTENNE_AVANT.exec(portee.slice(0, debut));
+  if (avant) return suite.slice(avant.index, fin);
   const lieu = SUITE_LOCALE.exec(portee.slice(fin));
   if (!lieu) return null;
   const jusquAu = fin + lieu[0].length;

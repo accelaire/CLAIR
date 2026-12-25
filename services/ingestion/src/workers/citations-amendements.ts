@@ -217,8 +217,9 @@ export async function recalculerCitations(options: { dryRun?: boolean } = {}): P
   if (acteurs.length === 0) throw new Error("Dictionnaire des organisations vide : lancer d'abord importer-preuves-lobbying");
   const { amendementsLus, sources, jumeaux, enAttente } = await calculer(new Lecteur(acteurs, ecarts));
 
-  const dSources = comparerLiens(await db().amendementSource.findMany(), sources, cleSource, ['relation', 'phrase', 'nomTelQuel', 'methode']);
-  const dJumeaux = comparerLiens(await db().amendementJumeau.findMany(), jumeaux, cleJumeau, ['niveau', 'recouvrement', 'methode']);
+  // `methode` n'est pas comparée : un lien garde la version de la règle qui l'a établi.
+  const dSources = comparerLiens(await db().amendementSource.findMany(), sources, cleSource, ['relation', 'phrase', 'nomTelQuel']);
+  const dJumeaux = comparerLiens(await db().amendementJumeau.findMany(), jumeaux, cleJumeau, ['niveau', 'recouvrement']);
   for (const [quoi, d] of [
     ['citations', dSources],
     ['jumeaux', dJumeaux],

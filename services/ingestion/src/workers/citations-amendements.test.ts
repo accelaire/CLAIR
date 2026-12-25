@@ -8,6 +8,7 @@ const { base } = vi.hoisted(() => {
 vi.mock('@prisma/client', () => ({ PrismaClient: vi.fn(() => base), Prisma: { sql: vi.fn() } }));
 
 import { comparerLiens, recalculerCitations } from './citations-amendements';
+import { METHODE_CITATIONS } from './citations-regle';
 import { PLUS_RECONNU, TEXTE_CHANGE } from './preuves-lobbying';
 
 const DISPOSITIF = Array.from({ length: 30 }, (_, i) => `mot${i}`).join(' ');
@@ -42,8 +43,8 @@ describe('recalculerCitations', () => {
     const bilan = await recalculerCitations();
     const phrase = 'Cet amendement a été travaillé avec la FNSEA et la Ligue du Bidule.';
     expect(base.amendementSource.createMany.mock.calls[0]![0].data).toEqual([
-      { amendementId: 'a1', acteurId: 'fnsea', relation: 'source', phrase, nomTelQuel: null, methode: 'citations-v1' },
-      { amendementId: 'a3', acteurId: 'capeb', relation: 'source', phrase: 'Cet amendement a été travaillé avec la CAPEB Mayotte.', nomTelQuel: 'CAPEB Mayotte', methode: 'citations-v1' },
+      { amendementId: 'a1', acteurId: 'fnsea', relation: 'source', phrase, nomTelQuel: null, methode: METHODE_CITATIONS },
+      { amendementId: 'a3', acteurId: 'capeb', relation: 'source', phrase: 'Cet amendement a été travaillé avec la CAPEB Mayotte.', nomTelQuel: 'CAPEB Mayotte', methode: METHODE_CITATIONS },
     ]);
     // a3 ne cite qu'une antenne : ni jumeau d'a1, ni source pour a2.
     expect(base.amendementJumeau.createMany.mock.calls[0]![0].data).toEqual([{ amendementId: 'a2', citantId: 'a1', niveau: 'mesure', recouvrement: 0, methode: 'jumeaux-v1' }]);

@@ -17,7 +17,7 @@
 
 import { createHash } from 'crypto';
 
-/** Version de la règle, écrite sur chaque jumeau. */
+/** Version de la règle, écrite sur chaque jumeau qu'elle crée ou change. */
 export const METHODE_JUMEAUX = 'jumeaux-v1';
 
 /** En dessous, un dispositif identique ne prouve rien. */

@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import corrections from '../sources/lobbying-preuves/corrections.json';
 import ecarts from '../sources/lobbying-preuves/ecarts.json';
 import { corriger, DOSSIER_LIVRAISON, lireLivraison } from '../sources/lobbying-preuves/livraison';
+import corriges from './__fixtures__/citations-cas-corriges.json';
 import cas from './__fixtures__/citations-cas-de-controle.json';
 import { decouperEnPhrases, Lecteur, phrasesDOrigine, type ActeurConnu } from './citations-regle';
 
@@ -22,9 +23,12 @@ const cites = (phrase: string) => lecteur.lire(phrase).citations.map((c) => c.ac
 const lue = (phrase: string) => lecteur.lire(phrase).citations;
 
 describe('les 5 176 phrases relues', () => {
-  it('donnent toutes exactement les organisations attendues', () => {
+  it('donnent toutes exactement les organisations attendues, dix lectures de la livraison étant corrigées', () => {
     expect(cas).toHaveLength(5176);
-    const rates = (cas as Cas[]).filter((c) => {
+    const correction = new Map(corriges.map((c) => [c.phrase, c]));
+    expect(correction.size).toBe(10);
+    expect((cas as Cas[]).filter((c) => correction.has(c.phrase))).toHaveLength(10);
+    const rates = (cas as Cas[]).map((c) => correction.get(c.phrase) ?? c).filter((c: Cas) => {
       const obtenu = lue(c.phrase);
       if (!c.attendu) return c.refuse ? obtenu.some((o) => o.acteurId === c.refuse) : obtenu.length > 0;
       const cle = (l: Array<[string, boolean]>) => l.map((x) => x.join()).sort().join(' ');
@@ -90,6 +94,31 @@ describe('sigles partagés', () => {
   });
 });
 
+describe('nommée dans la phrase, sans être la source', () => {
+  it('la source d’un autre amendement', () => {
+    expect(cites('L’amendement n° 12, travaillé avec la FNSEA, proposait déjà cette mesure.')).toEqual([]);
+    expect(cites('Cet amendement de repli à l’amendement n° 12 a été travaillé avec la FNSEA.')).toEqual(['fnsea']);
+    expect(cites('L’amendement travaillé avec la FNSEA vise 2027.')).toEqual(['fnsea']);
+  });
+
+  it('sans ralentir sur une longue suite de mots ou de capitales', () => {
+    const debut = performance.now();
+    for (const mot of ['mesure ', 'ABCD ', 'ABCD']) lecteur.lire(`Un amendement ${mot.repeat(40)} travaillé avec la FNSEA.`);
+    expect(performance.now() - debut).toBeLessThan(1000);
+  });
+
+  it('qui nomme ou crée autre chose que l’amendement', () => {
+    expect(cites('Cet amendement prévoit que les membres et experts soient désignés sur proposition de la FNSEA.')).toEqual([]);
+    expect(cites('Cet amendement a été travaillé avec Mobilians, association créée à l’initiative de la FNSEA.')).toEqual(['mobilians']);
+    expect(cites('Cet amendement est déposé à l’initiative de la FNSEA.')).toEqual(['fnsea']);
+  });
+
+  it('SMA : les musiques actuelles, sauf outre-mer', () => {
+    expect(cites('Cet amendement a été travaillé avec le SMA.')).toEqual(['sma-musiques-actuelles']);
+    expect(cites('Cet amendement est soutenu par le SMA et LADOM.')).toEqual([]);
+  });
+});
+
 describe('antennes locales', () => {
   it.each([
     ['la CAPEB Mayotte.', 'capeb', 'CAPEB Mayotte'],
@@ -97,8 +126,14 @@ describe('antennes locales', () => {
     ['UNICEM Grand Est.', 'unicem', 'UNICEM Grand Est'],
     ['l’Union nationale des industries de carrières (UNICEM) Occitanie.', 'unicem', 'UNICEM Occitanie'],
     ['l’UNEA 32.', 'unea', 'UNEA 32'],
+    ['l’antenne Bretagne de la CAPEB.', 'capeb', 'antenne Bretagne de la CAPEB'],
+    ['la section départementale de la CAPEB, vise à', 'capeb', 'section départementale de la CAPEB'],
   ])('%s garde son nom, sans être l’organisation nationale', (suite, acteurId, antenne) => {
     expect(lue(`Cet amendement a été travaillé avec ${suite}`)).toEqual([{ acteurId, relation: 'source', antenne }]);
+  });
+
+  it('l’organisation citée après une antenne reste nationale', () => {
+    expect(lue('Cet amendement a été travaillé avec l’antenne Bretagne de la CAPEB et la FNSEA.').map((c) => c.antenne)).toEqual(['antenne Bretagne de la CAPEB', null]);
   });
 
   it('FNSEA 45 a sa propre fiche', () => {
