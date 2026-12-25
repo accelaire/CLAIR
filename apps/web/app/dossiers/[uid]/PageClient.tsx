@@ -226,8 +226,8 @@ export default function PageClient({ initialData }: { initialData?: DossierDetai
     explicite: ongletDeLAncre,
     choisir: setActiveTab,
     barre: barreOnglets,
-  } = useOngletAncre(['parcours', 'amendements', 'scrutins', 'application'] as const, 'parcours');
-  const activeTab: 'amendements' | 'scrutins' | 'parcours' | 'application' | null =
+  } = useOngletAncre(['parcours', 'amendements', 'scrutins', 'commissions', 'application'] as const, 'parcours');
+  const activeTab: 'amendements' | 'scrutins' | 'parcours' | 'commissions' | 'application' | null =
     ongletDeLAncre ??
     (ongletDeLUrl === 'scrutins' || ongletDeLUrl === 'amendements' || ongletDeLUrl === 'parcours' ? ongletDeLUrl : null);
 
@@ -498,8 +498,10 @@ export default function PageClient({ initialData }: { initialData?: DossierDetai
   const ongletDemande = activeTab ?? ongletParDefaut;
   // Les mesures d'application : un onglet seulement quand la loi en attend.
   const hasApplication = dossier.application?.statut === 'mesures';
+  const hasCommissions = dossier.commissions.length > 0;
   const effectiveTab =
     (ongletDemande === 'amendements' && !hasAmendements) ||
+    (ongletDemande === 'commissions' && !hasCommissions) ||
     (ongletDemande === 'parcours' && !hasParcours) ||
     (ongletDemande === 'application' && !hasApplication)
       ? ongletParDefaut
@@ -590,44 +592,6 @@ export default function PageClient({ initialData }: { initialData?: DossierDetai
         </div>
       </div>
 
-      {/* Commissions saisies — un texte passe souvent devant les deux chambres */}
-      {dossier.commissions.length > 0 && (
-        <div className="rounded-lg border bg-card p-5 mb-8">
-          <h2 className="text-sm font-semibold flex items-center gap-2 mb-3">
-            <Users className="h-4 w-4" />
-            Commissions saisies
-          </h2>
-          {/* Deux colonnes dès `lg` : un projet de loi de finances mobilise
-              jusqu'à neuf commissions, et une seule colonne laissait la moitié
-              de la largeur vide sur écran large. */}
-          <ul className="grid gap-x-6 gap-y-3 sm:grid-cols-1 lg:grid-cols-2">
-            {dossier.commissions.map((c) => (
-              <li key={`${c.slug}-${c.role}`} className="flex items-start gap-2.5 text-sm">
-                {/* `shrink-0` + `items-start` : sans ça, un nom long repoussait
-                    le badge et la chambre sur leurs propres lignes. */}
-                <span
-                  className={`shrink-0 mt-0.5 px-2 py-0.5 rounded text-xs font-medium border whitespace-nowrap ${
-                    c.role === 'fond'
-                      ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/30 dark:text-amber-400 dark:border-amber-700'
-                      : 'bg-muted text-muted-foreground border-border'
-                  }`}
-                >
-                  {c.role === 'fond' ? 'Fond' : 'Avis'}
-                </span>
-                <span className="min-w-0">
-                  <Link href={`/commissions/${c.slug}`} className="hover:underline">
-                    {c.nom}
-                  </Link>
-                  <span className="block text-xs text-muted-foreground">
-                    {c.chambre === 'senat' ? 'Sénat' : 'Assemblée nationale'}
-                  </span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
       {/* La pétition dont ce dossier est le rapport : le lien inverse de sa fiche. */}
       {dossier.petitions && dossier.petitions.length > 0 && (
         <div className="rounded-lg border bg-card p-5 mb-8">
@@ -710,9 +674,6 @@ export default function PageClient({ initialData }: { initialData?: DossierDetai
           </div>
         </div>
       )}
-
-      {/* Qui les auteurs des amendements citent, et les passages communs avec la HATVP. */}
-      <OrigineDesTextes origine={dossier.origine} filtre={`dossier=${encodeURIComponent(dossier.uid)}`} />
 
       {/* Loi promulguee — composant partagé avec la page sujet, avec où en
           sont ses mesures d'application. */}
@@ -799,7 +760,7 @@ export default function PageClient({ initialData }: { initialData?: DossierDetai
       {/* Textes déposés avant lui qu'il reprend, et après lui qui le reprennent. */}
       <TextesRepris reprend={dossier.reprend} reprisPar={dossier.reprisPar} />
 
-      {/* Tabs: Parcours / Amendements / Scrutins */}
+      {/* Tabs: Parcours / Amendements / Scrutins / Commissions / Application */}
       <div ref={barreOnglets} id="tabs-section" className="mb-6 flex items-center gap-1 overflow-x-auto border-b scroll-mt-20">
         {hasParcours && (
           <button
@@ -838,6 +799,19 @@ export default function PageClient({ initialData }: { initialData?: DossierDetai
           <Vote className="h-4 w-4 inline mr-1.5 -mt-0.5" />
           Scrutins ({dossier.scrutinsCount})
         </button>
+        {hasCommissions && (
+          <button
+            onClick={() => setActiveTab('commissions')}
+            className={`whitespace-nowrap px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
+              effectiveTab === 'commissions'
+                ? 'border-primary text-primary'
+                : 'border-transparent text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            <Users className="h-4 w-4 inline mr-1.5 -mt-0.5" />
+            Commissions ({dossier.commissions.length})
+          </button>
+        )}
         {hasApplication && (
           <button
             onClick={() => setActiveTab('application')}
@@ -854,6 +828,43 @@ export default function PageClient({ initialData }: { initialData?: DossierDetai
       </div>
 
       {effectiveTab === 'application' && hasApplication && <MesuresApplication uid={dossier.uid} />}
+
+      {/* Commissions saisies : un texte passe souvent devant les deux chambres */}
+      {effectiveTab === 'commissions' && (
+        <div className="rounded-lg border bg-card p-5">
+          <p className="mb-4 text-sm text-muted-foreground">
+            Les commissions saisies de ce texte, au fond ou pour avis.
+          </p>
+          {/* Deux colonnes dès `lg` : un projet de loi de finances mobilise
+              jusqu'à neuf commissions, et une seule colonne laissait la moitié
+              de la largeur vide sur écran large. */}
+          <ul className="grid gap-x-6 gap-y-3 sm:grid-cols-1 lg:grid-cols-2">
+            {dossier.commissions.map((c) => (
+              <li key={`${c.slug}-${c.role}`} className="flex items-start gap-2.5 text-sm">
+                {/* `shrink-0` + `items-start` : sans ça, un nom long repoussait
+                    le badge et la chambre sur leurs propres lignes. */}
+                <span
+                  className={`shrink-0 mt-0.5 px-2 py-0.5 rounded text-xs font-medium border whitespace-nowrap ${
+                    c.role === 'fond'
+                      ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/30 dark:text-amber-400 dark:border-amber-700'
+                      : 'bg-muted text-muted-foreground border-border'
+                  }`}
+                >
+                  {c.role === 'fond' ? 'Fond' : 'Avis'}
+                </span>
+                <span className="min-w-0">
+                  <Link href={`/commissions/${c.slug}`} className="hover:underline">
+                    {c.nom}
+                  </Link>
+                  <span className="block text-xs text-muted-foreground">
+                    {c.chambre === 'senat' ? 'Sénat' : 'Assemblée nationale'}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {effectiveTab === 'parcours' && (
         <div className="space-y-4">
@@ -878,6 +889,9 @@ export default function PageClient({ initialData }: { initialData?: DossierDetai
       {/* ================================================================== */}
       {effectiveTab === 'amendements' && (
         <div className="space-y-4">
+          {/* Qui les auteurs des amendements citent, et les passages communs avec la HATVP. */}
+          <OrigineDesTextes origine={dossier.origine} filtre={`dossier=${encodeURIComponent(dossier.uid)}`} resserre />
+
           {/* Filter bar — same pattern as deputes/dossiers pages: FilterBar is standalone */}
           <FilterBar
             search={
