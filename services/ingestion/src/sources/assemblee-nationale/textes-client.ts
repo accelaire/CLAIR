@@ -38,6 +38,8 @@
 // de `<span>` (« L. 1111‑12‑13 » ressort « L. 1111 ‑ 12 ‑ 13 »).
 // =============================================================================
 
+import { createHash } from 'crypto';
+import { readFileSync } from 'fs';
 import * as https from 'https';
 // `cheerio/slim` et non `cheerio` : l'entrée par défaut tire `undici` pour son
 // helper `fromURL`, qui exige Node >= 20 et casse les tests en Node 18. On ne
@@ -45,7 +47,7 @@ import * as https from 'https';
 import * as cheerio from 'cheerio/slim';
 import { logger } from '../../utils/logger';
 
-const BASE_URL = 'https://www.assemblee-nationale.fr/dyn/opendata';
+export const BASE_URL = 'https://www.assemblee-nationale.fr/dyn/opendata';
 
 export interface TexteArticle {
   /** Clé normalisée, alignée sur `amendements.article_vise` : "PREMIER", "15", "UNIQUE", "4 BIS". */
@@ -57,7 +59,10 @@ export interface TexteArticle {
   contenu: string;
 }
 
-function httpsGet(url: string): Promise<{ status: number; body: string }> {
+function httpsGet(
+  url: string,
+  siModifieDepuis?: string,
+): Promise<{ status: number; body: string; modifieLe: string | null }> {
   return new Promise((resolve, reject) => {
     const req = https.get(
       url,
@@ -66,13 +71,18 @@ function httpsGet(url: string): Promise<{ status: number; body: string }> {
         headers: {
           'User-Agent': 'CLAIR-bot (transparence-politique, contact@clair.vote)',
           Accept: 'text/html',
+          ...(siModifieDepuis ? { 'If-Modified-Since': siModifieDepuis } : {}),
         },
       },
       (res) => {
         const chunks: Buffer[] = [];
         res.on('data', (chunk) => chunks.push(chunk));
         res.on('end', () =>
-          resolve({ status: res.statusCode ?? 0, body: Buffer.concat(chunks).toString('utf-8') })
+          resolve({
+            status: res.statusCode ?? 0,
+            body: Buffer.concat(chunks).toString('utf-8'),
+            modifieLe: res.headers['last-modified'] ?? null,
+          })
         );
         res.on('error', reject);
       }
@@ -226,6 +236,21 @@ export function pageDUnAutreTexte(texteRef: string, html: string): boolean {
 }
 
 /**
+ * Empreinte de ce fichier, donc de la façon de lire une page. Une page notée
+ * sans article ne l'est que pour le lecteur qui l'a lue : dès qu'il change,
+ * toutes sont relues en entier.
+ */
+export const EMPREINTE_LECTEUR = createHash('sha256').update(readFileSync(__filename)).digest('hex').slice(0, 16);
+
+/** Page servie par l'AN dont on ne tire aucun article, telle qu'elle a été lue. */
+export interface PageSansArticle {
+  /** En-tête `Last-Modified` de la page lue, renvoyé tel quel à l'AN. */
+  modifieLe: string;
+  /** Gabarit non couvert, ou page d'un autre texte (voir `pageDUnAutreTexte`). */
+  raison: 'gabarit' | 'autre_texte';
+}
+
+/**
  * Issue d'une récupération de texte.
  *
  * `unparsed` est distingué de `unavailable` à dessein : une page servie en 200
@@ -233,24 +258,51 @@ export function pageDUnAutreTexte(texteRef: string, html: string): boolean {
  * le cas des textes budgétaires (PLF/PLFSS), bâtis sur un gabarit `assnatFPF*`
  * où les articles sont majoritairement des tableaux de crédits (états A, B, C).
  * Les confondre masquerait le trou de couverture.
+ *
+ * `page` est à redonner à la lecture suivante ; `inchangee` signale que l'AN a
+ * répondu 304 et que rien n'a été téléchargé.
  */
 export type FetchTexteResult =
   | { status: 'ok'; articles: TexteArticle[]; sourceUrl: string }
-  | { status: 'unavailable'; httpStatus: number | null }
-  | { status: 'unparsed'; sourceUrl: string; bytes: number };
+  | { status: 'unavailable'; httpStatus: number | null; page?: PageSansArticle; inchangee?: boolean }
+  | { status: 'unparsed'; page?: PageSansArticle; inchangee?: boolean };
 
-/** Récupère les articles d'un texte AN. */
-export async function fetchTexteArticles(texteRef: string): Promise<FetchTexteResult> {
+/** L'issue d'une page sans article, lue à l'instant ou inchangée depuis. */
+function issueSansArticle(
+  raison: PageSansArticle['raison'],
+  modifieLe: string | null,
+  inchangee: boolean,
+): FetchTexteResult {
+  const page = modifieLe ? { modifieLe, raison } : undefined;
+  return raison === 'gabarit'
+    ? { status: 'unparsed', page, inchangee }
+    : { status: 'unavailable', httpStatus: 200, page, inchangee };
+}
+
+/**
+ * Récupère les articles d'un texte AN. Avec `dejaLue`, la page n'est
+ * téléchargée que si l'AN en sert une autre version (`If-Modified-Since`).
+ */
+export async function fetchTexteArticles(texteRef: string, dejaLue?: PageSansArticle): Promise<FetchTexteResult> {
   const url = texteUrl(texteRef);
   try {
-    const { status, body } = await httpsGet(url);
+    let reponse = await httpsGet(url, dejaLue?.modifieLe);
+    if (dejaLue && reponse.status === 304) {
+      if (reponse.modifieLe === dejaLue.modifieLe) {
+        return issueSansArticle(dejaLue.raison, dejaLue.modifieLe, true);
+      }
+      // L'AN répond aussi 304 pour une version plus ancienne que la nôtre : ce
+      // n'est pas la page lue, on la télécharge.
+      reponse = await httpsGet(url);
+    }
+    const { status, body, modifieLe } = reponse;
     if (status !== 200) {
       logger.debug({ texteRef, status }, 'Texte AN indisponible');
       return { status: 'unavailable', httpStatus: status };
     }
     if (pageDUnAutreTexte(texteRef, body)) {
       logger.warn({ texteRef, url }, "Texte AN écarté : la page servie est celle d'un autre texte");
-      return { status: 'unavailable', httpStatus: status };
+      return issueSansArticle('autre_texte', modifieLe, false);
     }
     const articles = parseArticles(body);
     if (articles.length === 0) {
@@ -258,7 +310,7 @@ export async function fetchTexteArticles(texteRef: string): Promise<FetchTexteRe
         { texteRef, url, bytes: body.length },
         'Texte AN servi mais aucun article extrait : gabarit non couvert'
       );
-      return { status: 'unparsed', sourceUrl: url, bytes: body.length };
+      return issueSansArticle('gabarit', modifieLe, false);
     }
     return { status: 'ok', articles, sourceUrl: url };
   } catch (error) {

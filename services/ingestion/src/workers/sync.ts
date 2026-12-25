@@ -4921,9 +4921,9 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
   }
 
   // Le texte des articles des nouvelles versions de textes AN. Une version déjà
-  // ingérée est sautée sans requête : elle ne bouge plus une fois publiée. Ne
-  // repartent chaque nuit que les textes que la source ne sert pas ou dont le
-  // gabarit n'est pas couvert (budgets), ~70 requêtes espacées, ~100 s.
+  // ingérée est sautée sans requête : elle ne bouge plus une fois publiée. Les
+  // textes sans article (non servis, ou au gabarit non couvert des budgets) sont
+  // redemandés chaque nuit, mais téléchargés seulement si l'AN les a modifiés.
   // Placé après le rattachement aux dossiers, dont il recopie le `dossier_id`,
   // et avant l'IA, qui met l'article dans le prompt des scrutins.
   if (hasAmendementsChanged) {
@@ -4935,6 +4935,7 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
         articlesEcrits: textesResult.articlesEcrits,
         textesNonServis: textesResult.textesNonServis,
         textesGabaritInconnu: textesResult.textesGabaritInconnu,
+        pagesInchangees: textesResult.pagesInchangees,
       }, 'Textes-articles sync completed');
     } catch (error) {
       logger.error({ error: errorMessage(error) }, 'Textes-articles sync failed (non-blocking)');

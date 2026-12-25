@@ -15,10 +15,21 @@
 // ingéré est ignoré sauf `force` — les versions publiées ne bougent plus une
 // fois le texte voté, l'intérêt d'un rafraîchissement systématique est nul et
 // le CDN de l'AN throttle au-delà de quelques dizaines de requêtes.
+//
+// Une page servie dont on ne tire aucun article (budgets, page d'un autre
+// texte) est redemandée chaque nuit, mais avec la date de la version déjà lue :
+// l'AN répond 304 sans la renvoyer. Ces dates sont gardées dans une ligne de
+// `source_states`, avec l'empreinte du lecteur qui a lu les pages.
 // =============================================================================
 
 import { Prisma, PrismaClient } from '@prisma/client';
-import { fetchTexteArticles } from '../sources/assemblee-nationale/textes-client';
+import pLimit from 'p-limit';
+import {
+  BASE_URL,
+  EMPREINTE_LECTEUR,
+  fetchTexteArticles,
+  type PageSansArticle,
+} from '../sources/assemblee-nationale/textes-client';
 import { logger } from '../utils/logger';
 import { errorMessage } from '../utils/errors';
 import { differencier } from '../utils/synchro-differentielle';
@@ -28,12 +39,24 @@ const prisma = new PrismaClient();
 /** Le CDN de l'AN throttle les rafales : une requête à la fois, espacée. */
 const DELAY_BETWEEN_FETCHES_MS = 400;
 
+/** Une réponse 304 est vide : ces demandes-là partent deux par deux, sans pause. */
+const VERIFICATIONS_SIMULTANEES = 2;
+
+/**
+ * Une page modifiée depuis moins longtemps est toujours relue en entier : l'AN
+ * peut servir la couverture d'un texte avant son contenu, et rien ne garantit
+ * qu'elle date alors la page complétée d'un autre jour.
+ */
+const JOURS_PAGE_RECENTE = 60;
+
+const CLE_PAGES_SANS_ARTICLE = { source: 'clair', dataType: 'textes_sans_article' };
+
 export interface TextesArticlesSyncOptions {
   /** Ne traiter que ce texte. */
   texteRef?: string;
   /** Nombre maximum de textes traités. */
   limit?: number;
-  /** Retraiter les textes déjà en base. */
+  /** Retraiter les textes déjà en base, et relire en entier les pages sans article. */
   force?: boolean;
   dryRun?: boolean;
 }
@@ -48,6 +71,8 @@ export interface TextesArticlesSyncResult {
   textesGabaritInconnu: number;
   /** `texteRef` des textes au gabarit non couvert, pour mesurer le trou. */
   refsGabaritInconnu: string[];
+  /** Pages sans article que l'AN dit inchangées (304), comptées aussi ci-dessus. */
+  pagesInchangees: number;
   articlesEcrits: number;
   /** Articles modifiés ou retirés lors d'une réingestion (`--force`). */
   articlesRemplaces: number;
@@ -117,27 +142,95 @@ async function selectTexteRefs(
     });
 }
 
+interface TexteALire {
+  texteRef: string;
+  legislature: number;
+  dossierId: string | null;
+}
+
+/** Les pages sans article déjà lues par ce lecteur. Vide s'il a changé depuis. */
+async function chargerPagesSansArticle(): Promise<Map<string, PageSansArticle>> {
+  const etat = await prisma.sourceState.findUnique({
+    where: { source_dataType: CLE_PAGES_SANS_ARTICLE },
+    select: { metadata: true },
+  });
+  const note = etat?.metadata as { lecteur?: string; pages?: Record<string, PageSansArticle> } | null | undefined;
+  return new Map(note?.lecteur === EMPREINTE_LECTEUR ? Object.entries(note.pages ?? {}) : []);
+}
+
+async function noterPagesSansArticle(pages: Map<string, PageSansArticle>): Promise<void> {
+  const maintenant = new Date();
+  const triees = [...pages].sort(([a], [b]) => a.localeCompare(b));
+  const etat = {
+    resourceUrl: BASE_URL,
+    lastSyncAt: maintenant,
+    lastCheckAt: maintenant,
+    metadata: { lecteur: EMPREINTE_LECTEUR, pages: Object.fromEntries(triees) } as unknown as Prisma.InputJsonValue,
+  };
+  await prisma.sourceState.upsert({
+    where: { source_dataType: CLE_PAGES_SANS_ARTICLE },
+    create: { ...CLE_PAGES_SANS_ARTICLE, ...etat },
+    update: etat,
+  });
+}
+
+function estRecente(page: PageSansArticle): boolean {
+  // Une date illisible donne NaN : la page est relue en entier.
+  return !(Date.now() - Date.parse(page.modifieLe) >= JOURS_PAGE_RECENTE * 86_400_000);
+}
+
+/** Ingère une liste de textes, sans retélécharger les pages sans article restées inchangées. */
+async function ingererTextes(
+  textes: TexteALire[],
+  result: TextesArticlesSyncResult,
+  { dryRun, toutRelire = false }: { dryRun: boolean; toutRelire?: boolean },
+): Promise<void> {
+  if (textes.length === 0) return;
+  const pages = await chargerPagesSansArticle();
+  const aVerifier: Array<{ texte: TexteALire; page: PageSansArticle }> = [];
+  const aTelecharger: TexteALire[] = [];
+  for (const texte of textes) {
+    const page = pages.get(texte.texteRef);
+    if (page && !toutRelire && !estRecente(page)) aVerifier.push({ texte, page });
+    else aTelecharger.push(texte);
+  }
+
+  for (const texte of aTelecharger) await ingererTexte(texte, undefined, pages, result, dryRun);
+  const limite = pLimit(VERIFICATIONS_SIMULTANEES);
+  await Promise.all(
+    aVerifier.map(({ texte, page }) => limite(() => ingererTexte(texte, page, pages, result, dryRun))),
+  );
+  if (!dryRun) await noterPagesSansArticle(pages);
+}
+
 /**
  * Télécharge un texte et réécrit ses articles par différence. Compte l'issue
- * dans `result`.
+ * dans `result` et tient `pages` à jour. Un téléchargement en échec n'y change
+ * rien : la page notée est toujours celle qu'on a lue.
  */
 async function ingererTexte(
-  candidate: { texteRef: string; legislature: number; dossierId: string | null },
+  candidate: TexteALire,
+  dejaLue: PageSansArticle | undefined,
+  pages: Map<string, PageSansArticle>,
   result: TextesArticlesSyncResult,
   dryRun: boolean,
 ): Promise<void> {
-  const fetched = await fetchTexteArticles(candidate.texteRef);
-  await sleep(DELAY_BETWEEN_FETCHES_MS);
+  const fetched = await fetchTexteArticles(candidate.texteRef, dejaLue);
 
-  if (fetched.status === 'unavailable') {
-    result.textesNonServis++;
+  if (fetched.status !== 'ok') {
+    if (fetched.page) pages.set(candidate.texteRef, fetched.page);
+    if (fetched.inchangee) result.pagesInchangees++;
+    else await sleep(DELAY_BETWEEN_FETCHES_MS);
+    if (fetched.status === 'unavailable') {
+      result.textesNonServis++;
+    } else {
+      result.textesGabaritInconnu++;
+      result.refsGabaritInconnu.push(candidate.texteRef);
+    }
     return;
   }
-  if (fetched.status === 'unparsed') {
-    result.textesGabaritInconnu++;
-    result.refsGabaritInconnu.push(candidate.texteRef);
-    return;
-  }
+  pages.delete(candidate.texteRef);
+  await sleep(DELAY_BETWEEN_FETCHES_MS);
 
   result.textesTraites++;
   if (dryRun) {
@@ -211,6 +304,7 @@ export async function syncTextesArticles(
     textesNonServis: 0,
     textesGabaritInconnu: 0,
     refsGabaritInconnu: [],
+    pagesInchangees: 0,
     articlesEcrits: 0,
     articlesRemplaces: 0,
   };
@@ -226,18 +320,9 @@ export async function syncTextesArticles(
         ).map((row) => row.texteRef)
       );
 
-  let traites = 0;
-  for (const candidate of candidates) {
-    if (limit !== undefined && traites >= limit) break;
-
-    if (dejaIngeres.has(candidate.texteRef)) {
-      result.textesIgnores++;
-      continue;
-    }
-
-    traites++;
-    await ingererTexte(candidate, result, dryRun);
-  }
+  const aLire = candidates.filter((c) => !dejaIngeres.has(c.texteRef));
+  result.textesIgnores = candidates.length - aLire.length;
+  await ingererTextes(limit === undefined ? aLire : aLire.slice(0, limit), result, { dryRun, toutRelire: force });
 
   logger.info({ ...result }, 'Textes-articles sync completed');
   return result;
@@ -323,6 +408,7 @@ export async function syncTextesDeposes(
     textesNonServis: 0,
     textesGabaritInconnu: 0,
     refsGabaritInconnu: [],
+    pagesInchangees: 0,
     articlesEcrits: 0,
     articlesRemplaces: 0,
   };
@@ -339,9 +425,7 @@ export async function syncTextesDeposes(
     .filter((d) => !dejaIngeres.has(d.texteRef))
     .sort((a, b) => (a.dateDepot === b.dateDepot ? a.texteRef.localeCompare(b.texteRef) : a.dateDepot < b.dateDepot ? 1 : -1));
   result.textesIgnores = depots.length - aLire.length;
-  for (const depot of limit === undefined ? aLire : aLire.slice(0, limit)) {
-    await ingererTexte(depot, result, dryRun);
-  }
+  await ingererTextes(limit === undefined ? aLire : aLire.slice(0, limit), result, { dryRun });
   logger.info({ ...result, tous }, 'Textes déposés : articles à jour');
   return result;
 }

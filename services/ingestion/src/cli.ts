@@ -2402,7 +2402,7 @@ program
   .description("Récupérer le texte des articles des textes législatifs AN (matière des résumés IA)")
   .option('--texte <ref>', 'Ne traiter que ce texteRef (ex: PIONANR5L17BTC1364)')
   .option('--limit <n>', 'Nombre maximum de textes traités', (v: string) => parseInt(v, 10))
-  .option('--force', 'Retraiter les textes déjà en base')
+  .option('--force', 'Retraiter les textes déjà en base et relire en entier les pages sans article')
   .option('--dry-run', "Ne rien écrire, afficher ce qui serait ingéré")
   .action(async (options: { texte?: string; limit?: number; force?: boolean; dryRun?: boolean }) => {
     try {
@@ -2417,6 +2417,7 @@ program
       console.log(`Textes déjà ingérés : ${result.textesIgnores}`);
       console.log(`Textes non servis    : ${result.textesNonServis}`);
       console.log(`Gabarit non couvert : ${result.textesGabaritInconnu}`);
+      console.log(`Pages inchangées    : ${result.pagesInchangees}`);
       console.log(`Articles écrits     : ${result.articlesEcrits}`);
       console.log(`Articles remplacés  : ${result.articlesRemplaces}`);
       if (result.refsGabaritInconnu.length > 0) {
