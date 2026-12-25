@@ -13,6 +13,7 @@ import { CHAMPS_ACTIVITE, parDecision, PLUS_RECENTES, TYPES_CIBLE, versActivite,
 import { comptesDesPreuves, preuvesRoutes } from './preuves.routes';
 import { ACTIVITE_AU_REGISTRE, ACTIVITE_RETIREE, AU_REGISTRE, periodeDePublication } from './registre';
 import { ID_JSON, PAGE_JSON, lobbyisteParamsSchema, pageQuerySchema, pagination } from './requetes';
+import { comptesParOrganisation } from './textes';
 
 // Cache TTL: 12 hours
 const CACHE_TTL_12H = 43200;
@@ -27,7 +28,7 @@ const lobbyistesListQuerySchema = z.object({
   secteur: z.string().optional(),
   secteurs: z.string().optional(), // comma-separated secteur slugs
   search: z.string().optional(),
-  sort: z.enum(['nom', 'budget', 'actions']).default('nom'),
+  sort: z.enum(['nom', 'budget', 'actions', 'citations']).default('nom'),
   order: z.enum(['asc', 'desc']).default('asc'),
 });
 
@@ -129,7 +130,7 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
           secteur: { type: 'string', description: 'Secteur d\'activité (legacy, string contains)' },
           secteurs: { type: 'string', description: 'Secteur slugs séparés par virgule (intersection AND)' },
           search: { type: 'string', description: 'Recherche par nom, nom d\'usage ou sigle' },
-          sort: { type: 'string', enum: ['nom', 'budget', 'actions'], default: 'nom' },
+          sort: { type: 'string', enum: ['nom', 'budget', 'actions', ...(preuvesOuvertes() ? ['citations'] : [])], default: 'nom' },
           order: { type: 'string', enum: ['asc', 'desc'], default: 'asc' },
         },
       },
@@ -142,9 +143,18 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
       const cacheKey = `lobbying:list:${JSON.stringify(query)}`;
 
       // Check cache first
-      const cached = await fastify.redis.get(cacheKey);
+      // Les amendements qui citent chaque organisation, hors du cache : une
+      // rectification prend effet tout de suite.
+      const comptes = preuvesOuvertes() ? await comptesParOrganisation(fastify.prisma) : null;
+      const avecComptes = <T extends { data: Array<{ id: string }> }>(liste: T): T =>
+        comptes
+          ? { ...liste, data: liste.data.map((l) => ({ ...l, citationsCount: comptes.get(l.id)?.citations ?? 0, passagesCount: comptes.get(l.id)?.passages ?? 0 })) }
+          : liste;
+      const parCitations = comptes !== null && sort === 'citations';
+
+      const cached = parCitations ? null : await fastify.redis.get(cacheKey);
       if (cached) {
-        return JSON.parse(cached);
+        return avecComptes(JSON.parse(cached));
       }
 
       const skip = (page - 1) * limit;
@@ -179,20 +189,32 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
           orderBy = { nom: order };
       }
 
-      const [lobbyistes, total] = await Promise.all([
+      // Quelques milliers d'organisations : elles se trient ici, sur des nombres que la table ne porte pas.
+      let idsDeLaPage: string[] | null = null;
+      if (parCitations) {
+        const toutes = await fastify.prisma.lobbyiste.findMany({ where, select: { id: true }, orderBy: [{ nom: 'asc' }, { id: 'asc' }] });
+        const rang = (id: string) => comptes.get(id) ?? { citations: 0, passages: 0 };
+        const sens = order === 'asc' ? 1 : -1;
+        idsDeLaPage = toutes
+          .map((l) => l.id)
+          .sort((a, b) => sens * (rang(a).citations - rang(b).citations || rang(a).passages - rang(b).passages))
+          .slice(skip, skip + limit);
+      }
+
+      const [lobbyistesLus, total] = await Promise.all([
         fastify.prisma.lobbyiste.findMany({
-          where,
+          where: idsDeLaPage ? { id: { in: idsDeLaPage } } : where,
           include: {
             secteurs: {
               include: { secteur: true },
             },
           },
           orderBy: [orderBy, { id: 'asc' }],
-          skip,
-          take: limit,
+          ...(!idsDeLaPage && { skip, take: limit }),
         }),
         fastify.prisma.lobbyiste.count({ where }),
       ]);
+      const lobbyistes = idsDeLaPage ? idsDeLaPage.flatMap((id) => lobbyistesLus.find((l) => l.id === id) ?? []) : lobbyistesLus;
 
       const result = {
         data: lobbyistes.map((l) => ({
@@ -213,9 +235,9 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
       };
 
       // Cache for 12 hours
-      await fastify.redis.setex(cacheKey, CACHE_TTL_12H, JSON.stringify(result));
+      if (!parCitations) await fastify.redis.setex(cacheKey, CACHE_TTL_12H, JSON.stringify(result));
 
-      return result;
+      return avecComptes(result);
     },
   });
 

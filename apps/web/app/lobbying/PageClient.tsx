@@ -3,17 +3,16 @@
 import { Suspense, useMemo } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { Search, ChevronDown, Building2, Briefcase, Users, Loader2 } from 'lucide-react';
+import { Search, ChevronDown, Building2, Briefcase, Users, Loader2, Calendar, ArrowRight } from 'lucide-react';
 import { DidacticielTooltip } from '@/components/ui/didacticiel-tooltip';
 import { api } from '@/lib/api';
 import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
 import { useUrlFilters } from '@/hooks/useUrlFilters';
 import { aucunFiltre, STALE_TIME_LISTE_MS } from '@/lib/liste-ssr';
-import { LobbyisteLogo } from '@/components/lobbying';
-import { exerciceEnLettres, trancheEnLettres, TYPES_LOBBYISTE } from '@/lib/lobbying';
+import { EtiquetteDomaine, LobbyisteLogo, type Activite } from '@/components/lobbying';
+import { ciblesParType, exerciceEnLettres, publicationEnLettres, trancheEnLettres, TYPES_LOBBYISTE } from '@/lib/lobbying';
 import { FilterBar } from '@/components/FilterBar';
 import { MultiSelectFilter } from '@/components/MultiSelectFilter';
-import { DernieresActivites } from './DernieresActivites';
 
 interface SecteurRef {
   slug: string;
@@ -49,6 +48,15 @@ export interface LobbyistesResponse {
   };
 }
 
+interface ActiviteRecente extends Activite {
+  lobbyiste: {
+    id: string;
+    nom: string;
+    secteur: string | null;
+    siteWeb: string | null;
+  };
+}
+
 interface PageClientProps {
   /** Première page sans filtre, récupérée côté serveur (cf. `lib/liste-ssr`). */
   initialLobbyistes?: LobbyistesResponse;
@@ -58,11 +66,9 @@ interface PageClientProps {
    * partir de là, il ne repart pas du début.
    */
   initialPage?: number;
-  /** La page s'ouvre sur `Accueil` : l'annuaire en devient la dernière partie. */
-  avecAccueil?: boolean;
 }
 
-function LobbyingPageContent({ initialLobbyistes, initialPage = 1, avecAccueil = false }: PageClientProps) {
+function LobbyingPageContent({ initialLobbyistes, initialPage = 1 }: PageClientProps) {
   // Sync filters with URL for back button preservation
   const [filters, setFilter, setFilters, clearAll] = useUrlFilters<{
     search: string;
@@ -126,6 +132,12 @@ function LobbyingPageContent({ initialLobbyistes, initialPage = 1, avecAccueil =
     queryFn: () => api.get('/lobbying/stats').then((res) => res.data.data),
   });
 
+  // Fetch 3 dernières activités publiées
+  const { data: activitesRecentes } = useQuery<ActiviteRecente[]>({
+    queryKey: ['lobbying-activites-recentes'],
+    queryFn: () => api.get('/lobbying/activites/recentes', { params: { limit: 3 } }).then((res) => res.data.data),
+  });
+
   // Hook pour le scroll infini
   const { loadMoreRef } = useInfiniteScroll({
     hasNextPage,
@@ -152,15 +164,9 @@ function LobbyingPageContent({ initialLobbyistes, initialPage = 1, avecAccueil =
 
   return (
     <div className="container mx-auto px-4 py-8">
-      {avecAccueil && <DernieresActivites />}
-
       {/* Header */}
-      <div id="repertoire" className="mb-8 scroll-mt-20">
-        {avecAccueil ? (
-          <h2 className="text-2xl font-bold tracking-tight md:text-3xl">Chercher une organisation</h2>
-        ) : (
-          <h1 className="text-3xl font-bold">Lobbying</h1>
-        )}
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold">Lobbying</h1>
         <p className="mt-2 text-muted-foreground">
           Représentants d&apos;intérêts enregistrés auprès de la HATVP
         </p>
@@ -211,15 +217,68 @@ function LobbyingPageContent({ initialLobbyistes, initialPage = 1, avecAccueil =
         </div>
       )}
 
-      {!avecAccueil && <DernieresActivites />}
+      {/* Dernières activités publiées */}
+      {activitesRecentes && activitesRecentes.length > 0 && (
+        <div className="mb-8 overflow-hidden">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+            <h2 className="text-lg font-semibold flex items-center gap-2">
+              <Briefcase className="h-5 w-5 text-primary" />
+              Dernières activités publiées
+            </h2>
+            <Link
+              href="/lobbying/actions"
+              className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
+            >
+              Voir toutes les activités
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+          <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+            {activitesRecentes.map((action) => (
+                <Link
+                  key={action.id}
+                  href={`/lobbying/${action.lobbyiste.id}`}
+                  className="group rounded-lg border bg-card p-4 transition-all hover:border-primary hover:shadow-md flex flex-col overflow-hidden"
+                >
+                  <div className="flex flex-wrap items-center gap-2 mb-3">
+                    {action.domaines.slice(0, 2).map((d) => (
+                      <EtiquetteDomaine key={d} domaine={d} />
+                    ))}
+                    <span className="flex items-center gap-1 text-muted-foreground text-xs">
+                      <Calendar className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      {publicationEnLettres(action.datePublication, action.exerciceDebut, action.exerciceFin)}
+                    </span>
+                  </div>
+
+                  <p className="font-medium line-clamp-2 mb-1">{action.objet}</p>
+                  <p className="mb-3 flex-1 text-xs text-muted-foreground">
+                    Vise : {ciblesParType(action.cibles).map((c) => c.libelle).join(', ')}
+                  </p>
+
+                  {/* Lobbyiste (acteur) */}
+                  <div className="flex items-center justify-between pt-3 border-t border-border mt-auto">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <LobbyisteLogo siteWeb={action.lobbyiste.siteWeb} nom={action.lobbyiste.nom} size="sm" className="shrink-0" />
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium truncate">{action.lobbyiste.nom}</p>
+                        {action.lobbyiste.secteur && (
+                          <p className="text-xs text-muted-foreground truncate">{action.lobbyiste.secteur}</p>
+                        )}
+                      </div>
+                    </div>
+                    <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors shrink-0 ml-2" />
+                  </div>
+                </Link>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Titre section Représentants d'intérêts */}
-      {!avecAccueil && (
-        <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
-          <Building2 className="h-5 w-5 text-primary" />
-          Représentants d&apos;intérêts
-        </h2>
-      )}
+      <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
+        <Building2 className="h-5 w-5 text-primary" />
+        Représentants d&apos;intérêts
+      </h2>
 
       {/* Filtres */}
       <FilterBar
@@ -401,7 +460,7 @@ function LobbyingPageContent({ initialLobbyistes, initialPage = 1, avecAccueil =
   );
 }
 
-export default function PageClient({ initialLobbyistes, initialPage, avecAccueil }: PageClientProps) {
+export default function PageClient({ initialLobbyistes, initialPage }: PageClientProps) {
   return (
     <Suspense fallback={
       <div className="container mx-auto px-4 py-8">
@@ -415,7 +474,7 @@ export default function PageClient({ initialLobbyistes, initialPage, avecAccueil
         </div>
       </div>
     }>
-      <LobbyingPageContent initialLobbyistes={initialLobbyistes} initialPage={initialPage} avecAccueil={avecAccueil} />
+      <LobbyingPageContent initialLobbyistes={initialLobbyistes} initialPage={initialPage} />
     </Suspense>
   );
 }

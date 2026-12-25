@@ -9,10 +9,12 @@ import { z } from 'zod';
 import { CONCORDANCE_PUBLIEE, ORDRE_DES_SOURCES, SOURCE_PUBLIEE, SOURCE_SELECT, parRelation, versSource } from '../../utils/origine-texte';
 import { GROUPE_AU_DEPOT, detailler, misEnAvant, passagesPublies } from './passages';
 import { PAGE_JSON, pageQuerySchema, pagination } from './requetes';
+import { ADOPTE, lesPlusCitees } from './textes';
 
 const PASSAGES_EN_AVANT = 6;
 const CITATIONS_EN_AVANT = 4;
 const DOSSIERS_EN_AVANT = 6;
+const ORGANISATIONS_EN_AVANT = 10;
 /** Assez d'amendements récents pour y trouver des groupes et des organisations différents. */
 const CITATIONS_LUES = 400;
 
@@ -79,7 +81,25 @@ const dossiersCitants = (prisma: PrismaClient) =>
     WHERE s.retire_le IS NULL
     GROUP BY d.id ORDER BY amendements DESC, d.uid LIMIT ${DOSSIERS_EN_AVANT}`;
 
-const citationsQuerySchema = pageQuerySchema.extend({ dossier: z.string().min(1).max(120).optional() });
+const texteQuerySchema = pageQuerySchema.extend({ dossier: z.string().min(1).max(120).optional(), sujet: z.string().min(1).max(200).optional() });
+const citationsQuerySchema = texteQuerySchema.extend({ adoptes: z.enum(['true', 'false']).default('false') });
+const TEXTE_JSON = {
+  dossier: { type: 'string', maxLength: 120, description: '`uid` d\'un dossier législatif' },
+  sujet: { type: 'string', maxLength: 200, description: '`slug` d\'un sujet : tous ses dossiers' },
+};
+
+/** Les dossiers demandés, et de quoi nommer le texte en tête de liste. `null` : tous. */
+async function texteDemande(prisma: PrismaClient, { dossier, sujet }: { dossier?: string; sujet?: string }) {
+  if (sujet) {
+    const s = await prisma.sujet.findUnique({ where: { slug: sujet }, select: { slug: true, label: true, dossiers: { select: { id: true } } } });
+    return { ids: s?.dossiers.map((d) => d.id) ?? [], texte: s && { sujet: { slug: s.slug, label: s.label } } };
+  }
+  if (dossier) {
+    const d = await prisma.dossierLegislatif.findUnique({ where: { uid: dossier }, select: { id: true, uid: true, titre: true, titreCourt: true } });
+    return { ids: d ? [d.id] : [], texte: d && { dossier: { uid: d.uid, titre: d.titre, titreCourt: d.titreCourt } } };
+  }
+  return { ids: null, texte: null };
+}
 
 export const accueilRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.get('/accueil', {
@@ -88,12 +108,16 @@ export const accueilRoutes: FastifyPluginAsync = async (fastify) => {
       summary: 'Ce que montre la page Lobbying',
       description:
         `\`passages\` : ceux qu'on lit dans les amendements du plus grand nombre de groupes politiques, un par organisation et par domaine déclaré. ${REGLE_DES_PASSAGES} ` +
-        '`citations` : derniers amendements adoptés dont l\'auteur nomme sa source, un par groupe, par organisation et par dossier. `dossiers` : ceux où le plus d\'amendements citent une source.',
+        '`citations` : derniers amendements adoptés dont l\'auteur nomme sa source, un par groupe, par organisation et par dossier. `dossiers` : ceux où le plus d\'amendements citent une source. `organisations` : celles que le plus d\'amendements citent, inscrites au répertoire ou non, et les groupes des auteurs.',
     },
     handler: async () => {
       const passages = await detailler(fastify.prisma, misEnAvant(await passagesPublies(fastify.prisma), PASSAGES_EN_AVANT));
-      const [citations, dossiers] = await Promise.all([dernieresCitations(fastify.prisma), dossiersCitants(fastify.prisma)]);
-      return { data: { passages, citations, dossiers } };
+      const [citations, dossiers, organisations] = await Promise.all([
+        dernieresCitations(fastify.prisma),
+        dossiersCitants(fastify.prisma),
+        lesPlusCitees(fastify.prisma, ORGANISATIONS_EN_AVANT),
+      ]);
+      return { data: { passages, citations, dossiers, organisations } };
     },
   });
 
@@ -102,12 +126,13 @@ export const accueilRoutes: FastifyPluginAsync = async (fastify) => {
       tags: ['Lobbying'],
       summary: 'Passages communs aux déclarations HATVP et aux amendements',
       description: `Du plus partagé au moins partagé : nombre de groupes politiques, puis d'amendements. ${REGLE_DES_PASSAGES}`,
-      querystring: { type: 'object', properties: PAGE_JSON },
+      querystring: { type: 'object', properties: { ...PAGE_JSON, ...TEXTE_JSON } },
     },
     handler: async (request) => {
-      const { page, limit } = pageQuerySchema.parse(request.query);
-      const tous = await passagesPublies(fastify.prisma);
-      return { data: await detailler(fastify.prisma, tous.slice((page - 1) * limit, page * limit)), meta: pagination(tous.length, page, limit) };
+      const { page, limit, dossier, sujet } = texteQuerySchema.parse(request.query);
+      const { ids, texte } = await texteDemande(fastify.prisma, { dossier, sujet });
+      const tous = await passagesPublies(fastify.prisma, ids ?? undefined);
+      return { data: await detailler(fastify.prisma, tous.slice((page - 1) * limit, page * limit)), meta: { ...pagination(tous.length, page, limit), texte } };
     },
   });
 
@@ -117,12 +142,13 @@ export const accueilRoutes: FastifyPluginAsync = async (fastify) => {
       summary: 'Amendements dont l\'auteur cite une source',
       description:
         'Du plus récent au plus ancien. `sources` : organisations que l\'auteur nomme dans l\'exposé, avec la phrase exacte. L\'absence d\'un amendement ne veut pas dire qu\'il n\'a pas de source : toutes les formulations ne sont pas reconnues.',
-      querystring: { type: 'object', properties: { ...PAGE_JSON, dossier: { type: 'string', maxLength: 120, description: '`uid` d\'un dossier législatif' } } },
+      querystring: { type: 'object', properties: { ...PAGE_JSON, ...TEXTE_JSON, adoptes: { type: 'string', enum: ['true', 'false'], default: 'false', description: 'Les seuls amendements adoptés' } } },
     },
     handler: async (request) => {
-      const { page, limit, dossier } = citationsQuerySchema.parse(request.query);
-      const where: Prisma.AmendementWhereInput = { sourcesCitees: { some: SOURCE_PUBLIEE }, ...(dossier && { dossier: { uid: dossier } }) };
-      const [amendements, total, leDossier] = await Promise.all([
+      const { page, limit, dossier, sujet, adoptes } = citationsQuerySchema.parse(request.query);
+      const { ids, texte } = await texteDemande(fastify.prisma, { dossier, sujet });
+      const where: Prisma.AmendementWhereInput = { sourcesCitees: { some: SOURCE_PUBLIEE }, ...(ids && { dossierId: { in: ids } }), ...(adoptes === 'true' && { sort: ADOPTE }) };
+      const [amendements, total] = await Promise.all([
         fastify.prisma.amendement.findMany({
           where,
           select: {
@@ -135,11 +161,10 @@ export const accueilRoutes: FastifyPluginAsync = async (fastify) => {
           take: limit,
         }),
         fastify.prisma.amendement.count({ where }),
-        dossier ? fastify.prisma.dossierLegislatif.findUnique({ where: { uid: dossier }, select: { uid: true, titre: true, titreCourt: true } }) : null,
       ]);
       return {
         data: amendements.map(({ sourcesCitees, ...amendement }) => ({ amendement, sources: sourcesCitees.map(versSource).sort(parRelation) })),
-        meta: { ...pagination(total, page, limit), dossier: leDossier },
+        meta: { ...pagination(total, page, limit), texte },
       };
     },
   });

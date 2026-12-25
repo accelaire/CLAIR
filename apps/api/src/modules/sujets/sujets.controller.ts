@@ -15,6 +15,8 @@ import {
   sujetDossiersQuerySchema,
 } from './sujets.schema';
 import { ApiError } from '../../utils/errors';
+import { preuvesOuvertes } from '../../utils/origine-texte';
+import { origineDesTextes } from '../lobbying/textes';
 
 const CACHE_TTL_1H = 3600;
 const CACHE_TTL_3H = 10800;
@@ -143,8 +145,14 @@ export const sujetsRoutes: FastifyPluginAsync = async (fastify) => {
       const { slug } = sujetParamsSchema.parse(request.params);
 
       const cacheKey = `sujets:detail:${slug}`;
+      // D'où viennent les amendements de ses dossiers, hors du cache : une rectification prend effet tout de suite.
+      const avecOrigineDesTextes = async <T extends { data: { id: string } }>(detail: T) => {
+        if (!preuvesOuvertes()) return detail;
+        const siens = await fastify.prisma.dossierLegislatif.findMany({ where: { sujetId: detail.data.id }, select: { id: true } });
+        return { ...detail, data: { ...detail.data, origine: await origineDesTextes(fastify.prisma, siens.map((d) => d.id)) } };
+      };
       const cached = await fastify.redis.get(cacheKey);
-      if (cached) return JSON.parse(cached);
+      if (cached) return avecOrigineDesTextes(JSON.parse(cached));
 
       const sujet = await service.getBySlug(slug);
       if (!sujet) throw new ApiError(404, 'Sujet non trouvé');
@@ -165,7 +173,7 @@ export const sujetsRoutes: FastifyPluginAsync = async (fastify) => {
       const result = { data: { ...sujet, gouvernement, application, petitionsVisant } };
 
       await fastify.redis.setex(cacheKey, CACHE_TTL_1H, JSON.stringify(result));
-      return result;
+      return avecOrigineDesTextes(result);
     },
   });
 

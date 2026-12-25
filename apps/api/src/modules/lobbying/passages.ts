@@ -133,8 +133,9 @@ interface LigneSql {
   d_uid: string | null; d_titre: string | null; d_titre_court: string | null;
 }
 
-/** Tous les passages publiés, du plus partagé au moins partagé. */
-export async function passagesPublies(prisma: PrismaClient): Promise<PassageDeclare[]> {
+/** Les passages publiés, du plus partagé au moins partagé. `dossierIds` : dans les seuls amendements de ces dossiers. */
+export async function passagesPublies(prisma: PrismaClient, dossierIds?: readonly string[]): Promise<PassageDeclare[]> {
+  if (dossierIds?.length === 0) return [];
   const lignes = await prisma.$queryRaw<LigneSql[]>`
     SELECT c.activite_id AS fiche, al.lobbyiste_id AS organisation_id, al.domaines[1] AS theme, c.passage_hatvp AS passage,
            a.id, a.uid, a.numero, a.chambre, a.sort, a.date_depot, a.auteur_libelle, gd.nom AS groupe,
@@ -144,7 +145,7 @@ export async function passagesPublies(prisma: PrismaClient): Promise<PassageDecl
     JOIN amendements a ON a.id = c.amendement_id
     LEFT JOIN dossiers_legislatifs d ON d.id = a.dossier_id
     ${GROUPE_AU_DEPOT}
-    WHERE c.sens = 'meme' AND c.retire_le IS NULL AND al.masquee IS NULL
+    WHERE c.sens = 'meme' AND c.retire_le IS NULL AND al.masquee IS NULL ${dossierIds ? Prisma.sql`AND a.dossier_id IN (${Prisma.join([...dossierIds])})` : Prisma.empty}
     ORDER BY c.activite_id, a.uid`;
   return rassembler(
     grouperParFiche(
