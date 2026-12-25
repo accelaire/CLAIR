@@ -9,6 +9,7 @@ Chargées par `importer-preuves-lobbying`, contrôlées chaque nuit par `clair:p
 | `livraison-2026-12-24/jumeaux.json` | amendement de même texte qu'un autre qui cite sa source | 12 270 |
 | `livraison-2026-12-24/concordances.json` | passage commun à une fiche d'activité HATVP et à un amendement, avec son verdict | 1 440 |
 | `corrections.json` | erreur de la livraison trouvée en la recoupant avec le registre | 62 |
+| `ecarts.json` | phrase relue où une organisation est nommée sans être la source (`acteur` nul : aucune ne l'est) | 50 |
 
 - **Ne pas modifier les fichiers de la livraison** : `manifeste.json` porte leur sha256, l'import les refuse sinon. Un lien faux se retire par `depublier-preuve-lobbying`.
 - Périmètre : amendements de la 17e législature de l'Assemblée et du Sénat depuis 2023, jusqu'au 27 novembre 2026.
@@ -28,6 +29,19 @@ Laissés sans lien, faute de preuve : Coalition Eau (le registre inscrit le GRET
 - L'idée du mot pour mot vient de Wiki-Lobby (lobby.lexmachine.net).
 
 Sources : exposés des amendements (Assemblée nationale et Sénat) et répertoire des représentants d'intérêts de la HATVP, sous Licence Ouverte.
+
+## Nouvelles citations et noms inconnus
+
+`clair:citations` relit chaque nuit tous les exposés (`workers/citations-regle.ts`) et recalcule les jumeaux (`workers/jumeaux-regle.ts`). Sur les amendements de la livraison, il redonne 14 480 de ses 14 553 citations et retire les 73 autres, lues à tort (voir plus bas) ; il ajoute 189 jumeaux dont la source cite une antenne devenue un acteur, et en retire 11 dont la source ne cite plus d'organisation nationale. Si deux phrases citent la même organisation, il garde le lien le plus direct (`source`, puis `demande`, puis `soutenu`), puis la première phrase. Après lui, l'import de la livraison n'a plus à être rejoué.
+
+Les 5 176 phrases relues sont la suite de contrôle de la règle (`workers/__fixtures__/citations-cas-de-controle.json`) : toutes doivent passer. Dix d'entre elles étaient mal lues dans la livraison ; `citations-cas-corriges.json` donne la bonne lecture et sa raison (77 liens : 73 retirés, 4 rendus à une antenne locale). Quatre familles d'erreurs, corrigées par la règle : la source d'un autre amendement (« l'amendement n° 2670, travaillé avec X »), qui nomme ou crée autre chose (« association créée à l'initiative de X »), l'antenne nommée avant l'organisation (« l'antenne Bretagne de X »), un sigle partagé (SMA).
+
+Un nom absent du dictionnaire attend dans `ecritures_en_attente` :
+
+1. `preparer-relecture-ecritures <dossier>` écrit `lot.json`, `consigne.md` et `cle.json`. Un leurre est un nom connu, présenté sans sa propre fiche parmi les candidats.
+2. Le relecteur reçoit `lot.json` et `consigne.md`, **jamais `cle.json`**, et rend `verdicts.json`.
+3. `importer-relecture-ecritures <dossier>` ajoute les noms acceptés au dictionnaire. Le recalcul suivant publie leurs citations.
+4. Ranger `cle.json` et `verdicts.json` dans `relectures/<date>-ecritures/`.
 
 ## Nouveaux passages communs
 

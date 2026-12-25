@@ -1,0 +1,67 @@
+[
+  {
+    "phrase": "Cet amendement a été travaillé avec Ensemble pour le DAB+, une association créée en 2022, à l’initiative de Radio France, du SIRTI et du Bureau de la Radio afin de promouvoir le DAB+.",
+    "raison": "Radio France, le SIRTI et le Bureau de la Radio ont créé l’association citée ; ils ne sont pas dits sources de l’amendement.",
+    "attendu": [
+      {
+        "acteur": "ensemble-pour-le-dab",
+        "antenneLocale": false
+      }
+    ]
+  },
+  {
+    "phrase": "Cet amendement propose que les médecins membres de la commission de contrôle et d’évaluation soient nommés sur proposition du conseil national de l’ordre des médecins.",
+    "raison": "L’Ordre propose des médecins, pas l’amendement.",
+    "attendu": []
+  },
+  {
+    "phrase": "L’exposé sommaire de l’amendement AS165 précise que cette disposition est inspirée d’une proposition de l’ADMD.",
+    "raison": "Parle d’un autre amendement ; celui-ci supprime la mesure.",
+    "attendu": []
+  },
+  {
+    "phrase": "Il propose 30 millions d'euros pour l'accompagnement, les équipements pédagogiques, la mobilité et l'hébergement liés aux parcours de qualification soutenus par le SMA et LADOM.",
+    "raison": "SMA : le Service militaire adapté, pas le Syndicat des musiques actuelles.",
+    "attendu": []
+  },
+  {
+    "phrase": "le suivi de l’article 21 de la loi mesures d’urgence pour la protection du pouvoir d’achat de 2022, où notre groupe avec un amendement n° 773 porté par Julie Laernoes avait obtenu une régulation des incidents bancaires et obtenu l’exclusion d’effets cumulés en cas d’incident (soutenu par l'UFC Que Choisir) ;",
+    "raison": "Parle d’un autre amendement.",
+    "attendu": []
+  },
+  {
+    "phrase": "Le présent amendement a été rédigé en concertation avec la section régionale Bourgogne-Franche-Comté du syndicat agricole Coordination Rurale.",
+    "raison": "Antenne locale, nommée avant l’organisation nationale.",
+    "attendu": [
+      {
+        "acteur": "coordination-rurale",
+        "antenneLocale": true
+      }
+    ]
+  },
+  {
+    "phrase": "Cet amendement propose que les médecins membres de la commission de contrôle et d'évaluation soient nommés sur proposition du conseil national de l'ordre des médecins.",
+    "raison": "L’Ordre propose des médecins, pas l’amendement.",
+    "attendu": []
+  },
+  {
+    "phrase": "À l’occasion de l’examen du projet de loi de finances pour 2026, l’amendement n° 2670, cosigné notamment par Béatrice Bellay et Jiovanny William et travaillé avec Départements de France, proposait déjà une compensation par l’État du coût supporté par les départements du fait de la revalorisation nationale du RSA.",
+    "raison": "Parle d’un autre amendement.",
+    "attendu": []
+  },
+  {
+    "phrase": "Plus récemment, l’amendement n° 2670 au projet de loi de finances pour 2026, cosigné notamment par Béatrice Bellay et Jiovanny William et travaillé avec Départements de France, demandait à l’État de compenser le coût supporté par les collectivités du fait de la revalorisation nationale du RSA.",
+    "raison": "Parle d’un autre amendement.",
+    "attendu": []
+  },
+  {
+    "phrase": "Cet amendement, travaillé en lien avec l’antenne Bretagne de l'Association nationale des tiers-lieux (ANTL), vise à pérenniser le financement de la politique publique en faveur des tiers-lieux, avec une enveloppe budgétaire de 5,85 millions d’euros pour 2027.",
+    "raison": "Antenne locale, nommée avant l’organisation nationale.",
+    "attendu": [
+      {
+        "acteur": "association-nationale-des-tiers-lieux",
+        "antenneLocale": true
+      }
+    ]
+  }
+]

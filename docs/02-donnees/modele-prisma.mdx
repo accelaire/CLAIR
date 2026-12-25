@@ -2,12 +2,12 @@
 title: "Modèle de Données Prisma"
 sidebar_label: "Modèle Prisma"
 sidebar_icon: "database"
-description: Les 78 modèles Prisma, leurs conventions, les points de modélisation à connaître, la volumétrie en production, ce que l'API n'expose pas, et les migrations.
+description: Les 79 modèles Prisma, leurs conventions, les points de modélisation à connaître, la volumétrie en production, ce que l'API n'expose pas, et les migrations.
 ---
 
 La base est une base **PostgreSQL 17** décrite par un seul fichier : [`apps/api/prisma/schema.prisma`](https://github.com/accelaire/CLAIR/blob/master/apps/api/prisma/schema.prisma). C'est la source de vérité ; cette page en donne une lecture d'ensemble. Les diagrammes sont sur la page [Schémas ERD](/donnees/schemas-erd).
 
-Le schéma compte **78 modèles**, soit 78 tables, plus 2 tables de jointure créées implicitement par Prisma. Il n'y a ni comptes utilisateurs, ni tables d'authentification. La base de production ne contient aucune autre table que celles-ci, hors la table `_prisma_migrations` de Prisma (vérifié le 13 novembre 2026 ; les six tables d'« À la une », ajoutées le 12 décembre 2026, y entrent avec leur migration).
+Le schéma compte **79 modèles**, soit 79 tables, plus 2 tables de jointure créées implicitement par Prisma. Il n'y a ni comptes utilisateurs, ni tables d'authentification. La base de production ne contient aucune autre table que celles-ci, hors la table `_prisma_migrations` de Prisma (vérifié le 13 novembre 2026 ; les six tables d'« À la une », ajoutées le 12 décembre 2026, y entrent avec leur migration).
 
 ---
 
@@ -322,14 +322,15 @@ Tables ajoutées le 12 décembre 2026, comptées après le premier passage en pr
 
 ### D'où vient le texte d'un amendement
 
-Trois faits, dont aucun ne dit qui a écrit le texte. Un lien ne s'efface pas : `retire_le` le dépublie, avec son motif (`texte_change` quand la phrase ou le passage n'est plus dans le texte, seul motif qui se lève sans intervention). L'API ne sert rien de ces tables tant que `LOBBYING_PREUVES` ne vaut pas `1`.
+Trois faits, dont aucun ne dit qui a écrit le texte. Un lien ne s'efface pas : `retire_le` le dépublie, avec son motif. Deux motifs sont automatiques et se lèvent seuls si le lien revient : `texte_change` (la phrase ou le passage n'est plus dans le texte) et `plus_reconnu` (le recalcul de nuit ne donne plus ce lien). Les autres sont donnés à la main. L'API ne sert rien de ces tables tant que `LOBBYING_PREUVES` ne vaut pas `1`.
 
 | Modèle | Table | Lignes | Contenu |
 | :--- | :--- | ---: | :--- |
 | `ActeurCite` | `acteurs_cites` | 698 | Organisation que des auteurs d'amendements citent, reliée à sa fiche (`lobbyiste_id`) par identifiant national si elle est au répertoire. Retirée, toutes ses mentions le sont |
 | `EcritureActeur` | `ecritures_acteurs` | 1 314 | Façons relues d'écrire le nom d'un acteur |
+| `EcritureEnAttente` | `ecritures_en_attente` | 1 208 | Nom cité comme source et absent du dictionnaire, avec une phrase d'exemple et le nombre d'amendements. `statut` : `a_relire`, `ajoutee` ou `refusee`. Rien n'en est publié |
 | `AmendementSource` | `amendements_sources` | 14 553 | L'auteur nomme une organisation dans l'exposé : phrase exacte et `relation` (`source`, `soutenu`, `demande`). `nom_tel_quel` : antenne locale, jamais reliée à l'organisation nationale |
-| `AmendementJumeau` | `amendements_jumeaux` | 12 270 | Amendement de même texte, dans le même dossier, qu'un autre (`citant_id`) dont l'auteur cite une source. `niveau` : `copie`, `mesure` (exposé réécrit) ou `officiel` (déclarés identiques) |
+| `AmendementJumeau` | `amendements_jumeaux` | 12 455 | Amendement de même texte, dans le même dossier, qu'un autre (`citant_id`) dont l'auteur cite une source. `niveau` : `copie`, `mesure` (exposé réécrit) ou `officiel` (déclarés identiques) |
 | `Concordance` | `concordances` | 1 844 | Passage commun à une fiche d'activité HATVP et à un amendement déposé pendant l'exercice déclaré. Trouvé chaque semaine, puis relu un à un. `sens` : `meme` (1 440, seules publiées), `voisin`, `oppose` ou `bruit` ; vide tant que personne n'a relu |
 
 ### Élections sénatoriales 2026
@@ -423,7 +424,7 @@ L'API renvoie l'essentiel de la base, souvent la ligne entière sur les routes d
 | `activites_lobby` | `empreinte`, `masquee`, et toute la fiche quand elle est masquée | Dit à l'ingestion si la fiche a changé ; motif de masquage |
 | `exercices_lobby`, `clients_lobby` | Les lignes retirées du répertoire (`retire_le`) | Gardées en base seulement |
 | `acteurs_cites`, `amendements_sources`, `amendements_jumeaux`, `concordances` | Les lignes retirées et leur `motif_retrait`, `methode`, `recouvrement`, `mots_propres`, `nb_organisations`, `relecture` ; les concordances dont `sens` n'est pas `meme` | Rien n'est servi tant que `LOBBYING_PREUVES` ne vaut pas `1` |
-| `ecritures_acteurs` | toutes | Dictionnaire de l'ingestion |
+| `ecritures_acteurs`, `ecritures_en_attente` | toutes | Dictionnaire de l'ingestion, et noms à relire avant d'y entrer |
 | `mandats_locaux` | `cle`, `confiance`, `code_collectivite` hors commune, et les mandats clos (`disparu_le`) ou sous réserve (`reserve`) | Seuls les mandats dont `disparu_le` et `reserve` sont nuls sont servis (`codeInsee` pour une commune) |
 | `questions_attributions` | `ministere_ref` | Identifiant de ministère propre à chaque chambre (organe de l'Assemblée, ministère du Sénat) ; l'API donne le libellé et le poste |
 

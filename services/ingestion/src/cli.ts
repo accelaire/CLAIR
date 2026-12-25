@@ -3260,6 +3260,56 @@ program
   });
 
 program
+  .command('recalculer-citations')
+  .option('--dry-run', 'Compter sans écrire')
+  .description('Relire les exposés des amendements : organisations citées comme source, amendements de même texte, noms inconnus à relire (chaque nuit par le smart-sync)')
+  .action(async (options: { dryRun?: boolean }) => {
+    try {
+      const { recalculerCitations } = await import('./workers/citations-amendements.js');
+      console.log(JSON.stringify(await recalculerCitations({ dryRun: options.dryRun }), null, 2));
+      process.exit(0);
+    } catch (error) {
+      logger.error({ error: errorMessage(error) }, 'recalculer-citations failed');
+      process.exit(1);
+    }
+  });
+
+program
+  .command('preparer-relecture-ecritures')
+  .argument('<dossier>', 'Dossier où écrire lot.json, consigne.md et cle.json')
+  .option('--max <n>', 'Nombre de noms, les plus cités d\'abord', '100')
+  .description('Préparer un lot de noms inconnus à relire, cités comme source dans des exposés, avec des leurres')
+  .action(async (dossier: string, options: { max: string }) => {
+    try {
+      const max = Number(options.max);
+      if (!Number.isInteger(max) || max < 1) throw new Error(`--max invalide : ${options.max}`);
+      const { preparerRelecture } = await import('./workers/relecture-ecritures.js');
+      const r = await preparerRelecture(dossier, max);
+      console.log(r.noms === 0 ? 'Rien à relire' : `${r.noms} noms, ${r.elements} éléments à lire (leurres compris) ; ${r.restants} noms restent en attente`);
+      process.exit(0);
+    } catch (error) {
+      logger.error({ error: errorMessage(error) }, 'preparer-relecture-ecritures failed');
+      process.exit(1);
+    }
+  });
+
+program
+  .command('importer-relecture-ecritures')
+  .argument('<dossier>', 'Dossier qui contient cle.json et verdicts.json')
+  .option('--dry-run', 'Contrôler le lot sans écrire')
+  .description('Ajouter au dictionnaire les noms relus, ou les refuser. Leurs citations se publient au recalcul suivant')
+  .action(async (dossier: string, options: { dryRun?: boolean }) => {
+    try {
+      const { importerRelecture } = await import('./workers/relecture-ecritures.js');
+      console.log(JSON.stringify(await importerRelecture(dossier, { dryRun: options.dryRun }), null, 2));
+      process.exit(0);
+    } catch (error) {
+      logger.error({ error: errorMessage(error) }, 'importer-relecture-ecritures failed');
+      process.exit(1);
+    }
+  });
+
+program
   .command('chercher-concordances')
   .option('--dry-run', 'Compter sans écrire')
   .description('Chercher les passages communs aux déclarations HATVP et aux amendements, et les ranger dans la file de relecture (chaque semaine par le smart-sync)')

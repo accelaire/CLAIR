@@ -46,7 +46,7 @@ Diagrammes entité-relation de la base, générés depuis [`apps/api/prisma/sche
 
 ## 🗺️ Vue d'ensemble des relations
 
-Les 106 relations entre tables, sans les colonnes. Les 12 tables sans clé étrangère (`evenements_institutionnels`, `candidats_mandats_locaux`, `legi_textes`, `legi_articles`, `textes_senat`, `resumes_renvois`, `sync_logs`, `source_states`, `feedbacks`, `une_passages`, `embeddings`, `llm_appels`) n'y figurent pas ; elles sont détaillées plus bas.
+Les 106 relations entre tables, sans les colonnes. Les 13 tables sans clé étrangère (`evenements_institutionnels`, `candidats_mandats_locaux`, `legi_textes`, `legi_articles`, `textes_senat`, `resumes_renvois`, `ecritures_en_attente`, `sync_logs`, `source_states`, `feedbacks`, `une_passages`, `embeddings`, `llm_appels`) n'y figurent pas ; elles sont détaillées plus bas.
 
 <Mermaid
   title="Toutes les relations"
@@ -1265,6 +1265,15 @@ Chaque lien pointe vers un amendement (`amendements`) : l'acteur que son auteur 
     ecritures_acteurs {
         text texte PK
         text acteur_id FK
+        timestamp created_at
+        timestamp updated_at
+    }
+    ecritures_en_attente {
+        text cle PK
+        text mention
+        int occurrences
+        text exemple
+        text statut
         timestamp created_at
         timestamp updated_at
     }

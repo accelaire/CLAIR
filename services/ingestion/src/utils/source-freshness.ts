@@ -302,6 +302,15 @@ export const SOURCES: Record<string, SourceConfig> = {
     url: 'https://www.assemblee-nationale.fr/dyn/opendata/',
     alwaysSync: true,
   },
+  'clair:citations': {
+    source: 'clair',
+    dataType: 'citations',
+    // Calculé depuis la base : organisations que les exposés citent comme
+    // source, amendements de même texte, noms inconnus à relire. Tout le corpus
+    // en une minute environ, écrit par différence.
+    url: 'https://www.assemblee-nationale.fr/dyn/opendata/',
+    alwaysSync: true,
+  },
   'clair:preuves_lobbying': {
     source: 'clair',
     dataType: 'preuves_lobbying',

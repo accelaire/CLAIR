@@ -2328,7 +2328,31 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
     min: 0,
     max: 0,
     query: `SELECT COUNT(*)::int AS value FROM amendements_jumeaux j
-            WHERE NOT EXISTS (SELECT 1 FROM amendements_sources s WHERE s.amendement_id = j.citant_id)`,
+            WHERE j.retire_le IS NULL AND NOT EXISTS (SELECT 1 FROM amendements_sources s WHERE s.amendement_id = j.citant_id)`,
+  },
+  amendements_jumeaux_qui_citent: {
+    type: 'invariant',
+    // Il a sa propre source : celle d'un autre n'a pas à s'afficher à côté.
+    label: 'Amendements jumeaux qui citent eux-mêmes une source',
+    min: 0,
+    max: 0,
+    query: `SELECT COUNT(*)::int AS value FROM amendements_jumeaux j
+            WHERE j.retire_le IS NULL AND EXISTS (SELECT 1 FROM amendements_sources s WHERE s.amendement_id = j.amendement_id AND s.retire_le IS NULL)`,
+  },
+  amendements_sources_count: {
+    type: 'threshold',
+    label: 'Citations d\'organisations publiées',
+    min: 14000,
+    query: `SELECT COUNT(*)::int AS value FROM amendements_sources WHERE retire_le IS NULL`,
+  },
+  ecritures_en_attente_au_dictionnaire: {
+    type: 'invariant',
+    label: 'Noms à relire déjà au dictionnaire, ou au statut inconnu',
+    min: 0,
+    max: 0,
+    query: `SELECT COUNT(*)::int AS value FROM ecritures_en_attente e
+            WHERE e.statut NOT IN ('a_relire', 'ajoutee', 'refusee')
+               OR e.statut = 'a_relire' AND EXISTS (SELECT 1 FROM ecritures_acteurs d WHERE d.texte = e.mention)`,
   },
   amendements_jumeaux_d_un_autre_dossier: {
     type: 'invariant',

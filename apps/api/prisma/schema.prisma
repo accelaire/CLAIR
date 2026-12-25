@@ -2420,6 +2420,23 @@ model EcritureActeur {
   @@map("ecritures_acteurs")
 }
 
+/// Nom cité comme source dans un exposé et absent des écritures relues. Rien
+/// n'en est publié : il attend une relecture, qui l'ajoute au dictionnaire ou
+/// le refuse. Jamais servi par l'API.
+model EcritureEnAttente {
+  cle         String @id // Le nom sans casse, accents ni ponctuation : « fnsea 45 »
+  mention     String // Tel qu'écrit le plus souvent
+  occurrences Int // Amendements où il apparaît
+  exemple     String // Une phrase où il apparaît
+  statut      String @default("a_relire") // 'a_relire', 'ajoutee' (au dictionnaire) ou 'refusee'
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@index([statut, occurrences])
+  @@map("ecritures_en_attente")
+}
+
 /// L'auteur d'un amendement écrit, dans l'exposé, de qui vient son texte.
 /// Publiée tant que `retireLe` est nul.
 model AmendementSource {
@@ -2437,7 +2454,7 @@ model AmendementSource {
   methode    String // « citations-v1 »
 
   retireLe     DateTime? @map("retire_le") @db.Date
-  motifRetrait String?   @map("motif_retrait") // 'texte_change' (automatique, réversible) ou raison donnée à la main
+  motifRetrait String?   @map("motif_retrait") // 'texte_change' ou 'plus_reconnu' (automatiques, réversibles), ou raison donnée à la main
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @default(now()) @map("updated_at")
@@ -2496,7 +2513,7 @@ model Concordance {
   methode   String // « mots8-hatvp-v1 »
 
   retireLe     DateTime? @map("retire_le") @db.Date
-  motifRetrait String?   @map("motif_retrait") // 'texte_change' (automatique, réversible) ou raison donnée à la main
+  motifRetrait String?   @map("motif_retrait") // 'texte_change' ou 'plus_reconnu' (automatiques, réversibles), ou raison donnée à la main
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @default(now()) @map("updated_at")
