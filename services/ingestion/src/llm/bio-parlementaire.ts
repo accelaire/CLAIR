@@ -237,9 +237,10 @@ const CONSEILLER_CONTINU =
   /(?<![\p{L}])(?:conseill|adjoint)[^.]{0,80}(?<![\p{L}])(?:sans\s+(?:discontinuer|interruption)\s+depuis|depuis\s+sans\s+(?:discontinuer|interruption))(?![\p{L}])/iu;
 
 // Consigne ou lacune des données recopiée dans le texte : « un mandat qu'elle
-// exerce sans que la fin ne soit précisée » (Agnès Firmin-Le Bodo).
+// exerce sans que la fin ne soit précisée » (Agnès Firmin-Le Bodo), « sans que les
+// circonstances exactes de son entrée ne soient précisées » (Sandra Paire).
 const LACUNE_RECOPIEE =
-  /(?<![\p{L}])(?:fin|date|année)s?(?![\p{L}])[^.]{0,40}(?<![\p{L}])(?:non|(?:n['’]est|ne\s+soit|ne\s+sont|n['’]étant|soit)\s+(?:pas\s+)?)\s*(?:précisée?s?|renseignée?s?|connue?s?|publiée?s?)(?![\p{L}])/iu;
+  /(?<![\p{L}])(?:fin|date|année)s?(?![\p{L}])[^.]{0,40}(?<![\p{L}])(?:non|(?:n['’]est|ne\s+soit|ne\s+sont|n['’]étant|soit)\s+(?:pas\s+)?)\s*(?:précisée?s?|renseignée?s?|connue?s?|publiée?s?)(?![\p{L}])|(?<![\p{L}])sans\s+que\s[^.]{0,120}?(?<![\p{L}])(?:soit|soient)\s+(?:pas\s+)?(?:précisé|documenté|renseigné|indiqué|connu)e?s?(?![\p{L}])/iu;
 
 export interface DefautsBioContexte {
   actif: boolean;

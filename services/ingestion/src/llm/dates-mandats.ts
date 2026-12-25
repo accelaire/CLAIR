@@ -187,7 +187,9 @@ export function defautsDatesMandats(texte: string, ctx: DatesMandatsContexte): s
         // « élu en 2020, mais son mandat a pris fin en 2026 » : 2026 n'est pas une élection.
         if (LOCAL.test(m[1]!) || /(?<![\p{L}])(?:fin|mais|jusqu|quitt|démissionn|avant|nommé)/iu.test(m[1]!) || new RegExp(`(?<![\\p{L}])${autre}`, 'iu').test(m[1]!)) continue;
         const liste = m[2]!.match(/\d{4}/g)!.map(Number);
-        for (const a of liste) citees.add(a);
+        // « élu questeur, fonction conservée après le renouvellement de 2026 » (Antoine Lefèvre)
+        // ne dit pas sa réélection de sénateur.
+        if (!AUTRE_ELECTION.test(m[1]!)) for (const a of liste) citees.add(a);
         // Toutes les années de la liste, pas la première seule : « élu sénateur à quatre
         // reprises, en 2004, 2014, 2020 et 2023 ». Hors des phrases qui parlent aussi d'un
         // mandat local (« maire réélu en 2008 et 2014 »).

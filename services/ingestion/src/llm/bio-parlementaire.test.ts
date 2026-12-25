@@ -284,6 +284,7 @@ describe('defautsBio — affaires, polémiques, étiquettes', () => {
     "Son parcours va de la droite vers l'extrême droite.",
     'Elle rejoint la gauche radicale.',
     "Un mandat qu'elle exerce sans que la fin ne soit précisée.",
+    'Elle a rejoint le Sénat en 2026, sans que les circonstances exactes de son entrée ne soient précisées.',
     "Conseiller municipal de Rouillac, une fonction qu'il occupe sans interruption depuis.",
   ])('refuse « %s »', texte => expect(defautsBio(texte, ctx)).toHaveLength(1));
 

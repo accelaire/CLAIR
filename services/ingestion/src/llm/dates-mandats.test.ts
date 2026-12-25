@@ -32,6 +32,10 @@ describe('defautsDatesMandats — réélections', () => {
     'Il siège au Sénat depuis 2008.',
   ])('accepte « %s »', t => expect(defautsDatesMandats(t, houpert)).toEqual([]));
 
+  it('ne prend pas une fonction conservée en 2026 pour la réélection de 2026', () => {
+    expect(defautsDatesMandats('Il a été réélu en 2014 et 2020. En 2023, il a été élu questeur du Sénat, une fonction conservée après le renouvellement de 2026.', houpert)[0]).toContain('réélection de 2026 oubliée');
+  });
+
   it('ne demande rien à qui n’a fait qu’un mandat', () => {
     expect(defautsDatesMandats('Élue députée en 2024.', ctx({ mandatsParlementaires: [an(17, '2024-07-08', null)] }))).toEqual([]);
   });
