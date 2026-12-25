@@ -84,26 +84,55 @@ export function cleDuTexte(legislature: string | number, numero: string): string
   return `${legislature}/${numero}`;
 }
 
+/** Un numéro de dépôt et le seul dossier qu'il désigne dans sa législature. */
+export interface TexteVersDossier {
+  legislature: string;
+  numero: string;
+  dossier_id: string;
+}
+
 /**
- * La correspondance, en SQL, prête à être jointe.
+ * `legislatures_dossier` (utils/legislatures-dossier-sql.ts), lu une fois et
+ * rejoué tel quel dans les requêtes de la passe. Le calculer balaie le JSON de
+ * tous les dossiers, et la passe en a besoin trois fois.
+ */
+async function chargerLegislaturesDossier(): Promise<Prisma.Sql> {
+  const lignes = await prisma.$queryRaw<Array<{ dossier_id: string; legislature: number }>>`
+    WITH ${CTE_LEGISLATURES_DOSSIER} SELECT dossier_id, legislature FROM legislatures_dossier
+  `;
+  return Prisma.sql`legislatures_dossier AS MATERIALIZED (
+    SELECT * FROM unnest(${lignes.map((l) => l.dossier_id)}::text[], ${lignes.map((l) => l.legislature)}::int[])
+      AS l(dossier_id, legislature)
+  )`;
+}
+
+/**
+ * La correspondance (législature, numéro) → dossier, LUE UNE FOIS. Le
+ * dénombrement, la réécriture et la passe par l'ordre du jour la recalculaient
+ * chacun, et l'étape prenait sept à huit minutes par nuit en décembre 2026.
  *
  * Deux sources complémentaires : les références de texte portées par les
  * amendements, et celles que l'arbre des actes législatifs de chaque dossier
  * contient — ce sont elles qui rendent les 15e et 16e législatures résolvables.
  * Une clé menant à plusieurs dossiers n'est pas retenue : mieux vaut un numéro
- * nu qu'un titre faux, comme pour les orateurs homonymes. Le tout est exprimé
- * là où il sert : le rattachement est une jointure, pas une boucle.
+ * nu qu'un titre faux, comme pour les orateurs homonymes.
  */
-const CORRESPONDANCE_SQL = Prisma.sql`
-  WITH ${CTE_LEGISLATURES_DOSSIER},
+async function chargerCorrespondance(legislaturesDossier: Prisma.Sql): Promise<TexteVersDossier[]> {
+  return prisma.$queryRaw<TexteVersDossier[]>`
+  WITH ${legislaturesDossier},
+  -- Dédoublonner AVANT les expressions régulières : quelques milliers de
+  -- couples au lieu de centaines de milliers d'amendements.
   par_amendement AS (
     SELECT DISTINCT
            substring(a.texte_ref from 'ANR5L([0-9]+)B') AS legislature,
            substring(a.texte_ref from 'B(?:TC)?([0-9]+)$') AS numero,
            a.dossier_id
-    FROM amendements a
+    FROM (
+      SELECT DISTINCT texte_ref, dossier_id
+      FROM amendements
+      WHERE texte_ref IS NOT NULL AND dossier_id IS NOT NULL
+    ) a
     WHERE a.texte_ref ~ 'ANR5L[0-9]+B(?:TC)?[0-9]+$'
-      AND a.dossier_id IS NOT NULL
   ),
   par_dossier AS (
     SELECT DISTINCT
@@ -136,11 +165,27 @@ const CORRESPONDANCE_SQL = Prisma.sql`
   FROM coherents
   GROUP BY legislature, numero
   HAVING count(DISTINCT dossier_id) = 1
-`;
+  `;
+}
+
+/** La correspondance déjà lue, prête à être jointe : le rattachement reste une jointure, pas une boucle. */
+function correspondanceEnSql(lignes: readonly TexteVersDossier[]): Prisma.Sql {
+  return Prisma.sql`
+    SELECT * FROM unnest(
+      ${lignes.map((l) => l.legislature)}::text[],
+      ${lignes.map((l) => l.numero)}::text[],
+      ${lignes.map((l) => l.dossier_id)}::text[]
+    ) AS c(legislature, numero, dossier_id)
+  `;
+}
 
 export async function lierInterventionsAuxDossiers(
   options: OptionsLienInterventionsDossiers = {}
 ): Promise<ResultatLienInterventionsDossiers> {
+  const legislaturesDossier = await chargerLegislaturesDossier();
+  const correspondance = await chargerCorrespondance(legislaturesDossier);
+  const correspondanceSql = correspondanceEnSql(correspondance);
+
   // UNE SEULE PASSE, PAS UNE PAR NUMÉRO. La version précédente lançait un
   // `updateMany` par numéro de texte en s'annonçant couverte par « l'index sur
   // texte_numero » — cet index n'existe pas. Chacune des 480 mises à jour
@@ -162,7 +207,7 @@ export async function lierInterventionsAuxDossiers(
       effaces: bigint;
     }>
   >`
-    WITH ${CTE_LEGISLATURES_DOSSIER}, correspondance AS (${CORRESPONDANCE_SQL})
+    WITH ${legislaturesDossier}, correspondance AS (${correspondanceSql})
     SELECT substring(i.seance_uid from 'CRSANR5L([0-9]+)') AS legislature,
            count(DISTINCT i.texte_numero) AS vus,
            count(DISTINCT c.numero) AS resolus,
@@ -193,7 +238,7 @@ export async function lierInterventionsAuxDossiers(
   };
 
   if (options.dryRun) {
-    resultat.ordreDuJour = await lierParOrdreDuJour(CORRESPONDANCE_SQL, { dryRun: true });
+    resultat.ordreDuJour = await lierParOrdreDuJour(correspondance, { dryRun: true });
     logger.info(resultat, 'Rattachement des prises de parole à leur dossier (simulation)');
     return resultat;
   }
@@ -216,7 +261,7 @@ export async function lierInterventionsAuxDossiers(
   // `source_data` momentanément incomplet. Sauf s'il mène à une autre
   // législature : celui-là est faux quoi qu'en dise la source (voir plus bas).
   const modifiees = await prisma.$executeRaw`
-    WITH correspondance AS (${CORRESPONDANCE_SQL})
+    WITH correspondance AS (${correspondanceSql})
     UPDATE interventions i
     SET dossier_id = c.dossier_id
     FROM correspondance c
@@ -232,7 +277,7 @@ export async function lierInterventionsAuxDossiers(
   // du compte rendu se lit sur son uid ; un dossier vaut pour la sienne et pour
   // celles des textes qu'il cite (dossier poursuivi, utils/legislatures-dossier.ts).
   resultat.effaces = await prisma.$executeRaw`
-    WITH ${CTE_LEGISLATURES_DOSSIER}
+    WITH ${legislaturesDossier}
     UPDATE interventions i
     SET dossier_id = NULL
     FROM dossiers_legislatifs d
@@ -244,7 +289,7 @@ export async function lierInterventionsAuxDossiers(
   `;
 
   // Les prises sans numéro, par le numéro de l'annonce qui ouvre leur point.
-  resultat.ordreDuJour = await lierParOrdreDuJour(CORRESPONDANCE_SQL);
+  resultat.ordreDuJour = await lierParOrdreDuJour(correspondance);
 
   logger.info(resultat, 'Rattachement des prises de parole à leur dossier terminé');
   return resultat;

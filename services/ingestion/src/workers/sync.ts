@@ -7300,32 +7300,47 @@ export async function linkAmendementsToDossiers(): Promise<{ linked: number }> {
 export async function linkAmendementsToDossiersByTexteRef(): Promise<{ linked: number; corriges: number }> {
   logger.info('Linking amendements to dossiers by texte_ref...');
 
-  const [{ corriges }] = await prisma.$queryRaw<[{ corriges: bigint }]>`
-    WITH ${CTE_TEXTE_DU_DOSSIER}
-    SELECT count(*) AS corriges
-    FROM amendements a
-    JOIN texte_du_dossier t ON t.texte_ref = a.texte_ref
-    WHERE a.chambre = 'assemblee'
-      AND a.dossier_id IS NOT NULL
-      AND a.dossier_id <> t.dossier_id
+  // Les écarts d'abord, par texte : une seule lecture des dossiers et des
+  // amendements, là où compter puis réécrire refaisait deux fois la jointure.
+  // Une nuit ordinaire n'en trouve aucun et n'écrit rien.
+  const ecarts = await prisma.$queryRaw<Array<{ texte_ref: string; voulu: string; corriges: bigint }>>`
+    WITH ${CTE_TEXTE_DU_DOSSIER},
+    ranges AS MATERIALIZED (
+      SELECT texte_ref, dossier_id, count(*) AS n
+      FROM amendements
+      WHERE chambre = 'assemblee' AND texte_ref IS NOT NULL
+      GROUP BY texte_ref, dossier_id
+    )
+    SELECT t.texte_ref,
+           t.dossier_id AS voulu,
+           COALESCE(sum(r.n) FILTER (WHERE r.dossier_id IS NOT NULL), 0)::bigint AS corriges
+    FROM ranges r
+    JOIN texte_du_dossier t ON t.texte_ref = r.texte_ref
+    WHERE r.dossier_id IS DISTINCT FROM t.dossier_id
+    GROUP BY t.texte_ref, t.dossier_id
+    ORDER BY t.texte_ref
   `;
-  const convergesAN = await prisma.$executeRaw`
-    WITH ${CTE_TEXTE_DU_DOSSIER}
-    UPDATE amendements a
-    SET dossier_id = t.dossier_id
-    FROM texte_du_dossier t
-    WHERE t.texte_ref = a.texte_ref
-      AND a.chambre = 'assemblee'
-      AND a.dossier_id IS DISTINCT FROM t.dossier_id
-  `;
-  if (Number(corriges) > 0) {
-    logger.warn({ corriges: Number(corriges) }, 'Amendements AN rattachés à un autre dossier que celui de leur texte : corrigés');
+  const corriges = ecarts.reduce((n, e) => n + Number(e.corriges), 0);
+  let convergesAN = 0;
+  // Un texte par instruction : des écritures courtes. Si l'une échoue, les
+  // précédentes restent acquises et la nuit suivante reprend les autres.
+  for (const e of ecarts) {
+    convergesAN += await prisma.$executeRaw`
+      UPDATE amendements
+      SET dossier_id = ${e.voulu}
+      WHERE chambre = 'assemblee'
+        AND texte_ref = ${e.texte_ref}
+        AND dossier_id IS DISTINCT FROM ${e.voulu}
+    `;
+  }
+  if (corriges > 0) {
+    logger.warn({ corriges }, 'Amendements AN rattachés à un autre dossier que celui de leur texte : corrigés');
   }
 
   const senat = await rattacherAmendementsSenatAuDossierDuTexte();
 
   const linked = convergesAN + senat.poses + senat.corriges + senat.retires;
-  const corrigesTotal = Number(corriges) + senat.corriges + senat.retires;
+  const corrigesTotal = corriges + senat.corriges + senat.retires;
   logger.info({ linked, corriges: corrigesTotal }, 'Amendements-dossiers texteRef linking completed');
   return { linked, corriges: corrigesTotal };
 }
@@ -7340,23 +7355,34 @@ export async function linkAmendementsToDossiersByTexteRef(): Promise<{ linked: n
 export async function propagateDossierIdBySiblingTexteRef(): Promise<{ linked: number }> {
   logger.info('Propagating dossier_id between sibling amendments on same texte_ref (safe mode)...');
 
+  // On part des amendements sans dossier, peu nombreux. Joindre directement
+  // `amendements` aux textes unanimes faisait parcourir un index entier pour
+  // chaque texte : 9,5 millions de pages lues pour ne rien écrire.
   const linked = await prisma.$executeRaw`
-    WITH ${CTE_LEGISLATURES_DOSSIER}, ${CTE_DOSSIER_DU_TEXTE_SENAT}
-    UPDATE amendements a
-    SET dossier_id = sibling.dossier_id
-    FROM (
-      SELECT texte_ref, MIN(dossier_id) as dossier_id
+    WITH ${CTE_LEGISLATURES_DOSSIER}, ${CTE_DOSSIER_DU_TEXTE_SENAT},
+    orphelins AS MATERIALIZED (
+      SELECT id, texte_ref, chambre, legislature, date_depot
       FROM amendements
-      WHERE dossier_id IS NOT NULL AND texte_ref IS NOT NULL
+      WHERE dossier_id IS NULL AND texte_ref IS NOT NULL
+    ),
+    unanimes AS MATERIALIZED (
+      SELECT texte_ref, MIN(dossier_id) AS dossier_id
+      FROM amendements
+      WHERE dossier_id IS NOT NULL
+        AND texte_ref IN (SELECT texte_ref FROM orphelins)
       GROUP BY texte_ref
       HAVING COUNT(DISTINCT dossier_id) = 1
-    ) sibling
-    JOIN dossiers_legislatifs d ON d.id = sibling.dossier_id
-    WHERE a.texte_ref = sibling.texte_ref
+    )
+    UPDATE amendements a
+    SET dossier_id = u.dossier_id
+    FROM orphelins o
+    JOIN unanimes u ON u.texte_ref = o.texte_ref
+    JOIN dossiers_legislatifs d ON d.id = u.dossier_id
+    WHERE a.id = o.id
       AND a.dossier_id IS NULL
-      AND ${DOSSIER_DE_MEME_LEGISLATURE}
-      AND (a.chambre <> 'senat' OR NOT ${texteSenatCouvert('a')})
-      AND ${dossierSenatPossiblePour('d', 'a')}
+      AND ${dossierValantPour('d', 'o.legislature')}
+      AND (o.chambre <> 'senat' OR NOT ${texteSenatCouvert('o')})
+      AND ${dossierSenatPossiblePour('d', 'o')}
   `;
 
   logger.info({ linked }, 'Sibling texte_ref dossier propagation completed (safe mode)');
