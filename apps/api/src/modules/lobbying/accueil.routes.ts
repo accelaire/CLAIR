@@ -14,7 +14,7 @@ import { ADOPTE, groupesQuiCitent, lesPlusCitees } from './textes';
 
 const PASSAGES_EN_AVANT = 6;
 const CITATIONS_EN_AVANT = 4;
-const DOSSIERS_EN_AVANT = 6;
+const SUJETS_EN_AVANT = 6;
 const ORGANISATIONS_EN_AVANT = 10;
 /** Assez d'amendements récents pour y trouver des groupes et des organisations différents. */
 const CITATIONS_LUES = 400;
@@ -71,16 +71,17 @@ async function dernieresCitations(prisma: PrismaClient) {
     }));
 }
 
-/** Les dossiers où le plus d'amendements citent une source. */
-const dossiersCitants = (prisma: PrismaClient) =>
-  prisma.$queryRaw<Array<{ uid: string; titre: string | null; titreCourt: string | null; chambre: string; amendements: number; organisations: number }>>`
-    SELECT d.uid, d.titre, d.titre_court AS "titreCourt", MIN(a.chambre) AS chambre, COUNT(DISTINCT a.id)::int AS amendements, COUNT(DISTINCT s.acteur_id)::int AS organisations
+/** Les sujets où le plus d'amendements citent une source : un sujet réunit les dossiers des deux chambres. */
+const sujetsCitants = (prisma: PrismaClient) =>
+  prisma.$queryRaw<Array<{ slug: string; label: string; amendements: number; organisations: number }>>`
+    SELECT su.slug, su.label, COUNT(DISTINCT a.id)::int AS amendements, COUNT(DISTINCT s.acteur_id)::int AS organisations
     FROM amendements_sources s
     JOIN acteurs_cites ac ON ac.id = s.acteur_id AND ac.retire_le IS NULL
     JOIN amendements a ON a.id = s.amendement_id
     JOIN dossiers_legislatifs d ON d.id = a.dossier_id
+    JOIN sujets su ON su.id = d.sujet_id AND su.actif
     WHERE s.retire_le IS NULL
-    GROUP BY d.id ORDER BY amendements DESC, d.uid LIMIT ${DOSSIERS_EN_AVANT}`;
+    GROUP BY su.id ORDER BY amendements DESC, su.slug LIMIT ${SUJETS_EN_AVANT}`;
 
 const texteQuerySchema = pageQuerySchema.extend({ dossier: z.string().min(1).max(120).optional(), sujet: z.string().min(1).max(200).optional() });
 const citationsQuerySchema = texteQuerySchema.extend({ adoptes: z.enum(['true', 'false']).default('false'), acteur: z.string().min(1).max(200).optional() });
@@ -109,16 +110,16 @@ export const accueilRoutes: FastifyPluginAsync = async (fastify) => {
       summary: 'Ce que montre la page Lobbying',
       description:
         `\`passages\` : ceux qu'on lit dans les amendements du plus grand nombre de groupes politiques, un par organisation et par domaine déclaré. ${REGLE_DES_PASSAGES} ` +
-        '`citations` : derniers amendements adoptés dont l\'auteur nomme sa source, un par groupe, par organisation et par dossier. `dossiers` : ceux où le plus d\'amendements citent une source. `organisations` : celles que le plus d\'amendements citent, inscrites au répertoire ou non, et les groupes des auteurs.',
+        '`citations` : derniers amendements adoptés dont l\'auteur nomme sa source, un par groupe, par organisation et par dossier. `sujets` : ceux où le plus d\'amendements citent une source. `organisations` : celles que le plus d\'amendements citent, inscrites au répertoire ou non, et les groupes des auteurs.',
     },
     handler: async () => {
       const passages = await detailler(fastify.prisma, misEnAvant(await passagesPublies(fastify.prisma), PASSAGES_EN_AVANT));
-      const [citations, dossiers, organisations] = await Promise.all([
+      const [citations, sujets, organisations] = await Promise.all([
         dernieresCitations(fastify.prisma),
-        dossiersCitants(fastify.prisma),
+        sujetsCitants(fastify.prisma),
         lesPlusCitees(fastify.prisma, ORGANISATIONS_EN_AVANT),
       ]);
-      return { data: { passages, citations, dossiers, organisations } };
+      return { data: { passages, citations, sujets, organisations } };
     },
   });
 

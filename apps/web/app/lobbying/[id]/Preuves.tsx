@@ -83,8 +83,7 @@ export function Concordances({ id, visible }: { id: string; visible: boolean }) 
   );
 }
 
-/** Numéro, auteur, sort et dossier d'un amendement. */
-export function EnTete({ amendement: a }: { amendement: AmendementCite }) {
+function EnTete({ amendement: a }: { amendement: AmendementCite }) {
   const auteur = premierSignataire(a.auteurLibelle);
   const titre = `Amendement n°${a.numero}`;
   return (

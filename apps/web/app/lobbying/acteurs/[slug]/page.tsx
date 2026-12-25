@@ -1,13 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
-import { CeQueCiteLAuteur } from '@/components/lobbying';
+import { CitationDAmendement } from '@/components/lobbying';
 import { Pagination } from '@/components/Pagination';
 import { fetchRessource } from '@/lib/api-server';
 import { jourLocal } from '@/lib/lobbying';
 import type { ActeurNonInscrit, AmendementEtSources } from '@/lib/lobbying-accueil';
 import { REVALIDATE_PREUVES_S, statsSiOuvert } from '@/lib/lobbying-serveur';
-import { EnTete } from '../../[id]/Preuves';
 
 export const dynamic = 'force-dynamic';
 
@@ -87,11 +86,8 @@ export default async function ActeurPage({ params, searchParams }: { params: { s
       <h2 className="mt-8 text-xl font-bold tracking-tight">Les amendements qui la citent</h2>
       <ul className="mt-4 space-y-4">
         {reponse.data.map(({ amendement, sources }) => (
-          <li key={amendement.uid} className="space-y-3 rounded-lg border bg-card p-4">
-            <EnTete amendement={amendement} />
-            <div className="space-y-2 text-sm">
-              <CeQueCiteLAuteur sources={sources} />
-            </div>
+          <li key={amendement.uid}>
+            <CitationDAmendement amendement={amendement} sources={sources} />
           </li>
         ))}
       </ul>

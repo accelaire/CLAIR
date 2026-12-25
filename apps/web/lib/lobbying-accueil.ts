@@ -90,7 +90,7 @@ export interface AccueilLobbying {
   organisations: OrganisationLaPlusCitee[];
   passages: PassageCommun[];
   citations: CitationRecente[];
-  dossiers: Array<DossierCite & { chambre: string; amendements: number; organisations: number }>;
+  sujets: Array<{ slug: string; label: string; amendements: number; organisations: number }>;
 }
 
 /** Une organisation citée, telle que la sert `/lobbying/acteurs/{slug}`. */

@@ -85,21 +85,21 @@ export function Accueil({ accueil, stats }: { accueil: AccueilLobbying; stats: S
         </Section>
       )}
 
-      {accueil.dossiers.length > 0 && (
-        <Section titre="Texte par texte" texte="Les textes où le plus d’amendements citent une source.">
+      {accueil.sujets.length > 0 && (
+        <Section titre="Sujet par sujet" texte="Les sujets où le plus d’amendements citent une organisation. Chaque page de sujet dit lesquelles.">
           <ul>
-            {accueil.dossiers.map((d) => (
-              <li key={d.uid} className="grid gap-x-5 gap-y-1.5 border-t py-3 md:grid-cols-[minmax(0,22rem)_1fr] md:items-center">
-                <div className="min-w-0">
-                  <Link href={`/lobbying/citations?dossier=${encodeURIComponent(d.uid)}`} className="font-semibold text-primary hover:underline">
-                    {dossierTitreCourant(d)}
-                  </Link>
-                  <p className="text-sm text-muted-foreground">{d.chambre === 'senat' ? 'Sénat' : 'Assemblée nationale'}</p>
-                </div>
+            {accueil.sujets.map((s) => (
+              <li key={s.slug} className="grid gap-x-5 gap-y-1.5 border-t py-3 first:border-t-0 md:grid-cols-[minmax(0,22rem)_1fr] md:items-center">
+                <Link href={`/sujets/${encodeURIComponent(s.slug)}`} className="min-w-0 break-words font-semibold text-primary hover:underline">
+                  {s.label}
+                </Link>
                 <div className="flex items-center gap-3 text-sm">
-                  <span className="h-6 shrink-0 rounded bg-primary" style={{ width: `${(d.amendements / accueil.dossiers[0]!.amendements) * 52}%` }} aria-hidden="true" />
+                  <span className="h-6 shrink-0 rounded bg-primary" style={{ width: `${(s.amendements / accueil.sujets[0]!.amendements) * 52}%` }} aria-hidden="true" />
                   <span>
-                    <strong>{nombre(d.amendements)}</strong> amendements, {nombre(d.organisations)} organisations
+                    <Link href={`/lobbying/citations?sujet=${encodeURIComponent(s.slug)}`} className="hover:text-primary hover:underline">
+                      <strong>{nombre(s.amendements)}</strong> amendements
+                    </Link>
+                    , {nombre(s.organisations)} organisations
                   </span>
                 </div>
               </li>
