@@ -8,7 +8,7 @@ import * as path from 'path';
 import * as os from 'os';
 import { logger } from '../../utils/logger';
 import { errorMessage } from '../../utils/errors';
-import { downloadWithRetry } from '../../utils/download';
+import { telechargerArchiveAN } from '../../utils/archives-an';
 import { legislatureArchiveAMO30, urlArchiveAMO30 } from './amo30-archive';
 
 // =============================================================================
@@ -328,10 +328,11 @@ export class AssembleeNationaleDeputesClient {
    * tirages répétés (mesuré le 2026-07-26 : 45x plus lent au 2e tirage
    * consécutif de la même archive). Un run télécharge plusieurs de ces archives
    * d'affilée, d'où des coupures dont le message « aborted » ne disait rien.
-   * `downloadWithRetry` reprend avec backoff et journalise le contexte réel.
+   * `telechargerArchiveAN` ne tire qu'une fois une version donnée, reprend avec
+   * backoff et journalise le contexte réel.
    */
   private async downloadFile(url: string, destPath: string): Promise<void> {
-    await downloadWithRetry(url, destPath, { accept: 'application/zip' });
+    await telechargerArchiveAN(url, destPath, { accept: 'application/zip' });
   }
 
   private async extractZip(zipPath: string, extractDir: string): Promise<void> {

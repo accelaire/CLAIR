@@ -80,6 +80,7 @@ import {
 import { ajouterIdentifiantsConserves, ficheDeLAutreChambre, rattacherDeputeElu } from './changement-chambre';
 import { cloreOrganesANHorsMandat, cloturerDeputesSortants } from './mandats-an-sortants';
 import { ecrireVotesDuScrutin } from './ecriture-votes';
+import { prechargerArchiveAN } from '../utils/archives-an';
 import { alignerLiens, differencier, tranches } from '../utils/synchro-differentielle';
 import { syncLobbyistes } from './registre-lobbying';
 import { dossiersDuJourDeVote, type ScrutinSansDossier } from '../utils/dossier-du-jour-de-vote';
@@ -3728,6 +3729,27 @@ export interface SmartSyncResult {
 }
 
 /**
+ * Sources dont l'archive se fait attendre certaines nuits : jusqu'à 54 min pour
+ * les débats (20 décembre 2026) et 8 min pour les questions écrites, quand le
+ * cache du portail AN garde la version de la veille. Leur étape vient dix à
+ * vingt minutes après le début du batch : autant de temps gagné à les
+ * télécharger en fond, sans changer l'ordre des étapes.
+ */
+const SOURCES_A_PRECHARGER = ['assemblee_nationale:interventions', 'assemblee_nationale:questions'];
+
+/** Lance en fond les archives lentes qui ont changé. Ne lève jamais : l'étape les téléchargerait. */
+export async function prechargerArchivesLentes(sources: readonly string[], force: boolean): Promise<void> {
+  for (const sourceKey of SOURCES_A_PRECHARGER) {
+    if (!sources.includes(sourceKey)) continue;
+    try {
+      if (force || (await checkSourceFreshness(sourceKey)).hasChanged) prechargerArchiveAN(SOURCES[sourceKey]!.url);
+    } catch (error) {
+      logger.warn({ sourceKey, error: errorMessage(error) }, 'Téléchargement en fond non lancé');
+    }
+  }
+}
+
+/**
  * Smart sync - Vérifie la fraîcheur des sources avant de synchroniser
  * Ne télécharge que les sources qui ont changé depuis le dernier sync
  */
@@ -3913,6 +3935,8 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
       ...(options.includePetitions ? ['datagouv:petitions_an', 'datagouv:petitions_senat', 'clair:petitions_parcours', 'clair:petitions_textes'] : []),
     ];
   }
+
+  await prechargerArchivesLentes(sourcesToCheck, options.force ?? false);
 
   for (const sourceKey of sourcesToCheck) {
     results.sourcesChecked.push(sourceKey);

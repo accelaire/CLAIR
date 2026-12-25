@@ -13,7 +13,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { promisify } from 'util';
 import { LEGISLATURE_AN_COURANTE } from '../../workers/mandats';
-import { downloadWithRetry } from '../../utils/download';
+import { telechargerArchiveAN } from '../../utils/archives-an';
 import { logger } from '../../utils/logger.js';
 
 const execFileAsync = promisify(execFile);
@@ -70,7 +70,7 @@ async function telecharger(legislature: number): Promise<ArchiveExtraite> {
     const zip = path.join(racine, 'AMO30.zip');
     const url = urlArchiveAMO30(legislature);
     logger.info({ url }, 'Téléchargement de l’archive AMO30');
-    await downloadWithRetry(url, zip);
+    await telechargerArchiveAN(url, zip);
     const { size } = await fs.promises.stat(zip);
 
     const extraction = path.join(racine, 'extracted');
