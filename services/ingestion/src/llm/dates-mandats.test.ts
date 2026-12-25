@@ -140,3 +140,71 @@ describe('defautsDatesMandats — mandats locaux', () => {
     expect(defautsDatesMandats('Elle est adjointe au maire de Perpignan depuis 2020.', houpert)).toHaveLength(1);
   });
 });
+
+// Relecture du 2026-12-25 : `mandature` est le dernier renouvellement avant l'entrée,
+// pas une élection de la personne.
+describe('defautsDatesMandats — renouvellement où la personne n’a pas été élue', () => {
+  const retailleau = ctx({
+    mandatsParlementaires: [senat(2004, '2004-10-01', '2014-09-30'), senat(2014, '2014-10-01', '2020-09-30'), senat(2020, '2020-10-01', '2024-10-21'), senat(2023, '2025-11-13', '2026-09-30'), senat(2026, '2026-10-01', null)],
+    postesMinisteriels: [{ dateDebut: j('2024-09-22'), dateFin: j('2025-10-10') }],
+  });
+  it('lit toute la liste, pas sa première année', () => {
+    expect(defautsDatesMandats('Il a été élu sénateur de Vendée à quatre reprises, en 2004, 2014, 2020 et 2023.', retailleau)[0]).toContain("année d'élection fausse");
+    expect(defautsDatesMandats('Il a été élu sénateur de Vendée à quatre reprises, en 2004, 2014, 2020 et 2026.', retailleau)).toEqual([]);
+  });
+
+  it('« sans discontinuer de 2004 à 2024 » est juste : le gouvernement vient après', () => {
+    expect(defautsDatesMandats('Il a été sénateur sans discontinuer de 2004 à 2024.', retailleau)).toEqual([]);
+    expect(defautsDatesMandats('Il a été sénateur sans discontinuer de 2004 à 2026.', retailleau)).toHaveLength(1);
+    expect(defautsDatesMandats("Sénateur, il siège sans interruption jusqu'en 2024.", retailleau)).toEqual([]);
+  });
+
+  it('ne réclame pas une réélection de 2023 à qui a retrouvé son siège en 2025', () => {
+    const buffet = ctx({ mandatsParlementaires: retailleau.mandatsParlementaires.slice(0, 4) });
+    expect(defautsDatesMandats('Élu sénateur en 2004, il a été réélu en 2014 et 2020.', buffet)).toEqual([]);
+    expect(defautsDatesMandats('Élu sénateur du Rhône en 2004, il a été réélu à deux reprises.', buffet)).toEqual([]);
+    expect(defautsDatesMandats('Élu sénateur du Rhône en 2004, il a été réélu à trois reprises.', buffet)[0]).toContain('il y en a 2');
+  });
+
+  it('les sénateurs des Français de l’étranger ont été élus en 2021, pas en 2020', () => {
+    const cadic = ctx({ mandatsParlementaires: [senat(2014, '2014-10-01', '2021-09-30'), senat(2020, '2021-10-01', '2026-09-30'), senat(2026, '2026-10-01', null)] });
+    expect(defautsDatesMandats('Il a été élu sénateur à trois reprises, en 2014, 2020 et 2026.', cadic)).toHaveLength(1);
+    expect(defautsDatesMandats('Il a été élu sénateur à trois reprises, en 2014, 2021 et 2026.', cadic)).toEqual([]);
+  });
+
+  it('lit « élue lors des renouvellements de » et « après une élection en »', () => {
+    const gacquerre = ctx({ mandatsParlementaires: [senat(2020, '2021-12-08', '2023-09-30'), senat(2023, '2023-10-02', null)] });
+    expect(defautsDatesMandats('Elle siège au Sénat, après avoir été élue lors des renouvellements de 2020 et 2023.', gacquerre)).toHaveLength(1);
+    const paire = ctx({ mandatsParlementaires: [senat(2023, '2026-04-20', '2026-09-30')] });
+    expect(defautsDatesMandats("Son mandat s'est achevé en 2026, après une élection en 2023.", paire)).toHaveLength(1);
+  });
+
+  it.each([
+    'Élue vice-présidente du Sénat en 2015.',
+    'Il siège au Sénat. Maire de Sens, il est réélu maire en 2008 et 2015.',
+    'Candidat au Sénat, il est battu puis élu suppléant en 2015.',
+  ])('ne confond pas avec une autre élection : « %s »', t => expect(defautsDatesMandats(t, houpert)).toEqual([]));
+
+  it("accepte l'année de l'autre chambre, et l'élection d'un ministre avant son premier mandat connu", () => {
+    const giletti = ctx({ mandatsParlementaires: [...deputee.mandatsParlementaires, senat(2026, '2026-10-01', null)] });
+    expect(defautsDatesMandats('Réélu en 2022 et 2024, il rejoint le Sénat en 2026.', giletti)).toEqual([]);
+    const larcher = ctx({
+      mandatsParlementaires: [senat(2004, '2007-10-01', '2011-09-30'), senat(2011, '2011-10-01', null)],
+      postesMinisteriels: [{ dateDebut: j('2004-03-31'), dateFin: j('2007-05-15') }],
+    });
+    expect(defautsDatesMandats('Il a été élu sénateur en 1986, 2004 et 2011.', larcher)).toEqual([]);
+  });
+});
+
+describe('defautsDatesMandats — refus qui bloquaient des fiches justes', () => {
+  it('« préside le groupe depuis 2018 » ne date pas le mandat', () => {
+    const kanner = ctx({ mandatsParlementaires: [senat(2017, '2017-10-02', '2023-09-30'), senat(2023, '2023-10-02', null)] });
+    expect(defautsDatesMandats('Il est sénateur du Nord et préside le groupe socialiste au Sénat depuis 2018.', kanner)).toEqual([]);
+    expect(defautsDatesMandats('Il est sénateur du Nord depuis 2018.', kanner)).toHaveLength(1);
+  });
+  it('un suppléant est élu avant de siéger', () => {
+    const latreche = ctx({ mandatsParlementaires: [an(17, '2026-03-27', null)] });
+    expect(defautsDatesMandats('Il est élu député suppléant en 2025.', latreche)).toEqual([]);
+    expect(defautsDatesMandats('Il est élu député en 2025.', latreche)).toHaveLength(1);
+  });
+});

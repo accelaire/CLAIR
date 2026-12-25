@@ -13,7 +13,9 @@ import {
   type ParlementairePromptData,
 } from '../llm/prompts.js';
 import { defautsBio, signatureEditoriale } from '../llm/bio-parlementaire.js';
-import { anneesDeReprise, mandatsContinus } from '../llm/dates-mandats.js';
+import { anneesDeReprise, auRenouvellement, mandatsContinus } from '../llm/dates-mandats.js';
+import { presidencesEnCours, regrouperFonctions } from '../llm/presidences-commission.js';
+import { chargerFonctionsCommission } from './fonctions-commission.js';
 import { chargerFonctionsHorsChambre, jourCivil } from './fonctions-hors-chambre.js';
 import { chargerFonctionsLocalesEnVue, chargerMandatsLocauxEnCours } from './mandats-locaux.js';
 import { fetchWikipediaBio } from '../sources/wikipedia/client.js';
@@ -136,7 +138,8 @@ function extractMandatsSenat(sourceData: unknown): ExtractedMandat[] {
         typeOrgane: type,
         institution: readString(o, 'libelle') || TYPE_ORGANE_LABELS[type] || type,
         qualite: 'Membre', // Sénat data doesn't include qualite per organisme
-        dateDebut: new Date().toISOString().slice(0, 10), // Current membership (no start date in Sénat data)
+        // La source n'a pas de date : celle du jour faisait écrire « membre depuis 2026 ».
+        dateDebut: '',
         dateFin: null,
         sourceUid: `senat-${readString(o, 'code') ?? ''}`,
       };
@@ -166,10 +169,11 @@ export async function enrichParlementairesIA(
   const limiter = pLimit(concurrency);
   // Postes ministériels, présidences et fonctions locales, par fiche : dans le prompt et dans
   // l'empreinte (quelques centaines de lignes, lues une fois).
-  const [fonctionsHorsChambre, fonctionsLocales, mandatsLocaux] = await Promise.all([
+  const [fonctionsHorsChambre, fonctionsLocales, mandatsLocaux, commissions] = await Promise.all([
     chargerFonctionsHorsChambre(prisma),
     chargerFonctionsLocalesEnVue(prisma),
     chargerMandatsLocauxEnCours(prisma),
+    chargerFonctionsCommission(prisma),
   ]);
 
   // Plus de dépendance web dure. Le socle sourcé de chaque fiche, c'est NOTRE dossier
@@ -243,6 +247,7 @@ export async function enrichParlementairesIA(
         groupe: f.groupe?.nom,
         fonctionsHorsChambre: fonctionsHorsChambre.get(f.id),
         fonctionsLocales: fonctionsLocales.get(f.id),
+        presidencesCommission: presidencesEnCours(commissions.parFiche.get(f.id) ?? []),
       }))
       // Les plus anciennes d'abord ; départage par id pour un ordre stable.
       .sort((a, b) =>
@@ -335,6 +340,7 @@ export async function enrichParlementairesIA(
             mandatsParlementaires: parl.mandatsParlementaires,
             fonctionsHorsChambre: fonctions,
             fonctionsLocales: fonctionsLocales.get(parl.id),
+            presidencesCommission: presidencesEnCours(commissions.parFiche.get(parl.id) ?? []),
           });
 
           if (!bypassHash && parl.iaContentHash === contentHash) {
@@ -400,7 +406,14 @@ export async function enrichParlementairesIA(
               anneeDebut: m.dateDebut.getUTCFullYear(),
               anneeFin: m.dateFin?.getUTCFullYear() ?? null,
               reprise: anneesDeReprise(parl.mandatsParlementaires, m.chambre).includes(m.dateDebut.getUTCFullYear()),
+              entreeEnCours: m.chambre === 'senat' && !auRenouvellement(m),
             })),
+            fonctionsCommission: regrouperFonctions(commissions.parFiche.get(parl.id) ?? []).map(f => ({
+              libelle: `${f.qualite} — ${f.commission} (${f.chambre === 'senat' ? 'Sénat' : 'Assemblée nationale'})`,
+              anneeDebut: f.dateDebut.getUTCFullYear(),
+              anneeFin: f.dateFin?.getUTCFullYear() ?? null,
+            })),
+            presidencesCompletes: parl.mandatsParlementaires.length > 0 && parl.mandatsParlementaires.every(m => m.chambre === 'senat'),
             // Les fonctions gouvernementales du `source_data` sont génériques ou
             // fausses : le prompt reçoit à la place `fonctionsHorsChambre`.
             mandats: mandats.filter(m => !estFonctionGouvernementale(m)).map(m => ({
@@ -463,6 +476,7 @@ export async function enrichParlementairesIA(
               postesMinisteriels: fonctions.filter(f => f.gouvernement !== null),
               mandatsLocaux: mandatsLocaux.get(parl.id) ?? [],
             },
+            commissions: { fonctions: commissions.parFiche.get(parl.id) ?? [], presideesAujourdHui: commissions.presideesAujourdHui },
           };
           let fiche = decouperFiche(await mistral.complete(
             SYSTEM_PROMPT_PARLEMENTAIRE,

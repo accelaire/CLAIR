@@ -856,7 +856,14 @@ export interface ParlementairePromptData {
     anneeFin: number | null;
     /** Siège retrouvé en cours de mandature (retour du gouvernement, suppléance). */
     reprise?: boolean;
+    /** Premier mandat commencé entre deux élections générales (remplacement, partielle). */
+    entreeEnCours?: boolean;
   }[];
+
+  /** Présidences, vice-présidences et rapports généraux de commission (table `mandats`). */
+  fonctionsCommission?: { libelle: string; anneeDebut: number; anneeFin: number | null }[];
+  /** Vrai si nos tables portent toutes ses présidences de commission (Sénat seulement). */
+  presidencesCompletes?: boolean;
 
   // Mandats extraits du sourceData (organes de la chambre ; sans les fonctions
   // gouvernementales, que la source publie fausses ou génériques)
@@ -962,18 +969,42 @@ export function buildParlementaireResumePrompt(data: ParlementairePromptData): s
     parts.push('\n--- Mandats parlementaires (données CLAIR, font foi) ---');
     for (const m of data.mandatsParlementaires) {
       const periode = m.chambre === 'senat'
-        ? `Sénateur${m.mandature ? `, renouvellement de ${m.mandature}` : ''}`
+        // Sans le renouvellement quand l'entrée n'en vient pas : « renouvellement de
+        // 2023 » pour un siège retrouvé en 2025 devenait « élu en 2023 ».
+        ? `Sénateur${m.mandature && m.mandature === m.anneeDebut && !m.entreeEnCours ? `, renouvellement de ${m.mandature}` : ''}`
         : `Député${m.legislature ? `, ${m.legislature}e législature` : ''}`;
       const fin = m.anneeFin != null
         ? `${m.anneeFin}`
         : data.actif ? 'en cours' : 'terminé (année non publiée)';
-      parts.push(`${periode} : ${m.anneeDebut} → ${fin}${m.reprise ? ' (siège retrouvé en cours de mandature : ce n\'est pas une réélection)' : ''}`);
+      parts.push(`${periode} : ${m.anneeDebut} → ${fin}${m.reprise ? ' (siège retrouvé en cours de mandature : ce n\'est pas une réélection)'
+        : m.entreeEnCours ? ` (entrée en cours de mandature, par remplacement ou élection partielle : aucun renouvellement général cette année-là)` : ''}`);
     }
     if (data.mandatsParlementaires.length > 1) {
       parts.push("Si tu énumères ses réélections, va jusqu'à la dernière de cette liste.");
+      // Siège retrouvé entre deux élections : la note sur la ligne ne suffisait pas, le
+      // modèle comptait 2025 à la place de 2026 (Bruno Retailleau, trois essais sur trois).
+      for (const chambre of new Set(data.mandatsParlementaires.filter(m => m.reprise).map(m => m.chambre))) {
+        const siens = data.mandatsParlementaires.filter(m => m.chambre === chambre);
+        const annees = (l: typeof siens) => [...new Set(l.map(m => m.anneeDebut))].join(', ');
+        const elections = siens.filter(m => !m.reprise && !m.entreeEnCours);
+        parts.push(`${chambre === 'senat' ? 'Sénat' : 'Assemblée nationale'}, seules années d'élection à citer, toutes ou aucune : ${annees(elections)}. `
+          + `Pour ${annees(siens.filter(m => m.reprise))}, écris que la personne a retrouvé son siège, à part et sans la compter parmi ses élections.`);
+      }
       if (data.mandatsDiscontinus) {
         parts.push("Il y a eu une interruption (gouvernement ou mandat non consécutif) : n'écris pas « sans interruption » ni « sans discontinuer ».");
       }
+    }
+  }
+
+  if (data.fonctionsCommission?.length || data.presidencesCompletes) {
+    parts.push('\n--- Fonctions en commission permanente (données CLAIR, font foi) ---');
+    for (const f of data.fonctionsCommission ?? []) {
+      parts.push(`${f.libelle} : ${f.anneeDebut} → ${f.anneeFin != null ? `${f.anneeFin}, terminée : au passé` : 'en cours'}`);
+    }
+    if (data.presidencesCompletes) {
+      parts.push(data.fonctionsCommission?.length
+        ? "N'écris pas qu'elle a présidé une autre commission permanente du Sénat, et ne confonds pas vice-présidence et présidence."
+        : "Aucune : au Sénat, la personne n'a été que membre de ses commissions permanentes.");
     }
   }
 
@@ -1018,7 +1049,8 @@ export function buildParlementaireResumePrompt(data: ParlementairePromptData): s
       // Sans le code brut de l'organe : le modèle lisait « (CNPE) », code des
       // commissions d'enquête, comme un sujet (« commission d'enquête sur le
       // CNPE »). Le libellé de l'institution dit déjà de quel organe il s'agit.
-      parts.push(`${m.dateDebut}${finStr} : ${m.qualite} — ${m.institution}`);
+      // Sans date au Sénat, qui ne publie que l'appartenance du jour.
+      parts.push(`${m.dateDebut}${finStr} : ${m.qualite} — ${m.institution}`.replace(/^ → /, ''));
     }
   }
 

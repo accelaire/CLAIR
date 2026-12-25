@@ -526,6 +526,33 @@ describe('buildParlementaireResumePrompt — ancien parlementaire', () => {
     expect(parl()).toContain("Statut : mandat de député terminé — n'est plus député aujourd'hui.");
   });
 
+  it("sépare les élections au Sénat d'un siège retrouvé, et tait un renouvellement où la personne n'a pas été élue", () => {
+    const prompt = parl({
+      chambre: 'senat', actif: true,
+      mandatsParlementaires: [
+        { chambre: 'senat', mandature: 2020, anneeDebut: 2020, anneeFin: 2024 },
+        { chambre: 'senat', mandature: 2023, anneeDebut: 2025, anneeFin: 2026, reprise: true, entreeEnCours: true },
+        { chambre: 'senat', mandature: 2026, anneeDebut: 2026, anneeFin: null },
+      ],
+    });
+    expect(prompt).not.toContain('2023');
+    expect(prompt).toContain("seules années d'élection à citer, toutes ou aucune : 2020, 2026. Pour 2025, écris que la personne a retrouvé son siège");
+  });
+
+  it('donne les fonctions en commission, et dit qu’il n’y en a pas d’autre au Sénat', () => {
+    const vice = { libelle: 'Vice-Président — Commission de la culture (Sénat)', anneeDebut: 2021, anneeFin: 2026 };
+    const prompt = parl({ chambre: 'senat', fonctionsCommission: [vice], presidencesCompletes: true });
+    expect(prompt).toContain('Vice-Président — Commission de la culture (Sénat) : 2021 → 2026, terminée : au passé');
+    expect(prompt).toContain('ne confonds pas vice-présidence et présidence');
+    expect(parl({ chambre: 'senat', presidencesCompletes: true })).toContain("n'a été que membre");
+    expect(parl()).not.toContain('Fonctions en commission permanente');
+  });
+
+  it('ne date pas une appartenance que la source ne date pas', () => {
+    expect(parl({ actif: true, mandats: [{ typeOrgane: 'COMMISSION', institution: 'Commission des lois', qualite: 'Membre', dateDebut: '' }] }))
+      .toContain('\nen cours : Membre — Commission des lois');
+  });
+
   it("donne l'année de fin du dernier mandat quand elle est connue", () => {
     const prompt = parl({
       mandatsParlementaires: [

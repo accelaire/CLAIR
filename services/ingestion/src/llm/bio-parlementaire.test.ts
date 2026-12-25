@@ -149,6 +149,8 @@ describe('defautsBio — ancien parlementaire devenu maire (prod, 2026-12-24)', 
     'Depuis 2026, elle est maire de Menton.',
     'Il est maire de Carcassonne et conseiller régional depuis 2010.',
     'Il a cumulé les mandats locaux et nationaux.',
+    'Il a été une figure du Rhône, cumulant des mandats locaux et nationaux.',
+    'Il a retrouvé son siège à l’Assemblée en 2025.',
     "Élu député en 2012, il cumule ce mandat national avec la mairie jusqu'en 2017.",
     'Maire de 2008 à 2017, il retrouve la mairie en 2026.',
     'Il a été sénateur sans discontinuer de 2008 à 2026.',
@@ -254,6 +256,19 @@ describe('signatureEditoriale — fonctions locales (#198)', () => {
     expect(signatureEditoriale({ ...base, fonctionsLocales: [mairie, region] })).not.toBe(maire);
     expect(signatureEditoriale({ ...base, fonctionsLocales: [mairie, region] }))
       .toBe(signatureEditoriale({ ...base, fonctionsLocales: [region, mairie] }));
+  });
+});
+
+describe('présidences de commission', () => {
+  it('prendre ou quitter une présidence change l’empreinte ; ne pas en avoir la laisse comme avant', () => {
+    expect(signatureEditoriale({ ...base, presidencesCommission: [] })).toBe(signatureEditoriale(base));
+    expect(signatureEditoriale({ ...base, presidencesCommission: ['assemblee:finances'] })).not.toBe(signatureEditoriale(base));
+  });
+  it('defautsBio les vérifie quand le contexte les donne', () => {
+    const texte = 'Il préside la commission des finances du Sénat.';
+    const commissions = { fonctions: [], presideesAujourdHui: [{ chambre: 'senat' as const, commission: 'Commission des finances' }] };
+    expect(defautsBio(texte, senateurEnExercice)).toEqual([]);
+    expect(defautsBio(texte, { ...senateurEnExercice, commissions })).toHaveLength(1);
   });
 });
 
