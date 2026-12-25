@@ -109,6 +109,9 @@ export const Defaut: Story = {};
 
 export const AvecSelection: Story = { args: { selection: "2026-10-07" } };
 
+/** Samedi choisi : le numéro reste lisible sur le fond bleu (contraste contrôlé par axe). */
+export const WeekEndChoisi: Story = { args: { selection: "2026-10-10" } };
+
 /** Sans marques ni libellés : chaque jour s'appelle par sa date en toutes lettres. */
 export const Nu: Story = { args: { getJour: undefined } };
 

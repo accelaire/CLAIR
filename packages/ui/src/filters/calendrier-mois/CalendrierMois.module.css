@@ -104,7 +104,8 @@
   outline-offset: var(--clair-focus-decalage);
 }
 
-.jour[data-weekend]:not(:disabled) {
+/* `:where` : le gris du week-end cède à aujourd'hui et au jour choisi, comme sur apps/web. */
+.jour[data-weekend]:where(:not(:disabled)) {
   color: var(--clair-texte-mention);
 }
 
