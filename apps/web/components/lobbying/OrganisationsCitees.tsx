@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { OrganisationLaPlusCitee } from '@/lib/lobbying-accueil';
+import { lienDeLActeur } from '@/lib/origine-texte';
 
 const GROUPES_VISIBLES = 6;
 
@@ -11,13 +12,9 @@ export function OrganisationsCitees({ organisations }: { organisations: readonly
       {organisations.map((o) => (
         <li key={o.slug} className="grid gap-x-5 gap-y-1 border-t py-2.5 first:border-t-0 md:grid-cols-[minmax(0,20rem)_1fr] md:items-center">
           <div className="min-w-0 break-words text-sm font-semibold leading-snug">
-            {o.lobbyisteId ? (
-              <Link href={`/lobbying/${o.lobbyisteId}`} className="text-primary hover:underline">
-                {o.nom}
-              </Link>
-            ) : (
-              o.nom
-            )}
+            <Link href={lienDeLActeur(o) ?? '/lobbying'} className="text-primary hover:underline">
+              {o.nom}
+            </Link>
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-3 text-sm">

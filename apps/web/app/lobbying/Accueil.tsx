@@ -8,7 +8,7 @@ import { OrganisationsCitees, PassageCommun } from '@/components/lobbying';
 import { amendementHref } from '@/lib/amendements';
 import { dossierTitreCourant } from '@/lib/dossiers';
 import type { AccueilLobbying, StatsLobbying } from '@/lib/lobbying-accueil';
-import { premierSignataire, RESERVE_CONCORDANCE } from '@/lib/origine-texte';
+import { lienDeLActeur, premierSignataire, RESERVE_CONCORDANCE } from '@/lib/origine-texte';
 
 const nombre = (n: number | undefined): string => (n ?? 0).toLocaleString('fr-FR');
 
@@ -58,13 +58,9 @@ export function Accueil({ accueil, stats }: { accueil: AccueilLobbying; stats: S
               <li key={c.uid} className="flex min-w-0 flex-col items-start gap-2.5 rounded-xl border bg-card p-4">
                 <AmendementSortBadge sort={c.sort} />
                 <blockquote className="break-words font-medium">«&nbsp;{c.phrase}&nbsp;»</blockquote>
-                {c.acteur.lobbyisteId ? (
-                  <Link href={`/lobbying/${c.acteur.lobbyisteId}`} className="font-semibold text-primary hover:underline">
-                    {c.acteur.nom}
-                  </Link>
-                ) : (
-                  <span className="font-semibold">{c.acteur.nom}</span>
-                )}
+                <Link href={lienDeLActeur(c.acteur) ?? '/lobbying'} className="font-semibold text-primary hover:underline">
+                  {c.acteur.nom}
+                </Link>
                 <p className="mt-auto text-sm text-muted-foreground">
                   {[premierSignataire(c.auteurLibelle), c.groupe].filter(Boolean).join(', ')}
                   <Link href={amendementHref(c.dossier.uid, c.uid)} className="mt-0.5 block text-primary hover:underline">

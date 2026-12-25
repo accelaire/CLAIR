@@ -93,6 +93,17 @@ export interface AccueilLobbying {
   dossiers: Array<DossierCite & { chambre: string; amendements: number; organisations: number }>;
 }
 
+/** Une organisation citée, telle que la sert `/lobbying/acteurs/{slug}`. */
+export interface ActeurNonInscrit {
+  slug: string;
+  nom: string;
+  /** Sa fiche, si elle est au répertoire. */
+  lobbyisteId: string | null;
+  amendementsCount: number;
+  groupes: Array<{ groupe: string; chambre: string; amendements: number }>;
+  repertoireLuLe: string | null;
+}
+
 export interface AmendementEtSources {
   amendement: AmendementCite;
   sources: SourceCitee[];
