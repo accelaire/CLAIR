@@ -1,0 +1,239 @@
+{
+ "genere": "2026-12-25T12:16:36.795Z",
+ "elements": {
+  "1": {
+   "leurre": {
+    "acteur": "surfrider-foundation-europe",
+    "identifiantNational": "388734220"
+   }
+  },
+  "2": {
+   "attente": "cerema"
+  },
+  "3": {
+   "attente": "chambres d agriculture"
+  },
+  "4": {
+   "leurre": {
+    "acteur": "union-nationale-des-missions-locales-unml",
+    "identifiantNational": null
+   }
+  },
+  "5": {
+   "attente": "agefiph"
+  },
+  "6": {
+   "attente": "mjc de france"
+  },
+  "7": {
+   "attente": "conseil general de l alimentation"
+  },
+  "8": {
+   "attente": "jeunes socialistes"
+  },
+  "9": {
+   "attente": "ligue nationale de basket ball"
+  },
+  "10": {
+   "attente": "arcom"
+  },
+  "11": {
+   "attente": "collectif democratie"
+  },
+  "12": {
+   "attente": "conseil regional d ile de france"
+  },
+  "13": {
+   "leurre": {
+    "acteur": "helio-advisory",
+    "identifiantNational": "999339963"
+   }
+  },
+  "14": {
+   "attente": "cybercercle"
+  },
+  "15": {
+   "attente": "olivier poivre d arvor"
+  },
+  "16": {
+   "attente": "erwan balanant et sandrine rousseau"
+  },
+  "17": {
+   "attente": "littoraux cnml"
+  },
+  "18": {
+   "attente": "eric coquerel"
+  },
+  "19": {
+   "attente": "france d apporter de l aide humanitaire aux habitants de gaza"
+  },
+  "20": {
+   "attente": "cip"
+  },
+  "21": {
+   "attente": "inspection generale des finances"
+  },
+  "22": {
+   "attente": "cgaaer"
+  },
+  "23": {
+   "attente": "tatfnb"
+  },
+  "24": {
+   "attente": "federation du batiment et des travaux publics btp"
+  },
+  "25": {
+   "leurre": {
+    "acteur": "cfdt-agri-agro",
+    "identifiantNational": null
+   }
+  },
+  "26": {
+   "attente": "collectif pour les conditions dignes et egalitaires des enseignants contractuels en ecoles d architecture et vote"
+  },
+  "27": {
+   "attente": "aci publics"
+  },
+  "28": {
+   "attente": "logement d insertion"
+  },
+  "29": {
+   "attente": "terres en ville"
+  },
+  "30": {
+   "attente": "centre de reference"
+  },
+  "31": {
+   "leurre": {
+    "acteur": "syndicat-des-avocats-de-france",
+    "identifiantNational": null
+   }
+  },
+  "32": {
+   "attente": "union nationale des entreprises adaptees"
+  },
+  "33": {
+   "attente": "association territoire zero chomeur longue duree"
+  },
+  "34": {
+   "attente": "federation des institutions paritaires de protection sociale"
+  },
+  "35": {
+   "leurre": {
+    "acteur": "label-vie",
+    "identifiantNational": null
+   }
+  },
+  "36": {
+   "attente": "france universite"
+  },
+  "37": {
+   "attente": "agriculture france"
+  },
+  "38": {
+   "attente": "snibo syndicat national des infirmiers de b"
+  },
+  "39": {
+   "leurre": {
+    "acteur": "institut-pour-la-justice",
+    "identifiantNational": null
+   }
+  },
+  "40": {
+   "attente": "association pour la recherche"
+  },
+  "41": {
+   "attente": "gest"
+  },
+  "42": {
+   "attente": "ja fnsea"
+  },
+  "43": {
+   "attente": "marine le pen"
+  },
+  "44": {
+   "attente": "departement de france"
+  },
+  "45": {
+   "attente": "anses"
+  },
+  "46": {
+   "attente": "reseau francais des villes sante oms rfvs"
+  },
+  "47": {
+   "attente": "union des fabricants"
+  },
+  "48": {
+   "attente": "ethique et solidarites"
+  },
+  "49": {
+   "attente": "assurance maladie"
+  },
+  "50": {
+   "attente": "collectif vacataires"
+  },
+  "51": {
+   "attente": "stephane viry"
+  },
+  "52": {
+   "attente": "universite de tours"
+  },
+  "53": {
+   "attente": "cnil"
+  },
+  "54": {
+   "attente": "federation des etablissements hospitaliers et d aide a la personne prives solidaires"
+  },
+  "55": {
+   "attente": "confederation nationale des producteurs de vins et eaux de vie a appellation d origine controlee"
+  },
+  "56": {
+   "attente": "cnpibode"
+  },
+  "57": {
+   "attente": "comite national du trait de cote cntc"
+  },
+  "58": {
+   "attente": "inaki echaniz et annaig le meur"
+  },
+  "59": {
+   "attente": "armee ou par des operateurs prives au titre de la solidarite et de l egalite nationales"
+  },
+  "60": {
+   "attente": "art"
+  },
+  "61": {
+   "attente": "cnam"
+  },
+  "62": {
+   "attente": "fdsea"
+  },
+  "63": {
+   "attente": "entreprise omega et comportant son nom et son logo"
+  },
+  "64": {
+   "attente": "apic"
+  },
+  "65": {
+   "leurre": {
+    "acteur": "msd-france",
+    "identifiantNational": "417890589"
+   }
+  },
+  "66": {
+   "leurre": {
+    "acteur": "jeunes-agriculteurs",
+    "identifiantNational": "784853970"
+   }
+  },
+  "67": {
+   "attente": "comite specialise du conseil national de la mer"
+  },
+  "68": {
+   "attente": "scic"
+  },
+  "69": {
+   "attente": "aides"
+  }
+ }
+}
