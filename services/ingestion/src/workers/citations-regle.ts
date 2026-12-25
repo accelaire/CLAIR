@@ -15,9 +15,9 @@
 //
 // Portée du script qui a donné la livraison du 24/12/2026 (v1) : même résultat sur
 // ses 5 176 phrases de contrôle, sauf celles de `citations-cas-corriges.json`, que la
-// livraison lisait mal (v2) ; un nom du dictionnaire n'est plus coupé (v3). Toute
-// modification change les citations publiées : incrémenter METHODE_CITATIONS et rejouer
-// ces phrases (`citations-regle.test.ts`).
+// livraison lisait mal (v2) ; ni un nom du dictionnaire ni une phrase à « &amp; » ne sont
+// plus coupés (v3). Toute modification change les citations publiées : incrémenter
+// METHODE_CITATIONS et rejouer ces phrases (`citations-regle.test.ts`).
 // =============================================================================
 
 import { suiteDeMots } from '../utils/passage';
@@ -99,7 +99,7 @@ export function decouperEnPhrases(texte: string): string[] {
     .replace(/[\u00a0\u202f]/g, ' ')
     .replace(/\u2011/g, '-')
     .replace(ABREVIATION, (a) => a.replace('.', POINT_GARDE))
-    .split(/\n+|(?<=[.!?;])\s+(?=[A-ZÀ-Ý«])/u)
+    .split(/\n+|(?<=[.!?]|(?<!&#?\w{2,6});)\s+(?=[A-ZÀ-Ý«])/u)
     .map((p) => p.replace(/\s+/g, ' ').replaceAll(POINT_GARDE, '.').trim())
     .filter((p) => p !== '');
 }
