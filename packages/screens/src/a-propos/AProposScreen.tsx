@@ -1,4 +1,4 @@
-import { Button, Card, Container, GithubIcon, PageHeader, SectionHeader } from "@clair/ui";
+import { Button, Container, GithubIcon } from "@clair/ui";
 import { Briefcase, Database, Mail, Users, Vote } from "lucide-react";
 import editorial from "../shared/editorial/Editorial.module.css";
 import classes from "./AProposScreen.module.css";
@@ -6,30 +6,29 @@ import { CONTRIBUTION_GUIDE_URL, offres, valeurs } from "./contenu.ts";
 
 const ICONES = { parlementaires: Users, scrutins: Vote, lobbying: Briefcase, donnees: Database };
 
-/**
- * Page « À propos » : mission, offre, valeurs, projet open source, contact.
- * Modèle des pages éditoriales : `Container` + `PageHeader` (unique `h1`), sections nommées par
- * leur `SectionHeader`, cartes `Card` et actions `Button` ; le CSS module ne fait que la mise en
- * page propre à l'écran.
- */
+/** Page « À propos » : mission, offre, valeurs, projet open source, contact. */
 export const AProposScreen = () => (
-  <Container size="etroit" className={editorial.page}>
-    <PageHeader
-      title={
-        <>
-          Rendre la politique <span className={classes.accent}>lisible</span>
-        </>
-      }
-      description="CLAIR (Citoyen Libre, Analyse, Information, République) est une plateforme indépendante qui agrège et présente les données publiques de la vie politique française. Pas d'opinion, que des faits."
-    />
+  <Container className={editorial.page}>
+    <header className={editorial.accroche} data-largeur="etroite" data-taille="grande">
+      <h1>
+        Rendre la politique <span className={classes.accent}>lisible</span>
+      </h1>
+      <p>
+        CLAIR (Citoyen Libre, Analyse, Information, République) est une plateforme indépendante qui
+        agrège et présente les données publiques de la vie politique française. Pas d'opinion, que
+        des faits.
+      </p>
+    </header>
 
     <section className={editorial.section} aria-labelledby="mission">
-      <SectionHeader id="mission" title="Notre mission" />
+      <h2 id="mission" className={editorial.titreSection}>
+        Notre mission
+      </h2>
       <div className={editorial.prose}>
         <p>
           La transparence politique est un pilier de la démocratie. Pourtant, les données sur
           l'activité de nos élus sont dispersées, difficiles d'accès et souvent incompréhensibles
-          pour le citoyen.
+          pour le citoyen lambda.
         </p>
         <p>
           CLAIR rassemble ces informations publiques en un seul endroit, les structure, et les
@@ -40,79 +39,96 @@ export const AProposScreen = () => (
         <p>
           Nous ne portons aucun jugement politique. Nous présentons les faits tels qu'ils sont
           publiés par les institutions : Assemblée nationale, Sénat, Haute Autorité pour la
-          transparence de la vie publique (HATVP) et Direction de l'information légale et
-          administrative (DILA). D'autres sources officielles viendront s'ajouter au fur et à mesure
+          Transparence de la Vie Publique (HATVP), et Direction de l'Information Légale et
+          Administrative (DILA). D'autres sources officielles viendront s'ajouter au fur et à mesure
           de l'avancée du projet.
         </p>
       </div>
     </section>
 
     <section className={editorial.section} aria-labelledby="offre">
-      <SectionHeader id="offre" title="Ce que nous proposons" />
-      <ul className={editorial.grid} data-columns="2">
+      <h2 id="offre" className={editorial.titreSection}>
+        Ce que nous proposons
+      </h2>
+      <ul className={editorial.grille} data-columns="2">
         {offres.map((offre) => {
           const Icone = ICONES[offre.icone];
           return (
-            <Card
-              key={offre.titre}
-              as="li"
-              title={offre.titre}
-              padding="lg"
-              eyebrow={
-                <span className={editorial.cardIcon} aria-hidden="true">
-                  <Icone />
-                </span>
-              }
-            >
-              <p className={editorial.cardText}>{offre.texte}</p>
-            </Card>
+            <li key={offre.titre} className={`${editorial.carte} ${classes.offre}`} data-marge="lg">
+              <span className={`${editorial.pastille} ${classes.pastille}`} aria-hidden="true">
+                <Icone />
+              </span>
+              <div>
+                <h3 className={editorial.carteTitre}>{offre.titre}</h3>
+                <p className={editorial.carteTexte}>{offre.texte}</p>
+              </div>
+            </li>
           );
         })}
       </ul>
     </section>
 
     <section className={editorial.section} aria-labelledby="valeurs">
-      <SectionHeader id="valeurs" title="Nos valeurs" />
-      <ul className={editorial.grid} data-columns="3">
+      <h2 id="valeurs" className={editorial.titreSection}>
+        Nos valeurs
+      </h2>
+      <ul className={`${editorial.grille} ${classes.valeurs}`} data-columns="3">
         {valeurs.map((valeur) => (
-          <Card key={valeur.titre} as="li" title={valeur.titre}>
-            <p className={editorial.cardText}>{valeur.texte}</p>
-          </Card>
+          <li key={valeur.titre}>
+            <h3 className={editorial.carteTitre}>{valeur.titre}</h3>
+            <p className={editorial.carteTexte}>{valeur.texte}</p>
+          </li>
         ))}
       </ul>
     </section>
 
-    <section className={`${editorial.section} ${editorial.panel}`} aria-labelledby="open-source">
-      <SectionHeader id="open-source" title="Projet open source" />
-      <p className={classes.text}>
+    <section className={`${editorial.section} ${editorial.panneau}`} aria-labelledby="open-source">
+      <h2 id="open-source" className={editorial.titreSection}>
+        Projet open source
+      </h2>
+      <p className={editorial.panneauTexte}>
         CLAIR est un projet open source. Le code est disponible sur GitHub et les contributions sont
         les bienvenues. Que vous soyez développeur, designer, data analyst ou simplement citoyen
         engagé, vous pouvez participer.
       </p>
       <ul className={editorial.actions}>
         <li>
-          <Button href="https://github.com/accelaire/CLAIR" external icon={<GithubIcon />}>
+          <Button
+            href="https://github.com/accelaire/CLAIR"
+            external
+            icon={<GithubIcon />}
+            className={editorial.bouton}
+          >
             Voir sur GitHub
           </Button>
         </li>
         <li>
-          <Button href={CONTRIBUTION_GUIDE_URL} external variant="secondaire">
+          <Button
+            href={CONTRIBUTION_GUIDE_URL}
+            external
+            variant="secondaire"
+            className={editorial.bouton}
+          >
             Guide de contribution
           </Button>
         </li>
         <li>
-          <Button href="/methodologie" variant="secondaire">
+          <Button href="/methodologie" variant="secondaire" className={editorial.bouton}>
             En savoir plus sur la méthodologie
           </Button>
         </li>
       </ul>
     </section>
 
-    <section className={`${editorial.section} ${editorial.center}`} aria-labelledby="contact">
-      <SectionHeader id="contact" title="Nous contacter" />
-      <p className={classes.text}>Une question, une suggestion, une erreur à signaler ?</p>
+    <section className={`${editorial.section} ${editorial.centre}`} aria-labelledby="contact">
+      <h2 id="contact" className={editorial.titreSection}>
+        Nous contacter
+      </h2>
+      <p className={editorial.panneauTexte}>
+        Une question, une suggestion, une erreur à signaler ?
+      </p>
       <div className={editorial.actions}>
-        <Button href="/contact" variant="secondaire" icon={<Mail />}>
+        <Button href="/contact" variant="secondaire" icon={<Mail />} className={editorial.bouton}>
           Contact
         </Button>
       </div>

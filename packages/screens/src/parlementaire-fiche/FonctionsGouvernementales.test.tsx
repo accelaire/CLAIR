@@ -1,11 +1,11 @@
 import type { FonctionGouvernementale, MembreGouvernementReponse } from "@clair/data";
 import { fireEvent } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { resumeBilanPoste } from "../shared/gouvernements/BilanEntree.tsx";
 import { renderScreen } from "../test-utils.tsx";
-import { resumeBilanPoste } from "./BilanPoste.tsx";
+import { FicheMandats } from "./FicheMandats.tsx";
 import { ficheExemple } from "./fixtures.ts";
 import { metaFiche } from "./meta.ts";
-import { OngletMandats } from "./OngletMandats.tsx";
 import { TitresFiche } from "./TitresFiche.tsx";
 
 // Données FICTIVES : poste, gouvernement et bilan inventés.
@@ -133,13 +133,9 @@ describe("fiche d'un membre du Gouvernement", () => {
   });
 
   it("met le poste dans la frise des mandats, à sa date, avec son bilan", () => {
-    const { getByRole, getByText, queryByRole } = renderScreen(
-      <OngletMandats fiche={ficheMinistre} />,
-    );
+    const { getByRole, queryByRole } = renderScreen(<FicheMandats fiche={ficheMinistre} />);
     expect(queryByRole("heading", { name: "Au Gouvernement" })).toBeNull();
-    const entrees = getByRole("list", { name: "Mandats et fonctions" }).querySelectorAll(
-      ":scope > [role='listitem']",
-    );
+    const entrees = getByRole("list", { name: "Mandats" }).querySelectorAll(":scope > li");
     const poste = [...entrees].find((e) => e.getAttribute("data-poste") === "gouvernement");
     expect(poste).toHaveTextContent("Ministre · Exemples");
     expect(poste).toHaveTextContent("2 textes portés, dont 1 promulgué");
@@ -147,11 +143,10 @@ describe("fiche d'un membre du Gouvernement", () => {
       "href",
       "/gouvernements/fictif-ii",
     );
-    expect(getByText(/Bilan de chaque poste calculé par CLAIR/)).toBeInTheDocument();
   });
 
   it("charge le détail du poste à l'ouverture", async () => {
-    const { getByRole, findByRole } = renderScreen(<OngletMandats fiche={ficheMinistre} />, {
+    const { getByRole, findByRole } = renderScreen(<FicheMandats fiche={ficheMinistre} />, {
       routes: { "/gouvernements/membres/camille-exemple": membre },
     });
     const bouton = getByRole("button", { name: "Voir le détail" });

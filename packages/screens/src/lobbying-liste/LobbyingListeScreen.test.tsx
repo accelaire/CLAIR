@@ -2,7 +2,7 @@ import { fireEvent, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { renderScreen } from "../test-utils.tsx";
 import {
-  actionExemple,
+  activitesListees,
   lobbyisteExemple,
   lobbyisteExemple2,
   pageLobbyistes,
@@ -15,7 +15,7 @@ const routes = (lobbyistes = [lobbyisteExemple, lobbyisteExemple2], totalPages =
   "/lobbying": pageLobbyistes(lobbyistes, { totalPages }),
   "/lobbying/secteurs": secteursExemple,
   "/lobbying/stats": statsExemple,
-  "/lobbying/actions/recent": { data: [actionExemple] },
+  "/lobbying/activites/recentes": { data: activitesListees.slice(0, 1) },
 });
 
 describe("LobbyingListeScreen", () => {
@@ -27,7 +27,7 @@ describe("LobbyingListeScreen", () => {
     expect(getByRole("status")).toHaveTextContent("Chargement des représentants");
   });
 
-  it("liste les représentants, les chiffres et les dernières actions", async () => {
+  it("liste les représentants, les chiffres et les dernières activités", async () => {
     const { findByRole, getByRole, findByText } = renderScreen(<LobbyingListeScreen />, {
       routes: routes(),
       pathname: "/lobbying",
@@ -38,12 +38,12 @@ describe("LobbyingListeScreen", () => {
       `/lobbying/${lobbyisteExemple2.id}`,
     );
     expect(getByRole("link", { name: /Suivant/ })).toHaveAttribute("href", "/lobbying?page=2");
-    expect(await findByText("Actions déclarées")).toBeInTheDocument();
-    expect(await findByText("Calculée par CLAIR", { exact: false })).toBeInTheDocument();
+    expect(await findByText("Activités déclarées")).toBeInTheDocument();
+    expect(await findByText(/calculés par CLAIR/)).toBeInTheDocument();
     expect(
       await findByRole("heading", { name: "Présenter nos propositions sur les jardins partagés" }),
     ).toBeInTheDocument();
-    expect(getByRole("link", { name: /Voir toutes les actions/ })).toHaveAttribute(
+    expect(getByRole("link", { name: /Voir toutes les activités/ })).toHaveAttribute(
       "href",
       "/lobbying/actions",
     );

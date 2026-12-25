@@ -32,6 +32,17 @@ describe("segmenterDemandeur", () => {
     ]);
   });
 
+  it("lie un nom en tête du texte, et garde sa place après un accent isolé", () => {
+    expect(segmenterDemandeur("Camille Exemple", cibles)).toEqual([
+      { texte: "Camille Exemple", href: "/deputes/camille-exemple" },
+    ]);
+    // « é » écrit en deux caractères : la position du nom qui suit ne se décale pas.
+    expect(segmenterDemandeur("De\u0301le\u0301gation, Union fictive", cibles)).toEqual([
+      { texte: "De\u0301le\u0301gation, " },
+      { texte: "Union fictive", href: "/groupes/assemblee/uf" },
+    ]);
+  });
+
   it("ignore un nom trop court ou pris au milieu d'un mot", () => {
     expect(segmenterDemandeur("Présidente de séance, UF, Reunion fictive", cibles)).toEqual([
       { texte: "Présidente de séance, UF, Reunion fictive" },
@@ -52,6 +63,13 @@ describe("nomsDuGroupe", () => {
     expect(nomsDuGroupe({ nom: "UFE", nomComplet: "Groupe du Rassemblement fictif" })).toEqual([
       "UFE",
       "Groupe du Rassemblement fictif",
+      "Rassemblement fictif",
+    ]);
+  });
+
+  it("s'en tient aux noms déclarés quand le nom complet ne commence pas par « Groupe »", () => {
+    expect(nomsDuGroupe({ nom: "UFE", nomComplet: "Rassemblement fictif" })).toEqual([
+      "UFE",
       "Rassemblement fictif",
     ]);
   });

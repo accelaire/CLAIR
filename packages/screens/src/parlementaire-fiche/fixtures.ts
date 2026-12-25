@@ -1,4 +1,13 @@
-import type { ApiData, PageMeta, PageVotes, ParlementaireDetail } from "@clair/data";
+import type {
+  ApiData,
+  FonctionGouvernementale,
+  MandatsLocauxElu,
+  PageMeta,
+  PageVotes,
+  PageVotesParDossier,
+  ParlementaireDetail,
+} from "@clair/data";
+import { statsQuestions } from "../shared/questions/fixtures.ts";
 
 /** Données FICTIVES (« Camille Exemple ») : jamais présentées comme réelles. */
 
@@ -94,10 +103,16 @@ export const ficheExemple: ParlementaireDetail = {
     {
       id: "declaration-1",
       typeDocument: "dia",
+      libelle: "Déclaration d'intérêts et d'activités",
+      typeMandat: "depute",
+      qualite: null,
       datePublication: "2024-10-01T00:00:00.000Z",
       dateDepot: null,
-      urlDossier: "https://www.hatvp.fr/exemple",
+      publication: "publiee",
+      document: null,
       statut: "Livrée",
+      contenuDisponible: false,
+      urlDossier: "https://www.hatvp.fr/exemple",
     },
   ],
   stats: {
@@ -109,6 +124,80 @@ export const ficheExemple: ParlementaireDetail = {
     amendements: { proposes: 3, adoptes: 1 },
     questions: 2,
   },
+};
+
+/** Mandats locaux d'une commune et d'une région inventées. */
+export const mandatsLocauxExemple: MandatsLocauxElu = {
+  source: {
+    nom: "Répertoire fictif",
+    url: "https://example.org/repertoire",
+    licence: "Licence Ouverte",
+  },
+  mandats: [
+    {
+      id: "local-1",
+      famille: "commune",
+      role: "maire",
+      libelle: "Maire d'Exemple-sur-Mer",
+      lieu: "Exemple-sur-Mer",
+      codeInsee: null,
+      debutMandat: "2026-03-27",
+      sourceDate: "2026-11-20",
+    },
+    {
+      id: "local-2",
+      famille: "region",
+      role: "membre",
+      libelle: "Conseillère régionale (Région Exemple)",
+      lieu: "Région Exemple",
+      codeInsee: null,
+      debutMandat: "2025-07-02",
+      sourceDate: "2026-12-16",
+    },
+  ],
+};
+
+/** Poste de ministre de la même élue, avec son bilan et ses questions reçues. */
+export const posteExemple: FonctionGouvernementale = {
+  type: "poste_ministeriel",
+  uid: "PM-EXEMPLE",
+  qualite: "Ministre",
+  intitule: "Ministère des exemples",
+  intituleCourt: "Exemples",
+  domaine: "exemples",
+  rangProtocolaire: 20,
+  dateDebut: "2025-10-05",
+  dateFin: null,
+  gouvernement: { uid: "GOUV-EXEMPLE", slug: "exemple", nom: "Exemple" },
+  membreSlug: "camille-exemple",
+  bilan: {
+    textes: {
+      chefDeFile: {
+        total: 3,
+        portes: 2,
+        parNature: {
+          ordinaire: 2,
+          ratification_ordonnance: 1,
+          convention: 0,
+          finances: 0,
+          constitutionnelle: 0,
+          organique: 0,
+        },
+        parStadePortes: { promulgue: 1, adopte: 0, examine: 1, depose: 0 },
+      },
+      cosignataire: 4,
+    },
+    reponses: { assemblee: 10, senat: 2 },
+    premierMinistre: null,
+  },
+  questions: statsQuestions(),
+};
+
+/** La même élue, ministre et maire. */
+export const ficheMinistre: ParlementaireDetail = {
+  ...ficheExemple,
+  mandatsLocaux: mandatsLocauxExemple,
+  fonctionsGouvernementales: [posteExemple],
 };
 
 export const ficheReponse: ApiData<ParlementaireDetail> = { data: ficheExemple };
@@ -143,3 +232,33 @@ export const votesExemple: PageVotes = page(
   ],
   3,
 );
+
+const [voteExemple] = votesExemple.data;
+
+/** Les mêmes votes, rangés par dossier (vue par défaut de l'onglet). */
+export const votesParDossierExemple: PageVotesParDossier = {
+  data: [
+    {
+      dossier: {
+        uid: "dossier-exemple",
+        titre: "Projet de loi exemple",
+        titreCourt: "Loi exemple",
+      },
+      nbVotes: 1,
+      positions: { pour: 0, contre: 1, abstention: 0, absent: 0 },
+      dissidents: 1,
+      parNature: { ensemble: 1, article: 0, amendement: 0, motion: 0, autre: 0 },
+      dernierVote: "2026-10-01T00:00:00.000Z",
+      ensemble: voteExemple ? [voteExemple] : [],
+    },
+  ],
+  meta: {
+    total: 1,
+    totalVotes: 1,
+    totalDossiers: 1,
+    page: 1,
+    limit: 20,
+    totalPages: 1,
+    hasNext: false,
+  },
+};

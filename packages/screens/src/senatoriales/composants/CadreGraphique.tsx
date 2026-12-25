@@ -1,6 +1,6 @@
 "use client";
 
-import { Link, ProvenanceLabel, ShareButton } from "@clair/ui";
+import { ShareButton, useNavigation } from "@clair/ui";
 import { Download, Maximize2 } from "lucide-react";
 import { createContext, type ReactNode, useContext } from "react";
 import { GRAPHIQUES, type SlugGraphique } from "../lib/graphiques.ts";
@@ -42,7 +42,7 @@ type CadreGraphiqueProps = {
 
 /**
  * Habillage commun d'un graphique : titre, actions (voir en grand, télécharger l'image,
- * partager) et nature de la donnée. Le partage vise toujours la page dédiée du graphique : son
+ * partager). Le partage vise toujours la page dédiée du graphique : son
  * aperçu Open Graph est celui du graphique. Le PNG téléchargé est produit par la même fonction
  * que cet aperçu.
  */
@@ -54,6 +54,7 @@ export const CadreGraphique = ({
   niveauTitre = "h2",
   lienPageDediee = false,
 }: CadreGraphiqueProps) => {
+  const { Link } = useNavigation();
   const Titre = niveauTitre;
   const chemin = `/senatoriales-2026/graphiques/${slug}`;
   const meta = GRAPHIQUES[slug];
@@ -66,7 +67,6 @@ export const CadreGraphique = ({
             {titre}
           </Titre>
           {sousTitre ? <p className={classes.sousTitre}>{sousTitre}</p> : null}
-          <ProvenanceLabel provenance="calculee" methodologyHref="/methodologie" />
         </div>
         <div className={classes.actions}>
           {lienPageDediee ? (

@@ -1,21 +1,18 @@
 "use client";
 
-import { useApiQuery } from "@clair/api-client";
-import { type CommissionDossiersPage, pageOf } from "@clair/data";
+import type { CommissionDossier, CommissionDossiersPage } from "@clair/data";
 import {
   type ActiveFilter,
-  Badge,
-  Button,
   DateRangePicker,
   DossierCard,
-  EmptyState,
   ErrorState,
   FilterBar,
   LoadingState,
-  Pagination,
   STATUTS,
 } from "@clair/ui";
 import { NativeSelect } from "@mantine/core";
+import { SuiteDeListe } from "../shared/liste-continue/SuiteDeListe.tsx";
+import { useListeContinue } from "../shared/liste-continue/useListeContinue.ts";
 import { jourCourt, pluriel } from "../shared/reunions/reunions.ts";
 import classes from "./CommissionFicheScreen.module.css";
 import { type CommissionFicheParams, ETATS_DOSSIER } from "./params.ts";
@@ -41,7 +38,7 @@ export const DossiersCommission = ({
   update: (patch: Partial<CommissionFicheParams>) => void;
   hrefFor: (page: number) => string;
 }) => {
-  const query = useApiQuery<CommissionDossiersPage>(
+  const liste = useListeContinue<CommissionDossier, CommissionDossiersPage>(
     `/commissions/${encodeURIComponent(slug)}/dossiers`,
     {
       role: params.role,
@@ -51,6 +48,8 @@ export const DossiersCommission = ({
       page: params.page,
       limit: 20,
     },
+    // Un même texte peut être saisi au fond et pour avis.
+    { cle: (dossier) => `${dossier.uid}-${dossier.role}` },
   );
 
   const actifs: ActiveFilter[] = [
@@ -77,83 +76,81 @@ export const DossiersCommission = ({
       : null,
   ].filter((filtre): filtre is ActiveFilter => filtre !== null);
   const effacer = () => update({ role: "", etat: "", dateFrom: "", dateTo: "" });
-  const resultat = query.data ? pageOf(query.data) : null;
 
   return (
-    <div className={classes.pile}>
-      <FilterBar label="Filtrer les textes" activeFilters={actifs} onReset={effacer}>
-        <NativeSelect
-          label="Rôle de la commission"
-          value={params.role}
-          onChange={(event) => {
-            const role = event.currentTarget.value;
-            update({ role: role === "fond" || role === "avis" ? role : "" });
-          }}
-          data={[
-            { value: "", label: "Tous les rôles" },
-            { value: "fond", label: ROLES.fond.label },
-            { value: "avis", label: ROLES.avis.label },
-          ]}
-        />
-        <NativeSelect
-          label="État du texte"
-          value={params.etat}
-          onChange={(event) => {
-            const etat = event.currentTarget.value;
-            update({ etat: ETATS_DOSSIER.find((valeur) => valeur === etat) ?? "" });
-          }}
-          data={[
-            { value: "", label: "Tous les états" },
-            ...ETATS_DOSSIER.map((etat) => ({ value: etat, label: STATUTS[etat].label })),
-          ]}
-        />
-        <DateRangePicker
-          label="Date de dépôt"
-          value={{ from: params.dateFrom || null, to: params.dateTo || null }}
-          onChange={({ from, to }) => update({ dateFrom: from ?? "", dateTo: to ?? "" })}
-        />
-      </FilterBar>
+    <>
+      <div className={classes.filtres}>
+        <FilterBar
+          label="Filtrer les textes"
+          activeFilters={actifs}
+          onReset={effacer}
+          search={
+            <p className={classes.compte} aria-live="polite">
+              {liste.total > 0 ? pluriel(liste.total, "dossier") : ""}
+            </p>
+          }
+        >
+          <DateRangePicker
+            label="Date de dépôt"
+            placeholder="Déposé entre…"
+            value={{ from: params.dateFrom || null, to: params.dateTo || null }}
+            onChange={({ from, to }) => update({ dateFrom: from ?? "", dateTo: to ?? "" })}
+          />
+          <NativeSelect
+            label="Rôle de la commission"
+            value={params.role}
+            onChange={(event) => {
+              const role = event.currentTarget.value;
+              update({ role: role === "fond" || role === "avis" ? role : "" });
+            }}
+            data={[
+              { value: "", label: "Tous les rôles" },
+              { value: "fond", label: ROLES.fond.label },
+              { value: "avis", label: ROLES.avis.label },
+            ]}
+          />
+          <NativeSelect
+            label="État du texte"
+            value={params.etat}
+            onChange={(event) => {
+              const etat = event.currentTarget.value;
+              update({ etat: ETATS_DOSSIER.find((valeur) => valeur === etat) ?? "" });
+            }}
+            data={[
+              { value: "", label: "Tous les états" },
+              ...ETATS_DOSSIER.map((etat) => ({ value: etat, label: STATUTS[etat].label })),
+            ]}
+          />
+        </FilterBar>
+      </div>
 
-      {query.isPending ? (
+      {liste.enAttente ? (
         <LoadingState label="Chargement des textes…" variant="skeleton" lines={5} />
-      ) : query.isError || !resultat ? (
+      ) : liste.enErreur ? (
         <ErrorState
           message="Les textes de la commission n'ont pas pu être chargés."
-          onRetry={() => query.refetch()}
+          onRetry={liste.recharger}
         />
-      ) : resultat.items.length === 0 ? (
-        <EmptyState
-          title="Aucun texte trouvé"
-          description={
-            actifs.length > 0
-              ? "Aucun texte ne correspond à ces critères."
-              : "Aucun texte enregistré pour cette commission."
-          }
-          action={
-            actifs.length > 0 ? (
-              <Button variant="secondaire" onClick={effacer}>
-                Effacer les filtres
-              </Button>
-            ) : undefined
-          }
-        />
+      ) : liste.elements.length === 0 ? (
+        <p className={classes.vide}>
+          {actifs.length > 0
+            ? "Aucun dossier ne correspond à ces critères."
+            : "Aucun dossier enregistré pour cette commission."}
+        </p>
       ) : (
         <>
-          <p className={classes.mention} aria-live="polite">
-            {pluriel(resultat.total, "texte")}
-          </p>
-          <ul className={classes.liste}>
-            {resultat.items.map((dossier) => (
+          <ul className={classes.dossiers}>
+            {liste.elements.map((dossier) => (
               <DossierCard
                 key={`${dossier.uid}-${dossier.role}`}
                 as="li"
                 titleAs="h3"
                 href={`/dossiers/${encodeURIComponent(dossier.uid)}`}
                 contexte={
-                  <Badge size="sm" tone="info">
+                  <span className={classes.role} data-role={dossier.role}>
                     {ROLES[dossier.role].label}
                     <span className="clair-visually-hidden"> : {ROLES[dossier.role].aide}</span>
-                  </Badge>
+                  </span>
                 }
                 dossier={{
                   titre: dossier.titre,
@@ -167,14 +164,14 @@ export const DossiersCommission = ({
               />
             ))}
           </ul>
-          <Pagination
-            page={resultat.page}
-            total={resultat.totalPages}
+          <SuiteDeListe
+            suite={liste.suite}
             hrefFor={hrefFor}
-            label="Pages des textes"
+            fin="Tous les dossiers ont été chargés"
+            avancement={`${pluriel(liste.elements.length, "dossier affiché", "dossiers affichés")} sur ${liste.total.toLocaleString("fr-FR")}`}
           />
         </>
       )}
-    </div>
+    </>
   );
 };

@@ -33,11 +33,11 @@ export const Defaut: Story = {
   play: async ({ canvasElement }) => {
     const ecran = within(canvasElement);
     await expect(await ecran.findByRole("heading", { level: 1 })).toBeInTheDocument();
-    await expect(ecran.getByRole("link", { name: /L'amendement d'exemple n° 3/ })).toHaveAttribute(
+    await expect(ecran.getByRole("link", { name: /l'amendement d'exemple n° 3/ })).toHaveAttribute(
       "href",
       "/scrutins/12?chambre=senat&session=2025",
     );
-    await expect(ecran.getByRole("link", { name: "Mars" })).toHaveAttribute(
+    await expect(ecran.getByRole("link", { name: "mars" })).toHaveAttribute(
       "href",
       "/votes/2025/03",
     );
@@ -70,11 +70,11 @@ export const Mois: Story = {
     await expect(await ecran.findByRole("heading", { level: 1 })).toHaveTextContent(
       "Votes Janvier 2025",
     );
-    await expect(ecran.getByRole("link", { name: /Décembre 2024/ })).toHaveAttribute(
+    await expect(ecran.getByRole("link", { name: /décembre 2024/ })).toHaveAttribute(
       "href",
       "/votes/2024/12",
     );
-    await expect(ecran.getByRole("link", { name: /Février 2025/ })).toHaveAttribute(
+    await expect(ecran.getByRole("link", { name: /février 2025/ })).toHaveAttribute(
       "href",
       "/votes/2025/02",
     );

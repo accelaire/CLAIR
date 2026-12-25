@@ -1,9 +1,17 @@
 import { ApiError } from "@clair/api-client";
 import { fireEvent, waitFor, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderScreen } from "../test-utils.tsx";
 import { AccueilScreen } from "./AccueilScreen.tsx";
 import { homepageExemple } from "./fixtures.ts";
+
+// L'agenda d'exemple est « à venir » : la veille de son premier jour.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-03-02T09:00:00.000Z") });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe("AccueilScreen", () => {
   it("affiche l'accroche et le contenu éditorial sans attendre l'API", () => {
@@ -38,7 +46,7 @@ describe("AccueilScreen", () => {
     expect(within(chiffres).getByRole("link", { name: /Interventions/ })).toHaveTextContent(
       "1 234 567",
     );
-    expect(getByText("Calculée par CLAIR")).toBeInTheDocument();
+    expect(getByText(/Décomptes calculés par CLAIR/)).toBeInTheDocument();
     expect(getByText(/Données mises à jour le/)).toHaveTextContent("2 mars 2026 à 06:12");
   });
 
@@ -70,9 +78,51 @@ describe("AccueilScreen", () => {
     const { getByRole } = renderScreen(<AccueilScreen initialData={homepageExemple} />, {
       routes: {},
     });
-    const lien = getByRole("link", { name: "Exemple : réforme des jardins partagés" });
+    const lien = getByRole("link", { name: /Exemple : réforme des jardins partagés/ });
     expect(lien).toHaveAttribute("href", "/dossiers/DLR5L17N00001");
     expect(lien.closest("li")).toHaveTextContent("En cours");
+  });
+
+  it("présente les dernières pétitions au Parlement, marquées nouvelles jusqu'à leur échéance", () => {
+    const { getByRole } = renderScreen(<AccueilScreen initialData={homepageExemple} />, {
+      routes: {},
+    });
+    const petitions = getByRole("region", { name: "Les pétitions au Parlement" });
+    expect(within(petitions).getByText("Nouveau")).toBeInTheDocument();
+    expect(
+      within(petitions).getByRole("link", { name: /bancs dans tous les jardins/ }),
+    ).toHaveAttribute("href", "/petitions/assemblee/9001");
+    expect(
+      within(petitions).getByRole("link", { name: /Voir les 5\s000 pétitions/, hidden: true }),
+    ).toHaveAttribute("href", "/petitions");
+    const chiffres = getByRole("list", { name: "Chiffres clés" });
+    expect(within(chiffres).getByRole("link", { name: /Pétitions/ })).toHaveTextContent("Nouveau");
+  });
+
+  it("ne marque plus rien « Nouveau » passé l'échéance, et tolère un compte absent", () => {
+    vi.setSystemTime(new Date("2027-02-01T09:00:00.000Z"));
+    const { getAllByRole, queryByText } = renderScreen(
+      <AccueilScreen
+        initialData={{
+          ...homepageExemple,
+          stats: { ...homepageExemple.stats, petitions: undefined },
+        }}
+      />,
+      { routes: {} },
+    );
+    expect(queryByText("Nouveau")).toBeNull();
+    expect(getAllByRole("link", { name: "Voir les pétitions", hidden: true })).toHaveLength(2);
+  });
+
+  it("masque aux lecteurs d'écran et au clavier les copies qui bouclent le défilement", () => {
+    const { container, getAllByRole } = renderScreen(
+      <AccueilScreen initialData={homepageExemple} />,
+      { routes: {} },
+    );
+    expect(getAllByRole("link", { name: /Députés 577|577.*Députés/ })).toHaveLength(1);
+    const copies = container.querySelectorAll('ul[aria-hidden="true"] a');
+    expect(copies.length).toBeGreaterThan(0);
+    for (const copie of copies) expect(copie).toHaveAttribute("tabindex", "-1");
   });
 
   it("annonce un agenda vide", async () => {
@@ -81,12 +131,14 @@ describe("AccueilScreen", () => {
         "/homepage": {
           ...homepageExemple,
           trendingDossiers: [],
+          petitionsAuParlement: undefined,
           upcoming: { events: [], evenements: [], echeances: [] },
         },
       },
     });
     expect(await findByText("Aucun événement à venir")).toBeInTheDocument();
     expect(queryByRole("heading", { name: "Derniers dossiers législatifs discutés" })).toBeNull();
+    expect(queryByRole("heading", { name: "Les pétitions au Parlement" })).toBeNull();
   });
 
   it("signale une erreur récupérable", async () => {

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, within } from "storybook/test";
 import { LEGAL_PAGES, type LegalPageSlug, PageLegaleScreen } from "./PageLegaleScreen.tsx";
 
 const meta = {
@@ -35,7 +35,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Une story par page : titre, date, sommaire relié aux sections ; le sommaire se parcourt au clavier. */
+/** Une story par page : titre, date et sections. */
 const pageLegale = (page: LegalPageSlug): Story => ({
   args: { page },
   play: async ({ canvasElement }) => {
@@ -45,16 +45,9 @@ const pageLegale = (page: LegalPageSlug): Story => ({
     await expect(
       ecran.getByText(`Dernière mise à jour : ${contenu.updatedAt}`),
     ).toBeInTheDocument();
-    const sommaire = ecran.getByRole("navigation", { name: "Sommaire" });
-    const liens = within(sommaire).getAllByRole("link");
-    await expect(liens.map((lien) => lien.getAttribute("href"))).toEqual(
-      contenu.sections.map((section) => `#${section.id}`),
-    );
     for (const section of contenu.sections) {
       await expect(canvasElement.querySelector(`[id="${section.id}"]`)).not.toBeNull();
     }
-    await userEvent.tab();
-    await expect(liens[0]).toHaveFocus();
   },
 });
 

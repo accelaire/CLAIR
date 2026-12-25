@@ -1,60 +1,88 @@
 import type { SujetListItem } from "@clair/data";
-import { Badge, Card, type CardHeading, StatutBadge } from "@clair/ui";
+import { type CardHeading, Link, STATUTS, type Statut } from "@clair/ui";
 import { Layers, Sparkles, Vote } from "lucide-react";
+import carte from "../shared/CarteLien.module.css";
 import { compte, formatMois, statutSujet } from "./format.ts";
 import classes from "./SujetsListeScreen.module.css";
 
 type SujetCardProps = {
   sujet: SujetListItem;
-  /** Mise en avant « À la une » : carte plus large, nombre de dossiers affiché. */
-  aLaUne?: boolean;
+  /** `une` : mise en avant « À la une » ; `promulgue` : carte étroite de la bande défilante. */
+  variante?: "une" | "promulgue";
   titleAs?: CardHeading;
 };
 
+/** Statut : une pastille de couleur et son libellé, jamais la couleur seule. */
+const StatutSujet = ({ statut }: { statut: Statut }) => (
+  <span className={classes.statut} data-statut={statut}>
+    {STATUTS[statut].label}
+  </span>
+);
+
+const Scrutins = ({ sujet }: { sujet: SujetListItem }) => (
+  <span className={classes.metaItem}>
+    <Vote aria-hidden="true" />
+    {compte(sujet.scrutinCount, "scrutin")}
+  </span>
+);
+
+const Dossiers = ({ sujet }: { sujet: SujetListItem }) => (
+  <span className={classes.metaItem}>
+    <Layers aria-hidden="true" />
+    {compte(sujet.dossierCount, "dossier")}
+  </span>
+);
+
 /**
- * Carte d'un sujet : statut en badge texte, intitulé (lien vers la fiche), dates et nombre de
- * scrutins. Le statut n'est jamais porté par la seule couleur.
+ * Carte d'un sujet : statut, intitulé (lien vers la fiche, sur toute la carte), dates et nombre de
+ * scrutins.
  */
-export const SujetCard = ({ sujet, aLaUne = false, titleAs = "h3" }: SujetCardProps) => {
+export const SujetCard = ({ sujet, variante, titleAs: Titre = "h3" }: SujetCardProps) => {
   const statut = statutSujet(sujet.status);
   return (
-    <Card
-      as="li"
-      titleAs={titleAs}
-      href={`/sujets/${sujet.slug}`}
-      title={sujet.label}
-      padding={aLaUne ? "md" : "sm"}
-      className={aLaUne ? classes.aLaUne : undefined}
-      eyebrow={
-        <>
-          {aLaUne ? (
-            <Badge tone="info" size="sm" icon={<Sparkles />}>
-              À la une
-            </Badge>
-          ) : null}
-          <StatutBadge statut={statut} size="sm" />
-        </>
-      }
-    >
-      <p className={classes.meta}>
-        {sujet.dateDebut ? <span>Dépôt : {formatMois(sujet.dateDebut)}</span> : null}
-        <span className={classes.metaItem}>
-          <Vote className={classes.icon} aria-hidden="true" />
-          {compte(sujet.scrutinCount, "scrutin")}
-        </span>
-        {aLaUne ? (
-          <span className={classes.metaItem}>
-            <Layers className={classes.icon} aria-hidden="true" />
-            {compte(sujet.dossierCount, "dossier")}
+    <li className={`${carte.carte} ${classes.carte}`} data-variante={variante}>
+      <Titre className={classes.titre}>
+        <Link href={`/sujets/${sujet.slug}`} className={carte.lien}>
+          {sujet.label}
+        </Link>
+      </Titre>
+      <div className={classes.tete}>
+        {variante === "une" ? (
+          <span className={classes.une}>
+            <Sparkles aria-hidden="true" />À la une
           </span>
         ) : null}
-        {sujet.dateDernierVote ? (
-          <span>Dernier vote : {formatMois(sujet.dateDernierVote)}</span>
+        <StatutSujet statut={statut} />
+        {variante === "promulgue" && sujet.dateFin ? (
+          <span className={classes.dateFin}>{formatMois(sujet.dateFin)}</span>
         ) : null}
-        {statut === "promulgue" && sujet.dateFin ? (
-          <span>Promulgué en {formatMois(sujet.dateFin)}</span>
-        ) : null}
-      </p>
-    </Card>
+      </div>
+      {variante ? (
+        <p className={classes.meta}>
+          <Scrutins sujet={sujet} />
+          <Dossiers sujet={sujet} />
+          {variante === "une" && sujet.dateDernierVote ? (
+            <span>Dernier vote : {formatMois(sujet.dateDernierVote)}</span>
+          ) : null}
+        </p>
+      ) : (
+        <div className={classes.pied}>
+          <p>
+            <span>{sujet.dateDebut ? `Dépôt : ${formatMois(sujet.dateDebut)}` : null}</span>
+            <Scrutins sujet={sujet} />
+          </p>
+          {sujet.dateDernierVote || sujet.dateFin ? (
+            <p>
+              {sujet.dateDernierVote ? (
+                <span>Dernier vote : {formatMois(sujet.dateDernierVote)}</span>
+              ) : null}
+              {statut === "promulgue" && sujet.dateFin ? (
+                <span className={classes.promulgue}>Promulgué {formatMois(sujet.dateFin)}</span>
+              ) : null}
+            </p>
+          ) : null}
+        </div>
+      )}
+    </li>
   );
 };

@@ -50,7 +50,7 @@ describe("ScrutinsDeSeance", () => {
     );
     expect(screen.getAllByRole("link", { name: /Scrutin n°/ })).toHaveLength(3);
     expect(screen.getAllByText(/1\s200 pour, 3 contre/u)).toHaveLength(3);
-    fireEvent.click(screen.getByRole("button", { name: "Voir les 2 autres scrutins" }));
+    fireEvent.click(screen.getByRole("button", { name: "Voir 2 scrutins de plus" }));
     expect(screen.getAllByRole("link", { name: /Scrutin n°/ })).toHaveLength(5);
     expect(screen.queryByRole("button")).toBeNull();
   });
@@ -64,7 +64,7 @@ describe("ScrutinsDeSeance", () => {
     );
     expect(screen.getByRole("heading", { level: 4, name: "Votes (4)" })).toBeInTheDocument();
     expect(screen.getByText("Hors dossier législatif")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Voir l'autre scrutin" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Voir 1 scrutin de plus" })).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: /Scrutin n° 1 :/ })[0]).toHaveAttribute(
       "href",
       "/scrutins/1?chambre=assemblee&session=17",

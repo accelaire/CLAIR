@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import classes from "./Badge.module.css";
 
-export type BadgeTone = "neutre" | "info" | "succes" | "erreur" | "avertissement";
+export type BadgeTone = "neutre" | "info" | "succes" | "erreur" | "avertissement" | "violet";
 
 export type BadgeProps = {
   /** Ton du badge. La couleur n'est jamais seule : le libellé porte l'information. */

@@ -12,6 +12,7 @@ export const mentionsLegales: LegalPage = {
     {
       id: "editeur",
       title: "Éditeur du site",
+      ecart: "serre",
       blocks: [
         paragraph(
           "Le site CLAIR (clair.vote) est édité par une association déclarée, régie par la loi du 1er juillet 1901, à but non lucratif.",
@@ -134,7 +135,19 @@ export const mentionsLegales: LegalPage = {
               "Direction de l'Information Légale et Administrative (DILA)",
               "https://echanges.dila.gouv.fr/OPENDATA",
             ),
-            LICENCE,
+            ` : comptes rendus des débats et base LEGI${LICENCE}`,
+          ],
+          [
+            externalLink(
+              "data.gouv.fr : Pétitions de l'Assemblée nationale",
+              "https://www.data.gouv.fr/datasets/petitions-de-lassemblee-nationale",
+            ),
+            " et ",
+            externalLink(
+              "Pétitions du Sénat",
+              "https://www.data.gouv.fr/datasets/petitions-du-senat",
+            ),
+            `${LICENCE}, relevées sur les plateformes officielles des deux chambres`,
           ],
         ),
         paragraph(
@@ -163,10 +176,22 @@ export const mentionsLegales: LegalPage = {
     {
       id: "credits",
       title: "Crédits",
+      ecart: "serre",
       blocks: [
         paragraph([
           strong("Conception et développement :"),
           " Équipe CLAIR et contributeurs open source",
+        ]),
+        paragraph([
+          strong("Repérage des références au droit :"),
+          " ",
+          externalLink(
+            "Tisseuse",
+            "https://git.tricoteuses.fr/logiciels/tricoteuses-juridique/src/branch/main/packages/tisseuse",
+          ),
+          ", de ",
+          externalLink("Tricoteuses", "https://www.tricoteuses.fr/"),
+          " (AGPL-3.0)",
         ]),
         paragraph([strong("Icônes :"), " ", externalLink("Lucide Icons", "https://lucide.dev")]),
         paragraph([strong("Police :"), " Inter (Google Fonts)"]),

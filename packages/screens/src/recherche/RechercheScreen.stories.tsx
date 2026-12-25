@@ -5,10 +5,11 @@ import { enErreur, jamais, parametresEcran } from "../story-utils.ts";
 import {
   ancienneDeputee,
   apercuExemple,
+  apercuPetitions,
   apercuVide,
   commissionDissoute,
   deputeExemple,
-  pageDeputes,
+  pagePersonnes,
 } from "./fixtures.ts";
 import { RechercheScreen } from "./RechercheScreen.tsx";
 
@@ -28,7 +29,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Route `/recherche`. Recherche dans tout CLAIR : un aperçu par catégorie (parlementaires, scrutins, dossiers, commissions…) avec leurs comptes, le détail d'une catégorie avec chargement des résultats suivants, et l'option d'inclure les résultats archivés. Terme et filtres dans l'URL. Données fictives.",
+          "Route `/recherche`. Recherche dans tout CLAIR : un aperçu par catégorie (personnes, gouvernements, scrutins, dossiers…) avec leurs comptes, le meilleur résultat, et le détail d'une catégorie avec chargement des résultats suivants. Terme et filtres dans l'URL. Données fictives.",
       },
     },
   },
@@ -43,8 +44,8 @@ export const Defaut: Story = {
   play: async ({ canvasElement }) => {
     const ecran = within(canvasElement);
     await expect(ecran.getByRole("heading", { level: 1 })).toHaveTextContent("Recherche");
-    const deputes = await ecran.findByRole("region", { name: /Députés/ });
-    await expect(within(deputes).getByRole("link", { name: "Camille Exemple" })).toHaveAttribute(
+    const personnes = await ecran.findByRole("region", { name: /Personnes/ });
+    await expect(within(personnes).getByRole("link", { name: "Camille Exemple" })).toHaveAttribute(
       "href",
       "/deputes/camille-exemple",
     );
@@ -53,9 +54,20 @@ export const Defaut: Story = {
       "true",
     );
     await userEvent.click(
-      within(deputes).getByRole("button", { name: "Voir les 12 résultats : Députés" }),
+      within(personnes).getByRole("button", { name: "Voir les 12 résultats : Personnes" }),
     );
-    await expect(navigate).toHaveBeenCalledWith("/recherche?q=exemple&type=deputes");
+    await expect(navigate).toHaveBeenCalledWith("/recherche?q=exemple&type=personnes");
+  },
+};
+
+/** Une pétition répond : son étape, ses signatures, sa chambre. */
+export const AvecPetition: Story = {
+  parameters: parametresEcran(PATH, { "/search": apercuPetitions() }),
+  play: async ({ canvasElement }) => {
+    const petitions = await within(canvasElement).findByRole("region", { name: /Pétitions/ });
+    await expect(within(petitions).getByRole("listitem")).toHaveTextContent(
+      "Examen en commission · 5 novembre 2025",
+    );
   },
 };
 
@@ -81,29 +93,27 @@ export const Invite: Story = {
   },
 };
 
-/** Une catégorie, avec les résultats suivants chargés à la demande. */
+/** Une catégorie, avec les résultats suivants chargés au défilement. */
 export const Categorie: Story = {
-  args: { params: { q: "exemple", type: "deputes" } },
+  args: { params: { q: "exemple", type: "personnes" } },
   parameters: parametresEcran(PATH, {
     "/search": (query: Query) =>
       query.page === 1
-        ? pageDeputes([deputeExemple], { total: 2, hasNext: true })
-        : pageDeputes([ancienneDeputee], { page: 2, total: 2 }),
+        ? pagePersonnes([deputeExemple], { total: 2, hasNext: true })
+        : pagePersonnes([ancienneDeputee], { page: 2, total: 2 }),
   }),
   play: async ({ canvasElement }) => {
     const ecran = within(canvasElement);
-    await expect(await ecran.findByText("1 résultat affiché sur 2")).toBeInTheDocument();
-    await userEvent.click(await ecran.findByRole("button", { name: "Afficher plus de résultats" }));
     await expect(await ecran.findByRole("link", { name: "Dominique Exemple" })).toBeInTheDocument();
     await expect(await ecran.findByText("2 résultats affichés sur 2")).toBeInTheDocument();
   },
 };
 
-/** Résultats archivés inclus : mandat clos et commission dissoute dits en texte. */
-export const AvecArchives: Story = {
-  args: { params: { q: "exemple", type: "deputes", anciens: "1" } },
+/** Mandat clos et commission dissoute dits en texte. */
+export const Anciens: Story = {
+  args: { params: { q: "exemple", type: "personnes" } },
   parameters: parametresEcran(PATH, {
-    "/search": pageDeputes([ancienneDeputee, commissionDissoute], { inclureAnciens: true }),
+    "/search": pagePersonnes([ancienneDeputee, commissionDissoute]),
   }),
   play: async ({ canvasElement }) => {
     const ecran = within(canvasElement);

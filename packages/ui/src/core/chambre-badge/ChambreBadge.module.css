@@ -2,18 +2,19 @@
   display: inline-flex;
   align-items: center;
   border-radius: var(--clair-rayon-pilule);
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
 }
 
 .badge[data-size="md"] {
-  padding: 2px var(--clair-espacement-3v);
+  padding: var(--clair-espacement-1v) var(--clair-espacement-3v);
   font-size: var(--clair-texte-sm-taille);
   line-height: var(--clair-texte-sm-interligne);
 }
 
 .badge[data-size="sm"] {
-  padding: 0 var(--clair-espacement-2v);
+  padding: 2px var(--clair-espacement-2v);
+  border-radius: var(--clair-rayon-sm);
   font-size: var(--clair-texte-xs-taille);
   line-height: var(--clair-texte-xs-interligne);
 }
@@ -26,4 +27,9 @@
 .badge[data-chambre="senat"] {
   background: var(--clair-chambre-senat-fond);
   color: var(--clair-chambre-senat);
+}
+
+.badge[data-chambre="congres"] {
+  background: var(--clair-statut-neutre-fond);
+  color: var(--clair-statut-neutre);
 }

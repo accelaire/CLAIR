@@ -25,8 +25,8 @@
 }
 
 .trigger svg {
-  width: var(--clair-espacement-4v);
-  height: var(--clair-espacement-4v);
+  width: calc(var(--clair-espacement-1v) * 3.5);
+  height: calc(var(--clair-espacement-1v) * 3.5);
 }
 
 .dropdown {

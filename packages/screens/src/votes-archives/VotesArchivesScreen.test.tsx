@@ -36,11 +36,11 @@ describe("VotesArchivesScreen", () => {
         pathname: "/votes/2025",
       },
     );
-    expect(await findByRole("link", { name: /L'amendement d'exemple/ })).toHaveAttribute(
+    expect(await findByRole("link", { name: /l'amendement d'exemple/ })).toHaveAttribute(
       "href",
       "/scrutins/12?chambre=senat&session=2025",
     );
-    expect(getByRole("link", { name: "Mars" })).toHaveAttribute("href", "/votes/2025/03");
+    expect(getByRole("link", { name: "mars" })).toHaveAttribute("href", "/votes/2025/03");
     expect(getByRole("link", { name: "Page 2" })).toHaveAttribute("href", "/votes/2025?page=2");
     expect(requetes[0]).toMatchObject({ dateFrom: "2025-01-01", dateTo: "2025-12-31" });
   });
@@ -51,8 +51,8 @@ describe("VotesArchivesScreen", () => {
       { routes: { "/scrutins": pageScrutins(scrutinsExemples) }, pathname: "/votes/2025/01" },
     );
     expect(await findByRole("heading", { level: 1 })).toHaveTextContent("Votes Janvier 2025");
-    expect(getByRole("link", { name: /Décembre 2024/ })).toHaveAttribute("href", "/votes/2024/12");
-    expect(getByRole("link", { name: /Février 2025/ })).toHaveAttribute("href", "/votes/2025/02");
+    expect(getByRole("link", { name: /décembre 2024/ })).toHaveAttribute("href", "/votes/2024/12");
+    expect(getByRole("link", { name: /février 2025/ })).toHaveAttribute("href", "/votes/2025/02");
   });
 
   it("signale une période vide", async () => {

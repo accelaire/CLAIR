@@ -28,7 +28,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Route `/groupes/[chambre]/[slug]`. En-tête, chiffres clés, votes, proximité, cohésion par thème et membres. Données fictives.",
+          "Route `/groupes/[chambre]/[slug]`. En-tête, chiffres clés, votes, alliances, cohésion par thème et membres. Données fictives.",
       },
     },
   },
@@ -41,9 +41,7 @@ export const Defaut: Story = {
   play: async ({ canvasElement }) => {
     const ecran = within(canvasElement);
     await expect(await ecran.findByRole("heading", { level: 1 })).toHaveTextContent("GEX");
-    await userEvent.click(
-      await ecran.findByRole("button", { name: "Seulement les scrutins demandés par le groupe" }),
-    );
+    await userEvent.click(await ecran.findByRole("button", { name: "Initiés par le groupe" }));
     await expect(navigate).toHaveBeenCalledWith(`${PATH}?initie=1`);
   },
 };
@@ -60,13 +58,13 @@ export const Chargement: Story = {
 export const Vide: Story = {
   parameters: parametresEcran(PATH, {
     ...routes,
-    [`${PATH}/votes`]: { data: { ...votesExemple.data, totalVotes: 0, scrutinsRecents: [] } },
+    [`${PATH}/votes`]: { data: null },
     [`${PATH}/alliances`]: { data: { ...alliancesExemple.data, allies: [] } },
     [`${PATH}/thematiques`]: { data: { ...thematiquesExemple.data, thematiques: [] } },
   }),
   play: async ({ canvasElement }) => {
     await expect(
-      await within(canvasElement).findByText("Aucune donnée de vote disponible"),
+      await within(canvasElement).findByText("Aucune donnée de vote disponible."),
     ).toBeInTheDocument();
   },
 };

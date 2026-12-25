@@ -45,7 +45,7 @@ const Image = async ({ params }: { params: Promise<{ slug: string }> }) => {
         <span
           style={{
             fontSize: "26px",
-            color: OG_COULEURS.texte,
+            color: OG_COULEURS.texteDoux,
             lineHeight: 1.4,
             display: "-webkit-box",
             WebkitLineClamp: 2,

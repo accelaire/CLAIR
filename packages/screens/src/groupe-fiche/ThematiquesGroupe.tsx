@@ -2,16 +2,11 @@
 
 import { useApiQuery } from "@clair/api-client";
 import type { ApiData, Chambre, GroupeThematiques } from "@clair/data";
-import {
-  BarChart,
-  ChartFrame,
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  SectionHeader,
-} from "@clair/ui";
-import { METHODOLOGIE_INDICATEURS } from "./ChiffresGroupe.tsx";
+import { ErrorState, LoadingState } from "@clair/ui";
+import { Radar as RadarIcon } from "lucide-react";
+import { Radar } from "./Graphiques.tsx";
 import classes from "./GroupeFicheScreen.module.css";
+import { SansDonnee, TitreSection } from "./TitreSection.tsx";
 
 const LIBELLES: Record<string, string> = {
   budget: "Budget",
@@ -32,33 +27,28 @@ const LIBELLES: Record<string, string> = {
   culture: "Culture",
 };
 
-/** Seuil de scrutins en dessous duquel une thématique n'est pas montrée (comme apps/web). */
+/** Seuils de scrutins en dessous desquels un thème n'est pas montré (ceux de apps/web). */
 const MIN_SCRUTINS = 3;
+const MIN_SCRUTINS_RADAR = 5;
+const THEMES_DU_RADAR = 8;
 
 const libelle = (thematique: string) => LIBELLES[thematique] ?? thematique;
 
-/**
- * Début de l'axe : à la dizaine sous la plus faible cohésion, moins une marge, pour que des
- * valeurs serrées (97 à 100 %) ne donnent pas des barres égales. Zéro si l'écart est large.
- */
-export const debutAxeCohesion = (valeurs: readonly number[]) => {
-  const minimum = Math.min(...valeurs);
-  if (!Number.isFinite(minimum) || minimum < 50) return 0;
-  return Math.floor((minimum - 5) / 10) * 10;
-};
+const tonCohesion = (cohesion: number) =>
+  cohesion >= 90 ? "haut" : cohesion < 75 ? "bas" : "moyen";
 
-/**
- * Cohésion du groupe par thématique de scrutins (calculée par CLAIR) : barres horizontales
- * triées, sur un axe resserré quand les valeurs sont proches, avec le tableau des données. Remplace le radar Recharts de apps/web.
- */
+/** Cohésion du groupe par thématique de scrutins : radar des premiers thèmes, puis le détail. */
 export const ThematiquesGroupe = ({
   chambre,
   slug,
   legislature,
+  couleur,
 }: {
   chambre: Chambre;
   slug: string;
   legislature: string;
+  /** Couleur du groupe, pour le radar. */
+  couleur: string;
 }) => {
   const query = useApiQuery<ApiData<GroupeThematiques>>(
     `/groupes/${chambre}/${encodeURIComponent(slug)}/thematiques`,
@@ -66,17 +56,19 @@ export const ThematiquesGroupe = ({
       legislature,
     },
   );
-  const thematiques = [...(query.data?.data.thematiques ?? [])]
+  const thematiques = query.data?.data.thematiques ?? [];
+  const detail = thematiques
     .filter((item) => item.votesTotaux >= MIN_SCRUTINS)
     .sort((a, b) => b.cohesion - a.cohesion);
-  const debutAxe = debutAxeCohesion(thematiques.map((item) => item.cohesion));
+  const axes = thematiques
+    .filter((item) => item.votesTotaux >= MIN_SCRUTINS_RADAR)
+    .slice(0, THEMES_DU_RADAR)
+    .map((item) => ({ label: libelle(item.thematique), valeur: item.cohesion }));
   return (
     <section aria-labelledby="thematiques" className={classes.section}>
-      <SectionHeader
-        id="thematiques"
-        title="Cohésion par thématique"
-        description="Plus la cohésion est élevée, plus les membres du groupe votent de la même façon sur ce thème."
-      />
+      <TitreSection id="thematiques" icone={RadarIcon}>
+        Cohésion par thématique
+      </TitreSection>
       {query.isPending ? (
         <LoadingState label="Chargement des thématiques…" />
       ) : query.isError ? (
@@ -85,47 +77,41 @@ export const ThematiquesGroupe = ({
           onRetry={() => query.refetch()}
         />
       ) : thematiques.length > 0 ? (
-        <ChartFrame
-          title="Cohésion du groupe par thème"
-          subtitle={`Thèmes comptant au moins ${MIN_SCRUTINS} scrutins, en %${debutAxe > 0 ? ` ; l'axe commence à ${debutAxe} %` : ""}`}
-          headingLevel={3}
-          provenance="calculee"
-          methodologyHref={METHODOLOGIE_INDICATEURS}
-          table={{
-            caption: "Cohésion du groupe par thème de scrutins",
-            columns: [
-              { key: "theme", label: "Thème" },
-              { key: "cohesion", label: "Cohésion (%)" },
-              { key: "scrutins", label: "Scrutins" },
-              { key: "pour", label: "Pour" },
-              { key: "contre", label: "Contre" },
-              { key: "abstention", label: "Abstention" },
-            ],
-            rows: thematiques.map((item) => ({
-              theme: libelle(item.thematique),
-              cohesion: item.cohesion,
-              scrutins: item.votesTotaux,
-              pour: item.votesPour,
-              contre: item.votesContre,
-              abstention: item.votesAbstention,
-            })),
-          }}
-        >
-          <BarChart
-            data={thematiques.map((item) => ({
-              theme: libelle(item.thematique),
-              cohesion: item.cohesion,
-            }))}
-            categoryKey="theme"
-            series={[{ key: "cohesion", label: "Cohésion" }]}
-            horizontal
-            unit="%"
-            valueDomain={[debutAxe, 100]}
-            height={Math.max(160, thematiques.length * 32)}
-          />
-        </ChartFrame>
+        <div className={classes.deuxColonnes}>
+          <div className={classes.carte}>
+            <h3 className={classes.titreCarte}>Radar de cohésion</h3>
+            <Radar axes={axes} couleur={couleur} />
+            <p className={classes.noteRadar}>
+              Plus la zone est étendue, plus le groupe vote de façon unanime sur ce thème
+            </p>
+          </div>
+          <div className={classes.carte}>
+            <h3 id="detail-par-theme" className={classes.titreCarte}>
+              Détail par thème
+            </h3>
+            {/* biome-ignore lint/a11y/noNoninteractiveTabindex: cadre défilant, atteignable au clavier. */}
+            <section className={classes.cadre} tabIndex={0} aria-label="Cohésion de chaque thème">
+              <ul className={classes.themes}>
+                {detail.map(({ thematique, votesTotaux, cohesion }) => (
+                  <li key={thematique} className={classes.theme}>
+                    <span className={classes.themeTexte}>
+                      <span className={classes.themeNom}>{libelle(thematique)}</span>
+                      <span className={classes.themeScrutins}>{votesTotaux} scrutins</span>
+                    </span>
+                    <span className={classes.themeBarre} aria-hidden="true">
+                      <span data-ton={tonCohesion(cohesion)} style={{ width: `${cohesion}%` }} />
+                    </span>
+                    <span className={classes.themeTaux} data-ton={tonCohesion(cohesion)}>
+                      {cohesion}%<span className="clair-visually-hidden"> de cohésion</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
+        </div>
       ) : (
-        <EmptyState title="Aucune donnée thématique disponible" />
+        <SansDonnee icone={RadarIcon}>Aucune donnée thématique disponible.</SansDonnee>
       )}
     </section>
   );

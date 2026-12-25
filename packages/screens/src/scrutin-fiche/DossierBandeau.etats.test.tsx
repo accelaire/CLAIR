@@ -24,8 +24,8 @@ describe("DossierBandeau", () => {
       />,
     );
     expect(getByText("état d'exemple")).toBeInTheDocument();
-    expect(getByText("Loi n° 2026-1")).toBeInTheDocument();
-    expect(getByText("1 scrutin")).toBeInTheDocument();
+    expect(getByText("Loi n°2026-1")).toBeInTheDocument();
+    expect(getByText("Voir le parcours de ce texte")).toBeInTheDocument();
     expect(getByText(/Sources officielles/)).toBeInTheDocument();
     expect(getByRole("link", { name: /Assemblée nationale/ })).toBeInTheDocument();
     expect(getByRole("link", { name: /Sénat/ })).toBeInTheDocument();
@@ -36,7 +36,8 @@ describe("DossierBandeau", () => {
     const { queryByText } = renderScreen(
       <DossierBandeau dossier={{ ...dossier, etat: null, _count: undefined }} />,
     );
-    expect(queryByText(/scrutin/)).toBeNull();
+    expect(queryByText(/votes de ce dossier/)).toBeNull();
+    expect(queryByText(/amendement/)).toBeNull();
     expect(queryByText(/Sources officielles/)).toBeNull();
   });
 });

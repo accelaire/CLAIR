@@ -1,5 +1,5 @@
 import type { ParlementaireCompare, StatsParlementaireDetail } from "@clair/data";
-import { within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { StatsComparees } from "../comparateur/StatsComparees.tsx";
 import { renderScreen } from "../test-utils.tsx";
@@ -39,29 +39,34 @@ const fiche = (
     />,
   );
 
+/** Ouvre la bulle d'aide d'une carte et rend son texte. */
+const aideDe = async (carteDe: string) => {
+  fireEvent.click(screen.getByRole("button", { name: new RegExp(carteDe) }));
+  return (await screen.findByRole("dialog")).textContent ?? "";
+};
+
 describe("FicheStatistiques : carte de présence (#108)", () => {
   it("met la présence aux votes solennels d'un sénateur en tête, la participation en second", () => {
     const { container } = fiche(stats(), "senat");
-    expect(carte(container)).toMatch(/Présence73\s%100\s% tous scrutins/);
+    expect(carte(container)).toMatch(/Présence73\s?%100\s?% tous scrutins/);
   });
 
-  it("explique le vote par groupe du Sénat sous la grille, pas dans la carte", () => {
-    const { container, getByText } = fiche(stats(), "senat");
+  it("explique le vote par groupe du Sénat dans l'aide de la carte", async () => {
+    const { container } = fiche(stats(), "senat");
     expect(carte(container)).not.toMatch(/délégué dépose les bulletins/);
-    const note = getByText(/délégué dépose les bulletins/);
-    expect(note.closest("ul")).toBeNull();
+    expect(await aideDe("Présence")).toMatch(/délégué dépose les bulletins/);
   });
 
   it("dit « Participation » pour un sénateur sans scrutin solennel", () => {
     const { container } = fiche(stats({ presenceSolennel: null, presence: 98 }), "senat");
-    expect(carte(container)).toMatch(/^Participation98\s%/);
+    expect(carte(container)).toMatch(/^Participation98\s?%/);
   });
 
   it("dit « Ne vote pas » pour un président d'assemblée, avec sa présence hors présidence", () => {
     const { container } = fiche(stats({ presence: null, presenceSolennel: 81 }), "senat", [
       { typeOrgane: "BUREAU", qualite: "Président du Sénat", dateFin: null },
     ]);
-    expect(carte(container)).toMatch(/Ne vote pas81\s% hors présidence/);
+    expect(carte(container)).toMatch(/Ne vote pas81\s?% hors présidence/);
   });
 
   it("dit « Non mesurable » plutôt que 0 % sans scrutin où voter", () => {
@@ -78,9 +83,9 @@ describe("FicheStatistiques : carte de présence (#108)", () => {
     expect(carte(container)).toContain("sur 28 scrutins seulement");
   });
 
-  it("explique la période des chiffres", () => {
-    const { getByText } = fiche(stats(), "assemblee");
-    expect(getByText(/Sur toute la carrière parlementaire/)).toBeInTheDocument();
+  it("explique la période des chiffres", async () => {
+    fiche(stats(), "assemblee");
+    expect(await aideDe("Loyauté")).toMatch(/ensemble de la carrière parlementaire/);
   });
 });
 
@@ -111,9 +116,9 @@ describe("StatsComparees au Sénat (#108)", () => {
     const table = getByRole("table");
     expect(
       within(table).getByRole("row", {
-        name: /Présence aux votes solennels 73\s% Non mesurable/,
+        name: /Présence solennelle 73\s?% Non mesurable/,
       }),
     ).toBeInTheDocument();
-    expect(within(table).getByRole("row", { name: /^Participation/ })).toBeInTheDocument();
+    expect(within(table).getByRole("row", { name: /^Participation / })).toBeInTheDocument();
   });
 });

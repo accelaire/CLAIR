@@ -2,95 +2,120 @@
 
 import {
   type Chambre,
-  libellePresence,
   type ParlementaireCompare,
   PRESENCE_SENAT_EXPLICATION,
-  pourcent,
-  presenceDe,
   type StatsParlementaireDetail,
 } from "@clair/data";
-import { DataTable, type DataTableColumn, ProvenanceLabel, SectionHeader } from "@clair/ui";
+import {
+  Activity,
+  Award,
+  FileText,
+  type LucideIcon,
+  MessageSquare,
+  UserCheck,
+  Users,
+  Vote,
+} from "lucide-react";
+import type { CSSProperties } from "react";
 import { formatNombre } from "../shared/parlementaires/chambre.ts";
 import classes from "./ComparateurScreen.module.css";
 
 type Ligne = {
-  cle: string;
   libelle: string;
-  valeur: (stats: StatsParlementaireDetail) => string | null;
+  Icone: LucideIcon;
+  /** Valeur comparée ; `null` : non mesurable, affichée « — » et hors comparaison (pas 0 %). */
+  valeur: (stats: StatsParlementaireDetail) => number | null;
+  /** Pourcentage, dessiné aussi en barre. */
+  taux?: boolean;
+  /** Texte affiché, quand il dit plus que la valeur comparée. */
+  texte?: (stats: StatsParlementaireDetail) => string;
 };
 
-const pourcentage = (valeur: number | null) => (valeur === null ? null : pourcent(valeur));
-
-/** Une présence absente ne se mesure pas (président, membre du Gouvernement) : ce n'est pas 0 %. */
-const presenceOuNonMesurable = (valeur: number | null) =>
-  valeur === null ? "Non mesurable" : pourcent(valeur);
-
 /**
- * Lignes de présence selon la chambre (#108). À l'Assemblée, la présence est le taux tous
- * scrutins, la présence aux solennels vient en second quand elle existe. Au Sénat, les scrutins
- * ordinaires se votent par groupe : la présence est celle des votes solennels, toujours affichée,
- * et le taux tous scrutins devient une participation.
+ * Au Sénat, les scrutins ordinaires se votent par groupe : le taux tous scrutins y est une
+ * participation, et la présence, celle des votes solennels, est toujours affichée (#108). À
+ * l'Assemblée, elle ne l'est que si un élu en a une.
  */
-const lignesPresence = (chambre: Chambre, elus: ParlementaireCompare[]): Ligne[] =>
-  chambre === "senat"
-    ? [
-        {
-          cle: "presenceSolennel",
-          libelle: libellePresence("senat"),
-          valeur: (stats) => presenceOuNonMesurable(presenceDe("senat", stats)),
-        },
-        {
-          cle: "presence",
-          libelle: "Participation (tous scrutins, votés par groupe)",
-          valeur: (stats) => pourcentage(stats.presence),
-        },
-      ]
-    : [
-        {
-          cle: "presence",
-          libelle: libellePresence("assemblee"),
-          valeur: (stats) => presenceOuNonMesurable(presenceDe("assemblee", stats)),
-        },
-        ...(elus.some((elu) => elu.stats?.presenceSolennel != null)
-          ? [
-              {
-                cle: "presenceSolennel",
-                libelle: "Présence aux scrutins solennels",
-                valeur: (stats: StatsParlementaireDetail) => pourcentage(stats.presenceSolennel),
-              },
-            ]
-          : []),
-      ];
+const lignesDe = (chambre: Chambre, elus: ParlementaireCompare[]): Ligne[] => {
+  const senat = chambre === "senat";
+  const solennels = senat || elus.some((elu) => elu.stats?.presenceSolennel != null);
+  return [
+    {
+      libelle: senat ? "Participation" : "Présence",
+      Icone: UserCheck,
+      valeur: (stats) => stats.presence,
+      taux: true,
+    },
+    ...(solennels
+      ? [
+          {
+            libelle: "Présence solennelle",
+            Icone: Award,
+            valeur: (stats: StatsParlementaireDetail) => stats.presenceSolennel,
+            taux: true,
+          },
+        ]
+      : []),
+    { libelle: "Loyauté groupe", Icone: Users, valeur: (stats) => stats.loyaute, taux: true },
+    { libelle: "Participations", Icone: Vote, valeur: (stats) => stats.participation },
+    { libelle: "Interventions", Icone: MessageSquare, valeur: (stats) => stats.interventions },
+    {
+      libelle: "Amendements",
+      Icone: FileText,
+      valeur: (stats) => stats.amendements.adoptes,
+      texte: ({ amendements }) => `${amendements.adoptes}/${amendements.proposes}`,
+    },
+  ];
+};
 
-const AUTRES_LIGNES: Ligne[] = [
-  {
-    cle: "loyaute",
-    libelle: "Loyauté au groupe",
-    valeur: (stats) => (stats.loyaute === null ? "Aucun vote à comparer" : pourcent(stats.loyaute)),
-  },
-  { cle: "participation", libelle: "Votes", valeur: (stats) => formatNombre(stats.participation) },
-  {
-    cle: "interventions",
-    libelle: "Interventions",
-    valeur: (stats) => formatNombre(stats.interventions),
-  },
-  {
-    cle: "amendements",
-    libelle: "Amendements déposés (adoptés)",
-    valeur: (stats) =>
-      `${formatNombre(stats.amendements.proposes)} (${formatNombre(stats.amendements.adoptes)})`,
-  },
-  {
-    cle: "questions",
-    libelle: "Questions posées",
-    valeur: (stats) => formatNombre(stats.questions),
-  },
-];
+/** Rang d'une valeur parmi celles des élus comparés ; aucun quand elles sont toutes égales. */
+export const rangDe = (valeur: number | null, valeurs: Array<number | null>) => {
+  const mesurees = valeurs.filter((candidate) => candidate !== null);
+  const haut = Math.max(...mesurees);
+  const bas = Math.min(...mesurees);
+  if (valeur === null || haut === bas) return undefined;
+  return valeur === haut ? "haut" : valeur === bas ? "bas" : undefined;
+};
 
-/**
- * Statistiques côte à côte, une colonne par élu. Données calculées par CLAIR, présentées sans
- * mise en valeur du « meilleur » : un chiffre ne dit pas à lui seul la qualité d'un mandat.
- */
+const Cellule = ({
+  ligne,
+  stats,
+  valeurs,
+}: {
+  ligne: Ligne;
+  stats: StatsParlementaireDetail | null;
+  valeurs: Array<number | null>;
+}) => {
+  const valeur = stats ? ligne.valeur(stats) : null;
+  if (!stats || valeur === null) {
+    return (
+      <td className={classes.valeur}>
+        <strong aria-hidden="true">—</strong>
+        <span className="clair-visually-hidden">{stats ? "Non mesurable" : "Non disponible"}</span>
+      </td>
+    );
+  }
+  const rang = rangDe(valeur, valeurs);
+  return (
+    <td className={classes.valeur} data-rang={rang}>
+      <strong>
+        {ligne.texte?.(stats) ?? (ligne.taux ? `${Math.round(valeur)}%` : formatNombre(valeur))}
+      </strong>
+      {rang ? (
+        <span className="clair-visually-hidden">
+          {rang === "haut" ? " (valeur la plus haute)" : " (valeur la plus basse)"}
+        </span>
+      ) : null}
+      {ligne.taux ? (
+        <span className={classes.jauge} aria-hidden="true">
+          <span style={{ inlineSize: `${valeur}%` }} />
+        </span>
+      ) : null}
+    </td>
+  );
+};
+
+/** Statistiques côte à côte, une colonne par élu, avec la plus haute et la plus basse de chaque ligne. */
 export const StatsComparees = ({
   elus,
   chambre,
@@ -98,38 +123,55 @@ export const StatsComparees = ({
   elus: ParlementaireCompare[];
   chambre: Chambre;
 }) => {
-  const lignes = [...lignesPresence(chambre, elus), ...AUTRES_LIGNES];
-  const colonnes: DataTableColumn<Ligne>[] = [
-    { key: "indicateur", header: "Indicateur", rowHeader: true, cell: (ligne) => ligne.libelle },
-    ...elus.map(
-      (elu): DataTableColumn<Ligne> => ({
-        key: elu.slug,
-        header: `${elu.prenom} ${elu.nom}`,
-        align: "end",
-        cell: (ligne) => (elu.stats ? ligne.valeur(elu.stats) : null) ?? "Non disponible",
-      }),
-    ),
-  ];
+  const colonnes: CSSProperties & Record<`--${string}`, number> = { "--elus": elus.length };
   return (
     <section className={classes.section} aria-labelledby="statistiques-comparees">
-      <SectionHeader
-        id="statistiques-comparees"
-        title="Statistiques"
-        description={
-          <>
-            <ProvenanceLabel provenance="calculee" methodologyHref="/methodologie" /> Taux du mandat
-            en cours.
-            {chambre === "senat" ? ` ${PRESENCE_SENAT_EXPLICATION}` : null}
-          </>
-        }
-      />
-      <DataTable
-        caption="Statistiques comparées"
-        hideCaption
-        columns={colonnes}
-        rows={lignes}
-        getRowKey={(ligne) => ligne.cle}
-      />
+      <h2 id="statistiques-comparees" className={classes.titre}>
+        <Activity aria-hidden="true" />
+        Statistiques
+      </h2>
+      <p className="clair-visually-hidden">
+        Données calculées par CLAIR, sur le mandat en cours. Amendements : adoptés sur proposés.
+        {chambre === "senat" ? ` ${PRESENCE_SENAT_EXPLICATION}` : null}
+      </p>
+      <section
+        className={classes.stats}
+        aria-label="Tableau des statistiques"
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: zone défilante, atteignable au clavier (RGAA 7.3, règle axe scrollable-region-focusable)
+        tabIndex={0}
+      >
+        <table style={colonnes}>
+          <caption className="clair-visually-hidden">Statistiques comparées</caption>
+          <thead>
+            <tr>
+              <th scope="col">
+                <span className="clair-visually-hidden">Indicateur</span>
+              </th>
+              {elus.map((elu) => (
+                <th key={elu.slug} scope="col">
+                  {elu.prenom} {elu.nom}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {lignesDe(chambre, elus).map((ligne) => {
+              const valeurs = elus.map((elu) => (elu.stats ? ligne.valeur(elu.stats) : null));
+              return (
+                <tr key={ligne.libelle}>
+                  <th scope="row">
+                    <ligne.Icone aria-hidden="true" />
+                    <span>{ligne.libelle}</span>
+                  </th>
+                  {elus.map((elu) => (
+                    <Cellule key={elu.slug} ligne={ligne} stats={elu.stats} valeurs={valeurs} />
+                  ))}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </section>
     </section>
   );
 };

@@ -70,6 +70,12 @@ export const periodeScrutin = (scrutin: {
   return Number.isFinite(legislature) && legislature > 0 ? legislatureLabel(legislature) : null;
 };
 
+/** Version courte de la période, pour le badge d'une carte : « 2025-2026 », « XVIIe ». */
+export const periodeCourte = (scrutin: Parameters<typeof periodeScrutin>[0]) =>
+  periodeScrutin(scrutin)
+    ?.replace(/^Session /, "")
+    .replace(/ législature$/, "") ?? null;
+
 /** Mode de scrutin (comment on vote). */
 export const TYPES_VOTE: Record<string, string> = {
   solennel: "Vote solennel",

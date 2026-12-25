@@ -25,6 +25,11 @@ export {
   seatPositions,
   seatsPerRow,
 } from "./charts/hemicycle/index.ts";
+export {
+  StepChart,
+  type StepChartPoint,
+  type StepChartProps,
+} from "./charts/step-chart/index.ts";
 export { Aide, type AideProps } from "./core/aide/index.ts";
 export { Badge, type BadgeProps, type BadgeTone } from "./core/badge/index.ts";
 export {
@@ -149,6 +154,9 @@ export {
   type AmendementCardData,
   type AmendementCardLink,
   type AmendementCardProps,
+  SortAmendement,
+  TexteAmendement,
+  type TexteAmendementProps,
 } from "./parliament/amendement-card/index.ts";
 export {
   DataTable,
@@ -188,6 +196,7 @@ export { LobbyisteLogo, type LobbyisteLogoProps } from "./parliament/lobbyiste-l
 export {
   type Mandat,
   type MandatFonction,
+  type MandatLocalFrise,
   MandatsTimeline,
   type MandatsTimelineProps,
   type PosteGouvernemental,

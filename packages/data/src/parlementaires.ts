@@ -12,7 +12,8 @@ export type GroupeResume = {
   slug: string;
   chambre: Chambre;
   nom: string;
-  nomComplet: string;
+  /** Facultatif dans la base : à défaut, afficher le sigle. */
+  nomComplet: string | null;
   /** Couleur fournie par l'API (hex), prioritaire sur la couleur de repli des tokens. */
   couleur: string | null;
   position: string | null;

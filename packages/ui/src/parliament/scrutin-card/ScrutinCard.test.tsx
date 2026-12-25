@@ -23,12 +23,11 @@ describe("ScrutinCard", () => {
     expect(getByText("18 novembre 2025")).toBeInTheDocument();
   });
 
-  it("place le sort près du titre, avec le numéro, et garde le titre entier dans le lien", () => {
+  it("place le numéro au-dessus du titre et garde le titre entier dans le lien", () => {
     const { getByText, getByRole } = renderWithProviders(
       <ScrutinCard scrutin={scrutinAdopte} href="/scrutin" />,
     );
-    const surtitre = getByText(`Scrutin n° ${scrutinAdopte.numero}`).parentElement;
-    expect(surtitre).toContainElement(getByText("Adopté"));
+    expect(getByText(`Scrutin n°${scrutinAdopte.numero}`)).toBeInTheDocument();
     expect(getByRole("heading", { level: 3 })).toHaveTextContent(scrutinAdopte.titre);
   });
 
@@ -38,7 +37,7 @@ describe("ScrutinCard", () => {
     );
     expect(getByText("Rejeté")).toHaveAttribute("data-tone", "erreur");
     expect(getByText("Sénat")).toBeInTheDocument();
-    expect(getByText("Scrutin n° 87")).toBeInTheDocument();
+    expect(getByText("Scrutin n°87")).toBeInTheDocument();
   });
 
   it("date le scrutin au jour de Paris, quel que soit le fuseau du serveur", () => {
@@ -55,8 +54,8 @@ describe("ScrutinCard", () => {
     const { getByText } = renderWithProviders(
       <ScrutinCard scrutin={scrutinAdopte} href="/scrutin" />,
     );
-    // Visible, pas seulement lu : un classement automatique ne doit pas passer pour une donnée officielle.
-    expect(getByText("Important · calculé par CLAIR")).toBeVisible();
+    // « Important » seul à l'écran, comme apps/web ; la provenance reste lue.
+    expect(getByText("Important")).toHaveTextContent("Important, classement calculé par CLAIR");
   });
 
   it("montre trois thématiques au plus et compte les autres", () => {

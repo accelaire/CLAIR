@@ -1,7 +1,7 @@
 "use client";
 
-import { GitCompareArrows, UserRound, X } from "lucide-react";
-import { useId } from "react";
+import { GitCompareArrows, Trash2, Users, X } from "lucide-react";
+import { type CSSProperties, useId } from "react";
 import { Button } from "../../core/button/Button.tsx";
 import classes from "./ComparisonBar.module.css";
 
@@ -13,6 +13,8 @@ export type ComparisonItem = {
   name: string;
   /** Précision en texte (groupe, circonscription) : jamais une couleur seule. */
   detail?: string;
+  /** Couleur du groupe, en pastille ; `detail` porte la même information en texte. */
+  couleur?: string;
   /** Photo ; décorative, le nom est écrit à côté. */
   photoUrl?: string;
 };
@@ -22,7 +24,7 @@ export type ComparisonBarProps = {
   items: ComparisonItem[];
   /** Retire un élu de la sélection. */
   onRemove: (id: string) => void;
-  /** Vide la sélection ; sans lui, pas de bouton « Tout retirer ». */
+  /** Vide la sélection ; sans lui, pas de bouton « Effacer ». */
   onClear?: () => void;
   /** Adresse de la page de comparaison, active à partir de deux élus. */
   compareHref: string;
@@ -57,57 +59,76 @@ export const ComparisonBar = ({
   const [singular, plural] = noun;
   const count = items.length;
   const canCompare = count >= MIN;
-  const summary = `${count} ${count > 1 ? plural : singular} sélectionné${count > 1 ? "s" : ""} sur ${max}`;
 
   return (
     <section className={classes.root} data-fixed={fixed || undefined} aria-label="Comparaison">
       <div className={classes.inner}>
-        <p className={classes.summary} role="status">
-          {summary}
-        </p>
-        <ul
-          className={classes.list}
-          aria-label={`${plural.charAt(0).toUpperCase()}${plural.slice(1)} sélectionnés`}
-        >
-          {items.map((item) => (
-            <li key={item.id} className={classes.item}>
-              {item.photoUrl ? (
-                <img className={classes.avatar} src={item.photoUrl} alt="" />
-              ) : (
-                <span className={classes.avatar} aria-hidden="true">
-                  <UserRound />
-                </span>
-              )}
-              <span className={classes.name}>
-                {item.name}
-                {item.detail ? <span className={classes.detail}> ({item.detail})</span> : null}
-              </span>
+        <div className={classes.rangee}>
+          <div className={classes.choix}>
+            <p className={classes.summary} role="status">
+              {`${count} ${count > 1 ? plural : singular} sélectionné${count > 1 ? "s" : ""}`}
+              <span className="clair-visually-hidden"> sur {max}</span>
+            </p>
+            <ul
+              className={classes.list}
+              aria-label={`${plural.charAt(0).toUpperCase()}${plural.slice(1)} sélectionnés`}
+            >
+              {items.map((item) => (
+                <li key={item.id} className={classes.item}>
+                  {item.photoUrl ? (
+                    <img className={classes.avatar} src={item.photoUrl} alt="" />
+                  ) : (
+                    <span className={classes.avatar} aria-hidden="true">
+                      <Users />
+                    </span>
+                  )}
+                  <span className={classes.name}>
+                    {item.name}
+                    {item.detail ? (
+                      <span className="clair-visually-hidden"> ({item.detail})</span>
+                    ) : null}
+                  </span>
+                  {item.couleur ? (
+                    <span
+                      className={classes.pastille}
+                      style={{ "--groupe-couleur": item.couleur } as CSSProperties}
+                      title={item.detail}
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                  <button
+                    type="button"
+                    aria-label={`Retirer ${item.name} de la comparaison`}
+                    className={classes.remove}
+                    onClick={() => onRemove(item.id)}
+                  >
+                    <X aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className={classes.actions}>
+            {onClear ? (
               <Button
-                variant="tertiaire"
-                size="sm"
-                icon={<X />}
-                aria-label={`Retirer ${item.name} de la comparaison`}
-                className={classes.remove}
-                onClick={() => onRemove(item.id)}
-              />
-            </li>
-          ))}
-        </ul>
-        <div className={classes.actions}>
-          {onClear ? (
-            <Button variant="tertiaire" onClick={onClear}>
-              Tout retirer
-            </Button>
-          ) : null}
-          {canCompare ? (
-            <Button href={compareHref} icon={<GitCompareArrows />}>
-              Comparer
-            </Button>
-          ) : (
-            <Button icon={<GitCompareArrows />} disabled aria-describedby={hintId}>
-              Comparer
-            </Button>
-          )}
+                variant="secondaire"
+                icon={<Trash2 />}
+                className={classes.effacer}
+                onClick={onClear}
+              >
+                Effacer
+              </Button>
+            ) : null}
+            {canCompare ? (
+              <Button href={compareHref} icon={<GitCompareArrows />}>
+                Comparer
+              </Button>
+            ) : (
+              <Button icon={<GitCompareArrows />} disabled aria-describedby={hintId}>
+                Comparer
+              </Button>
+            )}
+          </div>
         </div>
         {canCompare ? null : (
           <p id={hintId} className={classes.hint}>

@@ -1,9 +1,11 @@
 import type { Block } from "../shared/rich-text/rich-text.ts";
 
 export type LegalSection = {
-  /** Ancre de la section, reprise par le sommaire. */
+  /** Ancre de la section. */
   id: string;
   title: string;
+  /** Écart entre les blocs, 16 px par défaut. */
+  ecart?: "serre" | "large";
   blocks: readonly Block[];
 };
 

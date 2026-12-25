@@ -85,10 +85,7 @@ describe("ScrutinsListeScreen, filtres et états", () => {
       getByRole("button", { name: /Période : du 1 janv\. 2025 au 31 déc\. 2025/ }),
     ).toBeInTheDocument();
     expect(await findByRole("option", { name: "Thème rare" })).toBeInTheDocument();
-    expect(getByText(/correspondant aux filtres/)).toBeInTheDocument();
-    expect(
-      getByText("Les votes publics de l'Assemblée nationale et du Sénat."),
-    ).toBeInTheDocument();
+    expect(getByText(/votes? publics? de l'Assemblée nationale$/)).toBeInTheDocument();
 
     fireEvent.click(getByRole("button", { name: /Chambre : Assemblée nationale/ }));
     fireEvent.click(getByRole("button", { name: /Mode : Vote solennel/ }));
@@ -118,7 +115,7 @@ describe("ScrutinsListeScreen, filtres et états", () => {
     );
     fireEvent.click(await findByRole("button", { name: /Motions de censure : Toutes/ }));
     expect(visited.at(-1)).toBe("/scrutins?search=jardin");
-    const effacer = getByRole("button", { name: "Réinitialiser" });
+    const effacer = getByRole("button", { name: "Effacer" });
     fireEvent.click(effacer);
     expect(visited.at(-1)).toBe("/scrutins?search=jardin");
   });
@@ -156,11 +153,49 @@ describe("ScrutinsListeScreen, filtres et états", () => {
       routes: routes(),
       pathname: "/scrutins",
     });
-    await findByRole("link", { name: /L'amendement d'exemple n° 3/ });
+    await findByRole("link", { name: /l'amendement d'exemple n° 3/ });
     fireEvent.click(getByRole("button", { name: /Période/ }));
     fireEvent.click(await findByRole("button", { name: "Session 2025-2026 (Sénat)" }));
     await waitFor(() =>
       expect(visited.at(-1)).toBe("/scrutins?chambre=senat&dateFrom=2025-10-01&dateTo=2026-09-30"),
     );
+  });
+
+  it("efface la période sans toucher à la chambre", async () => {
+    const effacement = renderScreen(
+      <ScrutinsListeScreen
+        params={{ chambre: "senat", dateFrom: "2026-01-01", dateTo: "2026-02-01" }}
+      />,
+      { routes: routes(), pathname: "/scrutins" },
+    );
+    fireEvent.click(await effacement.findByRole("button", { name: "Effacer la période" }));
+    expect(effacement.visited).toEqual(["/scrutins?chambre=senat"]);
+  });
+
+  it("remet chaque filtre à « tous » dans l'URL", async () => {
+    const { findByLabelText, getByLabelText, visited } = renderScreen(
+      <ScrutinsListeScreen params={{ type: "motion", nature: "motion", censure: "toutes" }} />,
+      { routes: routes(), pathname: "/scrutins" },
+    );
+    fireEvent.change(await findByLabelText("Type de vote"), { target: { value: "" } });
+    fireEvent.change(getByLabelText("Objet du vote"), { target: { value: "" } });
+    fireEvent.change(getByLabelText("Motions de censure"), { target: { value: "" } });
+    expect(visited).toEqual([
+      "/scrutins?nature=motion&censure=toutes",
+      "/scrutins?type=motion&censure=toutes",
+      "/scrutins?type=motion&nature=motion",
+    ]);
+  });
+
+  it("écrit un seul vote au singulier, depuis une date sans fin", async () => {
+    const { findByRole, findByText } = renderScreen(
+      <ScrutinsListeScreen params={{ chambre: "senat", dateFrom: "2025-01-01" }} />,
+      {
+        routes: routes({ "/scrutins": pageScrutins(scrutinsExemples.slice(1)) }),
+        pathname: "/scrutins",
+      },
+    );
+    expect(await findByText("1 vote public du Sénat")).toBeInTheDocument();
+    expect(await findByRole("button", { name: /Période : du 1 janv\. 2025$/ })).toBeInTheDocument();
   });
 });

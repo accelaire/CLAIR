@@ -1,101 +1,168 @@
 .bandeau {
   display: flex;
   flex-direction: column;
-  gap: var(--clair-espacement-4v);
-  margin-block: var(--clair-espacement-6v);
+  gap: calc(var(--clair-espacement-1v) * 5);
+  margin-bottom: var(--clair-espacement-8v);
   padding: var(--clair-espacement-4v);
-  border: var(--clair-trait-epaisseur) solid var(--clair-bordure-defaut);
-  border-left: var(--clair-espacement-1v) solid var(--clair-fond-action);
-  border-radius: var(--clair-rayon-lg);
-  background: var(--clair-fond-surface);
+  border: 1px solid color-mix(in srgb, var(--clair-fond-action) 30%, transparent);
+  border-radius: var(--clair-rayon-xl);
+  background: color-mix(in srgb, var(--clair-fond-action) 5%, transparent);
 }
 
-/* Motion adoptée : le gouvernement est renversé. Bordure complète et texte, pas la couleur seule. */
+/* Motion adoptée : le gouvernement est renversé. Fond et bordure rouges, et le texte le dit. */
 .bandeau[data-adoptee] {
-  border: var(--clair-espacement-1v) solid var(--clair-statut-erreur);
-  background: var(--clair-statut-erreur-fond);
+  border-color: color-mix(in srgb, var(--clair-teinte-rouge-500) 40%, transparent);
+  background: color-mix(in srgb, var(--clair-teinte-rouge-500) 5%, transparent);
 }
 
 .bloc {
   display: flex;
-  align-items: flex-start;
   gap: var(--clair-espacement-3v);
+  align-items: flex-start;
 }
 
 .icone {
   flex-shrink: 0;
-  width: 1.25em;
-  height: 1.25em;
-  margin-top: var(--clair-espacement-1v);
-  color: var(--clair-texte-action);
+  width: calc(var(--clair-espacement-1v) * 5);
+  height: calc(var(--clair-espacement-1v) * 5);
+  margin-top: 2px;
+  color: var(--clair-fond-action);
 }
 
 .corps {
-  display: flex;
-  flex-direction: column;
-  gap: var(--clair-espacement-1v);
-  min-width: 0;
   flex: 1;
+  min-width: 0;
+  color: var(--clair-texte-defaut);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
 }
 
 .surtitre {
   margin: 0;
-  font-size: var(--clair-texte-xs-taille);
-  line-height: var(--clair-texte-xs-interligne);
-  font-weight: var(--clair-texte-h6-graisse);
-  text-transform: uppercase;
   color: var(--clair-texte-action);
+  font-size: var(--clair-texte-xs-taille);
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  line-height: var(--clair-texte-xs-interligne);
+  text-transform: uppercase;
 }
 
 .bandeau[data-adoptee] .icone,
-.bandeau[data-adoptee] .surtitre {
+.bandeau[data-adoptee] .surtitre,
+.adoptee {
   color: var(--clair-statut-erreur);
+}
+
+.surtitre + .texte,
+.texte + .texte,
+p.mention {
+  margin-top: var(--clair-espacement-1v);
 }
 
 .texte {
   margin: 0;
-  font-size: var(--clair-texte-sm-taille);
-  line-height: var(--clair-texte-sm-interligne);
-  color: var(--clair-texte-defaut);
 }
 
 .fort {
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .mention {
   margin: 0;
-  font-size: var(--clair-texte-sm-taille);
   color: var(--clair-texte-mention);
 }
 
-.liste {
-  display: flex;
-  flex-direction: column;
-  gap: var(--clair-espacement-3v);
-  margin: var(--clair-espacement-1v) 0 0;
-  padding-left: var(--clair-espacement-4v);
+/* Même graisse que dans apps/web : le lien se distingue du texte sans soulignement. */
+.action {
+  color: var(--clair-texte-action);
+  font-weight: 500;
+  text-decoration: none;
 }
 
+.neutre {
+  color: inherit;
+  text-decoration: none;
+}
+
+.neutre:hover {
+  text-decoration: underline;
+}
+
+.nom {
+  color: inherit;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.action:hover,
+.nom:hover {
+  text-decoration: underline;
+}
+
+.stade {
+  padding: 2px var(--clair-espacement-2v);
+  border-radius: var(--clair-rayon-pilule);
+  background: var(--clair-fond-neutre);
+  color: var(--clair-texte-mention);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+}
+
+.stade[data-stade="promulgue"] {
+  background: color-mix(in srgb, var(--clair-question-repondue-vif) 10%, transparent);
+  color: var(--clair-question-repondue);
+}
+
+.stade[data-stade="adopte"] {
+  background: color-mix(in srgb, var(--clair-question-transformee-vif) 10%, transparent);
+  color: var(--clair-question-transformee);
+}
+
+.stade[data-stade="examine"] {
+  background: color-mix(in srgb, var(--clair-teinte-ambre-500) 10%, transparent);
+  color: var(--clair-statut-avertissement);
+}
+
+.liste,
 .motions {
-  display: flex;
-  flex-direction: column;
-  gap: var(--clair-espacement-1v);
-  margin: var(--clair-espacement-1v) 0 0;
+  margin: var(--clair-espacement-2v) 0 0;
   padding: 0;
   list-style: none;
 }
 
+.liste > li + li {
+  margin-top: var(--clair-espacement-3v);
+}
+
+.motions {
+  margin-top: var(--clair-espacement-1v);
+}
+
 .motion {
-  font-size: var(--clair-texte-sm-taille);
-  line-height: var(--clair-texte-sm-interligne);
+  padding-block: var(--clair-espacement-1v);
   color: var(--clair-texte-mention);
+}
+
+.motion + .motion {
+  margin-top: var(--clair-espacement-1v);
 }
 
 .motion[data-adoptee] {
   padding: var(--clair-espacement-2v) var(--clair-espacement-3v);
-  border: var(--clair-trait-epaisseur) solid var(--clair-statut-erreur);
-  border-radius: var(--clair-rayon-md);
-  background: var(--clair-statut-erreur-fond);
+  border: 1px solid color-mix(in srgb, var(--clair-teinte-rouge-500) 40%, transparent);
+  border-radius: var(--clair-rayon-lg);
+  background: color-mix(in srgb, var(--clair-teinte-rouge-500) 5%, transparent);
   color: var(--clair-texte-defaut);
+}
+
+/* « scrutin du … » : lien souligné et de graisse normale dans apps/web. */
+.motion .nom {
+  font-weight: 400;
+  text-decoration: underline;
+}
+
+@media (min-width: 640px) {
+  .bandeau {
+    padding: calc(var(--clair-espacement-1v) * 5);
+  }
 }

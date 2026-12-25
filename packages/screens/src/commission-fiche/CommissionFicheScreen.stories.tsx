@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
+import { pagePetitions } from "../petitions-liste/fixtures.ts";
 import { enErreur, jamais, parametresEcran } from "../story-utils.ts";
 import { CommissionFicheScreen } from "./CommissionFicheScreen.tsx";
 import {
@@ -31,7 +32,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Route `/commissions/[slug]`. En-tête de l'organe, puis onglets : membres, agenda, historique des réunions et textes saisis. Données fictives.",
+          "Route `/commissions/[slug]`. En-tête de l'organe, puis onglets : membres, agenda, historique des réunions, textes saisis et pétitions. Données fictives.",
       },
     },
   },
@@ -47,7 +48,7 @@ export const Defaut: Story = {
       "Commission des jardins partagés",
     );
     await expect(ecran.queryByRole("link", { name: /Alex Ancien/ })).not.toBeInTheDocument();
-    await userEvent.click(ecran.getByRole("button", { name: /anciens membres/ }));
+    await userEvent.click(ecran.getByRole("button", { name: /anciens membres/i }));
     await expect(ecran.getByRole("link", { name: /Alex Ancien/ })).toBeInTheDocument();
     await userEvent.click(ecran.getByRole("tab", { name: /Historique/ }));
     await expect(navigate).toHaveBeenCalledWith(`${PATH}?tab=historique`);
@@ -62,9 +63,9 @@ export const Historique: Story = {
       "href",
       "/reunions/RUANREXEMPLE1",
     );
-    await userEvent.click(ecran.getByRole("button", { name: /Voir l'autre point/ }));
+    await userEvent.click(ecran.getByRole("button", { name: /1 autre point/ }));
     await expect(ecran.getByText("Questions diverses")).toBeInTheDocument();
-    await expect(ecran.getByRole("link", { name: /Suivant/ })).toHaveAttribute(
+    await expect(ecran.getByRole("link", { name: /Page suivante/ })).toHaveAttribute(
       "href",
       `${PATH}?tab=historique&page=2`,
     );
@@ -84,11 +85,35 @@ export const Textes: Story = {
   },
 };
 
+export const Petitions: Story = {
+  args: { params: { tab: "petitions" }, maintenant: Date.parse("2026-10-20T10:00:00Z") },
+  parameters: parametresEcran(
+    PATH,
+    {
+      ...routes,
+      [PATH]: detail({ ...commissionDetailExemple, nbPetitions: 2 }),
+      "/petitions": pagePetitions(),
+    },
+    navigate,
+  ),
+  play: async ({ canvasElement }) => {
+    const ecran = within(canvasElement);
+    await expect(await ecran.findByRole("link", { name: /Pour des bancs/ })).toHaveAttribute(
+      "href",
+      "/petitions/assemblee/9001",
+    );
+    await userEvent.selectOptions(ecran.getByLabelText("Tri"), "etape");
+    await expect(navigate).toHaveBeenCalledWith(`${PATH}?tab=petitions&sort=etape`);
+  },
+};
+
 export const AgendaVide: Story = {
   args: { params: { tab: "agenda" } },
   play: async ({ canvasElement }) => {
     await expect(
-      await within(canvasElement).findByText("Aucune réunion à venir enregistrée"),
+      await within(canvasElement).findByText(
+        "Aucune réunion à venir enregistrée pour cette commission.",
+      ),
     ).toBeInTheDocument();
   },
 };

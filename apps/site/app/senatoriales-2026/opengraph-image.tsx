@@ -1,6 +1,6 @@
 import type { ApercuSenatoriales } from "@clair/data";
 import { serverApi } from "@/lib/api-server.ts";
-import { imageOg, OG_SIZE, OgPage, ogNombre } from "./_og/og.tsx";
+import { imageOg, OG_COULEURS, OG_SIZE, OgPage, ogNombre } from "@/lib/og.tsx";
 
 export const runtime = "nodejs";
 export const contentType = "image/png";
@@ -29,7 +29,7 @@ const Image = async () => {
   return imageOg(
     <OgPage
       badge="Élection"
-      badgeColor="#f43f5e"
+      badgeColor={OG_COULEURS.elections}
       surtitre="Dimanche 27 septembre 2026"
       titre="Sénatoriales 2026"
       sousTitre={

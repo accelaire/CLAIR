@@ -1,0 +1,198 @@
+.seance {
+  margin-top: var(--clair-espacement-3v);
+}
+
+.rangee {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--clair-espacement-2v);
+}
+
+.parent {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--clair-espacement-1v) * 1.5);
+  margin: 0 var(--clair-espacement-1v) 0 0;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.parent svg {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+}
+
+.lien,
+.vote {
+  color: var(--clair-texte-action);
+  text-decoration: none;
+}
+
+.lien:hover,
+.vote:hover {
+  text-decoration: underline;
+}
+
+.pastille {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--clair-espacement-1v);
+  padding: calc(var(--clair-espacement-1v) / 2) calc(var(--clair-espacement-1v) * 2.5);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-pilule);
+  background: color-mix(in srgb, var(--clair-fond-neutre) 40%, transparent);
+  color: var(--clair-texte-mention);
+  font: inherit;
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+button.pastille {
+  cursor: pointer;
+}
+
+button.pastille:hover {
+  background: var(--clair-fond-neutre);
+}
+
+.pastille[aria-expanded="true"] {
+  border-color: color-mix(in srgb, var(--clair-fond-action) 30%, transparent);
+  background: color-mix(in srgb, var(--clair-fond-action) 10%, transparent);
+  color: var(--clair-texte-action);
+}
+
+.pastille svg {
+  width: var(--clair-espacement-3v);
+  height: var(--clair-espacement-3v);
+  transition: transform 0.15s ease;
+}
+
+.pastille[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.message {
+  margin: var(--clair-espacement-2v) 0 0;
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.citants,
+.ailleurs {
+  margin: var(--clair-espacement-2v) 0 0;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+.ailleurs {
+  margin-top: var(--clair-espacement-3v);
+}
+
+.liste {
+  margin: var(--clair-espacement-2v) 0 0;
+  padding: 0;
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: color-mix(in srgb, var(--clair-fond-neutre) 30%, transparent);
+  list-style: none;
+}
+
+/* Le vote et le sort passent sous la description quand la place manque. */
+.ligne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--clair-espacement-1v) var(--clair-espacement-3v);
+  padding: var(--clair-espacement-2v) var(--clair-espacement-3v);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+.ligne + .ligne {
+  border-top: var(--clair-trait-defaut);
+}
+
+.ligne[data-lui] {
+  background: color-mix(in srgb, var(--clair-fond-action) 5%, transparent);
+}
+
+.description {
+  flex: 1 1 160px;
+  min-width: 0;
+  color: var(--clair-texte-defaut);
+  text-decoration: none;
+}
+
+.numero {
+  font-weight: 500;
+}
+
+a.description:hover .numero {
+  color: var(--clair-texte-action);
+  text-decoration: underline;
+}
+
+.visee,
+.auteur {
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.visee {
+  margin-left: calc(var(--clair-espacement-1v) * 1.5);
+}
+
+.auteur {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+
+.issue {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--clair-espacement-2v);
+  margin-left: auto;
+}
+
+.vote {
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  white-space: nowrap;
+}
+
+.sources {
+  flex-basis: 100%;
+}
+
+.plus {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--clair-texte-action);
+  font: inherit;
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  cursor: pointer;
+}
+
+.plus:hover {
+  text-decoration: underline;
+}
+
+.plus:disabled {
+  color: var(--clair-texte-mention);
+  text-decoration: none;
+  cursor: default;
+}

@@ -69,7 +69,7 @@ describe("GroupesListeScreen, variantes", () => {
       "/senateurs?session=2024",
     );
     const cartes = within(screen.getByRole("list", { name: "Groupes, Sénat" }));
-    expect(cartes.getByRole("link", { name: /Groupe sénatorial d'exemple/ })).toHaveAttribute(
+    expect(cartes.getByRole("link", { name: "GSEN" })).toHaveAttribute(
       "href",
       "/groupes/senat/gsen?session=2024",
     );
@@ -85,20 +85,16 @@ describe("GroupesListeScreen, variantes", () => {
       "/deputes?legislature=16",
     );
     fireEvent.change(screen.getByLabelText("Législature"), { target: { value: "17" } });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Retirer le filtre Chambre : Assemblée nationale" }),
-    );
+    fireEvent.change(screen.getByLabelText("Chambre"), { target: { value: "" } });
     expect(visited).toEqual(["/groupes?chambre=assemblee", "/groupes?legislature=16"]);
   });
 
-  it("nomme le Sénat dans le filtre actif", async () => {
+  it("montre la chambre choisie dans son sélecteur", async () => {
     renderScreen(<GroupesListeScreen params={{ chambre: "senat" }} />, {
       routes,
       pathname: "/groupes",
     });
-    expect(
-      await screen.findByRole("button", { name: "Retirer le filtre Chambre : Sénat" }),
-    ).toBeInTheDocument();
+    expect(await screen.findByLabelText("Chambre")).toHaveDisplayValue("Sénat");
   });
 
   it("dit qu'aucun groupe n'est disponible pour la période", async () => {
@@ -107,7 +103,7 @@ describe("GroupesListeScreen, variantes", () => {
       pathname: "/groupes",
     });
     expect(
-      await screen.findByText("Aucun groupe politique n'est disponible pour cette période."),
+      await screen.findByText("Aucun groupe trouvé pour cette recherche."),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Voir tous les groupes" })).toBeNull();
   });
@@ -117,6 +113,6 @@ describe("GroupesListeScreen, variantes", () => {
       routes: { ...routes, "/parlementaires/groupes": routes["/senateurs/groupes"] },
       pathname: "/groupes",
     });
-    expect(await screen.findByText(/^1 groupe sur 2, /)).toBeInTheDocument();
+    expect(await screen.findByText(/^1\/2 groupes, 1 sénateur$/)).toBeInTheDocument();
   });
 });

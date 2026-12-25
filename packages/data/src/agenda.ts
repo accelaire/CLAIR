@@ -1,5 +1,6 @@
 import type { MembreParlementaire, ScrutinDeReunion } from "./commissions.ts";
 import type { Chambre, PaginationMeta } from "./common.ts";
+import type { PersonneGouvernement } from "./gouvernements.ts";
 
 /**
  * Agenda parlementaire et réunions (`/agenda`, `/agenda/:uid`, `/agenda/:uid/debat`).
@@ -33,7 +34,17 @@ export type AgendaReunion = {
   urlVideo: string | null;
   commission: AgendaCommission | null;
   nbParticipants: number;
+  /** Nombre de scrutins ; absent d'une réponse mise en cache avant son ajout. */
+  nbScrutins?: number;
+  /** Absent quand l'agenda est demandé avec `scrutins=nombre`. */
   scrutins?: ScrutinDeReunion[];
+  /**
+   * Membres du Gouvernement entendus, repérés par CLAIR dans l'ordre du jour, avec le poste occupé
+   * ce jour-là. Absent d'une réponse mise en cache avant son ajout.
+   */
+  membresGouvernement?: (PersonneGouvernement & {
+    poste: { qualite: string; intitule: string; intituleCourt: string | null };
+  })[];
 };
 
 export type AgendaEvenementType = "election" | "session" | "suspension" | "budget" | "institution";
@@ -54,6 +65,28 @@ export type AgendaEvenement = {
   important: boolean;
 };
 
+type ActeBase = {
+  id: string;
+  /** Jour à Paris, `YYYY-MM-DD`. */
+  date: string;
+  chambre: Chambre | null;
+  gouvernement: { slug: string; nom: string } | null;
+};
+
+type DossierDeLActe = { uid: string; titre: string; titreCourt: string | null };
+
+/** Acte du Gouvernement à l'agenda : nomination ou fin, projet de loi, 49.3, motion de censure. */
+export type AgendaActe =
+  | (ActeBase & { type: "nomination" | "fin" })
+  | (ActeBase & { type: "projet"; nature: string; dossier: DossierDeLActe })
+  | (ActeBase & { type: "engagement"; dossier: DossierDeLActe })
+  | (ActeBase & {
+      type: "motion";
+      alinea: number;
+      premierSignataire: string | null;
+      scrutin: { numero: number; chambre: string; session: string; sort: string; titre: string };
+    });
+
 /** Réponse de `/agenda` : les réunions rangées par jour (`YYYY-MM-DD`) et les repères. */
 export type AgendaResponse = {
   dateFrom: string;
@@ -62,6 +95,8 @@ export type AgendaResponse = {
   pagination: PaginationMeta;
   byDay: Record<string, AgendaReunion[]>;
   evenements: AgendaEvenement[];
+  /** Absent d'une réponse mise en cache avant son ajout. */
+  gouvernement?: AgendaActe[];
 };
 
 /** Vote d'une séance, tel que le détail de la réunion le sert. */

@@ -8,6 +8,7 @@ import {
   radius,
   shadows,
   spacing,
+  teintes,
   typeScale,
   voteChartColors,
 } from "./tokens.ts";
@@ -24,6 +25,7 @@ const sharedVariables = (): Variable[] => [
   ...Object.entries(parliamentaryGroups).map(
     ([code, group]): Variable => [`--clair-groupe-${code.toLowerCase()}`, group.color],
   ),
+  ...Object.entries(teintes).map(([name, value]): Variable => [`--clair-teinte-${name}`, value]),
   ["--clair-police-interface", fonts.interface],
   ["--clair-police-code", fonts.code],
   ...Object.entries(typeScale).flatMap(([name, style]): Variable[] => [

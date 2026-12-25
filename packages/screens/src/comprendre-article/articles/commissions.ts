@@ -48,6 +48,7 @@ export const commissions: ComprendreArticle = {
         {
           type: "cards",
           columns: 2,
+          puces: "point",
           cards: [
             {
               title: `Assemblée nationale (${commissionsAN.length} commissions)`,
@@ -96,7 +97,7 @@ export const commissions: ComprendreArticle = {
           columns: 2,
           cards: [
             {
-              badge: { kind: "libelle", label: "Saisie au fond", tone: "info" },
+              badge: { label: "Saisie au fond", tone: "violet", serre: true },
               blocks: [
                 paragraph([
                   "La commission saisie ",
@@ -106,7 +107,7 @@ export const commissions: ComprendreArticle = {
               ],
             },
             {
-              badge: { kind: "libelle", label: "Saisie pour avis", tone: "neutre" },
+              badge: { label: "Saisie pour avis", tone: "ciel", serre: true },
               blocks: [
                 paragraph([
                   "Une commission saisie ",

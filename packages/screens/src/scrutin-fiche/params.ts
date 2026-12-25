@@ -1,4 +1,4 @@
-import type { PositionVote } from "@clair/data";
+import type { ChambreScrutin, PositionVote } from "@clair/data";
 import { asString, type QueryParams } from "@clair/ui";
 import { parsePage } from "../scrutins-liste/params.ts";
 import { scrutinQuery } from "../shared/scrutins.ts";
@@ -25,13 +25,15 @@ export type NatureDebat = NatureParole | "toutes" | "";
  * numéro seul est ambigu) ; les autres clés sont l'onglet et les filtres de ses panneaux.
  */
 export type ScrutinFicheParams = {
-  chambre: "assemblee" | "senat";
+  chambre: ChambreScrutin;
   session: string;
   onglet: Onglet | "";
   /** Vote : sigle du groupe affiché. */
   groupe: string;
   /** Vote : position affichée. */
   position: PositionVote | "";
+  /** Vote : nom de l'élu cherché, toutes positions confondues. */
+  elu: string;
   /** Débats : nature des prises de parole. */
   nature: NatureDebat;
   /** Débats : ordre chronologique. */
@@ -48,12 +50,14 @@ const parmi = <T extends string>(valeurs: readonly T[], valeur: string): T | "" 
 /** Lit l'URL ; une valeur inconnue est ignorée, la chambre vaut l'Assemblée par défaut (comme l'API). */
 export const parseScrutinFicheParams = (params: QueryParams = {}): ScrutinFicheParams => {
   const nature = asString(params.nature);
+  const chambre = asString(params.chambre);
   return {
-    chambre: asString(params.chambre) === "senat" ? "senat" : "assemblee",
+    chambre: chambre === "senat" || chambre === "congres" ? chambre : "assemblee",
     session: asString(params.session).trim(),
     onglet: parmi(ONGLETS, asString(params.onglet)),
     groupe: asString(params.groupe),
     position: parmi(POSITIONS, asString(params.position)),
+    elu: asString(params.elu).trim(),
     nature:
       nature === "toutes"
         ? "toutes"
@@ -73,6 +77,7 @@ export const scrutinFicheParamsOf = (params: ScrutinFicheParams) => ({
   onglet: params.onglet,
   groupe: params.groupe,
   position: params.position,
+  elu: params.elu,
   nature: params.nature,
   ordre: params.ordre === "desc" ? "desc" : null,
   q: params.q,
@@ -82,7 +87,3 @@ export const scrutinFicheParamsOf = (params: ScrutinFicheParams) => ({
 /** Requête `/scrutins/:numero` : la chambre et la session seules. */
 export const scrutinApiQuery = (params: Pick<ScrutinFicheParams, "chambre" | "session">) =>
   scrutinQuery(params);
-
-/** Numéro de scrutin de l'adresse : entier positif, sinon `null` (404). */
-export const parseNumero = (raw: string): number | null =>
-  /^\d{1,6}$/.test(raw) && Number(raw) > 0 ? Number(raw) : null;

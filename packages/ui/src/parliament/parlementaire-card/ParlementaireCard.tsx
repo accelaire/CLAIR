@@ -1,12 +1,12 @@
 "use client";
 
 import type { Circonscription, GroupeResume, ParlementaireListItem } from "@clair/data";
-import { Checkbox } from "@mantine/core";
+import { Check, ChevronRight } from "lucide-react";
 import type { CSSProperties } from "react";
 import { Badge, type BadgeTone } from "../../core/badge/Badge.tsx";
 import { Card, type CardHeading } from "../../core/card/Card.tsx";
 import type { Chambre } from "../../core/chambre-badge/ChambreBadge.tsx";
-import { couleurGroupe, GroupeBadge } from "../groupe-badge/GroupeBadge.tsx";
+import { couleurGroupe } from "../groupe-badge/GroupeBadge.tsx";
 import { ParlementaireAvatar } from "../parlementaire-avatar/ParlementaireAvatar.tsx";
 import classes from "./ParlementaireCard.module.css";
 
@@ -25,8 +25,9 @@ export type ParlementaireCardProps = {
   /** Adresse de la fiche : le nom est l'unique lien de la carte. */
   href: string;
   /**
-   * Statut affiché en badge (« Ancienne députée », « Sortant »). Par défaut, un parlementaire
-   * dont `actif` vaut `false` est présenté comme ancien élu de sa chambre.
+   * Statut ou période, écrit sous le groupe. Par défaut, un parlementaire dont `actif` vaut
+   * `false` est annoncé aux lecteurs d'écran comme ancien élu de sa chambre : apps/web ne
+   * l'affiche pas sur la carte.
    */
   statut?: string | null;
   /**
@@ -38,7 +39,10 @@ export type ParlementaireCardProps = {
   fonctionTone?: BadgeTone;
   /** Carte resserrée (marges, détails sur une ligne), pour les longues listes de membres. */
   compact?: boolean;
-  /** Ajoute une case à cocher « Comparer » (comparateur), distincte du lien de la fiche. */
+  /**
+   * Mode comparateur : toute la carte devient une case à cocher « Comparer », à la place du lien
+   * vers la fiche. Un cercle en haut à droite montre l'état.
+   */
   selectable?: boolean;
   selected?: boolean;
   onSelectedChange?: (selected: boolean) => void;
@@ -64,10 +68,9 @@ const statutParDefaut = (parlementaire: ParlementaireCardData, chambre: Chambre)
 };
 
 /**
- * Carte d'un député ou d'un sénateur : photo, nom (lien vers la fiche), groupe, circonscription
- * et statut. En mode comparateur, une case à cocher distincte du lien, sous le nom, sélectionne la
- * personne.
- * Remplace `.depute-card`, les cartes des listes /deputes et /senateurs et `SortantCard`.
+ * Carte d'un député ou d'un sénateur : photo, nom (lien vers la fiche), groupe et circonscription.
+ * En mode comparateur, la carte entière sélectionne la personne.
+ * Remplace les cartes des listes /deputes et /senateurs et des membres d'une commission.
  */
 export const ParlementaireCard = ({
   parlementaire,
@@ -85,61 +88,54 @@ export const ParlementaireCard = ({
   titleAs = "h3",
 }: ParlementaireCardProps) => {
   const nomAffiche = `${parlementaire.prenom} ${parlementaire.nom}`;
-  const statutAffiche = statut === undefined ? statutParDefaut(parlementaire, chambre) : statut;
+  const ancien = statut === undefined ? statutParDefaut(parlementaire, chambre) : null;
   const { groupe, circonscription } = parlementaire;
 
-  const details =
-    groupe || circonscription || statutAffiche ? (
-      <div className={classes.details}>
-        {groupe && !compact ? (
-          <p className={classes.groupe} title={groupe.nomComplet ?? undefined}>
-            <span
-              className={classes.pastille}
-              style={
-                { "--groupe-couleur": couleurGroupe(groupe.nom, groupe.couleur) } as CSSProperties
-              }
-              aria-hidden="true"
-            />
-            <span>
-              {groupe.nom}
-              {groupe.nomComplet && groupe.nomComplet !== groupe.nom ? (
-                <span className="clair-visually-hidden">, {groupe.nomComplet}</span>
-              ) : null}
-            </span>
-          </p>
+  const titre = (
+    <>
+      <span className={classes.photo}>
+        <ParlementaireAvatar nom={nomAffiche} photoUrl={parlementaire.photoUrl} decorative />
+      </span>
+      <span className={classes.nom}>
+        <span>{nomAffiche}</span>
+        {fonction ? (
+          <>
+            {" "}
+            <Badge tone={fonctionTone} size="sm">
+              {fonction}
+            </Badge>
+          </>
         ) : null}
-        {groupe && compact ? (
-          <GroupeBadge
-            sigle={groupe.nom}
-            nom={groupe.nomComplet}
-            couleur={groupe.couleur}
-            size="sm"
+      </span>
+    </>
+  );
+
+  const details = (
+    <>
+      {groupe ? (
+        <p className={classes.groupe} title={groupe.nomComplet ?? undefined}>
+          <span
+            className={classes.pastille}
+            style={
+              { "--groupe-couleur": couleurGroupe(groupe.nom, groupe.couleur) } as CSSProperties
+            }
+            aria-hidden="true"
           />
-        ) : null}
-        {circonscription ? (
-          <p className={classes.circonscription}>{libelleCirconscription(circonscription)}</p>
-        ) : null}
-        {statutAffiche ? (
-          <Badge tone="neutre" size="sm">
-            {statutAffiche}
-          </Badge>
-        ) : null}
-      </div>
-    ) : null;
-  // Sous le nom, et non à côté : le nom garde toute la largeur de la carte.
-  const selection = selectable ? (
-    <Checkbox
-      className={classes.selection}
-      checked={selected}
-      disabled={selectionDisabled}
-      onChange={(event) => onSelectedChange?.(event.currentTarget.checked)}
-      label={
-        <>
-          Comparer<span className="clair-visually-hidden"> {nomAffiche}</span>
-        </>
-      }
-    />
-  ) : null;
+          <span className={classes.sigle}>
+            {groupe.nom}
+            {groupe.nomComplet && groupe.nomComplet !== groupe.nom ? (
+              <span className="clair-visually-hidden">, {groupe.nomComplet}</span>
+            ) : null}
+          </span>
+        </p>
+      ) : null}
+      {circonscription ? (
+        <p className={classes.circonscription}>{libelleCirconscription(circonscription)}</p>
+      ) : null}
+      {statut ? <p className={classes.statut}>{statut}</p> : null}
+      {ancien ? <p className="clair-visually-hidden">{ancien}</p> : null}
+    </>
+  );
 
   return (
     <Root
@@ -149,38 +145,32 @@ export const ParlementaireCard = ({
       data-selectable={selectable || undefined}
       data-selected={(selectable && selected) || undefined}
     >
-      <Card
-        as="article"
-        titleAs={titleAs}
-        href={href}
-        className={classes.card}
-        padding={compact ? "sm" : "md"}
-        title={
-          <span className={classes.identity}>
-            <ParlementaireAvatar
-              nom={nomAffiche}
-              photoUrl={parlementaire.photoUrl}
-              size={compact ? "sm" : "md"}
-              decorative
-            />
-            <span className={classes.nom}>
-              <span>{nomAffiche}</span>
-              {fonction ? (
-                <Badge tone={fonctionTone} size="sm">
-                  {fonction}
-                </Badge>
-              ) : null}
-            </span>
+      {selectable ? (
+        <Card as="article" titleAs={titleAs} className={classes.card} title={titre}>
+          {details}
+        </Card>
+      ) : (
+        <Card as="article" titleAs={titleAs} href={href} className={classes.card} title={titre}>
+          {details}
+        </Card>
+      )}
+      {selectable ? (
+        <>
+          <input
+            type="checkbox"
+            className={classes.case}
+            checked={selected}
+            disabled={selectionDisabled}
+            aria-label={`Comparer ${nomAffiche}`}
+            onChange={(event) => onSelectedChange?.(event.currentTarget.checked)}
+          />
+          <span className={classes.cercle} aria-hidden="true">
+            {selected ? <Check /> : null}
           </span>
-        }
-      >
-        {selection || details ? (
-          <div className={classes.contenu}>
-            {selection}
-            {details}
-          </div>
-        ) : undefined}
-      </Card>
+        </>
+      ) : compact ? (
+        <ChevronRight className={classes.chevron} aria-hidden="true" />
+      ) : null}
     </Root>
   );
 };

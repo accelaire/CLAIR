@@ -1,12 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
-import { lobbyisteDetailExemple } from "../lobbying-liste/fixtures.ts";
+import { activiteExemple, lobbyisteDetailExemple, pageDe } from "../lobbying-liste/fixtures.ts";
 import { enErreur, jamais, parametresEcran } from "../story-utils.ts";
+import { lobbyisteSorti, routesFiche } from "./fixtures.ts";
 import { LobbyisteFicheScreen } from "./LobbyisteFicheScreen.tsx";
 
 const ID = lobbyisteDetailExemple.id;
 const PATH = `/lobbying/${ID}`;
-const routes = { [PATH]: { data: lobbyisteDetailExemple } };
+const routes = routesFiche();
 const navigate = fn();
 
 const meta = {
@@ -19,7 +20,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Route `/lobbying/[id]`. Identité du représentant d'intérêts (donnée officielle du répertoire), chiffres clés et actions déclarées, filtrables par période. Données fictives.",
+          "Route `/lobbying/[id]`. Identité et état d'inscription du représentant d'intérêts (répertoire de la HATVP), ce qu'il a déclaré exercice par exercice, activités, clients, mandats, amendements qui le citent. Données fictives.",
       },
     },
   },
@@ -32,37 +33,76 @@ export const Defaut: Story = {
   play: async ({ canvasElement }) => {
     const ecran = within(canvasElement);
     await expect(await ecran.findByRole("heading", { level: 1 })).toHaveTextContent(
-      "Fédération d'exemple des jardins partagés",
+      lobbyisteDetailExemple.nom,
     );
     await expect(
-      ecran.getByRole("heading", { level: 2, name: /Actions de lobbying \(2\)/ }),
+      await ecran.findByRole("heading", { name: activiteExemple.objet }),
     ).toBeInTheDocument();
-    await expect(ecran.getByRole("link", { name: "Camille Exemple" })).toHaveAttribute(
-      "href",
-      "/deputes/camille-exemple",
-    );
+    await userEvent.click(ecran.getByText("Tous les exercices (2)"));
+    await expect(ecran.getByRole("table")).toBeVisible();
+    await userEvent.click(ecran.getByRole("tab", { name: /^Clients/ }));
+    await expect(navigate).toHaveBeenCalledWith(`${PATH}?onglet=clients`);
   },
 };
 
-export const Periode: Story = {
-  args: { params: { dateFrom: "2026-01-01" } },
+export const AmendementsQuiLaCitent: Story = {
+  args: { params: { onglet: "citants" } },
   play: async ({ canvasElement }) => {
-    const ecran = within(canvasElement);
     await expect(
-      await ecran.findByRole("heading", { level: 2, name: /\(1 sur 2\)/ }),
-    ).toBeInTheDocument();
-    await expect(
-      ecran.queryByRole("heading", { name: /projet de décret/ }),
-    ).not.toBeInTheDocument();
+      await within(canvasElement).findByRole("link", { name: "Amendement n°42" }),
+    ).toBeVisible();
   },
+};
+
+export const MotPourMot: Story = {
+  args: { params: { onglet: "mot-pour-mot" } },
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByText("Déclaration à la HATVP")).toBeVisible();
+  },
+};
+
+export const Clients: Story = {
+  args: { params: { onglet: "clients" } },
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByRole("link", { name: "Client Exemple A" }),
+    ).toBeVisible();
+  },
+};
+
+export const Mandats: Story = { args: { params: { onglet: "mandats" } } };
+
+export const Retirees: Story = {
+  args: { params: { onglet: "retirees" } },
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByText(/^Au répertoire le 26 août 2026/),
+    ).toBeVisible();
+  },
+};
+
+export const SortieDuRepertoire: Story = {
+  parameters: parametresEcran(PATH, routesFiche(lobbyisteSorti)),
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByText(/ne figure plus au répertoire et la HATVP/),
+    ).toBeVisible();
+  },
+};
+
+export const ActivitesSeules: Story = {
+  parameters: parametresEcran(PATH, routesFiche(lobbyisteDetailExemple)),
 };
 
 export const Vide: Story = {
   args: { params: { dateFrom: "2027-01-01", dateTo: "2027-12-31" } },
+  parameters: parametresEcran(PATH, { ...routes, [`${PATH}/activites`]: pageDe([]) }, navigate),
   play: async ({ canvasElement }) => {
     const ecran = within(canvasElement);
-    await expect(await ecran.findByText("Aucune action sur cette période")).toBeInTheDocument();
-    await userEvent.click(ecran.getByRole("button", { name: "Retirer la période" }));
+    await expect(
+      await ecran.findByText("Aucune activité publiée à ces dates."),
+    ).toBeInTheDocument();
+    await userEvent.click(ecran.getByRole("button", { name: "Effacer la période" }));
     await expect(navigate).toHaveBeenCalledWith(PATH);
   },
 };

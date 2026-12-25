@@ -1,14 +1,14 @@
-import type { SearchParlementaire, SearchResult } from "@clair/data";
+import type { SearchPersonne, SearchResult } from "@clair/data";
 import { describe, expect, it } from "vitest";
-import { ancienneDeputee, deputeExemple } from "./fixtures.ts";
 import {
-  categorieDe,
-  cleDe,
-  compte,
-  libelleAncien,
-  libelleTypeCommission,
-  lienDe,
-} from "./resultats.ts";
+  ancienneDeputee,
+  deputeExemple,
+  gouvernementExemple,
+  ministreExemple,
+  petitionTrouvee,
+  scrutinExemple,
+} from "./fixtures.ts";
+import { carteDe, categorieDe, cleDe, compte } from "./resultats.ts";
 
 /** Résultats FICTIFS, un par type. */
 const lobbyiste: SearchResult = {
@@ -60,24 +60,38 @@ const sujet: SearchResult = {
   dossierCount: 0,
   scrutinCount: 0,
 };
-const senateur: SearchParlementaire = { ...deputeExemple, _type: "senateur", chambre: "senat" };
+const lienDe = (resultat: SearchResult) => carteDe(resultat).href;
+
+type Fiche = NonNullable<SearchPersonne["parlementaire"]>;
+/** Ancien membre, avec une fiche modifiée. */
+const ancien = (fiche: Partial<Fiche>, sexe: string | null = "F"): SearchPersonne => {
+  if (!ancienneDeputee.parlementaire) throw new Error("fixture inattendue");
+  return {
+    ...ancienneDeputee,
+    sexe,
+    parlementaire: { ...ancienneDeputee.parlementaire, ...fiche },
+  };
+};
+const mandat = { chambre: "senat", legislature: null, mandature: null, dateFin: null };
 
 describe("categorieDe", () => {
   it("range chaque type dans sa catégorie", () => {
-    expect(categorieDe(deputeExemple)).toBe("deputes");
-    expect(categorieDe(senateur)).toBe("senateurs");
+    expect(categorieDe(deputeExemple)).toBe("personnes");
+    expect(categorieDe(gouvernementExemple)).toBe("gouvernements");
     expect(categorieDe(lobbyiste)).toBe("lobbyistes");
     expect(categorieDe(dossier)).toBe("dossiers");
     expect(categorieDe(groupe)).toBe("groupes");
     expect(categorieDe(commission)).toBe("commissions");
     expect(categorieDe(sujet)).toBe("sujets");
+    expect(categorieDe(petitionTrouvee)).toBe("petitions");
   });
 });
 
-describe("lienDe", () => {
+describe("adresse d'un résultat", () => {
   it("mène à la fiche de chaque type", () => {
     expect(lienDe(deputeExemple)).toBe("/deputes/camille-exemple");
-    expect(lienDe(senateur)).toBe("/senateurs/camille-exemple");
+    expect(lienDe(ancien({ chambre: "senat" }))).toBe("/senateurs/dominique-exemple");
+    expect(lienDe(gouvernementExemple)).toBe("/gouvernements/exemple-ii");
     expect(lienDe(lobbyiste)).toBe("/lobbying/lob-exemple");
     expect(lienDe(dossier)).toBe("/dossiers/DLEXEMPLE1");
     expect(lienDe(groupe)).toBe("/groupes/senat/groupe-exemple");
@@ -85,69 +99,127 @@ describe("lienDe", () => {
     expect(lienDe(sujet)).toBe("/sujets/sujet-exemple");
   });
 
+  it("mène un ministre sans fiche à sa page de membre du Gouvernement", () => {
+    expect(lienDe(ministreExemple)).toBe("/gouvernements/membres/andrea-exemple");
+    expect(lienDe({ ...ministreExemple, gouvernement: null })).toBe("/gouvernements");
+  });
+
   it("range un groupe sans chambre à l'Assemblée", () => {
     expect(lienDe({ ...groupe, chambre: "" })).toBe("/groupes/assemblee/groupe-exemple");
   });
 
-  it("donne une clé stable par type et identifiant", () => {
+  it("donne une clé stable", () => {
     expect(cleDe(sujet)).toBe("sujet-suj-exemple");
+    expect(cleDe(petitionTrouvee)).toBe("petition-assemblee-9001");
+    expect(cleDe(deputeExemple)).toBe("parl-exemple-1");
+    expect(cleDe(gouvernementExemple)).toBe("gouvernement-exemple-ii");
   });
 });
 
-describe("libelleAncien", () => {
-  const mandatSenat = {
-    chambre: "senat",
-    legislature: null,
-    mandature: null,
-    dateDebut: "2017-10-01T00:00:00.000Z",
-    dateFin: "2023-09-30T00:00:00.000Z",
-  };
-
-  it("accorde le titre au genre et à la chambre", () => {
-    expect(libelleAncien({ ...ancienneDeputee, dernierMandat: null })).toBe("Ancienne députée");
-    expect(libelleAncien({ ...ancienneDeputee, chambre: "senat", dernierMandat: null })).toBe(
+describe("lignes d'une personne", () => {
+  it("accorde et date un mandat clos", () => {
+    const contexte = (personne: SearchPersonne) => carteDe(personne).contexte;
+    expect(contexte(ancienneDeputee)).toBe("Ancienne députée · XVIe législature");
+    expect(contexte(ancien({ dernierMandat: null }, "M"))).toBe("Ancien député");
+    expect(
+      contexte(
+        ancien({ chambre: "senat", dernierMandat: { ...mandat, dateFin: "2023-09-30T00:00:00Z" } }),
+      ),
+    ).toBe("Ancienne sénatrice · jusqu'en 2023");
+    expect(
+      contexte(ancien({ chambre: "senat", dernierMandat: { ...mandat, mandature: 2 } }, "M")),
+    ).toBe("Ancien sénateur · Mandature 2");
+    expect(contexte(ancien({ chambre: "senat", dernierMandat: mandat }))).toBe(
       "Ancienne sénatrice",
     );
-    expect(libelleAncien({ ...ancienneDeputee, sexe: "M", dernierMandat: null })).toBe(
-      "Ancien député",
-    );
-    expect(
-      libelleAncien({ ...ancienneDeputee, sexe: "M", chambre: "senat", dernierMandat: null }),
-    ).toBe("Ancien sénateur");
-    expect(libelleAncien({ ...ancienneDeputee, sexe: null, dernierMandat: null })).toBe(
-      "Mandat clos",
-    );
   });
 
-  it("date un mandat de l'Assemblée par sa législature", () => {
-    expect(libelleAncien(ancienneDeputee)).toBe("Ancienne députée · XVIe législature");
+  it("met la fonction en cours d'abord, à défaut la plus récente", () => {
+    const poste = ministreExemple.gouvernement?.dernierPoste;
+    if (!poste || !ministreExemple.gouvernement) throw new Error("fixture inattendue");
+    const avecPoste = (personne: SearchPersonne, dateFin: string | null): SearchPersonne => ({
+      ...personne,
+      gouvernement: {
+        membreSlug: "x",
+        civilite: null,
+        dernierPoste: { ...poste, dateFin },
+      },
+    });
+    const ministre = "Ministre · Jardins partagés · Gouvernement Exemple II";
+    expect(carteDe(avecPoste(deputeExemple, null))).toMatchObject({
+      contexte: ministre,
+      pastille: null,
+      detail: "Députée · EX · 1re circonscription",
+    });
+    expect(carteDe(avecPoste(deputeExemple, "2026-02-01"))).toMatchObject({
+      contexte: "Députée · EX · 1re circonscription",
+      pastille: "#336699",
+      detail: `${ministre}, jusqu'en févr. 2026`,
+    });
+    expect(carteDe(avecPoste(ancienneDeputee, "2026-02-01")).contexte).toContain("Ministre");
+    expect(carteDe(avecPoste(ancienneDeputee, "2020-02-01")).contexte).toContain("députée");
   });
 
-  it("date un mandat du Sénat par son année de fin", () => {
+  it("crédite une photo de Wikimedia Commons", () => {
+    const photo = { auteur: "Auteur d'exemple", licence: "CC BY-SA 4.0" };
+    const url = "https://photo.exemple.invalid/1.jpg";
+    const credit = "Photo : Auteur d'exemple, CC BY-SA 4.0, Wikimedia Commons";
+    expect(carteDe({ ...ministreExemple, photoUrl: url, photoCredit: photo }).credit).toBe(credit);
     expect(
-      libelleAncien({ ...ancienneDeputee, chambre: "senat", dernierMandat: mandatSenat }),
-    ).toBe("Ancienne sénatrice · jusqu'en 2023");
-  });
-
-  it("se contente du titre sans date exploitable", () => {
-    expect(
-      libelleAncien({ ...ancienneDeputee, dernierMandat: { ...mandatSenat, dateFin: null } }),
-    ).toBe("Ancienne députée");
-    expect(
-      libelleAncien({
-        ...ancienneDeputee,
-        dernierMandat: { ...mandatSenat, dateFin: "date illisible" },
+      carteDe({
+        ...gouvernementExemple,
+        premierMinistre: {
+          prenom: "Sacha",
+          nom: "Exemple",
+          parlementaire: null,
+          photo: { ...photo, url },
+        },
       }),
-    ).toBe("Ancienne députée");
+    ).toMatchObject({ photo: url, credit });
   });
 });
 
-describe("libelleTypeCommission et compte", () => {
-  it("reprend le libellé connu, rend lisible un type inconnu", () => {
-    expect(libelleTypeCommission("enquete")).toBe("Commission d'enquête");
-    expect(libelleTypeCommission("groupe_de_travail_x")).toBe("Groupe de travail x");
+describe("crédit et dates incomplets", () => {
+  it("crédite une photo sans auteur par sa seule licence", () => {
+    expect(
+      carteDe({
+        ...ministreExemple,
+        photoUrl: "https://photo.exemple.invalid/1.jpg",
+        photoCredit: { auteur: null, licence: "CC0" },
+      }).credit,
+    ).toBe("Photo : CC0, Wikimedia Commons");
   });
 
+  it("date un gouvernement fini, sans Premier ministre connu", () => {
+    expect(
+      carteDe({
+        ...gouvernementExemple,
+        dateFin: "2026-02-01",
+        enCours: false,
+        premierMinistre: null,
+      }),
+    ).toMatchObject({ badge: undefined, contexte: undefined, detail: "oct. 2025 → févr. 2026" });
+  });
+});
+
+describe("badge d'un vote ou d'un dossier", () => {
+  it("écrit l'issue d'un scrutin et sa chambre, Congrès compris", () => {
+    if (scrutinExemple._type !== "scrutin") throw new Error("fixture inattendue");
+    expect(carteDe({ ...scrutinExemple, sort: "rejete", chambre: "congres" })).toMatchObject({
+      badge: { texte: "Rejeté", ton: "erreur" },
+      detail: "Scrutin n° 42 · 10 février 2026 · Congrès",
+    });
+  });
+
+  it("écrit l'état d'un dossier", () => {
+    expect(carteDe({ ...dossier, etat: "promulgue" }).badge).toEqual({
+      texte: "Promulgué",
+      ton: "succes",
+    });
+  });
+});
+
+describe("compte", () => {
   it("accorde le mot au nombre", () => {
     expect(compte(1, "scrutin")).toBe("1 scrutin");
     expect(compte(0, "scrutin")).toBe("0 scrutin");

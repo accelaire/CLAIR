@@ -1,9 +1,11 @@
 "use client";
 
 import { CHAMBRES, type Chambre, type GroupePolitique } from "@clair/data";
-import { Card, ChambreBadge, GroupeBadge, Hemicycle, type HemicycleGroup, Link } from "@clair/ui";
+import { ChambreBadge, couleurGroupe, Hemicycle, type HemicycleGroup, Link } from "@clair/ui";
 import { NativeSelect } from "@mantine/core";
-import type { ReactNode } from "react";
+import { ArrowRight, Building2, Users } from "lucide-react";
+import type { CSSProperties } from "react";
+import carte from "../shared/CarteLien.module.css";
 import { formatNombre, libellePosition, nomDuGroupe, parPosition } from "./format.ts";
 import classes from "./GroupesListeScreen.module.css";
 
@@ -29,7 +31,6 @@ type SectionChambreProps = {
   periodeQuery: string;
 };
 
-const SIEGES: Record<Chambre, number> = { assemblee: 577, senat: 348 };
 const ELU: Record<Chambre, string> = { assemblee: "député", senat: "sénateur" };
 
 const total = (groupes: GroupePolitique[]) =>
@@ -37,6 +38,51 @@ const total = (groupes: GroupePolitique[]) =>
 
 const pluriel = (nombre: number, mot: string) =>
   `${formatNombre(nombre)} ${mot}${nombre > 1 ? "s" : ""}`;
+
+/** Carte d'un groupe : bande de sa couleur, logo ou initiales, effectif et place dans l'hémicycle. */
+const GroupeCarte = ({ groupe, href }: { groupe: GroupePolitique; href: string }) => {
+  const couleur: CSSProperties & Record<`--${string}`, string> = {
+    "--groupe": couleurGroupe(groupe.nom, groupe.couleur),
+  };
+  return (
+    <li className={`${carte.carte} ${classes.carte}`} style={couleur}>
+      <div className={classes.carteTete}>
+        {groupe.logoUrl ? (
+          // Logo décoratif : le nom du groupe suit.
+          <img src={groupe.logoUrl} alt="" className={classes.logo} loading="lazy" />
+        ) : (
+          <span className={classes.initiales} aria-hidden="true">
+            {groupe.nom.slice(0, 2).toUpperCase()}
+          </span>
+        )}
+        <div className={classes.noms}>
+          <h3>
+            <Link href={href} className={carte.lien}>
+              {groupe.nom}
+            </Link>
+          </h3>
+          {groupe.nomComplet && groupe.nomComplet !== groupe.nom ? (
+            <p>{groupe.nomComplet}</p>
+          ) : null}
+        </div>
+      </div>
+      <div className={classes.infos}>
+        <span className={classes.effectif}>
+          <Users aria-hidden="true" />
+          <strong>{formatNombre(groupe.membresCount)}</strong>
+          <span className="clair-visually-hidden">membre{groupe.membresCount > 1 ? "s" : ""}</span>
+        </span>
+        {groupe.position ? (
+          <span className={classes.position}>{libellePosition(groupe.position)}</span>
+        ) : null}
+        <ArrowRight className={classes.fleche} aria-hidden="true" />
+      </div>
+      <span className={classes.chambre}>
+        <ChambreBadge chambre={groupe.chambre} short size="sm" />
+      </span>
+    </li>
+  );
+};
 
 /**
  * Une chambre dans la liste des groupes : titre, effectifs, choix de période, hémicycle et
@@ -63,75 +109,48 @@ export const SectionChambre = ({
     couleur: groupe.couleur,
     href: `/groupes/${chambre}/${groupe.slug}${periodeQuery}`,
   }));
-  const compte: ReactNode = recherche
-    ? `${visibles.length} groupe${visibles.length > 1 ? "s" : ""} sur ${groupes.length}, ${pluriel(total(visibles), ELU[chambre])}`
-    : `${pluriel(groupes.length, "groupe")}, ${pluriel(total(groupes), ELU[chambre])}`;
+  const compte = `${
+    recherche
+      ? `${visibles.length}/${groupes.length} groupes`
+      : `${groupes.length} groupe${groupes.length > 1 ? "s" : ""}`
+  }, ${pluriel(total(recherche ? visibles : groupes), ELU[chambre])}`;
 
   return (
     <section aria-labelledby={titreId} className={classes.section}>
       <div className={classes.sectionHeader}>
-        <div>
-          <h2 id={titreId} className={classes.sectionTitle}>
-            {nom}
-          </h2>
-          <p className={classes.count}>{compte}</p>
+        <div className={classes.sectionTitre} data-chambre={chambre}>
+          <Building2 aria-hidden="true" />
+          <h2 id={titreId}>{nom}</h2>
+          <p>{compte}</p>
         </div>
         <div className={classes.sectionActions}>
           {periode ? (
             <NativeSelect
-              label={periode.label}
+              aria-label={periode.label}
+              className={classes.periode}
               value={periode.value}
               onChange={(event) => periode.onChange(event.currentTarget.value)}
               data={periode.options}
             />
           ) : null}
-          <Link href={listeHref}>Voir tous les {membres}</Link>
+          <Link href={listeHref} className={classes.tous}>
+            Voir tous les {membres}
+            <ArrowRight aria-hidden="true" />
+          </Link>
         </div>
       </div>
 
       <div className={classes.hemicycle}>
-        <Hemicycle
-          groupes={hemicycle}
-          totalSieges={SIEGES[chambre]}
-          title={`Répartition des sièges, ${nom}`}
-          headingLevel={3}
-        />
+        <Hemicycle groupes={hemicycle} title="Répartition des sièges" headingLevel={3} />
       </div>
 
       {visibles.length > 0 ? (
         <ul className={classes.grid} aria-label={`Groupes, ${nom}`}>
           {parPosition(visibles).map((groupe) => (
-            <Card
+            <GroupeCarte
               key={groupe.id}
-              as="li"
-              titleAs="h3"
+              groupe={groupe}
               href={`/groupes/${chambre}/${groupe.slug}${periodeQuery}`}
-              title={
-                groupe.logoUrl ? (
-                  <span className={classes.carteTitre}>
-                    {/* Logo décoratif : le nom du groupe suit, dans le lien. */}
-                    <img src={groupe.logoUrl} alt="" className={classes.logo} loading="lazy" />
-                    <span>{nomDuGroupe(groupe)}</span>
-                  </span>
-                ) : (
-                  nomDuGroupe(groupe)
-                )
-              }
-              eyebrow={
-                <span className={classes.eyebrow}>
-                  <GroupeBadge sigle={groupe.nom} couleur={groupe.couleur} />
-                  <ChambreBadge chambre={chambre} short size="sm" />
-                </span>
-              }
-              footer={
-                <span className={classes.meta}>
-                  <span>
-                    <span className="clair-chiffres">{formatNombre(groupe.membresCount)}</span>{" "}
-                    membre{groupe.membresCount > 1 ? "s" : ""}
-                  </span>
-                  {groupe.position ? <span>{libellePosition(groupe.position)}</span> : null}
-                </span>
-              }
             />
           ))}
         </ul>

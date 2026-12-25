@@ -21,12 +21,14 @@ export type ChiffreCle = {
 export const CHIFFRES_CLES: readonly ChiffreCle[] = [
   { cle: "deputes", label: "Députés", href: "/deputes", cleTotal: "deputesTotal" },
   { cle: "senateurs", label: "Sénateurs", href: "/senateurs", cleTotal: "senateursTotal" },
+  { cle: "gouvernements", label: "Gouvernements", href: "/gouvernements" },
+  { cle: "petitions", label: "Pétitions", href: "/petitions" },
   { cle: "scrutins", label: "Scrutins", href: "/scrutins" },
   { cle: "dossiers", label: "Dossiers", href: "/dossiers" },
   { cle: "interventions", label: "Interventions", href: "/deputes" },
   { cle: "amendements", label: "Amendements", href: "/scrutins" },
   { cle: "lobbyistes", label: "Lobbyistes", href: "/lobbying" },
-  { cle: "actionsLobby", label: "Actions lobby", href: "/lobbying" },
+  { cle: "actionsLobby", label: "Activités de lobbying", href: "/lobbying" },
 ];
 
 export type Fonctionnalite = {
@@ -158,7 +160,7 @@ export const QUESTIONS_FREQUENTES: readonly QuestionFrequente[] = [
     question: "À quelle fréquence les données sont-elles mises à jour ?",
     paragraphes: [
       [
-        "Les votes, interventions et amendements sont synchronisés quotidiennement. Les données de lobbying (HATVP) sont mises à jour de façon hebdomadaire. Un léger délai de 24 à 48h peut exister entre la publication des données par les sources officielles et leur apparition sur CLAIR.",
+        "Les votes, interventions, amendements et données de lobbying (HATVP) sont synchronisés quotidiennement. Un léger délai de 24 à 48h peut exister entre la publication des données par les sources officielles et leur apparition sur CLAIR.",
       ],
     ],
   },

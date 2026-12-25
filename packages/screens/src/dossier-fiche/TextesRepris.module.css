@@ -1,0 +1,142 @@
+.bloc {
+  margin-bottom: var(--clair-espacement-8v);
+}
+
+.liste + .liste {
+  border-top: var(--clair-trait-defaut);
+}
+
+.entete {
+  padding: var(--clair-espacement-3v) var(--clair-espacement-4v);
+  border-bottom: var(--clair-trait-defaut);
+}
+
+.entete p {
+  margin: var(--clair-espacement-1v) 0 0;
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.sens {
+  margin: 0;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  font-weight: 600;
+}
+
+.sens span {
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  font-weight: 400;
+  color: var(--clair-texte-mention);
+}
+
+.textes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.textes li + li {
+  border-top: var(--clair-trait-defaut);
+}
+
+.texte {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-3v);
+  padding: var(--clair-espacement-3v) var(--clair-espacement-4v);
+  color: inherit;
+  text-decoration: none;
+}
+
+.texte:hover {
+  background: color-mix(in srgb, var(--clair-fond-neutre) 50%, transparent);
+}
+
+.texte > svg {
+  flex-shrink: 0;
+  width: var(--clair-espacement-4v);
+  height: var(--clair-espacement-4v);
+  color: var(--clair-texte-mention);
+}
+
+.corps {
+  display: block;
+  flex: 1;
+  min-width: 0;
+}
+
+.reperes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--clair-espacement-2v);
+  margin-bottom: var(--clair-espacement-1v);
+  font-size: 10px;
+  line-height: 15px;
+  color: var(--clair-texte-mention);
+}
+
+.legislature {
+  padding: calc(var(--clair-espacement-1v) / 2) calc(var(--clair-espacement-1v) * 1.5);
+  border-radius: var(--clair-rayon-sm);
+  background: var(--clair-chambre-assemblee-fond);
+  color: var(--clair-chambre-assemblee);
+  font-weight: 500;
+}
+
+.titre {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: 1.25;
+  font-weight: 500;
+}
+
+.relation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--clair-espacement-1v) var(--clair-espacement-2v);
+  margin-top: var(--clair-espacement-1v);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.auteur {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--clair-espacement-1v) * 1.5);
+}
+
+.pastille {
+  width: var(--clair-espacement-2v);
+  height: var(--clair-espacement-2v);
+  border-radius: var(--clair-rayon-pilule);
+  background: var(--clair-texte-mention);
+}
+
+.plus {
+  width: 100%;
+  padding: var(--clair-espacement-2v) var(--clair-espacement-4v);
+  border: 0;
+  border-top: var(--clair-trait-defaut);
+  background: none;
+  color: var(--clair-texte-action);
+  font: inherit;
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.plus:hover {
+  background: color-mix(in srgb, var(--clair-fond-neutre) 50%, transparent);
+}

@@ -151,11 +151,11 @@ export const GET = async (
         >
           {adopte ? "Adopté" : "Rejeté"}
         </div>
-        <span style={{ fontSize: "22px", color: OG_COULEURS.texte }}>
+        <span style={{ fontSize: "22px", color: OG_COULEURS.mention }}>
           {ogNombre(scrutin.nombrePour)} pour · {ogNombre(scrutin.nombreContre)} contre ·{" "}
           {ogNombre(scrutin.nombreAbstention)} abstentions
         </span>
-        <span style={{ fontSize: "20px", color: OG_COULEURS.mention, marginLeft: "auto" }}>
+        <span style={{ fontSize: "20px", color: OG_COULEURS.mentionDouce, marginLeft: "auto" }}>
           {date}
         </span>
       </div>

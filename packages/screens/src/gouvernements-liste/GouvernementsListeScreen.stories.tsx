@@ -19,7 +19,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Route `/gouvernements`. Gouvernements depuis 2007, regroupés par présidence, avec leur durée comparée, leurs membres et leur bilan (49.3, motions de censure). La page n'a pas d'état d'URL. Données fictives.",
+          "Route `/gouvernements`. Gouvernements depuis 1959, regroupés par présidence, avec leur durée comparée, leurs membres et leur bilan (49.3, motions de censure). `?compare=a,b` ouvre le choix de gouvernements à comparer, `?compare=true` sans rien cocher. Données fictives.",
       },
     },
   },
@@ -41,6 +41,19 @@ export const Defaut: Story = {
     if (!carte) throw new Error("carte absente");
     await expect(within(carte).getByText("En fonction")).toBeInTheDocument();
     await expect(carte).toHaveTextContent("2 recours au 49.3, 3 motions de censure");
+  },
+};
+
+const navigate = fn();
+
+export const Comparaison: Story = {
+  args: { params: { compare: "fictif-ii" } },
+  parameters: parametresEcran(PATH, { [API]: gouvernementsFixture }, navigate),
+  play: async ({ canvasElement }) => {
+    navigate.mockClear();
+    const ecran = within(canvasElement);
+    await userEvent.click(await ecran.findByRole("button", { name: /Gouvernement Imaginaire/ }));
+    await expect(navigate).toHaveBeenCalledWith(`${PATH}?compare=fictif-ii%2Cimaginaire`);
   },
 };
 

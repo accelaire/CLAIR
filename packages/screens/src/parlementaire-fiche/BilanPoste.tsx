@@ -1,161 +1,91 @@
 "use client";
 
 import { useApiQuery } from "@clair/api-client";
-import type { BilanPoste, FonctionGouvernementale, MembreGouvernementReponse } from "@clair/data";
-import { Button, Link } from "@clair/ui";
+import type { MembreGouvernementReponse } from "@clair/data";
 import { useId, useState } from "react";
-import { MotionLigne, ProjetLigne } from "../shared/gouvernements/ElementsGouvernement.tsx";
-import { dateLongue, nombre } from "../shared/gouvernements/gouvernements.ts";
+import {
+  DetailBilan,
+  LigneResumeBilan,
+  resumeBilanPoste,
+} from "../shared/gouvernements/BilanEntree.tsx";
+import {
+  cumulerBilans,
+  type EntreeGouvernementale,
+} from "../shared/gouvernements/gouvernements.ts";
+import { LigneQuestionsPoste } from "../shared/questions/QuestionsPostes.tsx";
+import { cumulerStatsQuestions, totalRecues } from "../shared/questions/questions.ts";
 import classes from "./BilanPoste.module.css";
 
-/** La ligne de résumé d'un poste : textes portés et réponses en séance ; 49.3 et motions pour un PM. */
-export const resumeBilanPoste = (b: BilanPoste): string[] => {
-  const morceaux: string[] = [];
-  if (b.textes) {
-    const c = b.textes.chefDeFile;
-    if (c.portes > 0) {
-      morceaux.push(
-        `${nombre(c.portes, "texte porté", "textes portés")}, ${
-          c.parStadePortes.promulgue > 0
-            ? `dont ${nombre(c.parStadePortes.promulgue, "promulgué")}`
-            : "aucun promulgué"
-        }`,
-      );
-    }
-    const aPart = c.parNature.ratification_ordonnance + c.parNature.convention;
-    if (aPart > 0) {
-      morceaux.push(nombre(aPart, "ratification ou convention", "ratifications ou conventions"));
-    }
-    if (b.textes.cosignataire > 0) {
-      morceaux.push(nombre(b.textes.cosignataire, "texte cosigné", "textes cosignés"));
-    }
-  }
-  const reponses = b.reponses.assemblee + b.reponses.senat;
-  if (reponses > 0) morceaux.push(nombre(reponses, "réponse en séance", "réponses en séance"));
-  if (b.premierMinistre) {
-    morceaux.push(nombre(b.premierMinistre.engagements, "recours au 49.3", "recours au 49.3"));
-    morceaux.push(nombre(b.premierMinistre.motions, "motion de censure", "motions de censure"));
-  }
-  return morceaux;
-};
-
-/** Le détail d'un poste, chargé à l'ouverture (`/gouvernements/membres/:slug`). */
-const DetailPoste = ({
-  f,
+/** Le détail d'une entrée, chargé à l'ouverture (`/gouvernements/membres/:slug`). */
+const DetailEntree = ({
+  entree,
   membreSlug,
   id,
 }: {
-  f: FonctionGouvernementale;
+  entree: EntreeGouvernementale;
   membreSlug: string;
   id: string;
 }) => {
   const membre = useApiQuery<MembreGouvernementReponse>(
     `/gouvernements/membres/${encodeURIComponent(membreSlug)}`,
   );
-  if (membre.isPending) {
-    return (
-      <p id={id} className={classes.mention} role="status">
-        Chargement…
-      </p>
-    );
-  }
-  if (membre.isError) {
-    return (
-      <p id={id} className={classes.mention}>
-        Le détail n'a pas pu être chargé.
-      </p>
-    );
-  }
-  const detail = membre.data.data.postes.find((p) => p.uid === f.uid)?.bilan;
-  const textes = detail?.textes?.liste ?? [];
-  const engagements = detail?.premierMinistre?.listeEngagements ?? [];
-  const motions = detail?.premierMinistre?.listeMotions ?? [];
+  const uids = new Set(entree.postes.map(({ uid }) => uid));
+  const bilan = cumulerBilans(
+    (membre.data?.data.postes ?? []).filter(({ uid }) => uids.has(uid)).map((p) => p.bilan),
+  );
   return (
     <div id={id} className={classes.detail}>
-      {engagements.length > 0 ? (
-        <div>
-          <p className={classes.surtitre}>Recours au 49.3</p>
-          <ul className={classes.liste}>
-            {engagements.map((e) => {
-              const texte = e.texte ?? e.dossier;
-              return (
-                <li key={`${e.date}-${e.dossier.uid}`}>
-                  {dateLongue(e.date)} · <Link href={`/dossiers/${texte.uid}`}>{texte.titre}</Link>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+      {membre.isPending ? (
+        <p className={classes.mention} role="status">
+          Chargement…
+        </p>
       ) : null}
-      {motions.length > 0 ? (
-        <div>
-          <p className={classes.surtitre}>Motions de censure contre son gouvernement</p>
-          <ul className={classes.liste}>
-            {motions.map((m) => (
-              <MotionLigne
-                key={`${m.scrutin.chambre}-${m.scrutin.session}-${m.scrutin.numero}`}
-                motion={m}
-              />
-            ))}
-          </ul>
-        </div>
-      ) : null}
-      {textes.length > 0 ? (
-        <div>
-          <p className={classes.surtitre}>Projets de loi signés</p>
-          <ul className={classes.liste}>
-            {textes.map((t) => (
-              <ProjetLigne key={t.dossier.uid} projet={t} role={t.role} />
-            ))}
-          </ul>
-        </div>
-      ) : engagements.length === 0 && motions.length === 0 ? (
-        <p className={classes.mention}>Aucun projet de loi signé.</p>
-      ) : null}
+      {membre.isError ? <p className={classes.mention}>Le détail n'a pas pu être chargé.</p> : null}
+      {bilan ? <DetailBilan bilan={bilan} /> : null}
     </div>
   );
 };
 
+/** L'entrée a un bilan ou des questions à résumer (sinon rien n'est ajouté sous elle). */
+const resumeDe = (entree: EntreeGouvernementale) => ({
+  avecBilan: entree.bilan !== null && resumeBilanPoste(entree.bilan).length > 0,
+  // Comptes et taux sommés sur les postes reconduits, sans médiane : elle ne s'additionne pas.
+  questions: cumulerStatsQuestions(entree.postes.map((poste) => poste.questions)),
+});
+
+export const aUnBilan = (entree: EntreeGouvernementale): boolean => {
+  const { avecBilan, questions } = resumeDe(entree);
+  return avecBilan || totalRecues(questions) > 0;
+};
+
 /**
- * Bilan d'un poste ministériel (reprise de `BilanPosteLigne`, apps/web, master d3cf002), sous
- * son entrée dans la frise des mandats : le résumé vient avec la fiche, la liste des textes et
- * des 49.3 se charge à l'ouverture.
+ * Bilan d'une entrée de la frise (un poste, ou des postes reconduits), reprise de
+ * `BilanPosteLigne`, apps/web : le résumé vient avec la fiche, la liste des textes et des 49.3 se
+ * charge à l'ouverture.
  */
-export const BilanPosteLigne = ({ f }: { f: FonctionGouvernementale }) => {
+export const BilanPosteLigne = ({ entree }: { entree: EntreeGouvernementale }) => {
   const [ouvert, setOuvert] = useState(false);
   const id = useId();
-  if (!f.bilan) return null;
-  const morceaux = resumeBilanPoste(f.bilan);
-  if (morceaux.length === 0) return null;
+  const { membreSlug } = entree.postes[0];
+  const { avecBilan, questions } = resumeDe(entree);
   return (
-    <div className={classes.bilan}>
-      <p className={classes.mention}>{morceaux.join(" · ")}</p>
-      {f.membreSlug ? (
+    <div>
+      {entree.bilan ? <LigneResumeBilan bilan={entree.bilan} /> : null}
+      <LigneQuestionsPoste stats={questions} termine={entree.dateFin !== null} />
+      {membreSlug && avecBilan ? (
         <>
-          <Button
-            variant="tertiaire"
-            size="sm"
+          <button
+            type="button"
+            className={classes.voir}
             onClick={() => setOuvert((o) => !o)}
             aria-expanded={ouvert}
             aria-controls={ouvert ? id : undefined}
           >
             {ouvert ? "Masquer le détail" : "Voir le détail"}
-          </Button>
-          {ouvert ? <DetailPoste f={f} membreSlug={f.membreSlug} id={id} /> : null}
+          </button>
+          {ouvert ? <DetailEntree entree={entree} membreSlug={membreSlug} id={id} /> : null}
         </>
       ) : null}
     </div>
   );
 };
-
-/** Le poste a un bilan à résumer (sinon rien n'est ajouté sous son entrée). */
-export const aUnBilan = (f: FonctionGouvernementale): boolean =>
-  f.bilan ? resumeBilanPoste(f.bilan).length > 0 : false;
-
-/** Provenance des bilans de postes, sous la frise : des comptes calculés par CLAIR. */
-export const ProvenanceBilanPostes = () => (
-  <p className={classes.mention}>
-    Bilan de chaque poste calculé par CLAIR depuis juin 2017, à partir des dossiers législatifs et
-    des scrutins publiés par l'Assemblée nationale et le Sénat.
-  </p>
-);

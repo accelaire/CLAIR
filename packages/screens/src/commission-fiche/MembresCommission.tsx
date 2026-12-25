@@ -1,7 +1,8 @@
 "use client";
 
 import type { CommissionAncienMembre, CommissionMembre, MembreParlementaire } from "@clair/data";
-import { Button, EmptyState, ParlementaireCard } from "@clair/ui";
+import { useNavigation } from "@clair/ui";
+import { ChevronDown, ChevronRight, Users } from "lucide-react";
 import { useId, useState } from "react";
 import { jourCourt } from "../shared/reunions/reunions.ts";
 import { parlementaireHref } from "../shared/scrutins.ts";
@@ -36,14 +37,8 @@ export const membresUniques = (membres: CommissionMembre[]) => {
 const qualiteAffichee = (qualite: string | null) =>
   qualite && qualite.toLowerCase() !== "membre" ? qualite : null;
 
-const chambreDe = (parlementaire: MembreParlementaire) =>
-  parlementaire.chambre === "senat" ? "senat" : "assemblee";
-
-/**
- * Carte resserrée d'un membre : la qualité en badge à côté du nom (présidence et
- * vice-présidences mises en avant, comme apps/web), la période d'un ancien membre en statut.
- */
-const CarteMembre = ({
+/** Une ligne : photo, nom, qualité, groupe et, pour un ancien membre, sa période. */
+const LigneMembre = ({
   parlementaire,
   qualite,
   periode = null,
@@ -51,35 +46,54 @@ const CarteMembre = ({
   parlementaire: MembreParlementaire;
   qualite: string | null;
   periode?: string | null;
-}) => (
-  <ParlementaireCard
-    as="li"
-    titleAs="h3"
-    compact
-    chambre={chambreDe(parlementaire)}
-    href={parlementaireHref(parlementaire.chambre, parlementaire.slug)}
-    fonction={qualiteAffichee(qualite)}
-    fonctionTone={rangQualite(qualite) <= 1 ? "info" : "neutre"}
-    statut={periode}
-    parlementaire={{
-      prenom: parlementaire.prenom,
-      nom: parlementaire.nom,
-      photoUrl: parlementaire.photoUrl,
-      groupe: parlementaire.groupe
-        ? {
-            nom: parlementaire.groupe.nom,
-            nomComplet: parlementaire.groupe.nom,
-            couleur: parlementaire.groupe.couleur,
-          }
-        : null,
-      circonscription: null,
-    }}
-  />
-);
+}) => {
+  const { Link } = useNavigation();
+  const badge = qualiteAffichee(qualite);
+  return (
+    <li>
+      <Link
+        href={parlementaireHref(parlementaire.chambre, parlementaire.slug)}
+        className={classes.membre}
+        data-ancien={periode ? true : undefined}
+      >
+        <span className={classes.photo}>
+          {parlementaire.photoUrl ? (
+            <img src={parlementaire.photoUrl} alt="" loading="lazy" />
+          ) : (
+            <Users aria-hidden="true" />
+          )}
+        </span>
+        <div className={classes.identite}>
+          <h3 className={classes.nomMembre}>
+            <span>
+              {parlementaire.prenom} {parlementaire.nom}
+            </span>
+            {badge ? (
+              <span className={classes.qualite} data-presidence={rangQualite(qualite) <= 1}>
+                {badge}
+              </span>
+            ) : null}
+          </h3>
+          {parlementaire.groupe ? (
+            <span className={classes.groupe}>
+              <span
+                className={classes.couleur}
+                style={{ backgroundColor: parlementaire.groupe.couleur || "#888" }}
+              />
+              <span>{parlementaire.groupe.nom}</span>
+            </span>
+          ) : null}
+          {periode ? <span className={classes.periode}>{periode}</span> : null}
+        </div>
+        <ChevronRight className={classes.chevron} aria-hidden="true" />
+      </Link>
+    </li>
+  );
+};
 
 /**
  * Membres actuels (présidence d'abord), puis anciens membres repliés avec leur période. Chaque
- * carte mène à la fiche du parlementaire ; la qualité est écrite en badge à côté du nom.
+ * ligne mène à la fiche du parlementaire ; la qualité est écrite à côté du nom.
  */
 export const MembresCommission = ({
   membres,
@@ -93,39 +107,41 @@ export const MembresCommission = ({
   const tries = membresUniques(membres);
 
   if (tries.length === 0 && anciens.length === 0) {
-    return <EmptyState title="Aucun membre enregistré pour cet organe" />;
+    return <p className={classes.vide}>Aucun membre enregistré pour cette commission.</p>;
   }
 
   return (
-    <div className={classes.pile}>
+    <div className={classes.blocMembres}>
       {tries.length > 0 ? (
-        <ul className={classes.grille}>
+        <ul className={classes.membres}>
           {tries.map(({ qualite, parlementaire }) => (
-            <CarteMembre key={parlementaire.id} parlementaire={parlementaire} qualite={qualite} />
+            <LigneMembre key={parlementaire.id} parlementaire={parlementaire} qualite={qualite} />
           ))}
         </ul>
       ) : (
-        <p className={classes.mention}>Aucun membre actuel enregistré.</p>
+        <p className={classes.sansActuel}>Aucun membre actuel enregistré.</p>
       )}
       {anciens.length > 0 ? (
-        <div className={classes.pile}>
-          <Button
-            variant="secondaire"
+        <div>
+          <button
+            type="button"
+            className={classes.anciens}
             aria-expanded={voirAnciens}
             aria-controls={idAnciens}
             onClick={() => setVoirAnciens((etat) => !etat)}
           >
-            {voirAnciens ? "Masquer" : "Afficher"} les anciens membres ({anciens.length})
-          </Button>
+            <span>Anciens membres ({anciens.length})</span>
+            <ChevronDown aria-hidden="true" />
+          </button>
           <div id={idAnciens} hidden={!voirAnciens}>
             {voirAnciens ? (
-              <ul className={classes.grille}>
+              <ul className={classes.membresAnciens}>
                 {anciens.map((membre) => (
-                  <CarteMembre
+                  <LigneMembre
                     key={`${membre.parlementaire.id}-${membre.dateDebut}`}
                     parlementaire={membre.parlementaire}
                     qualite={membre.qualite}
-                    periode={`${jourCourt(membre.dateDebut)}${membre.dateFin ? ` au ${jourCourt(membre.dateFin)}` : ""}`}
+                    periode={`${jourCourt(membre.dateDebut)}${membre.dateFin ? ` → ${jourCourt(membre.dateFin)}` : ""}`}
                   />
                 ))}
               </ul>

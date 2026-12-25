@@ -41,9 +41,7 @@ const reponse = (data: GouvernementResume[]): GouvernementsReponse => ({
 
 describe("GouvernementsListeScreen : cas limites", () => {
   it("regroupe les gouvernements sans présidence à part", () => {
-    expect(parPresidence([sansPresidence, court]).map((g) => g.titre)).toEqual([
-      "Présidence non renseignée",
-    ]);
+    expect(parPresidence([sansPresidence, court]).map((g) => g.cle)).toEqual(["sans"]);
   });
 
   it("affiche une carte sans Premier ministre ni décompte des femmes, comparée à elle-même", () => {
@@ -79,5 +77,28 @@ describe("GouvernementsListeScreen : cas limites", () => {
       routes: { "/gouvernements": () => new Promise(() => undefined) },
     });
     expect(getByRole("status")).toHaveTextContent("Chargement des gouvernements");
+  });
+
+  it("compte une femme au singulier, dit qu'il n'y en a aucune, et cite les deux sources", () => {
+    const { getByRole, getByText } = renderScreen(
+      <GouvernementsListeScreen
+        initialData={{
+          ...reponse([
+            { ...sansPresidence, nbMembres: 20, nbFemmes: 1 },
+            { ...court, nbMembres: 20, nbFemmes: 0 },
+          ]),
+          sourceHistorique: { nom: "source fictive", url: "https://example.org/historique" },
+        }}
+        maintenant={MAINTENANT}
+      />,
+      { routes: {} },
+    );
+    expect(getByText("20 membres, dont 1 femme (5 %)")).toBeInTheDocument();
+    expect(getByText("20 membres, dont aucune femme")).toBeInTheDocument();
+    expect(getByText(/^Sources :/)).toBeInTheDocument();
+    expect(getByRole("link", { name: /data\.gouv\.fr/ })).toHaveAttribute(
+      "href",
+      "https://example.org/historique",
+    );
   });
 });

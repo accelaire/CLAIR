@@ -53,9 +53,9 @@ describe("ParlementaireCard", () => {
     );
   });
 
-  it("sélectionne pour le comparateur par une case distincte du lien", async () => {
+  it("devient une case à cocher nommée en mode comparateur", async () => {
     const onSelectedChange = vi.fn();
-    const { getByRole } = renderWithProviders(
+    const { getByRole, queryByRole } = renderWithProviders(
       <ParlementaireCard
         parlementaire={deputeExemple}
         chambre="assemblee"
@@ -65,14 +65,35 @@ describe("ParlementaireCard", () => {
       />,
     );
     const caseComparer = getByRole("checkbox", { name: "Comparer Camille Exemple" });
-    // Sous le nom, dans la carte : le nom garde toute la largeur.
-    const titre = getByRole("heading", { name: /Camille Exemple/ });
-    expect(
-      titre.compareDocumentPosition(caseComparer) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(caseComparer.closest("article")).toBe(titre.closest("article"));
-    expect(getByRole("link", { name: /Camille Exemple/ })).not.toContainElement(caseComparer);
+    expect(getByRole("heading", { name: "Camille Exemple" })).toBeInTheDocument();
+    // Toute la carte sélectionne : aucun lien ne se glisse sous la case.
+    expect(queryByRole("link")).toBeNull();
     await userEvent.click(caseComparer);
     expect(onSelectedChange).toHaveBeenCalledWith(true);
+  });
+
+  it("montre la sélection autrement que par la couleur, et refuse au-delà du maximum", () => {
+    const { getByRole, container, unmount } = renderWithProviders(
+      <ParlementaireCard
+        parlementaire={deputeExemple}
+        chambre="assemblee"
+        href="/fiche"
+        selectable
+        selected
+      />,
+    );
+    expect(getByRole("checkbox")).toBeChecked();
+    expect(container.querySelector(".lucide-check")).not.toBeNull();
+    unmount();
+    const maximum = renderWithProviders(
+      <ParlementaireCard
+        parlementaire={deputeExemple}
+        chambre="assemblee"
+        href="/fiche"
+        selectable
+        selectionDisabled
+      />,
+    );
+    expect(maximum.getByRole("checkbox")).toBeDisabled();
   });
 });

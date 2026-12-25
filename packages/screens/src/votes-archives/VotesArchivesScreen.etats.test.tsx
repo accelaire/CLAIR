@@ -27,7 +27,7 @@ describe("VotesArchivesScreen, états de l'index", () => {
       routes: { "/scrutins/annees": { data: [] } },
       pathname: "/votes",
     });
-    expect(await findByText("Aucune donnée disponible")).toBeInTheDocument();
+    expect(await findByText("Aucune donnée disponible.")).toBeInTheDocument();
   });
 });
 
@@ -41,8 +41,8 @@ describe("VotesArchivesScreen, bornes de l'historique", () => {
       },
     );
     const nav = await findByRole("navigation", { name: "Navigation entre les mois" });
-    expect(nav).not.toHaveTextContent("Décembre 2005");
-    expect(nav).toHaveTextContent("Février 2006");
+    expect(nav).not.toHaveTextContent("décembre 2005");
+    expect(nav).toHaveTextContent("février 2006");
   });
 
   it("borne les voisins à l'historique et au mois courant", () => {

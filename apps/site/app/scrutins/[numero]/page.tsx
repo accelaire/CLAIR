@@ -58,7 +58,12 @@ const sortLabel = (sort: string) =>
 export const generateMetadata = async (props: Props): Promise<Metadata> => {
   const scrutin = await load(props);
   if (!scrutin) return {};
-  const chambre = scrutin.chambre === "senat" ? "Sénat" : "Assemblée nationale";
+  const chambre =
+    scrutin.chambre === "congres"
+      ? "Congrès du Parlement"
+      : scrutin.chambre === "senat"
+        ? "Sénat"
+        : "Assemblée nationale";
   const title = `Scrutin n°${scrutin.numero} — ${scrutin.titre}`;
   const description = `${chambre} — ${sortLabel(scrutin.sort)} (${scrutin.nombrePour} pour, ${scrutin.nombreContre} contre, ${scrutin.nombreAbstention} abstentions). ${scrutin.titre}`;
   // Adresse canonique : toujours la chambre et la session, le numéro n'étant unique nulle part.

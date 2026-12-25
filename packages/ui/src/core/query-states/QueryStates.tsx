@@ -1,17 +1,21 @@
 "use client";
 
-import { Loader, Skeleton } from "@mantine/core";
-import { CircleAlert, Inbox, RotateCw } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import type { ReactNode } from "react";
 import classes from "./QueryStates.module.css";
 
 export type LoadingStateProps = {
   /** Message annoncé aux lecteurs d'écran (et affiché avec l'indicateur rotatif). */
   label?: string;
-  /** `loader` : indicateur rotatif et message ; `skeleton` : lignes fantômes à la place du contenu. */
-  variant?: "loader" | "skeleton";
-  /** Nombre de lignes fantômes (variante `skeleton`). */
+  /**
+   * `loader` : indicateur rotatif et message ; `skeleton` : lignes fantômes à la place du contenu ;
+   * `cards` : cartes fantômes à la place d'une liste de cartes.
+   */
+  variant?: "loader" | "skeleton" | "cards";
+  /** Nombre de lignes ou de cartes fantômes. */
   lines?: number;
+  /** Formes fantômes propres à l'écran, à la place des lignes ou des cartes (décoratives). */
+  children?: ReactNode;
 };
 
 /**
@@ -22,30 +26,34 @@ export const LoadingState = ({
   label = "Chargement en cours…",
   variant = "loader",
   lines = 3,
+  children,
 }: LoadingStateProps) => (
   <div className={classes.state} data-state="loading" data-variant={variant}>
     <div role="status" aria-live="polite" className={classes.status}>
       {variant === "loader" ? (
         <>
-          <Loader size="sm" color="var(--clair-fond-action)" aria-hidden="true" />
+          <LoaderCircle className={classes.spinner} aria-hidden="true" />
           <span>{label}</span>
         </>
       ) : (
         <span className="clair-visually-hidden">{label}</span>
       )}
     </div>
-    {variant === "skeleton" ? (
-      <div className={classes.skeleton} aria-hidden="true">
-        {Array.from({ length: lines }, (_, index) => (
-          <Skeleton
-            key={index}
-            height="var(--clair-texte-md-interligne)"
-            width={index === lines - 1 ? "60%" : "100%"}
-            radius="var(--clair-rayon-sm)"
-          />
-        ))}
+    {variant === "loader" ? null : (
+      <div className={classes.fantomes} aria-hidden="true">
+        {children ??
+          Array.from({ length: lines }, (_, index) =>
+            variant === "cards" ? (
+              <div key={index} className={classes.carteFantome}>
+                <div className={classes.barre} />
+                <div className={classes.barre} />
+              </div>
+            ) : (
+              <div key={index} className={classes.barre} />
+            ),
+          )}
       </div>
-    ) : null}
+    )}
   </div>
 );
 
@@ -71,16 +79,13 @@ export const ErrorState = ({
   retryLabel = "Réessayer",
 }: ErrorStateProps) => (
   <div className={classes.state} data-state="error">
-    <div role="alert" className={classes.body}>
-      <span className={classes.iconWrapper} aria-hidden="true">
-        <CircleAlert />
-      </span>
-      <p className={classes.title}>{title}</p>
-      {message ? <div className={classes.description}>{message}</div> : null}
+    <div role="alert" className={classes.erreur}>
+      {/* Apps/web n'écrit qu'une phrase : le titre reste lu quand un message la donne. */}
+      <p className={message ? "clair-visually-hidden" : classes.title}>{title}</p>
+      {message ? <div className={classes.title}>{message}</div> : null}
     </div>
     {onRetry ? (
       <button type="button" className={classes.button} onClick={onRetry}>
-        <RotateCw aria-hidden="true" />
         {retryLabel}
       </button>
     ) : null}
@@ -94,7 +99,7 @@ export type EmptyStateProps = {
   description?: ReactNode;
   /** Action proposée (lien ou bouton, par exemple « Effacer les filtres »). */
   action?: ReactNode;
-  /** Icône décorative ; une boîte vide par défaut. */
+  /** Icône décorative au-dessus du titre ; aucune par défaut. */
   icon?: ReactNode;
 };
 
@@ -102,9 +107,11 @@ export type EmptyStateProps = {
 export const EmptyState = ({ title, description, action, icon }: EmptyStateProps) => (
   <div className={classes.state} data-state="empty">
     <div className={classes.body}>
-      <span className={classes.iconWrapper} aria-hidden="true">
-        {icon ?? <Inbox />}
-      </span>
+      {icon ? (
+        <span className={classes.iconWrapper} aria-hidden="true">
+          {icon}
+        </span>
+      ) : null}
       <p className={classes.title}>{title}</p>
       {description ? <div className={classes.description}>{description}</div> : null}
     </div>

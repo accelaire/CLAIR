@@ -10,28 +10,33 @@
 .step {
   display: flex;
   gap: var(--clair-espacement-4v);
-  padding: var(--clair-espacement-4v) var(--clair-espacement-6v);
+  padding: var(--clair-espacement-4v);
   border: var(--clair-trait-defaut);
   border-inline-start: var(--clair-espacement-1v) solid var(--clair-fond-action);
   border-radius: var(--clair-rayon-lg);
   background: var(--clair-fond-surface);
-  box-shadow: var(--clair-ombre-sm);
+}
+
+/* Parcours du guide : cartes plus larges, sans filet bleu. */
+.steps[data-variante="guide"] {
+  gap: var(--clair-espacement-6v);
+}
+
+.steps[data-variante="guide"] .step {
+  gap: var(--clair-espacement-6v);
+  padding: var(--clair-espacement-6v);
+  border-inline-start: var(--clair-trait-defaut);
 }
 
 .number {
   flex-shrink: 0;
-  min-width: var(--clair-espacement-8v);
   font-size: var(--clair-texte-chiffre-taille);
   line-height: var(--clair-texte-chiffre-interligne);
   font-weight: var(--clair-texte-chiffre-graisse);
-  color: var(--clair-texte-action);
-  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--clair-fond-action) 20%, transparent);
 }
 
 .content {
-  display: flex;
-  flex-direction: column;
-  gap: var(--clair-espacement-1v);
   min-width: 0;
 }
 
@@ -44,8 +49,12 @@
 }
 
 .description {
-  margin: 0;
+  margin: var(--clair-espacement-1v) 0 0;
   font-size: var(--clair-texte-sm-taille);
   line-height: var(--clair-texte-sm-interligne);
   color: var(--clair-texte-mention);
+}
+
+.steps[data-variante="guide"] .description {
+  margin-top: var(--clair-espacement-2v);
 }

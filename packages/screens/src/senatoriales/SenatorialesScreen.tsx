@@ -9,18 +9,16 @@ import type {
   TriSortants,
 } from "@clair/data";
 import {
-  Button,
   buildHref,
   Container,
   ErrorState,
   FilterBar,
-  Link,
   LoadingState,
   SearchInput,
   useNavigation,
 } from "@clair/ui";
 import { NativeSelect } from "@mantine/core";
-import { X } from "lucide-react";
+import { ExternalLink, X } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { ScreenProps } from "../shared/types.ts";
 import { CadreGraphique } from "./composants/CadreGraphique.tsx";
@@ -83,7 +81,10 @@ const BlocSquelette = () => (
   <LoadingState label="Chargement des sénatoriales…" variant="skeleton" lines={8} />
 );
 
-/** Le graphique qu'appelle le tri courant, calculé sur la sélection affichée en dessous. */
+/**
+ * Le graphique qu'appelle le tri courant, calculé sur la sélection affichée en dessous ; `null`
+ * pour le nom (aucun graphique) et le département (la carte, toujours affichée plus haut).
+ */
 const graphiqueDuTri = (
   tri: TriSortants,
   sortants: Sortant[],
@@ -147,7 +148,7 @@ export const SenatorialesScreen = ({
   initialData,
   resultats = null,
 }: SenatorialesScreenProps) => {
-  const { navigate, pathname } = useNavigation();
+  const { navigate, pathname, Link } = useNavigation();
   const params = parseSenatorialesParams(rawParams);
   const listeRef = useRef<HTMLDivElement>(null);
   const [compteur, setCompteur] = useState<string | null>(null);
@@ -252,9 +253,7 @@ export const SenatorialesScreen = ({
 
   const slugContextuel = GRAPHIQUE_PAR_TRI[tri];
   const contenuContextuel =
-    slugContextuel && slugContextuel !== "carte" && affiches.length > 0
-      ? graphiqueDuTri(tri, affiches, apercu, selectionnerDepuisGraphique)
-      : null;
+    affiches.length > 0 ? graphiqueDuTri(tri, affiches, apercu, selectionnerDepuisGraphique) : null;
 
   const carteSortant = (sortant: Sortant) => (
     <li key={sortant.mandatId}>
@@ -309,9 +308,16 @@ export const SenatorialesScreen = ({
             {scrutin.sources.map((source) => (
               <li key={source.label}>
                 {source.url ? (
-                  <Link href={source.url} external>
+                  <a
+                    href={source.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={classes.lienSourceExterne}
+                  >
                     {source.label}
-                  </Link>
+                    <ExternalLink aria-hidden="true" />
+                    <span className="clair-visually-hidden"> (nouvelle fenêtre)</span>
+                  </a>
                 ) : (
                   <span className={classes.mention}>{source.label}</span>
                 )}
@@ -339,7 +345,7 @@ export const SenatorialesScreen = ({
       </dl>
 
       {candidatures ? (
-        <section className={classes.encadre} aria-labelledby="remise-en-jeu">
+        <section className={classes.candidatures} aria-labelledby="remise-en-jeu">
           <h2 id="remise-en-jeu" className={classes.h2}>
             Qui remet son siège en jeu ?
           </h2>
@@ -469,9 +475,10 @@ export const SenatorialesScreen = ({
               {surbrillance.ids.size > 1 ? "s" : ""} surligné
               {surbrillance.ids.size > 1 ? "s" : ""} dans la liste
             </span>
-            <Button variant="tertiaire" size="sm" icon={<X />} onClick={() => setSelection(null)}>
+            <button type="button" className={classes.retirer} onClick={() => setSelection(null)}>
+              <X aria-hidden="true" />
               Retirer la surbrillance
-            </Button>
+            </button>
           </div>
         ) : null}
 
@@ -528,7 +535,9 @@ export const SenatorialesScreen = ({
           Sénat, et non la seule période en cours.
         </p>
         <p>
-          <Link href="/methodologie">En savoir plus sur la méthodologie</Link>
+          <Link href="/methodologie" className={classes.lienMethode}>
+            En savoir plus sur la méthodologie
+          </Link>
         </p>
       </div>
     </Container>

@@ -27,6 +27,9 @@ export const pageOf = <T>(response: ApiPage<T>): Page<T> => {
 
 export type Chambre = "assemblee" | "senat";
 
+/** Un scrutin peut aussi être un vote du Congrès du Parlement (les deux chambres réunies). */
+export type ChambreScrutin = Chambre | "congres";
+
 /** Libellés des chambres. */
 export const CHAMBRES: Record<Chambre, { nom: string; court: string; membres: string }> = {
   assemblee: { nom: "Assemblée nationale", court: "AN", membres: "députés" },

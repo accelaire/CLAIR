@@ -7,7 +7,6 @@
   border-radius: var(--clair-rayon-lg);
   background: var(--clair-fond-surface);
   color: var(--clair-texte-defaut);
-  box-shadow: var(--clair-ombre-sm);
   list-style: none;
 }
 
@@ -24,10 +23,13 @@
 }
 
 .card[data-clickable] {
-  transition: box-shadow 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .card[data-clickable]:hover {
+  border-color: var(--clair-fond-action);
   box-shadow: var(--clair-ombre-md);
 }
 
@@ -80,12 +82,6 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-}
-
-.card[data-clickable]:hover .link {
-  color: var(--clair-texte-action);
-  text-decoration: underline;
-  text-underline-offset: var(--clair-espacement-1v);
 }
 
 .body {

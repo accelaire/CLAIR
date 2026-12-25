@@ -1,9 +1,12 @@
 "use client";
 
-import type { AgendaEvenement } from "@clair/data";
+import type { AgendaEvenement, AgendaReunion } from "@clair/data";
 import { type CalendrierJour, CalendrierMois } from "@clair/ui";
-import classes from "./AgendaScreen.module.css";
-import { jourDe, joursCouverts, libelleDateEvenement } from "./evenements.ts";
+import classes from "./CalendrierDuMois.module.css";
+import { chambreDeReunion, jourDe, joursCouverts, libelleDateEvenement } from "./evenements.ts";
+import { estAnnulee } from "./lecture.ts";
+import { ICONE_EVENEMENT } from "./RepereCard.tsx";
+import tons from "./tons.module.css";
 
 const nomDuJour = (jour: string) =>
   new Intl.DateTimeFormat("fr-FR", {
@@ -13,16 +16,26 @@ const nomDuJour = (jour: string) =>
     timeZone: "UTC",
   }).format(new Date(`${jour}T12:00:00Z`));
 
-/** Densité des réunions d'un jour : la taille du point la montre, le libellé la dit. */
-const densite = (nombre: number) =>
-  nombre === 0 ? null : nombre === 1 ? "faible" : nombre <= 4 ? "moyenne" : "forte";
+const CHAMBRES = ["assemblee", "senat"] as const;
+
+/** Les chambres qui siègent un jour : le nombre de réunions disait peu, qui siège dit où regarder. */
+export const chambresDuJour = (reunions: readonly AgendaReunion[]) =>
+  CHAMBRES.filter((chambre) => reunions.some((r) => chambreDeReunion(r) === chambre));
+
+/** Une pastille par chambre, aux couleurs de leurs badges. */
+export const marquesDuJour = (chambres: readonly (typeof CHAMBRES)[number][]) =>
+  chambres.map((chambre) => (
+    <span key={chambre} className={classes.pastille} data-chambre={chambre} />
+  ));
 
 export type CalendrierDuMoisProps = {
   /** Mois affiché, `YYYY-MM`. */
   mois: string;
-  /** Nombre de réunions par jour `YYYY-MM-DD`. */
-  reunionsParJour: Record<string, number>;
+  /** Réunions par jour `YYYY-MM-DD`. */
+  reunionsParJour: Record<string, AgendaReunion[]>;
   evenements: AgendaEvenement[];
+  /** Jours qui portent un acte du Gouvernement (nomination, projet de loi, 49.3, motion). */
+  joursActes: ReadonlySet<string>;
   /** Jour choisi, `YYYY-MM-DD`, ou vide. */
   selection: string;
   aujourdhui: string;
@@ -32,13 +45,14 @@ export type CalendrierDuMoisProps = {
 
 /**
  * Calendrier d'un mois (`CalendrierMois`, sur `@mantine/dates`) : chaque jour est un bouton dont
- * le libellé dit le nombre de réunions et les événements. Les périodes (suspension, session) sont
- * listées sous la grille. Remplace `MonthCalendar` de apps/web.
+ * le libellé dit le nombre de réunions, les événements et les actes du Gouvernement que montrent
+ * ses marques. Les périodes (suspension, session) sont listées sous la grille.
  */
 export const CalendrierDuMois = ({
   mois,
   reunionsParJour,
   evenements,
+  joursActes,
   selection,
   aujourdhui,
   onSelect,
@@ -46,26 +60,30 @@ export const CalendrierDuMois = ({
 }: CalendrierDuMoisProps) => {
   const ponctuels = evenements.filter((e) => !e.dateFin);
   const periodes = evenements.filter((e) => e.dateFin);
-  const evenementsDuJour = (cle: string) => ponctuels.filter((e) => jourDe(e.dateDebut) === cle);
   const enPeriode = new Set(periodes.flatMap((e) => joursCouverts(e)));
-  const aDesPonctuels = ponctuels.length > 0;
 
   const getJour = (cle: string): CalendrierJour => {
-    const nombre = reunionsParJour[cle] ?? 0;
-    const duJour = evenementsDuJour(cle);
+    const actives = (reunionsParJour[cle] ?? []).filter((r) => !estAnnulee(r));
+    const nombre = actives.length;
+    const duJour = ponctuels.filter((e) => jourDe(e.dateDebut) === cle);
+    const acte = joursActes.has(cle);
     return {
       label: [
         nomDuJour(cle),
         nombre > 0 ? `${nombre} réunion${nombre > 1 ? "s" : ""}` : "aucune réunion",
         ...duJour.map((e) => e.titre),
+        ...(acte ? ["Gouvernement"] : []),
       ].join(", "),
       periode: enPeriode.has(cle),
       marques: (
         <>
-          {nombre > 0 ? <span className={classes.point} data-densite={densite(nombre)} /> : null}
+          {marquesDuJour(chambresDuJour(actives))}
           {duJour.map((e) => (
-            <span key={e.id} className={classes.carre} />
+            <span key={e.id} className={`${classes.carre} ${tons.ton}`} data-ton={e.type} />
           ))}
+          {acte ? (
+            <span className={`${classes.carre} ${tons.ton}`} data-ton="gouvernement" />
+          ) : null}
         </>
       ),
     };
@@ -79,7 +97,7 @@ export const CalendrierDuMois = ({
   };
 
   return (
-    <div className={classes.calendrier}>
+    <div>
       <CalendrierMois
         mois={mois}
         onMoisChange={(suivant) => onMois(ecart(suivant))}
@@ -91,33 +109,52 @@ export const CalendrierDuMois = ({
 
       {periodes.length > 0 ? (
         <ul className={classes.periodes} aria-label="Périodes en cours ce mois-ci">
-          {periodes.map((periode) => (
-            <li key={periode.id} className={classes.periode}>
-              <span className={classes.periodeTitre}>{periode.titre}</span>
-              <span className={classes.periodeDate}>{libelleDateEvenement(periode)}</span>
-            </li>
-          ))}
+          {periodes.map((periode) => {
+            const Icone = ICONE_EVENEMENT[periode.type];
+            return (
+              <li
+                key={periode.id}
+                className={`${classes.periode} ${tons.ton}`}
+                data-ton={periode.type}
+              >
+                <Icone aria-hidden="true" />
+                <span className={classes.periodeTexte}>
+                  <span className={classes.periodeTitre}>{periode.titre}</span>
+                  <span>{libelleDateEvenement(periode)}</span>
+                </span>
+              </li>
+            );
+          })}
         </ul>
       ) : null}
 
       <ul className={classes.legende} aria-label="Légende du calendrier">
         <li>
-          <span className={classes.point} data-densite="faible" aria-hidden="true" /> 1 réunion
+          <span className={classes.pastille} data-chambre="assemblee" aria-hidden="true" />
+          Assemblée
         </li>
         <li>
-          <span className={classes.point} data-densite="moyenne" aria-hidden="true" /> 2 à 4
+          <span className={classes.pastille} data-chambre="senat" aria-hidden="true" />
+          Sénat
         </li>
-        <li>
-          <span className={classes.point} data-densite="forte" aria-hidden="true" /> 5 ou plus
-        </li>
-        {aDesPonctuels ? (
+        {ponctuels.length > 0 ? (
           <li>
-            <span className={classes.carre} aria-hidden="true" /> Événement institutionnel
+            <span
+              className={`${classes.carre} ${tons.ton}`}
+              data-ton="election"
+              aria-hidden="true"
+            />
+            Événement
           </li>
         ) : null}
-        {periodes.length > 0 ? (
+        {joursActes.size > 0 ? (
           <li>
-            <span className={classes.trait} aria-hidden="true" /> Jour d'une période
+            <span
+              className={`${classes.carre} ${tons.ton}`}
+              data-ton="gouvernement"
+              aria-hidden="true"
+            />
+            Gouvernement
           </li>
         ) : null}
       </ul>

@@ -33,6 +33,20 @@ export const parlementaire: ComprendreArticle = {
       ],
     },
     {
+      id: "cumul",
+      title: "Peut-on être parlementaire et maire ?",
+      blocks: [
+        paragraph([
+          strong("Non, sauf pour un temps"),
+          " : depuis 2017, un député ou un sénateur ne peut plus être maire ou adjoint, ni présider ou vice-présider une intercommunalité, un département ou une région. Il peut rester simple conseiller, dans certaines limites.",
+        ]),
+        paragraph([
+          strong("Le délai"),
+          " : élu maire, il a 30 jours pour faire cesser ce cumul. Si l'élection est contestée devant le juge, les 30 jours ne courent qu'après le jugement définitif. Il exerce les deux mandats jusque-là : c'est pourquoi une fiche peut afficher « Député et maire ».",
+        ]),
+      ],
+    },
+    {
       title: "Le rôle",
       blocks: [
         {
@@ -107,7 +121,7 @@ export const parlementaire: ComprendreArticle = {
             {
               ...textCard(
                 "Interventions",
-                "Nombre de prises de parole en séance publique : questions au gouvernement, interventions dans les débats, explications de vote.",
+                "Nombre de prises de parole en séance publique : questions au gouvernement, interventions dans les débats, explications de vote. Ce qu’un élu dit comme membre du Gouvernement est compté à part.",
               ),
               icon: MessageSquare,
             },

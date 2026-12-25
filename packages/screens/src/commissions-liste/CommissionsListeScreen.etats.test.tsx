@@ -22,9 +22,8 @@ describe("CommissionsListeScreen : états", () => {
       <CommissionsListeScreen params={{ historique: "1", type: "permanente" }} />,
       { routes: { "/commissions": pageCommissions([organePasse]) }, pathname: "/commissions" },
     );
-    // Type inconnu : rangé dans une section « inconnu », ouverte par le filtre de type.
-    const bascule = await findByRole("button", { name: /inconnu/ });
-    expect(bascule).toHaveAttribute("aria-expanded", "true");
+    // Type inconnu : rangé dans une section « inconnu ».
+    expect(await findByRole("heading", { level: 2, name: /inconnu/ })).toBeInTheDocument();
     expect(getByText("Inactive")).toBeInTheDocument();
     expect(
       getByText(/1 organe \(actifs et passés\) correspondant aux filtres/),
@@ -38,9 +37,7 @@ describe("CommissionsListeScreen : états", () => {
       routes: { "/commissions": pageCommissions([]) },
       pathname: "/commissions",
     });
-    expect(
-      await findByText("Aucune commission n'est disponible pour le moment."),
-    ).toBeInTheDocument();
+    expect(await findByText("Aucune commission ne correspond à vos filtres.")).toBeInTheDocument();
     expect(queryByRole("button", { name: "Effacer les filtres" })).toBeNull();
   });
 

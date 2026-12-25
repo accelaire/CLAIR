@@ -12,13 +12,16 @@ export type Step = { title: string; description: RichTextValue };
 export const Steps = ({
   steps,
   headingLevel = 3,
+  variante = "article",
 }: {
   steps: readonly Step[];
   headingLevel?: 2 | 3;
+  /** `guide` : cartes plus larges, sans filet bleu. */
+  variante?: "article" | "guide";
 }) => {
   const Heading = headingLevel === 2 ? "h2" : "h3";
   return (
-    <ol className={classes.steps}>
+    <ol className={classes.steps} data-variante={variante}>
       {steps.map((step, index) => (
         <li key={step.title} className={classes.step}>
           <span className={classes.number} aria-hidden="true">

@@ -5,9 +5,9 @@ sidebar_icon: "file-pen-line"
 description: "Carte d'un amendement : numéro, sort, article visé, auteur et groupe, exposé repliable et mention de sous-amendement."
 ---
 
-import { AmendementCard } from "@clair/ui";
+import { AmendementCard, SortAmendement } from "@clair/ui";
 
-Carte d'un amendement : numéro, sort en badge texte, article et alinéa visés, auteur et groupe, exposé sommaire et dispositif repliables (« Lire la suite », bouton `aria-expanded`), mention « Sous-amendement à… » et liens vers les scrutins et le dossier. Le HTML de la source est réduit à son texte. Les articles et textes de loi cités par le dispositif (`renvois` de l'API) deviennent des liens vers Légifrance, dans la version en vigueur au dépôt, annoncés « (Légifrance, nouvel onglet) » aux lecteurs d'écran : le texte est découpé aux positions des renvois, jamais injecté en HTML. Fusionne `ExpandableAmendementCard`, son doublon de la fiche sénateur et `AmendementSeance` du site actuel. [Toutes les variantes dans l'atelier Storybook](https://storybook.clair.vote/?path=/docs/composants-parlementaire-amendementcard--docs)
+Carte d'un amendement : numéro, sort en badge texte, article et alinéa visés, signataires sur une ligne et groupe, texte de l'amendement puis exposé sommaire, coupés à quelques lignes et dépliés ensemble (« Lire en entier », bouton `aria-expanded`), mention « Sous-amendement à… » et liens vers les scrutins et le dossier. `origine` reçoit le bloc « D'où vient ce texte ? » que l'écran compose (sources citées par l'auteur, passages communs avec une déclaration à la HATVP), affiché entre le texte et les liens ; `seance` reçoit ses pastilles de séance (sous-amendements, discussion commune, amendements identiques), en bas de carte. Le HTML de la source est réduit à son texte. Les articles et textes de loi cités par le dispositif (`renvois` de l'API) et par l'exposé sommaire (`renvoisExpose`) deviennent des liens vers Légifrance, dans la version en vigueur au dépôt, annoncés « (Légifrance, nouvel onglet) » aux lecteurs d'écran : le texte est découpé aux positions des renvois, jamais injecté en HTML. Fusionne `ExpandableAmendementCard`, son doublon de la fiche sénateur et `AmendementSeance` du site actuel. [Toutes les variantes dans l'atelier Storybook](https://storybook.clair.vote/?path=/docs/composants-parlementaire-amendementcard--docs)
 
 ## Import
 
@@ -107,4 +107,18 @@ import { AmendementCard } from "@clair/ui";
     dispositif: "Supprimer cet article.",
   }}
 />
+```
+
+## Le sort seul
+
+`SortAmendement` rend la pilule du sort sans la carte, pour une liste d'amendements liés : le libellé de la source quand il se lit, celui du site sinon, rien sans sort.
+
+<Preview>
+  <SortAmendement sort="Adopté" />
+  <SortAmendement sort="Irrecevable (art. 40)" />
+</Preview>
+
+```tsx
+<SortAmendement sort="Adopté" />
+<SortAmendement sort="Irrecevable (art. 40)" />
 ```

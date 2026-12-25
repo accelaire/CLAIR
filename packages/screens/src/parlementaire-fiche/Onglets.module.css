@@ -1,0 +1,108 @@
+/* Ce que partagent les onglets de la fiche : filtres, liste, messages. */
+.onglet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-4v);
+}
+
+.vues {
+  display: inline-flex;
+  margin: 0;
+  padding: calc(var(--clair-espacement-1v) / 2);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: color-mix(in srgb, var(--clair-fond-neutre) 40%, transparent);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+/* La bascule garde sa largeur : les filtres la suivent, au lieu d'être poussés à droite. */
+@media (min-width: 768px) {
+  .onglet.onglet div:has(> .vues) {
+    flex: 0 0 auto;
+  }
+}
+
+.vue {
+  position: relative;
+  padding: calc(var(--clair-espacement-1v) * 1.5) var(--clair-espacement-3v);
+  border-radius: var(--clair-rayon-md);
+  font-weight: 500;
+  color: var(--clair-texte-mention);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.vue:hover {
+  color: var(--clair-texte-defaut);
+}
+
+.vue:has(:checked) {
+  background: var(--clair-fond-page);
+  box-shadow: var(--clair-ombre-sm);
+  color: var(--clair-texte-defaut);
+}
+
+.vue:has(:focus-visible) {
+  outline: var(--clair-focus-contour);
+  outline-offset: var(--clair-focus-decalage);
+}
+
+.compact.compact select {
+  height: auto;
+  min-height: 0;
+  padding: var(--clair-espacement-2v) var(--clair-espacement-3v);
+  appearance: auto;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+/* La flèche du navigateur suffit. */
+.compact.compact [data-position="right"] {
+  display: none;
+}
+
+.resume {
+  margin: 0 0 var(--clair-espacement-3v);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.liste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-3v);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.onglet[data-cartes] .liste {
+  gap: var(--clair-espacement-4v);
+}
+
+.suite > div {
+  min-height: var(--clair-espacement-4v);
+  margin-top: var(--clair-espacement-3v);
+  padding: 0;
+}
+
+.vide {
+  margin: 0;
+  padding-block: var(--clair-espacement-8v);
+  text-align: center;
+  color: var(--clair-texte-mention);
+}
+
+/* Explication d'un filtre (interruptions). */
+.note {
+  margin: 0;
+  padding: var(--clair-espacement-2v) var(--clair-espacement-3v);
+  border: 1px dashed var(--clair-bordure-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: color-mix(in srgb, var(--clair-fond-neutre) 40%, transparent);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  color: var(--clair-texte-mention);
+}

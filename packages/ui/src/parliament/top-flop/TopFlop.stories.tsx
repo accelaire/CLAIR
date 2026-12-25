@@ -40,7 +40,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Deux listes « les plus » / « les moins » sur un critère, avec rang, nom et valeur en texte, sans couleur de jugement (personnes fictives). Remplace `TopFlopCards` de apps/web.",
+          "Deux listes « Top 5 » / « Flop 5 » sur un critère, avec rang, photo, nom et valeur en texte, aux couleurs du site actuel (personnes fictives). Remplace `TopFlopCards` de apps/web.",
       },
     },
   },
@@ -51,16 +51,16 @@ type Story = StoryObj<typeof meta>;
 
 /**
  * Deux listes ordonnées nommées par leur titre ; rang, nom (lien) et valeur en texte, le critère
- * lu avec chaque valeur ; la nature calculée de la donnée est affichée.
+ * lu avec chaque valeur ; la nature calculée de la donnée est dite aux lecteurs d'écran.
  */
 export const Defaut: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const haut = within(
-      canvas.getByRole("region", { name: /^Les plus élevés\s*—\s*Présence aux scrutins$/ }),
+      canvas.getByRole("region", { name: /^Top 5\s*—\s*Présence aux scrutins$/ }),
     );
     const bas = within(
-      canvas.getByRole("region", { name: /^Les moins élevés\s*—\s*Présence aux scrutins$/ }),
+      canvas.getByRole("region", { name: /^Flop 5\s*—\s*Présence aux scrutins$/ }),
     );
     const premiers = haut.getAllByRole("listitem");
     await expect(premiers).toHaveLength(5);
@@ -68,14 +68,17 @@ export const Defaut: Story = {
     await expect(premiers[0]).toHaveTextContent("Présence aux scrutins : 99 %");
     // Rang du classement complet, pas la position dans la liste.
     await expect(bas.getAllByRole("listitem")[0]).toHaveTextContent("Rang 577");
-    await expect(canvas.getByText("Calculée par CLAIR")).toBeVisible();
+    await expect(canvas.getByText("Calculée par CLAIR")).toBeInTheDocument();
 
     const lien = haut.getByRole("link", { name: "Camille Exemple" });
     await expect(lien).toHaveAttribute("href", "#parlementaire");
+    // Le bouton de partage de la liste, puis les liens ; l'anneau entoure la carte.
     await userEvent.tab();
-    await attendreFocusVisible(lien);
     await userEvent.tab();
-    await attendreFocusVisible(haut.getByRole("link", { name: "Dominique Modèle" }));
+    await attendreFocusVisible(lien, lien.closest("li") ?? lien);
+    await userEvent.tab();
+    const suivant = haut.getByRole("link", { name: "Dominique Modèle" });
+    await attendreFocusVisible(suivant, suivant.closest("li") ?? suivant);
   },
 };
 

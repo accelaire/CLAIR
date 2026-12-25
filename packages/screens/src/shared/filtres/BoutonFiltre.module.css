@@ -1,0 +1,70 @@
+.bouton {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--clair-espacement-2v);
+  padding: var(--clair-espacement-2v) var(--clair-espacement-3v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: var(--clair-fond-page);
+  color: var(--clair-texte-defaut);
+  font: inherit;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.bouton:hover {
+  background: var(--clair-fond-neutre);
+}
+
+.bouton svg {
+  width: var(--clair-espacement-4v);
+  height: var(--clair-espacement-4v);
+  color: var(--clair-texte-mention);
+}
+
+/* Filtre actif : couleurs d'apps/web, les mêmes dans les deux thèmes. */
+.bouton[data-ton="orange"] {
+  --actif: var(--clair-filtre-orange);
+  --actif-fond: var(--clair-filtre-orange-fond);
+  --actif-bordure: var(--clair-filtre-orange-bordure);
+  --actif-icone: var(--clair-filtre-orange-icone);
+  --actif-compte: var(--clair-filtre-orange-compte);
+  --actif-compte-fond: var(--clair-filtre-orange-compte-fond);
+}
+
+.bouton[data-ton="indigo"] {
+  --actif: var(--clair-filtre-indigo);
+  --actif-fond: var(--clair-filtre-indigo-fond);
+  --actif-bordure: var(--clair-filtre-indigo-bordure);
+  --actif-icone: var(--clair-filtre-indigo-icone);
+  --actif-compte: var(--clair-filtre-indigo-compte);
+  --actif-compte-fond: var(--clair-filtre-indigo-compte-fond);
+}
+
+.bouton[aria-pressed="true"] {
+  border-color: var(--actif-bordure);
+  background: var(--actif-fond);
+  color: var(--actif);
+}
+
+.bouton[aria-pressed="true"] svg {
+  color: var(--actif-icone);
+}
+
+.compte {
+  padding: calc(var(--clair-espacement-1v) / 2) calc(var(--clair-espacement-1v) * 1.5);
+  border-radius: var(--clair-rayon-sm);
+  background: var(--clair-fond-neutre);
+  color: var(--clair-texte-mention);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  font-weight: 500;
+}
+
+.bouton[aria-pressed="true"] .compte {
+  background: var(--actif-compte-fond);
+  color: var(--actif-compte);
+}

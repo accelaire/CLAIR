@@ -1,7 +1,7 @@
 "use client";
 
 import type { SujetListItem } from "@clair/data";
-import { SectionHeader } from "@clair/ui";
+import { CircleCheck } from "lucide-react";
 import { useMaintenant } from "../shared/maintenant.ts";
 import { SectionRepliable } from "./SectionRepliable.tsx";
 import { SujetCard } from "./SujetCard.tsx";
@@ -30,20 +30,27 @@ export const SujetsSections = ({
       {aLaUne ? (
         <section aria-label="À la une">
           <ul className={classes.list}>
-            <SujetCard sujet={aLaUne} aLaUne titleAs="h2" />
+            <SujetCard sujet={aLaUne} variante="une" titleAs="h2" />
           </ul>
-          <p className={classes.note}>
+          <p className="clair-visually-hidden">
             Choisi automatiquement chaque jour parmi les sujets en discussion votés récemment.
           </p>
         </section>
       ) : null}
 
       {recemmentPromulgues.length > 0 ? (
-        <section className={classes.section} aria-labelledby="recemment-promulgues">
-          <SectionHeader id="recemment-promulgues" title="Récemment promulgués" />
-          <ul className={classes.grid}>
+        <section aria-labelledby="recemment-promulgues">
+          <div className={classes.recentsTete}>
+            <CircleCheck aria-hidden="true" />
+            <h2 id="recemment-promulgues">Récemment promulgués</h2>
+            <span className={classes.count}>
+              {recemmentPromulgues.length}
+              <span className="clair-visually-hidden"> sujets</span>
+            </span>
+          </div>
+          <ul className={classes.bande}>
             {recemmentPromulgues.map((sujet) => (
-              <SujetCard key={sujet.id} sujet={sujet} />
+              <SujetCard key={sujet.id} sujet={sujet} variante="promulgue" />
             ))}
           </ul>
         </section>

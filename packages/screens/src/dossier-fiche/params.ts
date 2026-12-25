@@ -1,6 +1,6 @@
 import { asString, type QueryParams } from "@clair/ui";
 
-export const ONGLETS_DOSSIER = ["parcours", "amendements", "scrutins"] as const;
+export const ONGLETS_DOSSIER = ["parcours", "amendements", "scrutins", "application"] as const;
 export type OngletDossier = (typeof ONGLETS_DOSSIER)[number];
 
 /**
@@ -25,7 +25,7 @@ export type DossierFicheParams = {
   page: number;
 };
 
-const isOnglet = (value: string): value is OngletDossier =>
+export const estOngletDossier = (value: string): value is OngletDossier =>
   (ONGLETS_DOSSIER as readonly string[]).includes(value);
 
 export const parseDossierFicheParams = (params: QueryParams = {}): DossierFicheParams => {
@@ -33,7 +33,7 @@ export const parseDossierFicheParams = (params: QueryParams = {}): DossierFicheP
   const tab = asString(params.tab) || asString(params.onglet);
   const page = Number.parseInt(asString(params.page), 10);
   return {
-    tab: isOnglet(tab) ? tab : null,
+    tab: estOngletDossier(tab) ? tab : null,
     groupe: asString(params.groupe),
     sort: asString(params.sort),
     amendement: asString(params.amendement),

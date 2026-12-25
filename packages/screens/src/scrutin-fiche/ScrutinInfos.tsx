@@ -1,11 +1,19 @@
 "use client";
 
 import { useApiQuery } from "@clair/api-client";
-import type { ApiData, GroupeClasse, ScrutinDetail } from "@clair/data";
-import { Badge, ChambreBadge, Link, parseStatut, StatutBadge } from "@clair/ui";
-import { NATURES_VOTE, parlementaireHref, periodeScrutin, TYPES_VOTE } from "../shared/scrutins.ts";
+import {
+  type ApiData,
+  estAdopte,
+  type GroupeClasse,
+  type InterventionScrutin,
+  type ScrutinDetail,
+} from "@clair/data";
+import { Aide, Badge, ChambreBadge, Link, parseStatut, useNavigation } from "@clair/ui";
+import { ArrowRight, Calendar, CircleCheck, CircleX, ExternalLink } from "lucide-react";
+import { libelleSort } from "../shared/parlementaires/chambre.ts";
+import { parlementaireHref, periodeScrutin, TYPES_VOTE } from "../shared/scrutins.ts";
 import { type CibleDemandeur, nomsDuGroupe, segmenterDemandeur } from "./liens-demandeurs.ts";
-import classes from "./ScrutinFicheScreen.module.css";
+import classes from "./ScrutinInfos.module.css";
 
 const formatDateLongue = (iso: string) =>
   new Intl.DateTimeFormat("fr-FR", {
@@ -37,6 +45,18 @@ export const seanceHref = (scrutin: Pick<ScrutinDetail, "seance" | "id">) => {
   return `/reunions/${encodeURIComponent(scrutin.seance.uid)}?${params.toString()}`;
 };
 
+/**
+ * Adresse d'une prise du débat de ce vote : la défense d'un amendement plutôt que le début du
+ * débat. Un rang ne vaut que dans sa séance ; une prise d'une autre séance garde le lien du vote.
+ */
+export const seanceDeLaPriseHref = (
+  scrutin: Pick<ScrutinDetail, "seance" | "id">,
+  prise: Pick<InterventionScrutin, "seanceId" | "ordre">,
+) =>
+  scrutin.seance && prise.seanceId === scrutin.seance.uid && prise.ordre !== null
+    ? seanceHref({ id: scrutin.id, seance: { uid: scrutin.seance.uid, rang: prise.ordre } })
+    : seanceHref(scrutin);
+
 /** Période du scrutin, pour les groupes de cette période (session au Sénat, législature sinon). */
 const periodeQuery = (scrutin: ScrutinDetail): Record<string, string> =>
   scrutin.chambre === "senat"
@@ -62,7 +82,7 @@ const ciblesDemandeurs = (
       href: `/groupes/${groupe.chambre}/${groupe.slug}${periode ? `?${periode}` : ""}`,
     })),
   );
-  const votants = Object.values(scrutin.votesByPosition ?? {}).flat();
+  const votants = Object.values(scrutin.votesByPosition).flat();
   const ciblesVotants = votants.map(({ parlementaire }) => ({
     nom: `${parlementaire.prenom} ${parlementaire.nom}`,
     href: parlementaireHref(parlementaire.chambre, parlementaire.slug),
@@ -86,15 +106,16 @@ const Demandeur = ({ texte, cibles }: { texte: string; cibles: readonly CibleDem
 );
 
 /**
- * Fiche signalétique d'un scrutin : date (et lien vers la séance), chambre et période, demandeurs,
- * mode et objet du vote, résultat officiel, thématiques et source officielle.
+ * Fiche signalétique d'un scrutin : date (et lien vers la séance), chambre, demandeurs,
+ * type de vote, résultat officiel, thématiques et source officielle.
  */
 export const ScrutinInfos = ({ scrutin }: { scrutin: ScrutinDetail }) => {
+  const { Link: NavLink } = useNavigation();
   const statut = parseStatut(scrutin.sort);
+  const adopte = estAdopte(scrutin.sort);
   const seance = seanceHref(scrutin);
   const periode = periodeScrutin(scrutin);
   const typeVote = scrutin.typeVote ? (TYPES_VOTE[scrutin.typeVote] ?? scrutin.typeVote) : null;
-  const nature = scrutin.natureVote ? (NATURES_VOTE[scrutin.natureVote] ?? null) : null;
   const liste = scrutin.demandeurTexte ? demandeurs(scrutin.demandeurTexte) : [];
   // Groupes de la période, pour lier ceux que cite le demandeur ; sans réponse, le texte reste seul.
   const groupes = useApiQuery<ApiData<GroupeClasse[]>>(
@@ -105,105 +126,139 @@ export const ScrutinInfos = ({ scrutin }: { scrutin: ScrutinDetail }) => {
   const cibles = liste.length > 0 ? ciblesDemandeurs(scrutin, groupes.data?.data ?? []) : [];
 
   return (
-    <section className={classes.infos} aria-labelledby="infos-scrutin">
-      <h2 id="infos-scrutin" className={classes.infosTitle}>
-        Informations
-      </h2>
-      <dl className={classes.dl}>
-        <div>
-          <dt>{seance ? "Séance publique" : "Date du scrutin"}</dt>
-          <dd>
-            {seance ? (
-              <Link href={seance}>
+    <dl className={classes.infos}>
+      <div>
+        <dt>
+          {seance
+            ? scrutin.chambre === "senat"
+              ? "Journée de séance"
+              : "Séance publique"
+            : "Date du scrutin"}
+        </dt>
+        <dd>
+          {seance ? (
+            <NavLink href={seance} className={classes.seance}>
+              <Calendar aria-hidden="true" />
+              <span>
                 <time dateTime={scrutin.date}>{formatDateLongue(scrutin.date)}</time>
-                <span className="clair-visually-hidden"> : voir ce vote dans la séance</span>
-              </Link>
-            ) : (
+                <span className={classes.voirSeance}>
+                  Voir ce vote dans la séance
+                  <ArrowRight aria-hidden="true" />
+                </span>
+              </span>
+            </NavLink>
+          ) : (
+            <span className={classes.date}>
+              <Calendar aria-hidden="true" />
               <time dateTime={scrutin.date}>{formatDateLongue(scrutin.date)}</time>
+            </span>
+          )}
+        </dd>
+      </div>
+      <div>
+        <dt>Chambre</dt>
+        <dd className={classes.chambre}>
+          <ChambreBadge chambre={scrutin.chambre} size="sm" />
+          {periode ? <span className="clair-visually-hidden">{periode}</span> : null}
+        </dd>
+      </div>
+      {liste.length > 0 ? (
+        <div>
+          <dt>Vote demandé par</dt>
+          <dd>
+            {liste.length > 1 ? (
+              <ul className={classes.demandeurs}>
+                {liste.map((demandeur) => (
+                  <li key={demandeur}>
+                    <span>
+                      <Demandeur texte={demandeur} cibles={cibles} />
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              liste.map((demandeur) => (
+                <Demandeur key={demandeur} texte={demandeur} cibles={cibles} />
+              ))
             )}
           </dd>
         </div>
+      ) : null}
+      {typeVote ? (
         <div>
-          <dt>Chambre</dt>
-          <dd className={classes.inline}>
-            <ChambreBadge chambre={scrutin.chambre} size="sm" />
-            {periode ? (
-              <Badge tone="neutre" size="sm">
-                {periode}
+          <dt>
+            Type de vote
+            <Aide label="type de vote" learnMoreHref="/comprendre/scrutin">
+              Vote solennel : sur l'ensemble d'un texte. Ordinaire : sur un article ou amendement.
+              Motion : procédure spécifique (censure, rejet...).
+            </Aide>
+          </dt>
+          <dd className={classes.typeVote}>
+            {typeVote}
+            {(scrutin.importance ?? 0) >= 4 ? (
+              <Badge tone="avertissement" size="sm">
+                Important
+                <span className="clair-visually-hidden"> · calculé par CLAIR</span>
               </Badge>
             ) : null}
           </dd>
         </div>
-        {liste.length > 0 ? (
-          <div className={classes.large}>
-            <dt>Vote demandé par</dt>
-            <dd>
-              {liste.length > 1 ? (
-                <ul className={classes.demandeurs}>
-                  {liste.map((demandeur) => (
-                    <li key={demandeur}>
-                      <Demandeur texte={demandeur} cibles={cibles} />
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <Demandeur texte={liste[0] ?? ""} cibles={cibles} />
-              )}
-            </dd>
-          </div>
-        ) : null}
-        {typeVote ? (
-          <div>
-            <dt>Mode de scrutin</dt>
-            <dd className={classes.inline}>
-              {typeVote}
-              {(scrutin.importance ?? 0) >= 4 ? (
-                <Badge tone="avertissement" size="sm">
-                  Important · calculé par CLAIR
-                </Badge>
-              ) : null}
-            </dd>
-          </div>
-        ) : null}
-        {nature ? (
-          <div>
-            <dt>Objet du vote</dt>
-            <dd>{nature}</dd>
-          </div>
-        ) : null}
+      ) : null}
+      <div>
+        <dt>
+          Résultat du vote
+          <Aide label="résultat du vote" learnMoreHref="/comprendre/scrutin">
+            Adopté si les « pour » dépassent les « contre ». Abstentions et absences ne comptent pas
+            dans les suffrages exprimés.
+          </Aide>
+        </dt>
+        <dd>
+          {statut ? (
+            <span className={classes.resultat} data-adopte={adopte || undefined}>
+              {adopte ? <CircleCheck aria-hidden="true" /> : <CircleX aria-hidden="true" />}
+              {libelleSort(scrutin.sort)}
+            </span>
+          ) : (
+            <Badge tone="neutre">{scrutin.sort}</Badge>
+          )}
+        </dd>
+      </div>
+      {scrutin.tags.length > 0 ? (
         <div>
-          <dt>Résultat du vote</dt>
+          <dt>Thématiques</dt>
           <dd>
-            {statut ? <StatutBadge statut={statut} /> : <Badge tone="neutre">{scrutin.sort}</Badge>}
+            <ul className={classes.tags}>
+              {scrutin.tags.map((tag) => (
+                <li key={tag}>
+                  <NavLink
+                    href={`/scrutins?tag=${encodeURIComponent(tag)}`}
+                    className={classes.tag}
+                  >
+                    {tag}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
           </dd>
         </div>
-        {scrutin.tags.length > 0 ? (
-          <div className={classes.large}>
-            <dt>Thématiques</dt>
-            <dd>
-              <ul className={classes.tags}>
-                {scrutin.tags.map((tag) => (
-                  <li key={tag}>
-                    <Link href={`/scrutins?tag=${encodeURIComponent(tag)}`}>
-                      {tag.charAt(0).toUpperCase() + tag.slice(1)}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </dd>
-          </div>
-        ) : null}
-      </dl>
-      <p className={classes.mention}>
-        Comprendre : <Link href="/comprendre/scrutin">comment se lit un scrutin public</Link>
-      </p>
-      {scrutin.sourceUrl ? (
-        <p className={classes.mention}>
-          <Link href={scrutin.sourceUrl} external>
-            Voir sur {scrutin.chambre === "senat" ? "senat.fr" : "assemblee-nationale.fr"}
-          </Link>
-        </p>
       ) : null}
-    </section>
+      {scrutin.sourceUrl ? (
+        <div>
+          <dt className="clair-visually-hidden">Source officielle</dt>
+          <dd>
+            <a
+              href={scrutin.sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={classes.source}
+            >
+              <ExternalLink aria-hidden="true" />
+              Voir sur {scrutin.chambre === "senat" ? "senat.fr" : "assemblee-nationale.fr"}
+              <span className="clair-visually-hidden"> (nouvelle fenêtre)</span>
+            </a>
+          </dd>
+        </div>
+      ) : null}
+    </dl>
   );
 };

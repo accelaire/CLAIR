@@ -60,7 +60,7 @@ describe("ScrutinsSujet : états", () => {
 
   it("objet du vote choisi : compte filtré, désélection vers l'URL sans objet", async () => {
     const visites: string[] = [];
-    const { findByText, getByRole, getByText } = renderScreen(
+    const { findByText, getByRole } = renderScreen(
       <ScrutinsSujet
         slug={SLUG_EXEMPLE}
         totalSujet={5}
@@ -74,8 +74,9 @@ describe("ScrutinsSujet : états", () => {
     );
     expect(await findByText("Aucun scrutin ne correspond à ces filtres.")).toBeInTheDocument();
     expect(getByRole("heading", { level: 2 })).toHaveTextContent("Scrutins (0 sur 5)");
-    expect(getByText("1 objet de vote choisi", { selector: "[role=status]" })).toBeInTheDocument();
-    fireEvent.click(getByRole("button", { name: "Tout désélectionner" }));
+    const objet = getByRole("combobox", { name: "Filtrer par objet du vote" });
+    expect(objet).toHaveValue("article");
+    fireEvent.change(objet, { target: { value: "" } });
     expect(visites).toEqual(["/f?chambre=&nature=&page=1"]);
   });
 });

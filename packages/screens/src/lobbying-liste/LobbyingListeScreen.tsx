@@ -2,38 +2,35 @@
 
 import { useApiQuery } from "@clair/api-client";
 import {
+  type ActiviteListee,
   LOBBYISTE_TYPE_LIBELLES,
   LOBBYISTE_TYPES,
-  type LobbyingActionListItem,
   type LobbyingSecteur,
   type LobbyingStats,
+  type LobbyisteListItem,
   type LobbyistesPage,
-  pageOf,
 } from "@clair/data";
 import {
   type ActiveFilter,
+  Aide,
   Button,
   buildHref,
   Container,
   EmptyState,
-  ErrorState,
   FilterBar,
   Link,
-  LoadingState,
   MultiSelectFilter,
   PageHeader,
-  Pagination,
-  ProvenanceLabel,
   SearchInput,
-  SectionHeader,
-  SortSelect,
-  StatCard,
   useNavigation,
 } from "@clair/ui";
 import { NativeSelect } from "@mantine/core";
+import { ArrowRight, Briefcase, Building2, Users } from "lucide-react";
+import cadre from "../shared/liste-continue/PageDeListe.module.css";
+import { ResultatsDeListe } from "../shared/liste-continue/ResultatsDeListe.tsx";
+import { useListeContinue } from "../shared/liste-continue/useListeContinue.ts";
 import type { ScreenProps } from "../shared/types.ts";
-import { ActionLobbying } from "./ActionLobbying.tsx";
-import { formatBudget, typeLibelle } from "./format.ts";
+import { ActiviteRecente } from "./ActiviteRecente.tsx";
 import classes from "./LobbyingListeScreen.module.css";
 import { LobbyisteItem } from "./LobbyisteItem.tsx";
 import {
@@ -52,10 +49,10 @@ export type LobbyingListeScreenProps = ScreenProps<LobbyistesPage>;
 const TRIS = [
   { value: "nom-asc", label: "Nom (A → Z)" },
   { value: "nom-desc", label: "Nom (Z → A)" },
-  { value: "budget-desc", label: "Budget (décroissant)" },
-  { value: "budget-asc", label: "Budget (croissant)" },
-  { value: "actions-desc", label: "Nombre d'actions (décroissant)" },
-  { value: "actions-asc", label: "Nombre d'actions (croissant)" },
+  { value: "budget-asc", label: "Dépenses déclarées (croissant)" },
+  { value: "budget-desc", label: "Dépenses déclarées (décroissant)" },
+  { value: "actions-asc", label: "Nombre d'activités (croissant)" },
+  { value: "actions-desc", label: "Nombre d'activités (décroissant)" },
 ];
 
 const lireTri = (value: string): { sort: TriLobbyistes; order: Ordre } => {
@@ -71,65 +68,73 @@ const ChiffresLobbying = () => {
   const stats = useApiQuery<{ data: LobbyingStats }>("/lobbying/stats");
   const chiffres = stats.data?.data;
   if (!chiffres || chiffres.totalLobbyistes === 0) return null;
+  const cartes = [
+    {
+      label: "Organisations inscrites",
+      Icone: Building2,
+      valeur: chiffres.totalLobbyistes.toLocaleString("fr-FR"),
+      aide: "Représentants d'intérêts enregistrés auprès de la HATVP.",
+    },
+    {
+      label: "Activités déclarées",
+      Icone: Briefcase,
+      valeur: chiffres.totalActions.toLocaleString("fr-FR"),
+      aide: "Fiches d'activité publiées par la HATVP pour les organisations inscrites. Chaque organisation en remplit une par activité et par exercice.",
+    },
+    {
+      label: "Secteurs d'activité",
+      Icone: Users,
+      valeur: chiffres.totalSecteurs.toLocaleString("fr-FR"),
+      aide: "Secteurs distincts déclarés par les représentants d'intérêts.",
+    },
+  ];
   return (
     <section aria-labelledby="lobbying-chiffres" className={classes.section}>
       <h2 id="lobbying-chiffres" className="clair-visually-hidden">
-        Chiffres clés
+        Chiffres clés, calculés par CLAIR à partir des déclarations faites à la HATVP
       </h2>
       <ul className={classes.stats}>
-        <StatCard
-          as="li"
-          label="Représentants d'intérêts"
-          value={chiffres.totalLobbyistes.toLocaleString("fr-FR")}
-          help="Organisations inscrites au répertoire de la HATVP."
-        />
-        <StatCard
-          as="li"
-          label="Actions déclarées"
-          value={chiffres.totalActions.toLocaleString("fr-FR")}
-          help="Chaque rencontre ou communication déclarée, par exercice."
-        />
-        <StatCard
-          as="li"
-          label="Budget total déclaré"
-          value={formatBudget(chiffres.budgetTotal)}
-          help="Somme des budgets annuels déclarés, par tranches : un ordre de grandeur."
-        />
-        <StatCard
-          as="li"
-          label="Secteurs d'activité"
-          value={chiffres.totalSecteurs.toLocaleString("fr-FR")}
-          help="Secteurs distincts déclarés par les représentants d'intérêts."
-        />
+        {cartes.map(({ label, Icone, valeur, aide }) => (
+          <li key={label} className={classes.stat}>
+            <div className={classes.statLabel}>
+              <Icone aria-hidden="true" />
+              <span>{label}</span>
+              <span className={classes.statAide}>
+                <Aide label={label} learnMoreHref="/comprendre/lobbying">
+                  {aide}
+                </Aide>
+              </span>
+            </div>
+            <p className={classes.statValeur}>{valeur}</p>
+          </li>
+        ))}
       </ul>
-      <ProvenanceLabel
-        provenance="calculee"
-        source="HATVP"
-        methodologyHref="/methodologie#hatvp"
-        size="sm"
-      />
     </section>
   );
 };
 
-/** Les trois dernières actions déclarées, avec un lien vers toutes les actions. */
-const DernieresActions = () => {
-  const recentes = useApiQuery<{ data: LobbyingActionListItem[] }>("/lobbying/actions/recent", {
+/** Les trois dernières activités publiées, avec un lien vers toutes les activités. */
+const DernieresActivites = () => {
+  const recentes = useApiQuery<{ data: ActiviteListee[] }>("/lobbying/activites/recentes", {
     limit: 3,
   });
-  const actions = recentes.data?.data ?? [];
-  if (actions.length === 0) return null;
+  const activites = recentes.data?.data ?? [];
+  if (activites.length === 0) return null;
   return (
     <section aria-labelledby="lobbying-recentes" className={classes.section}>
-      <SectionHeader
-        id="lobbying-recentes"
-        title="Dernières actions déclarées"
-        seeAllHref="/lobbying/actions"
-        seeAllLabel="Voir toutes les actions"
-      />
+      <div className={classes.sectionTete}>
+        <h2 id="lobbying-recentes" className={classes.sectionTitre}>
+          <Briefcase aria-hidden="true" />
+          Dernières activités publiées
+        </h2>
+        <Link href="/lobbying/actions" className={classes.toutes}>
+          Voir toutes les activités
+          <ArrowRight aria-hidden="true" />
+        </Link>
+      </div>
       <ul className={classes.recentes}>
-        {actions.map((action) => (
-          <ActionLobbying key={action.id} action={action} lobbyiste={action.lobbyiste} />
+        {activites.map((activite) => (
+          <ActiviteRecente key={activite.id} activite={activite} />
         ))}
       </ul>
     </section>
@@ -137,11 +142,10 @@ const DernieresActions = () => {
 };
 
 /**
- * Lobbying : chiffres du répertoire de la HATVP, dernières actions déclarées et liste des
- * représentants d'intérêts (recherche, type, secteurs, tri, pagination en liens). L'état vit
- * dans l'URL avec les clés de apps/web (`search`, `type`, `secteurs`, `sort`, `order`, `page`).
- * Remplace `app/lobbying/PageClient.tsx` de apps/web (le défilement infini devient une
- * pagination).
+ * Lobbying : chiffres du répertoire de la HATVP, dernières activités publiées et liste des
+ * représentants d'intérêts (recherche, type, secteurs, tri, défilement continu doublé de liens
+ * de pages). L'état vit dans l'URL avec les clés de apps/web (`search`, `type`, `secteurs`, `sort`, `order`, `page`).
+ * Remplace `app/lobbying/PageClient.tsx` de apps/web.
  */
 export const LobbyingListeScreen = ({
   params: rawParams,
@@ -149,9 +153,12 @@ export const LobbyingListeScreen = ({
 }: LobbyingListeScreenProps) => {
   const { navigate, pathname } = useNavigation();
   const params = parseLobbyingListeParams(rawParams);
-  const query = useApiQuery<LobbyistesPage>("/lobbying", lobbyistesQueryOf(params), {
-    initialData,
-  });
+  const liste = useListeContinue<LobbyisteListItem, LobbyistesPage>(
+    "/lobbying",
+    lobbyistesQueryOf(params),
+    { initialData },
+  );
+  const { elements: lobbyistes, total } = liste;
   const secteursQuery = useApiQuery<{ data: LobbyingSecteur[] }>("/lobbying/secteurs");
   const secteurs = (secteursQuery.data?.data ?? []).filter(
     (secteur) => secteur.lobbyistesCount > 0,
@@ -167,7 +174,7 @@ export const LobbyingListeScreen = ({
       ? [
           {
             id: `type=${params.type}`,
-            label: `Type : ${typeLibelle(params.type)}`,
+            label: `Type : ${LOBBYISTE_TYPE_LIBELLES[params.type]}`,
             onRemove: () => update({ type: "" }),
           },
         ]
@@ -179,21 +186,19 @@ export const LobbyingListeScreen = ({
     })),
   ];
 
-  const page = query.data ? pageOf(query.data) : null;
   const filtre = aDesFiltres(params);
+  // Les liens de pages n'existent que sur la liste sans filtre ni tri, comme dans apps/web.
+  const vueCanonique = !filtre && params.sort === "nom" && params.order === "asc";
 
   return (
-    <Container className={classes.page}>
+    <Container className={cadre.page}>
       <PageHeader
         breadcrumb={[{ label: "Accueil", href: "/" }, { label: "Lobbying" }]}
         title="Lobbying"
         description={
           <>
-            <p className={classes.lead}>
-              Représentants d'intérêts inscrits au répertoire de la Haute Autorité pour la
-              transparence de la vie publique (HATVP), et les actions qu'ils déclarent.
-            </p>
-            <p className={classes.sources}>
+            <p className={cadre.chapo}>Représentants d'intérêts enregistrés auprès de la HATVP</p>
+            <p className={cadre.sources}>
               Source :{" "}
               <Link href="https://www.hatvp.fr/le-repertoire/" external>
                 hatvp.fr
@@ -207,16 +212,22 @@ export const LobbyingListeScreen = ({
       />
 
       <ChiffresLobbying />
-      <DernieresActions />
+      <DernieresActivites />
 
-      <section aria-labelledby="lobbying-representants" className={classes.section}>
-        <SectionHeader id="lobbying-representants" title="Représentants d'intérêts" />
+      <section aria-labelledby="lobbying-representants">
+        <h2
+          id="lobbying-representants"
+          className={`${classes.sectionTitre} ${classes.representants}`}
+        >
+          <Building2 aria-hidden="true" />
+          Représentants d'intérêts
+        </h2>
         <FilterBar
           label="Filtrer les représentants d'intérêts"
           search={
             <SearchInput
               aria-label="Rechercher un représentant d'intérêts"
-              placeholder="Rechercher par nom…"
+              placeholder="Rechercher par nom ou par sigle..."
               value={params.search}
               debounceMs={300}
               onChange={(search) => update({ search })}
@@ -244,6 +255,7 @@ export const LobbyingListeScreen = ({
             <MultiSelectFilter
               label="Secteurs"
               placeholder="Tous les secteurs"
+              plural="secteurs"
               options={secteurs.map((secteur) => ({
                 value: secteur.slug,
                 label: secteur.name,
@@ -256,61 +268,56 @@ export const LobbyingListeScreen = ({
               }
             />
           ) : null}
-          <SortSelect
+          <NativeSelect
             label="Trier par"
             value={`${params.sort}-${params.order}`}
-            options={TRIS}
-            onChange={(value) => update(lireTri(value))}
+            data={TRIS}
+            onChange={({ currentTarget: { value } }) => update(lireTri(value))}
           />
         </FilterBar>
 
-        <div className={classes.results}>
-          {query.isPending ? (
-            <LoadingState
-              label="Chargement des représentants d'intérêts…"
-              variant="skeleton"
-              lines={6}
-            />
-          ) : query.isError ? (
-            <ErrorState
-              message="La liste n'a pas pu être chargée. Vérifiez votre connexion puis réessayez."
-              onRetry={() => query.refetch()}
-            />
-          ) : page && page.items.length > 0 ? (
-            <>
-              <p className={classes.count} aria-live="polite">
-                {page.total.toLocaleString("fr-FR")} représentant{page.total > 1 ? "s" : ""}{" "}
-                d'intérêts{filtre ? " correspondant aux filtres" : ""}
-              </p>
-              <ul className={classes.list}>
-                {page.items.map((lobbyiste) => (
-                  <LobbyisteItem key={lobbyiste.id} lobbyiste={lobbyiste} />
-                ))}
-              </ul>
-              <Pagination
-                page={page.page}
-                total={page.totalPages}
-                hrefFor={hrefFor}
-                label="Pages de représentants d'intérêts"
+        <div className={cadre.resultats}>
+          <ResultatsDeListe
+            liste={liste}
+            hrefFor={hrefFor}
+            textes={{
+              chargement: "Chargement des représentants d'intérêts…",
+              erreur: "Une erreur est survenue lors du chargement des lobbyistes.",
+              fin: "Tous les lobbyistes ont été chargés",
+              affiches: ["représentant affiché", "représentants affichés"],
+            }}
+            pages={vueCanonique && liste.totalPages > 1 && "Pages de représentants d'intérêts"}
+            compte={
+              <>
+                {total.toLocaleString("fr-FR")} représentant{total > 1 ? "s" : ""} d'intérêts
+                {filtre ? (
+                  <span className="clair-visually-hidden"> correspondant aux filtres</span>
+                ) : null}
+              </>
+            }
+            serree
+            vide={
+              <EmptyState
+                title="Aucun représentant d'intérêts trouvé"
+                description={
+                  filtre
+                    ? "Aucun représentant ne correspond à ces critères. Modifiez ou retirez des filtres."
+                    : "Le répertoire n'est pas encore disponible."
+                }
+                action={
+                  filtre ? (
+                    <Button variant="secondaire" onClick={() => update(SANS_FILTRE)}>
+                      Effacer les filtres
+                    </Button>
+                  ) : undefined
+                }
               />
-            </>
-          ) : (
-            <EmptyState
-              title="Aucun représentant d'intérêts trouvé"
-              description={
-                filtre
-                  ? "Aucun représentant ne correspond à ces critères. Modifiez ou retirez des filtres."
-                  : "Le répertoire n'est pas encore disponible."
-              }
-              action={
-                filtre ? (
-                  <Button variant="secondaire" onClick={() => update(SANS_FILTRE)}>
-                    Effacer les filtres
-                  </Button>
-                ) : undefined
-              }
-            />
-          )}
+            }
+          >
+            {lobbyistes.map((lobbyiste) => (
+              <LobbyisteItem key={lobbyiste.id} lobbyiste={lobbyiste} />
+            ))}
+          </ResultatsDeListe>
         </div>
       </section>
     </Container>

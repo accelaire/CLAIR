@@ -1,6 +1,12 @@
 "use client";
 
-import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import {
+  type InfiniteData,
+  QueryClient,
+  QueryClientProvider,
+  useInfiniteQuery,
+  useQuery,
+} from "@tanstack/react-query";
 import { createContext, type ReactNode, useContext, useState } from "react";
 import { type ApiClient, ApiError, type Query } from "./client.ts";
 
@@ -64,5 +70,30 @@ export const useApiQuery = <T,>(
     initialData,
     enabled,
     ...(refetchInterval ? { refetchInterval, staleTime: refetchInterval } : {}),
+  });
+};
+
+/**
+ * Liste paginée lue page après page (défilement continu). `page` : première page demandée, celle
+ * de l'URL ; `initialData` : cette page, chargée par la route côté serveur, reprise sans nouvel
+ * appel. `suivante` donne le numéro de la page qui suit, ou `null` à la fin. `query` ne porte pas
+ * `page` : une autre page de départ ou un autre filtre ouvre une autre liste.
+ */
+export const useApiPages = <T,>(
+  path: string,
+  query: Query,
+  {
+    page = 1,
+    suivante,
+    initialData,
+  }: { page?: number; suivante: (derniere: T) => number | null; initialData?: T },
+) => {
+  const client = useApiClient();
+  return useInfiniteQuery<T, Error, InfiniteData<T, number>, readonly unknown[], number>({
+    queryKey: ["clair", "pages", path, query, page],
+    queryFn: ({ pageParam }) => client.get<T>(path, { ...query, page: pageParam }),
+    initialPageParam: page,
+    getNextPageParam: suivante,
+    initialData: initialData ? { pages: [initialData], pageParams: [page] } : undefined,
   });
 };

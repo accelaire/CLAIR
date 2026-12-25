@@ -1,8 +1,23 @@
 .root {
-  display: flex;
-  flex-direction: column;
-  gap: var(--clair-espacement-4v);
   color: var(--clair-texte-defaut);
+}
+
+.root p {
+  margin: 0;
+}
+
+.entete {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-2v);
+  margin-bottom: var(--clair-espacement-4v);
+}
+
+.icone {
+  flex-shrink: 0;
+  width: calc(var(--clair-espacement-1v) * 5);
+  height: calc(var(--clair-espacement-1v) * 5);
+  color: var(--clair-fond-action);
 }
 
 .title {
@@ -13,51 +28,78 @@
   color: var(--clair-texte-titre);
 }
 
-.timeline .item {
-  --item-border-color: var(--clair-bordure-defaut);
+.frise {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--clair-espacement-1v) * 5);
+  margin: 0;
+  padding: 0 0 0 var(--clair-espacement-6v);
+  border-left: 2px solid var(--clair-fond-neutre);
+  list-style: none;
 }
 
-.timeline .bullet {
-  border-color: var(--groupe-couleur, var(--clair-bordure-forte));
-  background-color: var(--groupe-couleur, var(--clair-fond-surface));
+.entree {
+  position: relative;
 }
 
-.timeline .item:not([data-current]) .bullet {
-  background-color: var(--clair-fond-surface);
+/* Pastille sur le rail, à la couleur du groupe de la période. */
+.pastille {
+  position: absolute;
+  top: calc(var(--clair-espacement-1v) * 1.5);
+  left: -1.85rem;
+  width: var(--clair-espacement-3v);
+  height: var(--clair-espacement-3v);
+  border-radius: var(--clair-rayon-pilule);
+  background: var(--groupe-couleur, var(--clair-bordure-forte));
+  box-shadow: 0 0 0 2px var(--clair-fond-page);
 }
 
-/* Poste au Gouvernement : pastille carrée, bleu de l'action (la nature est aussi écrite). */
-.timeline .item[data-poste] {
-  --groupe-couleur: var(--clair-fond-action);
+/* Poste au Gouvernement : pastille carrée, bleue. */
+.entree[data-poste] .pastille {
+  border-radius: 4px;
+  background: var(--clair-teinte-etat);
 }
 
-.timeline .item[data-poste] .bullet {
-  border-radius: var(--clair-rayon-sm);
+/* Le bleu France se perd sur le fond sombre. */
+:global([data-mantine-color-scheme="dark"]) .entree[data-poste] .pastille {
+  background: var(--clair-chambre-senat);
 }
 
-.details {
-  margin-top: var(--clair-espacement-1v);
-  font-size: var(--clair-texte-sm-taille);
-  line-height: var(--clair-texte-sm-interligne);
-  color: var(--clair-texte-mention);
+/* Mandat local : pastille ronde creuse, sans couleur de groupe. */
+.entree[data-local] .pastille {
+  border: 2px solid var(--clair-texte-mention);
+  background: var(--clair-fond-page);
 }
 
-.itemTitle {
-  margin-bottom: var(--clair-espacement-1v);
+/* Mandat passé : pastille et texte secondaire atténués, sans perdre le contraste. */
+.entree:not([data-current]) .pastille {
+  opacity: 0.6;
+}
+
+.entree:not([data-current]) .periode {
+  color: color-mix(in srgb, var(--clair-texte-defaut) 75%, var(--clair-fond-page));
 }
 
 .heading {
-  display: inline-flex;
+  display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--clair-espacement-2v);
-  font-size: var(--clair-texte-md-taille);
-  line-height: var(--clair-texte-md-interligne);
-  font-weight: 600;
-  color: var(--clair-texte-titre);
+  align-items: baseline;
+  gap: calc(var(--clair-espacement-1v) / 2) var(--clair-espacement-2v);
 }
 
-.meta {
+.periode {
+  font-size: var(--clair-texte-md-taille);
+  line-height: var(--clair-texte-md-interligne);
+  font-weight: 500;
+}
+
+.dates {
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.root .meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -68,16 +110,34 @@
   color: var(--clair-texte-mention);
 }
 
-.dates {
-  font-variant-numeric: tabular-nums;
+.root .gouvernements {
+  margin-top: var(--clair-espacement-1v);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  color: var(--clair-texte-mention);
 }
 
-.groupe {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--clair-espacement-1v);
+.gouvernements a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.gouvernements a:hover {
   color: var(--clair-texte-defaut);
+  text-decoration: underline;
+}
+
+.lien {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--clair-espacement-1v) * 1.5);
+  color: inherit;
+  text-decoration: none;
+}
+
+a.lien:hover {
+  color: var(--clair-texte-defaut);
+  text-decoration: underline;
 }
 
 .swatch {
@@ -88,10 +148,14 @@
   background: var(--groupe-couleur, var(--clair-bordure-forte));
 }
 
+.details {
+  margin-top: var(--clair-espacement-1v);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  color: var(--clair-texte-mention);
+}
+
 .fonctions {
-  display: flex;
-  flex-direction: column;
-  gap: var(--clair-espacement-2v);
   margin-top: var(--clair-espacement-3v);
 }
 
@@ -107,6 +171,10 @@
   display: none;
 }
 
+.fonctionList[data-repliees] {
+  margin-top: var(--clair-espacement-2v);
+}
+
 @media (min-width: 640px) {
   .fonctionList {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -115,8 +183,8 @@
 
 .fonction {
   display: flex;
-  flex-direction: column;
-  gap: var(--clair-espacement-1v);
+  align-items: flex-start;
+  gap: var(--clair-espacement-3v);
   padding: var(--clair-espacement-3v);
   border: var(--clair-trait-defaut);
   border-radius: var(--clair-rayon-lg);
@@ -125,33 +193,66 @@
   line-height: var(--clair-texte-sm-interligne);
 }
 
-.fonction .dates {
-  font-size: var(--clair-texte-xs-taille);
-  line-height: var(--clair-texte-xs-interligne);
-  color: var(--clair-texte-mention);
+.organe {
+  flex: 1;
+  min-width: 0;
 }
 
 .qualite {
-  font-weight: 600;
+  font-weight: 500;
+}
+
+.nomOrgane {
+  color: var(--clair-texte-mention);
+}
+
+.lienOrgane {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  color: var(--clair-texte-action);
+  text-decoration: none;
+}
+
+.lienOrgane:hover {
+  text-decoration: underline;
+}
+
+.bornes {
+  flex-shrink: 0;
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  text-align: right;
+  color: var(--clair-texte-mention);
 }
 
 .toggle {
-  display: inline-flex;
-  align-self: flex-start;
+  display: flex;
   align-items: center;
-  gap: var(--clair-espacement-1v);
-  padding: var(--clair-espacement-1v) 0;
+  gap: calc(var(--clair-espacement-1v) * 1.5);
+  margin: 0;
+  padding: 0;
   border: 0;
   background: none;
-  color: var(--clair-texte-action);
+  color: var(--clair-texte-mention);
   font-family: inherit;
-  font-size: var(--clair-texte-sm-taille);
-  line-height: var(--clair-texte-sm-interligne);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
   cursor: pointer;
 }
 
+.fonctionList + .toggle {
+  margin-top: var(--clair-espacement-2v);
+}
+
+.toggle[data-anciennes] {
+  margin-top: var(--clair-espacement-3v);
+}
+
 .toggle:hover {
-  text-decoration: underline;
+  color: var(--clair-texte-defaut);
 }
 
 .toggle:focus-visible {
@@ -160,8 +261,8 @@
 }
 
 .chevron {
-  width: 1em;
-  height: 1em;
+  width: 14px;
+  height: 14px;
 }
 
 .toggle[aria-expanded="true"] .chevron {

@@ -1,32 +1,28 @@
 "use client";
 
 import { ApiError, useApiQuery } from "@clair/api-client";
-import type { ScrutinDetail } from "@clair/data";
+import { estAdopte, type ScrutinDetail } from "@clair/data";
 import {
-  Badge,
-  type BreadcrumbItem,
   Button,
   buildHref,
-  ChambreBadge,
   Container,
   EmptyState,
   ErrorState,
-  ExpandableText,
   LoadingState,
-  PageHeader,
-  ProvenanceLabel,
   parseStatut,
-  StatutBadge,
   type TabItem,
   Tabs,
   useNavigation,
 } from "@clair/ui";
-import { FileText, MessageSquare, Vote } from "lucide-react";
-import { titreCourtLisible } from "../dossier-fiche/titres.ts";
+import { ArrowRight, FileText, MessageSquare, Vote } from "lucide-react";
 import { MotionCensureBandeau } from "../shared/contexte-gouvernemental/ContexteGouvernemental.tsx";
 import { EncartSoutien } from "../shared/encart-soutien/EncartSoutien.tsx";
+import { EnClair } from "../shared/fiche/EnClair.tsx";
+import { FilFiche } from "../shared/fiche/FilFiche.tsx";
+import { dossierTitreCourtLisible } from "../shared/fiche/titres.ts";
+import { TitreScrutin } from "../shared/legifrance/TitreScrutin.tsx";
 import { useOngletAncre } from "../shared/onglet-ancre.ts";
-import { periodeScrutin } from "../shared/scrutins.ts";
+import { libelleSort } from "../shared/parlementaires/chambre.ts";
 import type { ScreenProps } from "../shared/types.ts";
 import { AmendementsOnglet } from "./AmendementsOnglet.tsx";
 import { DebatsOnglet } from "./DebatsOnglet.tsx";
@@ -48,10 +44,8 @@ export type ScrutinFicheScreenProps = ScreenProps<{ data: ScrutinDetail }> & {
   numero: number;
 };
 
-const majuscule = (texte: string) => texte.charAt(0).toUpperCase() + texte.slice(1);
-
 /**
- * Fiche d'un scrutin : dossier législatif, résumé IA signalé comme tel, informations (date,
+ * Fiche d'un scrutin : titre et résultat, dossier législatif, résumé IA signalé comme tel, informations (date,
  * demandeurs, mode, résultat officiel), puis onglets dans l'URL (`?onglet=`) : amendements mis aux
  * voix, débats qui ont précédé le vote, votes par groupe et par élu. Le scrutin est identifié par
  * son numéro, sa chambre et sa session (le numéro seul est ambigu).
@@ -110,7 +104,6 @@ export const ScrutinFicheScreen = ({
 
   const scrutin = query.data.data;
   const statut = parseStatut(scrutin.sort);
-  const periode = periodeScrutin(scrutin);
   const amendementsCount = scrutin.amendements.length;
   const libelleDebats =
     scrutin.debatRattache === undefined
@@ -169,48 +162,74 @@ export const ScrutinFicheScreen = ({
     ? params.onglet
     : ongletParDefaut;
 
-  const breadcrumb: BreadcrumbItem[] = [
-    { label: "Accueil", href: "/" },
-    { label: "Scrutins", href: "/scrutins" },
-    ...(scrutin.dossier
-      ? [
-          {
-            label: titreCourtLisible(scrutin.dossier) ?? scrutin.dossier.titre,
-            href: `/dossiers/${encodeURIComponent(scrutin.dossier.uid)}`,
-          },
-        ]
-      : []),
-    { label: `Scrutin n° ${scrutin.numero}` },
-  ];
+  const { motionCensure } = scrutin;
+  /** Ouvre l'onglet « Vote » et amène la barre d'onglets à l'écran. */
+  const voirVotes = () => {
+    navigate(href({ onglet: ongletParDefaut === "vote" ? "" : "vote", page: 1 }));
+    barreOnglets.current?.scrollIntoView?.({ block: "start" });
+  };
 
   return (
     <Container className={classes.page}>
-      <PageHeader
-        breadcrumb={breadcrumb}
-        title={<span className={classes.titre}>{majuscule(scrutin.titre)}</span>}
-        badges={
-          <>
-            <Badge tone="neutre">Scrutin n° {scrutin.numero}</Badge>
-            <ChambreBadge chambre={scrutin.chambre} />
-            {periode ? <Badge tone="neutre">{periode}</Badge> : null}
-            {statut ? <StatutBadge statut={statut} /> : <Badge tone="neutre">{scrutin.sort}</Badge>}
-          </>
-        }
+      <FilFiche
+        parents={[
+          { label: "Scrutins", href: "/scrutins" },
+          ...(scrutin.dossier
+            ? [
+                {
+                  label:
+                    dossierTitreCourtLisible(scrutin.dossier.titreCourt) ?? scrutin.dossier.titre,
+                  href: `/dossiers/${encodeURIComponent(scrutin.dossier.uid)}`,
+                },
+              ]
+            : []),
+        ]}
+        courant={`Scrutin n°${scrutin.numero}`}
       />
+      <TitreScrutin
+        key={scrutin.id}
+        titre={scrutin.titre}
+        renvois={scrutin.renvoisTitre}
+        className={classes.titre}
+      />
+      <div className={classes.resultat}>
+        <span className={classes.sort} data-adopte={estAdopte(scrutin.sort) || undefined}>
+          {statut ? libelleSort(scrutin.sort) : scrutin.sort}
+        </span>
+        <p className={classes.voix}>
+          <strong data-position="pour">{scrutin.nombrePour}</strong>
+          {/* Une motion de censure ne compte que les voix pour : on dit le seuil. */}
+          {motionCensure?.majoriteRequise != null ? (
+            <> voix pour, {motionCensure.majoriteRequise.toLocaleString("fr-FR")} requises</>
+          ) : (
+            <>
+              {" pour · "}
+              <strong data-position="contre">{scrutin.nombreContre}</strong> contre
+              {scrutin.nombreAbstention > 0 ? (
+                <>
+                  {" · "}
+                  <strong data-position="abstention">{scrutin.nombreAbstention}</strong> abstention
+                  {scrutin.nombreAbstention > 1 ? "s" : ""}
+                </>
+              ) : null}
+            </>
+          )}
+        </p>
+        <button type="button" className={classes.voirVotes} onClick={voirVotes}>
+          Voir qui a voté
+          <ArrowRight aria-hidden="true" />
+        </button>
+      </div>
 
-      <MotionCensureBandeau motion={scrutin.motionCensure} />
+      <MotionCensureBandeau motion={motionCensure} />
       {scrutin.dossier ? <DossierBandeau dossier={scrutin.dossier} /> : null}
 
       {scrutin.resumeIA ? (
-        <section className={classes.resume} aria-labelledby="en-clair">
-          <div className={classes.resumeTete}>
-            <h2 id="en-clair" className={classes.h2}>
-              En clair
-            </h2>
-            <ProvenanceLabel provenance="ia" methodologyHref="/methodologie#enrichissement-ia" />
-          </div>
-          <ExpandableText maxLength={600}>{scrutin.resumeIA}</ExpandableText>
-        </section>
+        <EnClair
+          resume={scrutin.resumeIA}
+          renvois={scrutin.renvoisResume}
+          version="le jour du vote"
+        />
       ) : null}
 
       <div className={classes.grille}>

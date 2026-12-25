@@ -1,4 +1,5 @@
 .root {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--clair-espacement-3v);
@@ -56,6 +57,11 @@
   white-space: nowrap;
 }
 
+/* Bouton de période : assez large pour ne pas bouger quand une période est choisie. */
+.filters :global(.mantine-DatePickerInput-root) {
+  min-width: 200px;
+}
+
 /* Grand écran (md) : filtres en ligne, plus de tiroir. */
 @media (min-width: 768px) {
   .bar {
@@ -95,28 +101,74 @@
   }
 }
 
+/* « Effacer » : texte gris et croix, comme dans apps/web. */
+.effacer {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--clair-texte-mention);
+  font: inherit;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  cursor: pointer;
+}
+
+.effacer:hover {
+  color: var(--clair-texte-defaut);
+}
+
+.effacer svg {
+  width: 14px;
+  height: 14px;
+}
+
 .count {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: var(--clair-espacement-6v);
-  margin-left: var(--clair-espacement-1v);
-  padding: 0 var(--clair-espacement-2v);
+  width: 20px;
+  height: 20px;
+  margin-left: var(--clair-espacement-2v);
   border-radius: var(--clair-rayon-pilule);
   background: var(--clair-fond-action);
   color: var(--clair-texte-sur-action);
-  font-size: var(--clair-texte-xs-taille);
-  line-height: var(--clair-texte-xs-interligne);
+  font-size: 11px;
+  line-height: 1;
   font-weight: 600;
 }
 
+/*
+ * Filtres actifs : apps/web ne les affiche pas en pastilles. La liste reste lue par les lecteurs
+ * d'écran ; atteinte au clavier, elle s'affiche sous la barre, sans décaler la page.
+ */
 .pills {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 10;
   display: flex;
   flex-wrap: wrap;
   gap: var(--clair-espacement-2v);
+  margin: var(--clair-espacement-1v) 0 0;
+  padding: var(--clair-espacement-2v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: var(--clair-fond-surface);
+  box-shadow: var(--clair-ombre-md);
+  list-style: none;
+}
+
+.pills:not(:focus-within) {
+  width: 1px;
+  height: 1px;
   margin: 0;
   padding: 0;
-  list-style: none;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .pill {
@@ -124,35 +176,95 @@
   align-items: center;
   gap: var(--clair-espacement-1v);
   padding-left: var(--clair-espacement-3v);
-  border: var(--clair-trait-defaut);
   border-radius: var(--clair-rayon-pilule);
   background: var(--clair-fond-neutre);
   color: var(--clair-texte-defaut);
   font-size: var(--clair-texte-sm-taille);
   line-height: var(--clair-texte-sm-interligne);
+  white-space: nowrap;
 }
 
 .remove {
   border-radius: var(--clair-rayon-pilule);
 }
 
-.drawerBody {
+/* Tiroir mobile : poignée, titre, « Réinitialiser » et croix, champs, puis « Appliquer ». */
+.tiroir {
   display: flex;
   flex-direction: column;
-  gap: var(--clair-espacement-4v);
+  height: auto;
+  max-height: 85vh;
+  border-radius: var(--clair-espacement-4v) var(--clair-espacement-4v) 0 0;
+  background: var(--clair-fond-page);
 }
 
-.drawerFilters {
+.tiroirEntete {
+  position: relative;
   display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 0;
+  padding: 28px var(--clair-espacement-6v) var(--clair-espacement-2v);
+  border-bottom: var(--clair-trait-defaut);
+  background: var(--clair-fond-page);
+}
+
+.tiroirEntete::before {
+  content: "";
+  position: absolute;
+  top: var(--clair-espacement-3v);
+  left: calc(50% - 20px);
+  width: var(--clair-espacement-10v);
+  height: var(--clair-espacement-1v);
+  border-radius: var(--clair-rayon-pilule);
+  background: color-mix(in srgb, var(--clair-texte-mention) 20%, transparent);
+}
+
+.tiroirTitre {
+  font-size: var(--clair-texte-h5-taille);
+  line-height: var(--clair-texte-h5-interligne);
+  font-weight: var(--clair-texte-h5-graisse);
+}
+
+.tiroirActions {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-3v);
+}
+
+.fermer {
+  border-radius: var(--clair-rayon-pilule);
+  color: var(--clair-texte-defaut);
+}
+
+.fermer svg {
+  width: 20px;
+  height: 20px;
+}
+
+.tiroirCorps {
+  display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--clair-espacement-4v);
+  overflow-y: auto;
+  padding: var(--clair-espacement-6v) var(--clair-espacement-6v) var(--clair-espacement-4v);
 }
 
-.drawerActions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--clair-espacement-2v);
-  padding-top: var(--clair-espacement-4v);
+/* Dans le tiroir comme dans la barre, le premier choix tient lieu de libellé visible. */
+.tiroirCorps :global(.mantine-InputWrapper-label) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.tiroirPied {
+  flex-shrink: 0;
+  padding: var(--clair-espacement-4v);
   border-top: var(--clair-trait-defaut);
 }

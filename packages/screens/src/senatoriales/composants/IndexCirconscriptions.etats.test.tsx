@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { renderScreen } from "../../test-utils.tsx";
 import { apercuAvecCandidatures, apercuExemple } from "../fixtures.ts";
@@ -39,16 +39,9 @@ describe("IndexCirconscriptions", () => {
     expect(screen.getByRole("link", { name: /Gironde/ })).toHaveTextContent("16 cand. · 6 sièges");
   });
 
-  it("se replie en mobile derrière un bouton qui garde les liens dans la page", () => {
+  it("montre toutes les circonscriptions d'emblée, sans bouton pour les déplier", () => {
     renderScreen(<IndexCirconscriptions circonscriptions={apercuExemple.circonscriptions} />);
-    // Le bouton n'est affiché que sous 640 px (jsdom rend une fenêtre plus large) : il est
-    // cherché par son texte.
-    const bouton = screen.getByText(/Afficher les \d+ circonscriptions/).closest("button");
-    expect(bouton).toHaveAttribute("aria-expanded", "false");
-    expect(screen.getAllByRole("link").length).toBeGreaterThan(0);
-    if (bouton) fireEvent.click(bouton);
-    expect(
-      screen.getByText("Masquer la liste des circonscriptions").closest("button"),
-    ).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getAllByRole("link")).toHaveLength(apercuExemple.circonscriptions.length);
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });

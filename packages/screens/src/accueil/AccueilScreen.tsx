@@ -2,21 +2,13 @@
 
 import { useApiQuery } from "@clair/api-client";
 import type { HomepageResponse, HomepageStats } from "@clair/data";
-import {
-  Button,
-  Card,
-  Container,
-  DossierCard,
-  Faq,
-  Link,
-  ProvenanceLabel,
-  SearchInput,
-  SectionHeader,
-  useNavigation,
-} from "@clair/ui";
-import { ArrowRight, Building2, Landmark, Lightbulb, Users } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { Button, Card, Container, Faq, Link, SearchInput, useNavigation } from "@clair/ui";
+import { ArrowRight, Building2, Calendar, Landmark, Lightbulb, Users } from "lucide-react";
+import { type FormEvent, type ReactNode, useState } from "react";
 import { rechercheHref } from "../recherche/params.ts";
+import { estNouveau } from "../shared/nouveautes/nouveautes.ts";
+import { PetitionCard } from "../shared/petitions/PetitionCard.tsx";
+import { aujourdhuiParis } from "../shared/petitions/petitions.ts";
 import type { ScreenProps } from "../shared/types.ts";
 import classes from "./AccueilScreen.module.css";
 import {
@@ -31,6 +23,7 @@ import {
   QUESTIONS_FREQUENTES,
   THEMES_COMPRENDRE,
 } from "./contenu.ts";
+import { DerniersDossiers } from "./DerniersDossiers.tsx";
 import { ProchainementAuParlement } from "./ProchainementAuParlement.tsx";
 
 export type AccueilScreenProps = ScreenProps<HomepageResponse>;
@@ -69,16 +62,30 @@ const Valeur = ({ valeur }: { valeur: number | undefined }) => {
   );
 };
 
-const Chiffre = ({ chiffre, stats }: { chiffre: ChiffreCle; stats?: HomepageStats }) => {
+const Chiffre = ({
+  chiffre,
+  stats,
+  doublon = false,
+}: {
+  chiffre: ChiffreCle;
+  stats?: HomepageStats;
+  /** Copie qui boucle le défilement : hors de la tabulation. */
+  doublon?: boolean;
+}) => {
   const { Link: RouterLink } = useNavigation();
   const total = chiffre.cleTotal ? stats?.[chiffre.cleTotal] : undefined;
   return (
     <li>
-      <RouterLink href={chiffre.href} className={classes.chiffre}>
+      <RouterLink
+        href={chiffre.href}
+        className={classes.chiffre}
+        tabIndex={doublon ? -1 : undefined}
+      >
         <span className={classes.chiffreValeur}>
           <Valeur valeur={stats?.[chiffre.cle]} />
         </span>
         <span className={classes.chiffreLabel}>{chiffre.label}</span>
+        {estNouveau(chiffre.href) ? <span className={classes.nouveau}>Nouveau</span> : null}
         {total !== undefined && total > 0 ? (
           <span className={classes.chiffreTotal}>{nombre.format(total)} au total</span>
         ) : null}
@@ -107,6 +114,34 @@ const Paragraphe = ({ morceaux }: { morceaux: Morceau[] }) => (
   </p>
 );
 
+/** Surtitre, titre et description d'une section, avec son bouton à droite dès 640 px. */
+const EnteteSection = ({
+  id,
+  surtitre,
+  titre,
+  description,
+  action,
+}: {
+  id: string;
+  surtitre: ReactNode;
+  titre: string;
+  description: string;
+  action: ReactNode;
+}) => (
+  <div className={classes.entete}>
+    <p className={classes.surtitre}>{surtitre}</p>
+    <div className={classes.enteteLigne}>
+      <div>
+        <h2 id={id} className={classes.enteteTitre}>
+          {titre}
+        </h2>
+        <p className={classes.enteteDescription}>{description}</p>
+      </div>
+      <div className={classes.actionLarge}>{action}</div>
+    </div>
+  </div>
+);
+
 /** Recherche de l'accueil : sans JavaScript, le formulaire mène aussi à `/recherche?q=…`. */
 const Recherche = () => {
   const { navigate } = useNavigation();
@@ -126,6 +161,12 @@ const Recherche = () => {
             value={terme}
             onChange={setTerme}
           />
+          {/* Sur téléphone, un libellé court remplace l'invite, trop longue pour le champ. */}
+          {terme === "" ? (
+            <span className={classes.rechercheCourte} aria-hidden="true">
+              Député, département, scrutin
+            </span>
+          ) : null}
         </div>
         <Button
           type="submit"
@@ -143,7 +184,7 @@ const Recherche = () => {
 
 /**
  * Page d'accueil : accroche et recherche, chiffres clés, prochaines réunions au Parlement,
- * derniers dossiers discutés, présentation du projet, guides, questions fréquentes et appel au
+ * derniers dossiers discutés, dernières pétitions au Parlement, présentation du projet, guides, questions fréquentes et appel au
  * soutien. Données de `/homepage`, chargées par la route (rechargées ici si l'API n'a pas
  * répondu). Remplace `app/page.tsx` de apps/web.
  */
@@ -154,7 +195,24 @@ export const AccueilScreen = ({ initialData }: AccueilScreenProps) => {
     { initialData },
   );
   const dossiers = data?.trendingDossiers ?? [];
+  const petitions = data?.petitionsAuParlement ?? [];
   const miseAJour = data?.lastUpdate ? new Date(data.lastUpdate) : null;
+
+  const voirAgenda = (
+    <Link href="/agenda" className={classes.voirTout}>
+      <Calendar aria-hidden="true" />
+      Voir l'agenda complet
+      <span className="clair-visually-hidden"> : Prochainement au Parlement</span>
+    </Link>
+  );
+  const voirDossiers = (
+    <Link href="/dossiers" className={classes.voirTout}>
+      Voir tous les dossiers
+      <ArrowRight aria-hidden="true" />
+    </Link>
+  );
+
+  const nbPetitions = data?.stats.petitions;
 
   return (
     <div className={classes.page}>
@@ -167,14 +225,22 @@ export const AccueilScreen = ({ initialData }: AccueilScreenProps) => {
           législatifs. Toutes les données publiques, enfin accessibles.
         </p>
         <Recherche />
-        <ul className={classes.chiffres} aria-label="Chiffres clés">
-          {CHIFFRES_CLES.map((chiffre) => (
-            <Chiffre key={chiffre.cle} chiffre={chiffre} stats={data?.stats} />
-          ))}
-        </ul>
-        <p className={classes.provenance}>
-          <ProvenanceLabel provenance="calculee" methodologyHref="/methodologie" />
-          <span>Décomptes de la base CLAIR, établis à partir des données officielles.</span>
+        <div className={classes.chiffres}>
+          <div className={classes.chiffresPiste}>
+            <ul aria-label="Chiffres clés">
+              {CHIFFRES_CLES.map((chiffre) => (
+                <Chiffre key={chiffre.cle} chiffre={chiffre} stats={data?.stats} />
+              ))}
+            </ul>
+            <ul aria-hidden="true" className={classes.doublon}>
+              {CHIFFRES_CLES.map((chiffre) => (
+                <Chiffre key={chiffre.cle} chiffre={chiffre} stats={data?.stats} doublon />
+              ))}
+            </ul>
+          </div>
+        </div>
+        <p className="clair-visually-hidden">
+          Décomptes calculés par CLAIR à partir des données officielles.
         </p>
         {miseAJour ? (
           <p className={classes.miseAJour}>
@@ -187,14 +253,12 @@ export const AccueilScreen = ({ initialData }: AccueilScreenProps) => {
       </Container>
 
       <Container as="section" className={classes.section} aria-labelledby="accueil-agenda">
-        <p className={classes.surtitre}>Agenda</p>
-        <SectionHeader
+        <EnteteSection
           id="accueil-agenda"
-          title="Prochainement au Parlement"
+          surtitre="Agenda"
+          titre="Prochainement au Parlement"
           description="Les prochaines séances et réunions confirmées"
-          seeAllHref="/agenda"
-          seeAllLabel="Voir l'agenda complet"
-          seeAllClassName={classes.voirTout}
+          action={voirAgenda}
         />
         <ProchainementAuParlement
           upcoming={data?.upcoming}
@@ -202,36 +266,63 @@ export const AccueilScreen = ({ initialData }: AccueilScreenProps) => {
           isError={isError}
           onRetry={() => void refetch()}
         />
+        <div className={classes.actionMobile}>{voirAgenda}</div>
       </Container>
 
       {dossiers.length > 0 ? (
-        <Container as="section" className={classes.section} aria-labelledby="accueil-dossiers">
-          <p className={classes.surtitre}>Actualités</p>
-          <SectionHeader
-            id="accueil-dossiers"
-            title="Derniers dossiers législatifs discutés"
-            description="Quelques-uns des derniers dossiers abordés au Parlement"
-            seeAllHref="/dossiers"
-            seeAllLabel="Voir tous les dossiers"
-            seeAllClassName={classes.voirTout}
+        <section className={classes.section} aria-labelledby="accueil-dossiers">
+          <Container>
+            <EnteteSection
+              id="accueil-dossiers"
+              surtitre="Actualités"
+              titre="Derniers dossiers législatifs discutés"
+              description="Quelques-uns des derniers dossiers abordés au Parlement"
+              action={voirDossiers}
+            />
+          </Container>
+          <DerniersDossiers dossiers={dossiers} />
+          <Container className={`${classes.actionMobile} ${classes.actionDossiers}`}>
+            {voirDossiers}
+          </Container>
+        </section>
+      ) : null}
+
+      {petitions.length > 0 ? (
+        <Container as="section" className={classes.section} aria-labelledby="accueil-petitions">
+          <EnteteSection
+            id="accueil-petitions"
+            surtitre={
+              <>
+                Pétitions citoyennes
+                {estNouveau("/petitions") ? (
+                  <span className={classes.surtitreNouveau}>Nouveau</span>
+                ) : null}
+              </>
+            }
+            titre="Les pétitions au Parlement"
+            description="Les dernières étapes de leur parcours, à l'Assemblée nationale comme au Sénat"
+            action={
+              <Link href="/petitions" className={classes.voirTout}>
+                {nbPetitions
+                  ? `Voir les ${nombre.format(nbPetitions)} pétitions`
+                  : "Voir les pétitions"}
+                <ArrowRight aria-hidden="true" />
+              </Link>
+            }
           />
-          <ul className={classes.grille}>
-            {dossiers.map((dossier) => (
-              <DossierCard
-                key={dossier.id}
-                as="li"
-                href={`/dossiers/${dossier.uid}`}
-                dossier={{
-                  titre: dossier.titre,
-                  procedureLibelle: dossier.procedureLibelle,
-                  etat: dossier.etat,
-                  chambre: dossier.chambre,
-                  lastScrutinDate: dossier.lastScrutinDate,
-                  nbScrutins: dossier.scrutinsCount,
-                }}
-              />
+          <ul className={classes.petitions}>
+            {petitions.map((petition) => (
+              <li key={`${petition.chambre}-${petition.numero}`}>
+                <PetitionCard petition={petition} jour={aujourdhuiParis()} />
+              </li>
             ))}
           </ul>
+          <div className={classes.actionMobile}>
+            <Link href="/petitions" className={classes.voirTout}>
+              Voir les pétitions
+              <ArrowRight aria-hidden="true" />
+            </Link>
+          </div>
         </Container>
       ) : null}
 

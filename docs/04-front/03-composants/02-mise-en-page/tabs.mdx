@@ -93,6 +93,26 @@ Un compteur peut être un texte déjà composé, qui réunit deux comptes (« 3 
 />
 ```
 
+## Variantes
+
+`variant` reprend les trois barres d'onglets du site : `barre` (par défaut : scrutins, classements, commissions), `souligne` (fiche d'un député ou d'un sénateur) et `compact` (dossiers, compteur entre parenthèses).
+
+<Preview>
+  <Tabs
+    variant="souligne"
+    label="Activité de Camille Exemple"
+    items={[
+      { value: "votes", label: "Votes récents", content: <p>Votes publics.</p> },
+      { value: "interventions", label: "Interventions", content: <p>Prises de parole.</p> },
+    ]}
+  />
+</Preview>
+
+```tsx
+<Tabs variant="souligne" label="Activité de Camille Exemple" items={onglets} />
+<Tabs variant="compact" label="Détail du dossier" items={onglets} />
+```
+
 ## Avec l'onglet actif dans l'URL
 
 L'écran lit l'onglet dans l'URL (`?onglet=vote`) et la met à jour à chaque changement ; l'aperçu ouvre directement l'onglet « Vote ».

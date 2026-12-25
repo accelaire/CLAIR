@@ -1,0 +1,15 @@
+.stepChart {
+  width: 100%;
+  font-family: var(--clair-police-interface);
+}
+
+.tooltip {
+  padding: var(--clair-espacement-2v) var(--clair-espacement-3v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: var(--clair-fond-surface);
+  box-shadow: var(--clair-ombre-sm);
+  color: var(--clair-texte-defaut);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+}

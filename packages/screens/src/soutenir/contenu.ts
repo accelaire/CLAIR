@@ -36,7 +36,7 @@ export const figures: readonly { key: keyof SoutenirStats; label: string }[] = [
   { key: "scrutins", label: "scrutins analysés" },
   { key: "amendements", label: "amendements" },
   { key: "interventions", label: "prises de parole" },
-  { key: "actionsLobby", label: "actions de lobbying" },
+  { key: "actionsLobby", label: "activités de lobbying" },
 ];
 
 export const uses: readonly { icon: LucideIcon; title: string; text: string }[] = [

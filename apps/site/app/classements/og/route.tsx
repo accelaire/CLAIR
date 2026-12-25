@@ -306,7 +306,9 @@ const imageMiseEnAvant = async (params: Params, critere: Critere) => {
                   backgroundColor: item.groupe.couleur || OG_COULEURS.neutre,
                 }}
               />
-              <span style={{ fontSize: "28px", color: OG_COULEURS.texte }}>{item.groupe.nom}</span>
+              <span style={{ fontSize: "28px", color: OG_COULEURS.texteDoux }}>
+                {item.groupe.nom}
+              </span>
             </div>
           ) : null}
         </div>

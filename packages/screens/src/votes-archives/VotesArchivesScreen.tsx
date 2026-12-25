@@ -5,7 +5,6 @@ import { type AnneeScrutins, type PageMeta, pageOf, type ScrutinListItem } from 
 import {
   type BreadcrumbItem,
   buildHref,
-  Card,
   Container,
   EmptyState,
   ErrorState,
@@ -16,7 +15,8 @@ import {
   ScrutinCard,
   useNavigation,
 } from "@clair/ui";
-import { periodeScrutin, pluriel, scrutinHref } from "../shared/scrutins.ts";
+import carte from "../shared/CarteLien.module.css";
+import { periodeCourte, pluriel, scrutinHref } from "../shared/scrutins.ts";
 import type { ScreenProps } from "../shared/types.ts";
 import {
   archiveHref,
@@ -41,6 +41,26 @@ export type VotesArchivesScreenProps = ScreenProps<VotesArchivesInitial> & {
   periode: PeriodeArchive | null;
 };
 
+/** Fil d'Ariane de texte des archives, comme dans apps/web : « Accueil › Scrutins › Archives ». */
+const Fil = ({ niveaux }: { niveaux: BreadcrumbItem[] }) => (
+  <nav aria-label="Fil d'Ariane" className={classes.fil}>
+    <ol>
+      {niveaux.map(({ label, href }) => (
+        <li key={label}>
+          {href ? (
+            <>
+              <Link href={href}>{label}</Link>
+              <span aria-hidden="true"> › </span>
+            </>
+          ) : (
+            <span aria-current="page">{label}</span>
+          )}
+        </li>
+      ))}
+    </ol>
+  </nav>
+);
+
 const majuscule = (texte: string) => texte.charAt(0).toUpperCase() + texte.slice(1);
 
 /** Index des archives : une entrée par année, avec son nombre de scrutins. */
@@ -48,19 +68,37 @@ const Annees = ({ initialData }: { initialData?: { data: AnneeScrutins[] } }) =>
   const query = useApiQuery<{ data: AnneeScrutins[] }>("/scrutins/annees", {}, { initialData });
   if (query.isPending) return <LoadingState label="Chargement des années…" />;
   if (query.isError) return <ErrorState onRetry={() => query.refetch()} />;
-  if (query.data.data.length === 0) return <EmptyState title="Aucune donnée disponible" />;
+  if (query.data.data.length === 0) return <EmptyState title="Aucune donnée disponible." />;
   return (
     <ul className={classes.annees}>
       {query.data.data.map(({ year, count }) => (
-        <Card key={year} as="li" titleAs="h2" href={`/votes/${year}`} title={String(year)}>
-          <p className={classes.mention}>{pluriel(count, "scrutin")}</p>
-        </Card>
+        <li key={year} className={`${carte.carte} ${classes.annee}`}>
+          <h2>
+            <Link href={`/votes/${year}`} className={carte.lien}>
+              {year}
+            </Link>
+          </h2>
+          <p>{pluriel(count, "scrutin")}</p>
+        </li>
       ))}
     </ul>
   );
 };
 
-/** Scrutins d'une année ou d'un mois, paginés en liens. */
+/** Mois d'une année, en étiquettes. */
+const Mois = ({ annee }: { annee: number }) => (
+  <nav aria-label="Mois de l'année" className={classes.navMois}>
+    <ul className={classes.mois}>
+      {MOIS.map((nom, index) => (
+        <li key={nom}>
+          <Link href={archiveHref({ annee, mois: index + 1 })}>{nom}</Link>
+        </li>
+      ))}
+    </ul>
+  </nav>
+);
+
+/** Scrutins d'une année (précédés du choix du mois) ou d'un mois, paginés en liens. */
 const Scrutins = ({
   periode,
   page,
@@ -76,19 +114,33 @@ const Scrutins = ({
     archivesQueryOf(periode, { page }),
     { initialData },
   );
+  const choixDuMois = periode.mois === null ? <Mois annee={periode.annee} /> : null;
   if (query.isPending) {
-    return <LoadingState label="Chargement des scrutins…" variant="skeleton" lines={6} />;
+    return (
+      <>
+        {choixDuMois}
+        <LoadingState label="Chargement des scrutins…" variant="cards" lines={5} />
+      </>
+    );
   }
-  if (query.isError) return <ErrorState onRetry={() => query.refetch()} />;
+  if (query.isError) {
+    return (
+      <>
+        {choixDuMois}
+        <ErrorState onRetry={() => query.refetch()} />
+      </>
+    );
+  }
   const resultats = pageOf(query.data);
   return (
     <>
-      <p className={classes.mention} aria-live="polite">
+      <p className={classes.periode} aria-live="polite">
         {resultats.total > 0
           ? `${pluriel(resultats.total, "scrutin public", "scrutins publics")}`
           : "Aucun scrutin"}{" "}
         en {libellePeriode(periode)}. <Link href="/scrutins">Voir tous les scrutins</Link>.
       </p>
+      {choixDuMois}
       {resultats.items.length > 0 ? (
         <ul className={classes.liste}>
           {resultats.items.map((scrutin) => (
@@ -96,9 +148,9 @@ const Scrutins = ({
               key={scrutin.id}
               as="li"
               titleAs="h2"
-              scrutin={{ ...scrutin, titre: majuscule(scrutin.titre) }}
+              scrutin={scrutin}
               href={scrutinHref(scrutin)}
-              periode={periodeScrutin(scrutin)}
+              periode={periodeCourte(scrutin)}
             />
           ))}
         </ul>
@@ -133,12 +185,14 @@ export const VotesArchivesScreen = ({
   if (periode === null) {
     return (
       <Container className={classes.page}>
-        <PageHeader
-          breadcrumb={[
+        <Fil
+          niveaux={[
             { label: "Accueil", href: "/" },
             { label: "Scrutins", href: "/scrutins" },
             { label: "Archives des votes" },
           ]}
+        />
+        <PageHeader
           title="Archives des votes parlementaires"
           description={
             <p className={classes.lead}>
@@ -159,30 +213,19 @@ export const VotesArchivesScreen = ({
     { label: "Archives des votes", href: "/votes" },
     ...(mois === null
       ? [{ label: `Votes ${annee}` }]
-      : [{ label: `Votes ${annee}`, href: `/votes/${annee}` }, { label: libelle }]),
+      : [
+          { label: `Votes ${annee}`, href: `/votes/${annee}` },
+          { label: majuscule(MOIS[mois - 1] ?? "") },
+        ]),
   ];
   const voisins = mois === null ? null : moisVoisins(annee, mois);
 
   return (
     <Container className={classes.page}>
-      <PageHeader
-        breadcrumb={breadcrumb}
-        title={`Votes ${libelle} — Assemblée nationale et Sénat`}
-      />
+      <Fil niveaux={breadcrumb} />
+      <PageHeader title={`Votes ${libelle} — Assemblée nationale et Sénat`} />
 
-      {mois === null ? (
-        <nav aria-label="Mois de l'année" className={classes.navMois}>
-          <ul className={classes.mois}>
-            {MOIS.map((nom, index) => (
-              <li key={nom}>
-                <Link href={archiveHref({ annee, mois: index + 1 })}>{majuscule(nom)}</Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      ) : null}
-
-      <section aria-label="Scrutins de la période" className={classes.resultats}>
+      <section aria-label="Scrutins de la période">
         <Scrutins periode={periode} page={page} initialData={initialData?.scrutins} />
       </section>
 
@@ -191,14 +234,14 @@ export const VotesArchivesScreen = ({
           {voisins.precedent ? (
             <Link href={archiveHref(voisins.precedent)}>
               <span aria-hidden="true">← </span>
-              {majuscule(libellePeriode(voisins.precedent))}
+              {libellePeriode(voisins.precedent)}
             </Link>
           ) : (
             <span />
           )}
           {voisins.suivant ? (
             <Link href={archiveHref(voisins.suivant)}>
-              {majuscule(libellePeriode(voisins.suivant))}
+              {libellePeriode(voisins.suivant)}
               <span aria-hidden="true"> →</span>
             </Link>
           ) : (
@@ -209,11 +252,13 @@ export const VotesArchivesScreen = ({
 
       <p className={classes.pied}>
         {mois !== null ? (
-          <>
-            <Link href={`/votes/${annee}`}>Tous les votes de {annee}</Link> ·{" "}
-          </>
+          <Link href={`/votes/${annee}`}>
+            <span aria-hidden="true">→ </span>Tous les votes de {annee}
+          </Link>
         ) : null}
-        <Link href="/scrutins">Explorer tous les scrutins (recherche et filtres)</Link>
+        <Link href="/scrutins">
+          <span aria-hidden="true">→ </span>Explorer tous les scrutins (recherche et filtres)
+        </Link>
       </p>
     </Container>
   );

@@ -1,6 +1,8 @@
 "use client";
 
-import { type ComboboxItem, isOptionsGroup, MultiSelect, type OptionsFilter } from "@mantine/core";
+import { useClickOutside } from "@mantine/hooks";
+import { Check, ChevronDown, X } from "lucide-react";
+import { useId, useRef, useState } from "react";
 import classes from "./MultiSelectFilter.module.css";
 
 export type MultiSelectFilterOption = {
@@ -13,21 +15,26 @@ export type MultiSelectFilterOption = {
 };
 
 export type MultiSelectFilterProps = {
-  /** Libellé visible du champ (« Groupes politiques »). */
+  /** Nom du filtre (« Groupes politiques »), lu par les lecteurs d'écran. */
   label: string;
   /** Options proposées. */
   options: MultiSelectFilterOption[];
   /** Valeurs choisies (contrôlées : l'écran les lit et les écrit dans l'URL). */
   value: string[];
   onChange: (value: string[]) => void;
-  /** Texte d'invite quand rien n'est choisi. */
+  /** Texte du bouton quand rien n'est choisi (« Tous les secteurs »). */
   placeholder?: string;
+  /** Ce qu'on compte quand plusieurs options sont choisies (« 3 secteurs »). */
+  plural?: string;
   /** Nombre maximal de valeurs choisies. */
   maxValues?: number;
   /** Annonce du nombre d'éléments choisis (« 2 groupes choisis »). */
   countLabel?: (count: number) => string;
   disabled?: boolean;
 };
+
+/** Au-delà, la liste porte un champ de recherche, comme dans apps/web. */
+const SANS_RECHERCHE = 8;
 
 const numberFormat = new Intl.NumberFormat("fr-FR");
 
@@ -45,30 +52,34 @@ const normalize = (text: string) =>
     .toLowerCase()
     .trim();
 
-const accentInsensitiveFilter: OptionsFilter = ({ options, search }) => {
-  const query = normalize(search);
-  if (query === "") return options;
-  return options.filter((item) => !isOptionsGroup(item) && normalize(item.label).includes(query));
-};
-
 /**
- * Filtre à choix multiple avec recherche (insensible aux accents) : les choix apparaissent en
- * pastilles, leur nombre est affiché à côté du libellé. Pour les lecteurs d'écran, il est dit une
- * seule fois à chaque fois : en description du champ quand on y arrive, par la zone de statut
- * quand il change. Une limite (`maxValues`) est annoncée, et signalée quand elle est atteinte.
- * Remplace `components/MultiSelectFilter.tsx` de apps/web.
+ * Filtre à choix multiple : un bouton de la taille d'une liste déroulante ouvre une liste de cases
+ * à cocher, avec une recherche (insensible aux accents) au-delà de huit choix. Échap ou un clic
+ * dehors la ferme. Le nombre de choix décrit le bouton et s'annonce quand il change ; une limite
+ * (`maxValues`) est annoncée, et signalée quand elle est atteinte. Reprend l'aspect de
+ * `components/MultiSelectFilter.tsx` de apps/web.
  */
 export const MultiSelectFilter = ({
   label,
   options,
   value,
   onChange,
-  placeholder = "Rechercher…",
+  placeholder = "Filtrer…",
+  plural = "choix",
   maxValues,
   countLabel = defaultCountLabel,
   disabled = false,
 }: MultiSelectFilterProps) => {
-  const counts = new Map(options.map((option) => [option.value, option.count]));
+  const [opened, setOpened] = useState(false);
+  const [search, setSearch] = useState("");
+  const trigger = useRef<HTMLButtonElement>(null);
+  const id = useId();
+  const close = () => {
+    setOpened(false);
+    setSearch("");
+  };
+  const root = useClickOutside<HTMLDivElement>(close);
+
   const atteinte = maxValues !== undefined && value.length >= maxValues;
   const limite =
     maxValues === undefined
@@ -77,66 +88,126 @@ export const MultiSelectFilter = ({
         ? `Limite de ${maxValues} choix atteinte.`
         : `${maxValues} choix au maximum.`;
   const announcement = [countLabel(value.length), limite].filter(Boolean).join(". ");
-  const renderOption = ({ option }: { option: ComboboxItem }) => {
-    const count = counts.get(option.value);
-    return (
-      <span className={classes.option}>
-        <span className={classes.optionLabel}>{option.label}</span>
-        {count !== undefined ? (
-          <span className={`${classes.optionCount} clair-chiffres`}>
-            {numberFormat.format(count)}
-          </span>
-        ) : null}
-      </span>
-    );
-  };
+
+  const query = normalize(search);
+  const found = options.filter((option) => normalize(option.label).includes(query));
+  const premier = value[0];
+  const resume =
+    value.length === 1
+      ? (options.find((option) => option.value === premier)?.label ?? premier)
+      : `${value.length} ${plural}`;
 
   return (
-    <div className={classes.root}>
-      <MultiSelect
-        label={
-          <span className={classes.label}>
-            {label}
-            {value.length > 0 ? (
-              <span className={`${classes.count} clair-chiffres`} aria-hidden="true">
-                {value.length}
-              </span>
-            ) : null}
-          </span>
-        }
-        data={options.map(({ value: optionValue, label: optionLabel }) => ({
-          value: optionValue,
-          label: optionLabel,
-        }))}
-        value={value}
-        onChange={onChange}
-        description={announcement}
-        descriptionProps={{ className: "clair-visually-hidden" }}
-        placeholder={value.length === 0 ? placeholder : undefined}
-        classNames={{ input: classes.input }}
-        searchable
-        filter={accentInsensitiveFilter}
-        nothingFoundMessage="Aucun résultat"
-        clearable
-        clearButtonProps={{
-          "aria-label": "Tout désélectionner",
-          "aria-hidden": false,
-          tabIndex: 0,
-        }}
-        maxValues={maxValues}
-        renderOption={renderOption}
-        hidePickedOptions={false}
-        withCheckIcon
+    // biome-ignore lint/a11y/noStaticElementInteractions: Échap, reçu des contrôles contenus
+    <div
+      ref={root}
+      className={classes.root}
+      onKeyDown={(event) => {
+        // Échap ferme la liste, pas le tiroir de filtres qui la contient.
+        if (event.key !== "Escape" || !opened) return;
+        event.stopPropagation();
+        close();
+        trigger.current?.focus();
+      }}
+      onBlur={(event) => {
+        if (opened && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget))
+          close();
+      }}
+    >
+      <button
+        ref={trigger}
+        type="button"
+        className={classes.trigger}
+        aria-expanded={opened}
+        aria-controls={opened ? id : undefined}
+        aria-describedby={`${id}-choix`}
         disabled={disabled}
-        comboboxProps={{ withinPortal: true }}
-      />
-      <span role="status" className="clair-visually-hidden">
+        onClick={() => (opened ? close() : setOpened(true))}
+      >
+        <span className="clair-visually-hidden">{label} : </span>
+        {value.length === 0 ? (
+          <span className={classes.texte}>{placeholder}</span>
+        ) : (
+          <>
+            <span className={`${classes.count} clair-chiffres`} aria-hidden="true">
+              {value.length}
+            </span>
+            <span className={classes.texte}>{resume}</span>
+          </>
+        )}
+        <ChevronDown className={classes.chevron} aria-hidden="true" />
+      </button>
+      {value.length > 0 && !disabled ? (
+        <button
+          type="button"
+          className={classes.clear}
+          aria-label={`Tout désélectionner : ${label}`}
+          onClick={() => {
+            onChange([]);
+            trigger.current?.focus();
+          }}
+        >
+          <X aria-hidden="true" />
+        </button>
+      ) : null}
+      <span id={`${id}-choix`} role="status" className="clair-visually-hidden">
         {announcement}
       </span>
-      {atteinte ? (
-        <p className={classes.limite} aria-hidden="true">
-          {limite}
-        </p>
+
+      {opened ? (
+        <fieldset id={id} className={classes.dropdown}>
+          <legend className="clair-visually-hidden">{label}</legend>
+          {options.length > SANS_RECHERCHE ? (
+            <div className={classes.search}>
+              <input
+                type="text"
+                aria-label={`Rechercher : ${label}`}
+                placeholder="Rechercher..."
+                value={search}
+                onChange={(event) => setSearch(event.currentTarget.value)}
+                // biome-ignore lint/a11y/noAutofocus: la personne vient d'ouvrir cette liste
+                autoFocus
+              />
+            </div>
+          ) : null}
+          <div className={classes.options}>
+            {found.length === 0 ? <p className={classes.empty}>Aucun résultat</p> : null}
+            {found.map((option) => {
+              const checked = value.includes(option.value);
+              return (
+                <label key={option.value} className={classes.option}>
+                  <input
+                    type="checkbox"
+                    className={classes.checkbox}
+                    checked={checked}
+                    disabled={atteinte && !checked}
+                    onChange={() =>
+                      onChange(
+                        checked
+                          ? value.filter((choisi) => choisi !== option.value)
+                          : [...value, option.value],
+                      )
+                    }
+                  />
+                  <span className={classes.box} aria-hidden="true">
+                    <Check />
+                  </span>
+                  <span className={classes.optionLabel}>{option.label}</span>
+                  {option.count !== undefined ? (
+                    <span className={`${classes.optionCount} clair-chiffres`}>
+                      {numberFormat.format(option.count)}
+                    </span>
+                  ) : null}
+                </label>
+              );
+            })}
+          </div>
+          {atteinte ? (
+            <p className={classes.limite} aria-hidden="true">
+              {limite}
+            </p>
+          ) : null}
+        </fieldset>
       ) : null}
     </div>
   );

@@ -8,11 +8,11 @@ import type {
   ParlementaireCompare,
   ParlementaireListItem,
 } from "@clair/data";
-import { buildHref, ComparisonBar, type ComparisonItem } from "@clair/ui";
+import { buildHref, ComparisonBar, type ComparisonItem, couleurGroupe } from "@clair/ui";
 import { CHAMBRE_CONFIG, MAX_COMPARAISON } from "../shared/parlementaires/chambre.ts";
 
 type Elu = Pick<ParlementaireListItem, "slug" | "prenom" | "nom" | "photoUrl"> & {
-  groupe: { nom: string } | null;
+  groupe: { nom: string; couleur: string | null } | null;
 };
 
 type SelectionComparaisonProps = {
@@ -28,6 +28,7 @@ const versItem = (elu: Elu): ComparisonItem => ({
   id: elu.slug,
   name: `${elu.prenom} ${elu.nom}`,
   detail: elu.groupe?.nom,
+  couleur: elu.groupe ? couleurGroupe(elu.groupe.nom, elu.groupe.couleur) : undefined,
   photoUrl: elu.photoUrl ?? undefined,
 });
 

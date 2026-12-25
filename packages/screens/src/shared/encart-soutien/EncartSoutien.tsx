@@ -26,7 +26,7 @@ export const EncartSoutien = ({ espace = true }: EncartSoutienProps) => (
       CLAIR est une association d'intérêt général : un don de 10&nbsp;€ vous revient à 3,40&nbsp;€
       après déduction fiscale.
     </p>
-    <Button href="/soutenir" icon={<ArrowRight />} iconPosition="end">
+    <Button href="/soutenir" className={classes.bouton} icon={<ArrowRight />} iconPosition="end">
       Soutenir CLAIR
     </Button>
   </aside>

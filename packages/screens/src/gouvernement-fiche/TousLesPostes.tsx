@@ -1,5 +1,4 @@
 import type { PosteMinisteriel } from "@clair/data";
-import { NomMembre } from "../shared/gouvernements/ElementsGouvernement.tsx";
 import {
   dateLongue,
   intituleAffiche,
@@ -7,6 +6,7 @@ import {
   RANGS,
   titreDuRang,
 } from "../shared/gouvernements/gouvernements.ts";
+import { Nom } from "./Elements.tsx";
 import classes from "./GouvernementFicheScreen.module.css";
 
 /**
@@ -25,7 +25,7 @@ export const TousLesPostes = ({ postes }: { postes: readonly PosteMinisteriel[] 
     },
   ].filter((s) => s.postes.length > 0);
   return (
-    <div className={classes.pile}>
+    <div className={classes.rangs}>
       {sections.map((s) => (
         <section key={s.titre} aria-label={s.titre}>
           <h2 className={classes.sousTitre}>
@@ -39,19 +39,19 @@ export const TousLesPostes = ({ postes }: { postes: readonly PosteMinisteriel[] 
                   <div>
                     <p className={classes.ligne}>
                       <span className={classes.fort}>
-                        <NomMembre personne={p.membre} />
+                        <Nom personne={p.membre} />
                       </span>{" "}
                       · {libellePoste(p.qualite, p.intituleCourt, p.intitule)}
                     </p>
                     {p.intitule.toLowerCase() !== portefeuille.toLowerCase() ? (
-                      <p className={classes.mention}>{p.intitule}</p>
+                      <p className={classes.petit}>{p.intitule}</p>
                     ) : null}
                   </div>
                   <div className={classes.posteDates}>
-                    <p className={classes.mention}>
+                    <p>
                       {dateLongue(p.dateDebut)} → {p.dateFin ? dateLongue(p.dateFin) : "en cours"}
                     </p>
-                    <p className={classes.code}>{p.uid}</p>
+                    <p>{p.uid}</p>
                   </div>
                 </li>
               );

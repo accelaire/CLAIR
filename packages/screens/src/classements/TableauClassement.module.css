@@ -1,0 +1,382 @@
+/* Grand écran : tableau. Mobile : cartes. */
+.cadre {
+  display: none;
+  overflow-x: auto;
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+}
+
+.cartes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-2v);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 768px) {
+  .cadre {
+    display: block;
+  }
+
+  .cartes {
+    display: none;
+  }
+}
+
+.tableau {
+  position: relative;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+.tableau th,
+.tableau td {
+  padding: var(--clair-espacement-3v);
+  text-align: start;
+  font-weight: 400;
+}
+
+.tableau thead tr {
+  border-bottom: var(--clair-trait-defaut);
+  background: color-mix(in srgb, var(--clair-fond-neutre) 50%, transparent);
+}
+
+.tableau thead th {
+  font-weight: 500;
+  color: var(--clair-texte-mention);
+}
+
+.tableau .colonneRang {
+  width: var(--clair-espacement-12v);
+}
+
+.tableau .colonnePartage {
+  width: var(--clair-espacement-10v);
+  padding: 0;
+}
+
+.tableau .nombre {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.tableau td[data-actif] {
+  font-weight: 600;
+}
+
+.tableau tbody tr {
+  border-bottom: var(--clair-trait-defaut);
+}
+
+.tableau tbody tr:last-child {
+  border-bottom: 0;
+}
+
+.tableau tbody tr:hover {
+  background: color-mix(in srgb, var(--clair-fond-neutre) 30%, transparent);
+}
+
+.tableau .rang {
+  color: var(--clair-texte-mention);
+  font-variant-numeric: tabular-nums;
+}
+
+.nonClasse {
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  font-weight: 400;
+}
+
+.tri {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--clair-espacement-1v);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.tri:hover {
+  color: var(--clair-texte-defaut);
+}
+
+.tri:focus-visible {
+  outline: var(--clair-focus-contour);
+  outline-offset: var(--clair-focus-decalage);
+}
+
+.tri svg {
+  width: var(--clair-espacement-3v);
+  height: var(--clair-espacement-3v);
+  opacity: 0;
+  transition: opacity 150ms;
+}
+
+.tri:hover svg {
+  opacity: 0.3;
+}
+
+.tri[data-actif] svg {
+  color: var(--clair-fond-action);
+  opacity: 1;
+}
+
+.tableau .nom {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-3v);
+  color: inherit;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.tableau .nom:hover {
+  color: var(--clair-texte-action);
+}
+
+.photo {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  width: var(--clair-espacement-8v);
+  height: var(--clair-espacement-8v);
+  border-radius: var(--clair-rayon-pilule);
+  background: var(--clair-fond-neutre);
+  color: var(--clair-texte-mention);
+}
+
+.photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photo svg {
+  width: var(--clair-espacement-4v);
+  height: var(--clair-espacement-4v);
+}
+
+.groupe {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-2v);
+  min-width: 0;
+  color: var(--clair-texte-mention);
+}
+
+.groupeNom {
+  overflow: hidden;
+  max-width: 160px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pastille {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--clair-rayon-pilule);
+  background: var(--groupe-couleur);
+}
+
+/* Barre puis chiffre, calés à gauche de la cellule, comme dans apps/web. */
+.taux {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-2v);
+}
+
+.jauge {
+  width: var(--clair-espacement-16v);
+  height: calc(var(--clair-espacement-3v) / 2);
+  overflow: hidden;
+  border-radius: var(--clair-rayon-pilule);
+  background: var(--clair-fond-neutre);
+}
+
+.jauge > span {
+  display: block;
+  height: 100%;
+  border-radius: var(--clair-rayon-pilule);
+}
+
+/* Le vert, le jaune et le rouge de apps/web : simple repère, le taux est écrit à côté. */
+.jauge > [data-niveau="haut"] {
+  background: var(--clair-teinte-vert-500);
+}
+
+.jauge > [data-niveau="moyen"] {
+  background: var(--clair-teinte-jaune-500);
+}
+
+.jauge > [data-niveau="bas"] {
+  background: var(--clair-teinte-rouge-500);
+}
+
+.absent {
+  color: var(--clair-texte-mention);
+  font-size: var(--clair-texte-sm-taille);
+}
+
+.tableau .partage {
+  padding: var(--clair-espacement-3v) var(--clair-espacement-1v);
+}
+
+.partage > * {
+  opacity: 0;
+  transition: opacity 150ms;
+}
+
+.partage > *:focus-within {
+  opacity: 1;
+}
+
+.tableau tr:hover .partage > * {
+  opacity: 1;
+}
+
+.carte {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-3v);
+  padding: var(--clair-espacement-3v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: var(--clair-fond-surface);
+}
+
+.carte:hover {
+  border-color: color-mix(in srgb, var(--clair-fond-action) 30%, transparent);
+  box-shadow: var(--clair-ombre-md);
+}
+
+.carteRang {
+  flex-shrink: 0;
+  width: var(--clair-espacement-8v);
+  text-align: center;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--clair-texte-mention);
+}
+
+.carte .photo {
+  width: var(--clair-espacement-10v);
+  height: var(--clair-espacement-10v);
+}
+
+.carte .photo svg {
+  width: 20px;
+  height: 20px;
+}
+
+.identite {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.carte .carteNom {
+  overflow: hidden;
+  color: inherit;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  font-weight: 500;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Le lien couvre toute la carte, sous le bouton de partage. */
+.carteNom::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--clair-rayon-lg);
+}
+
+.carte .carteNom:focus-visible {
+  outline: none;
+}
+
+.carte:has(.carteNom:focus-visible) {
+  outline: var(--clair-focus-contour);
+  outline-offset: var(--clair-focus-decalage);
+}
+
+.carte .groupe {
+  gap: calc(var(--clair-espacement-3v) / 2);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+}
+
+.carte .groupeNom {
+  max-width: none;
+}
+
+.carte .pastille {
+  width: var(--clair-espacement-2v);
+  height: var(--clair-espacement-2v);
+}
+
+.valeur {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  text-align: end;
+}
+
+.chiffre {
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  font-weight: 700;
+}
+
+.libelle {
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.cartePartage {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+/* Élu mis en avant : fond et liseré bleus, plus marqués à l'arrivée. */
+.tableau tr[data-en-avant],
+.carte[data-en-avant] {
+  background: color-mix(in srgb, var(--clair-fond-action) 5%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--clair-fond-action) 40%, transparent);
+  animation: arrivee 2.4s ease-out;
+}
+
+@keyframes arrivee {
+  0%,
+  70% {
+    background: color-mix(in srgb, var(--clair-fond-action) 15%, transparent);
+    box-shadow: inset 0 0 0 2px var(--clair-fond-action);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tableau tr[data-en-avant],
+  .carte[data-en-avant] {
+    animation: none;
+  }
+}

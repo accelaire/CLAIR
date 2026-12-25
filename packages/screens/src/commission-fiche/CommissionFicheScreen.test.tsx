@@ -75,7 +75,7 @@ describe("CommissionFicheScreen", () => {
       { routes: routes(), pathname: BASE },
     );
     expect(queryByRole("link", { name: /Alex Ancien/ })).not.toBeInTheDocument();
-    fireEvent.click(getByRole("button", { name: /anciens membres/ }));
+    fireEvent.click(getByRole("button", { name: /anciens membres/i }));
     expect(getByRole("link", { name: /Alex Ancien/ })).toBeInTheDocument();
   });
 
@@ -106,9 +106,9 @@ describe("CommissionFicheScreen", () => {
       "href",
       "https://www.assemblee-nationale.fr/dyn/docs/CRCANREXEMPLE.html",
     );
-    fireEvent.click(getByRole("button", { name: /Voir l'autre point/ }));
+    fireEvent.click(getByRole("button", { name: /1 autre point/ }));
     expect(getByText("Questions diverses")).toBeInTheDocument();
-    expect(getByRole("link", { name: /Suivant/ })).toHaveAttribute(
+    expect(getByRole("link", { name: /Page suivante/ })).toHaveAttribute(
       "href",
       `${BASE}?tab=historique&page=2`,
     );
@@ -140,7 +140,9 @@ describe("CommissionFicheScreen", () => {
       />,
       { routes: routes(), pathname: BASE },
     );
-    expect(getByText("Aucune réunion à venir enregistrée")).toBeInTheDocument();
+    expect(
+      getByText("Aucune réunion à venir enregistrée pour cette commission."),
+    ).toBeInTheDocument();
   });
 
   it("n'a que des séances pour l'hémicycle", () => {

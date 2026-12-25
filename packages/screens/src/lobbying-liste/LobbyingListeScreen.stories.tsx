@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { enErreur, jamais, parametresEcran } from "../story-utils.ts";
 import {
-  actionExemple,
+  activitesListees,
   lobbyisteExemple,
   lobbyisteExemple2,
   pageLobbyistes,
@@ -16,7 +16,7 @@ const routes = {
   [PATH]: pageLobbyistes([lobbyisteExemple, lobbyisteExemple2], { totalPages: 3 }),
   [`${PATH}/secteurs`]: secteursExemple,
   [`${PATH}/stats`]: statsExemple,
-  [`${PATH}/actions/recent`]: { data: [actionExemple] },
+  [`${PATH}/activites/recentes`]: { data: activitesListees.slice(0, 1) },
 };
 const navigate = fn();
 
@@ -30,7 +30,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Route `/lobbying`. Chiffres du répertoire des représentants d'intérêts, dernières actions déclarées, puis la liste filtrable et triée des représentants. Données fictives.",
+          "Route `/lobbying`. Chiffres du répertoire des représentants d'intérêts, dernières activités déclarées, puis la liste filtrable et triée des représentants. Données fictives.",
       },
     },
   },
@@ -69,7 +69,7 @@ export const FiltreSecteur: Story = {
 export const Chargement: Story = {
   parameters: parametresEcran(PATH, { ...routes, [PATH]: jamais }),
   play: async ({ canvasElement }) => {
-    // Les chiffres et les dernières actions ont aussi leur état de chargement.
+    // Les chiffres et les dernières activités ont aussi leur état de chargement.
     const statuts = within(canvasElement).getAllByRole("status");
     await expect(statuts.map((statut) => statut.textContent).join(" ")).toContain(
       "Chargement des représentants",

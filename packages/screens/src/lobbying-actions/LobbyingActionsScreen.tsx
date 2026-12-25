@@ -2,51 +2,50 @@
 
 import { useApiQuery } from "@clair/api-client";
 import {
+  type ActiviteListee,
+  type ActivitesListeesPage,
   LOBBYING_CIBLE_LIBELLES,
-  LOBBYING_CIBLES,
-  type LobbyingActionsPage,
   type LobbyingSecteur,
-  pageOf,
 } from "@clair/data";
 import {
   type ActiveFilter,
-  Button,
   buildHref,
   Container,
   DateRangePicker,
   EmptyState,
-  ErrorState,
   FilterBar,
   Link,
-  LoadingState,
   MultiSelectFilter,
   PageHeader,
-  Pagination,
   SearchInput,
-  SortSelect,
   useNavigation,
 } from "@clair/ui";
 import { NativeSelect } from "@mantine/core";
-import { ActionLobbying } from "../lobbying-liste/ActionLobbying.tsx";
-import { cibleLibelle, formatJour } from "../lobbying-liste/format.ts";
+import { ArrowLeft, Briefcase } from "lucide-react";
+import { ResultatsDeListe } from "../shared/liste-continue/ResultatsDeListe.tsx";
+import { useListeContinue } from "../shared/liste-continue/useListeContinue.ts";
+import { formatJour } from "../shared/lobbying/lobbying.ts";
+import { pluriel } from "../shared/scrutins.ts";
 import type { ScreenProps } from "../shared/types.ts";
+import { ActiviteAvecAuteur } from "./ActiviteAvecAuteur.tsx";
 import classes from "./LobbyingActionsScreen.module.css";
 import {
-  actionsQueryOf,
+  activitesQueryOf,
   aDesFiltres,
+  CIBLES_FILTRE,
   type LobbyingActionsParams,
   lobbyingActionsParamsOf,
   parseLobbyingActionsParams,
   TEXTES_VISES,
 } from "./params.ts";
 
-export type LobbyingActionsScreenProps = ScreenProps<LobbyingActionsPage>;
+export type LobbyingActionsScreenProps = ScreenProps<ActivitesListeesPage>;
 
 const TRIS = [
-  { value: "dateDebut-desc", label: "Date (récentes d'abord)" },
-  { value: "dateDebut-asc", label: "Date (anciennes d'abord)" },
-  { value: "lobbyiste-asc", label: "Représentant (A → Z)" },
-  { value: "lobbyiste-desc", label: "Représentant (Z → A)" },
+  { value: "dateDebut-desc", label: "Publication (récentes en premier)" },
+  { value: "dateDebut-asc", label: "Publication (anciennes en premier)" },
+  { value: "lobbyiste-asc", label: "Lobbyiste (A → Z)" },
+  { value: "lobbyiste-desc", label: "Lobbyiste (Z → A)" },
 ];
 
 const SANS_FILTRE: Partial<LobbyingActionsParams> = {
@@ -60,10 +59,9 @@ const SANS_FILTRE: Partial<LobbyingActionsParams> = {
 const jourCourt = (jour: string) => formatJour(`${jour}T12:00:00Z`);
 
 /**
- * Toutes les actions de lobbying déclarées à la HATVP : recherche (objet, représentant, texte
- * visé), cible, texte visé, secteurs, période, tri et pagination en liens. L'état vit dans
- * l'URL avec les clés de apps/web. Remplace `app/lobbying/actions/page.tsx` de apps/web (le
- * défilement infini devient une pagination).
+ * Toutes les activités de lobbying déclarées à la HATVP : recherche (objet, organisation),
+ * responsables et décisions visés, domaines, date de publication, tri et défilement continu. L'état vit dans
+ * l'URL avec les clés de apps/web. Remplace `app/lobbying/actions/page.tsx` de apps/web.
  */
 export const LobbyingActionsScreen = ({
   params: rawParams,
@@ -71,9 +69,12 @@ export const LobbyingActionsScreen = ({
 }: LobbyingActionsScreenProps) => {
   const { navigate, pathname } = useNavigation();
   const params = parseLobbyingActionsParams(rawParams);
-  const query = useApiQuery<LobbyingActionsPage>("/lobbying/actions", actionsQueryOf(params), {
-    initialData,
-  });
+  const liste = useListeContinue<ActiviteListee, ActivitesListeesPage>(
+    "/lobbying/activites",
+    activitesQueryOf(params),
+    { initialData },
+  );
+  const { elements: activites, total } = liste;
   const secteursQuery = useApiQuery<{ data: LobbyingSecteur[] }>("/lobbying/secteurs");
   const secteurs = (secteursQuery.data?.data ?? []).filter((secteur) => secteur.actionsCount > 0);
   const nomSecteur = (slug: string) => secteurs.find((item) => item.slug === slug)?.name ?? slug;
@@ -89,7 +90,7 @@ export const LobbyingActionsScreen = ({
       ? [
           {
             id: `cible=${params.cible}`,
-            label: `Cible : ${cibleLibelle(params.cible)}`,
+            label: `Responsables visés : ${LOBBYING_CIBLE_LIBELLES[params.cible]}`,
             onRemove: () => update({ cible: "" }),
           },
         ]
@@ -98,21 +99,21 @@ export const LobbyingActionsScreen = ({
       ? [
           {
             id: `texteVise=${texteVise.value}`,
-            label: `Texte visé : ${texteVise.label}`,
+            label: `Décision visée : ${texteVise.label}`,
             onRemove: () => update({ texteVise: "" }),
           },
         ]
       : []),
     ...params.secteurs.map((slug) => ({
       id: `secteurs=${slug}`,
-      label: `Secteur : ${nomSecteur(slug)}`,
+      label: `Domaine : ${nomSecteur(slug)}`,
       onRemove: () => update({ secteurs: params.secteurs.filter((item) => item !== slug) }),
     })),
     ...(params.dateFrom || params.dateTo
       ? [
           {
             id: "periode",
-            label: `Période${params.dateFrom ? ` du ${jourCourt(params.dateFrom)}` : ""}${
+            label: `Publication${params.dateFrom ? ` du ${jourCourt(params.dateFrom)}` : ""}${
               params.dateTo ? ` au ${jourCourt(params.dateTo)}` : ""
             }`,
             onRemove: () => update({ dateFrom: "", dateTo: "" }),
@@ -121,41 +122,25 @@ export const LobbyingActionsScreen = ({
       : []),
   ];
 
-  const page = query.data ? pageOf(query.data) : null;
   const filtre = aDesFiltres(params);
 
   return (
     <Container className={classes.page}>
+      <Link href="/lobbying" className={classes.retour}>
+        <ArrowLeft aria-hidden="true" />
+        Retour au lobbying
+      </Link>
       <PageHeader
-        breadcrumb={[
-          { label: "Accueil", href: "/" },
-          { label: "Lobbying", href: "/lobbying" },
-          { label: "Actions de lobbying" },
-        ]}
-        title="Actions de lobbying"
-        description={
-          <>
-            <p className={classes.lead}>
-              Toutes les actions de représentation d'intérêts déclarées à la Haute Autorité pour la
-              transparence de la vie publique (HATVP).
-            </p>
-            <p className={classes.sources}>
-              Source :{" "}
-              <Link href="https://www.hatvp.fr/le-repertoire/" external>
-                hatvp.fr
-              </Link>{" "}
-              · <Link href="/comprendre/lobbying">Comprendre le lobbying</Link>
-            </p>
-          </>
-        }
+        title="Activités de lobbying"
+        description="Toutes les activités de lobbying déclarées auprès de la HATVP"
       />
 
       <FilterBar
-        label="Filtrer les actions"
+        label="Filtrer les activités"
         search={
           <SearchInput
-            aria-label="Rechercher une action ou un représentant"
-            placeholder="Rechercher une action, un représentant…"
+            aria-label="Rechercher une activité ou une organisation"
+            placeholder="Rechercher une activité, une organisation..."
             value={params.search}
             debounceMs={300}
             onChange={(search) => update({ search })}
@@ -165,30 +150,31 @@ export const LobbyingActionsScreen = ({
         onReset={() => update(SANS_FILTRE)}
       >
         <NativeSelect
-          label="Cible"
+          label="Responsables visés"
           value={params.cible}
           onChange={(event) => {
             const cible = event.currentTarget.value;
-            update({ cible: LOBBYING_CIBLES.find((valeur) => valeur === cible) ?? "" });
+            update({ cible: CIBLES_FILTRE.find((valeur) => valeur === cible) ?? "" });
           }}
           data={[
-            { value: "", label: "Toutes les cibles" },
-            ...LOBBYING_CIBLES.map((cible) => ({
+            { value: "", label: "Tous les responsables visés" },
+            ...CIBLES_FILTRE.map((cible) => ({
               value: cible,
               label: LOBBYING_CIBLE_LIBELLES[cible],
             })),
           ]}
         />
         <NativeSelect
-          label="Texte visé"
+          label="Décision visée"
           value={params.texteVise}
           onChange={(event) => update({ texteVise: event.currentTarget.value })}
-          data={[{ value: "", label: "Tous les textes" }, ...TEXTES_VISES]}
+          data={[{ value: "", label: "Toutes les décisions visées" }, ...TEXTES_VISES]}
         />
         {secteurs.length > 0 ? (
           <MultiSelectFilter
-            label="Secteurs"
-            placeholder="Tous les secteurs"
+            label="Domaines"
+            placeholder="Tous les domaines"
+            plural="domaines"
             options={secteurs.map((secteur) => ({
               value: secteur.slug,
               label: secteur.name,
@@ -197,15 +183,15 @@ export const LobbyingActionsScreen = ({
             value={params.secteurs}
             onChange={(valeurs) => update({ secteurs: valeurs })}
             countLabel={(count) =>
-              `${count} secteur${count > 1 ? "s" : ""} choisi${count > 1 ? "s" : ""}`
+              `${count} domaine${count > 1 ? "s" : ""} choisi${count > 1 ? "s" : ""}`
             }
           />
         ) : null}
-        <SortSelect
+        <NativeSelect
           label="Trier par"
           value={`${params.sort}-${params.order}`}
-          options={TRIS}
-          onChange={(value) => {
+          data={TRIS}
+          onChange={({ currentTarget: { value } }) => {
             const [sort, order] = value.split("-");
             update({
               sort: sort === "lobbyiste" ? "lobbyiste" : "dateDebut",
@@ -214,62 +200,54 @@ export const LobbyingActionsScreen = ({
           }}
         />
         <DateRangePicker
-          label="Période"
-          placeholder="Filtrer par période"
+          label="Date de publication"
+          placeholder="Filtrer par date de publication"
           value={{ from: params.dateFrom || null, to: params.dateTo || null }}
           onChange={({ from, to }) => update({ dateFrom: from ?? "", dateTo: to ?? "" })}
         />
       </FilterBar>
 
       <section aria-label="Résultats" className={classes.results}>
-        {query.isPending ? (
-          <LoadingState label="Chargement des actions…" variant="skeleton" lines={6} />
-        ) : query.isError ? (
-          <ErrorState
-            message="Les actions n'ont pas pu être chargées. Vérifiez votre connexion puis réessayez."
-            onRetry={() => query.refetch()}
-          />
-        ) : page && page.items.length > 0 ? (
-          <>
-            <p className={classes.count} aria-live="polite">
-              {page.total.toLocaleString("fr-FR")} action{page.total > 1 ? "s" : ""} de lobbying
-              {filtre ? " correspondant aux filtres" : ""}
-            </p>
-            <ul className={classes.list}>
-              {page.items.map((action) => (
-                <ActionLobbying
-                  key={action.id}
-                  action={action}
-                  lobbyiste={action.lobbyiste}
-                  titleAs="h2"
-                  maxSecteurs={4}
-                />
-              ))}
-            </ul>
-            <Pagination
-              page={page.page}
-              total={page.totalPages}
-              hrefFor={hrefFor}
-              label="Pages d'actions de lobbying"
+        <ResultatsDeListe
+          liste={liste}
+          hrefFor={hrefFor}
+          textes={{
+            chargement: "Chargement des activités…",
+            erreur: "Une erreur est survenue lors du chargement des activités.",
+            fin: "Toutes les activités ont été chargées",
+            affiches: ["activité affichée", "activités affichées"],
+          }}
+          compte={
+            <>
+              {pluriel(total, "activité déclarée", "activités déclarées")}
+              {filtre ? (
+                <span className="clair-visually-hidden"> correspondant aux filtres</span>
+              ) : null}
+            </>
+          }
+          serree
+          vide={
+            <EmptyState
+              icon={<Briefcase />}
+              title="Aucune activité trouvée"
+              action={
+                filtre ? (
+                  <button
+                    type="button"
+                    className={classes.effacer}
+                    onClick={() => update({ ...SANS_FILTRE, search: "" })}
+                  >
+                    Effacer les filtres
+                  </button>
+                ) : undefined
+              }
             />
-          </>
-        ) : (
-          <EmptyState
-            title="Aucune action trouvée"
-            description={
-              filtre
-                ? "Aucune action ne correspond à ces critères. Modifiez ou retirez des filtres."
-                : "Aucune action de lobbying n'est disponible pour le moment."
-            }
-            action={
-              filtre ? (
-                <Button variant="secondaire" onClick={() => update({ ...SANS_FILTRE, search: "" })}>
-                  Effacer les filtres
-                </Button>
-              ) : undefined
-            }
-          />
-        )}
+          }
+        >
+          {activites.map((activite) => (
+            <ActiviteAvecAuteur key={activite.id} activite={activite} />
+          ))}
+        </ResultatsDeListe>
       </section>
     </Container>
   );

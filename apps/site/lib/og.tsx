@@ -1,5 +1,5 @@
 import "server-only";
-import { chartPalette, colors, palette } from "@clair/theme/tokens";
+import { imagePartage } from "@clair/theme/tokens";
 import { ImageResponse } from "next/og";
 import type { ReactNode } from "react";
 
@@ -8,30 +8,17 @@ import type { ReactNode } from "react";
  * CLAIR.vote, un badge de rubrique, le titre et quelques chiffres.
  *
  * Satori (le moteur de `next/og`) ne lit pas les variables CSS : les couleurs viennent des
- * tokens de `@clair/theme` (thème sombre), jamais de valeurs écrites ici.
+ * tokens de `@clair/theme`, jamais de valeurs écrites ici.
  */
 
 export const OG_SIZE = { width: 1200, height: 630 };
 export const OG_CONTENT_TYPE = "image/png";
 
-const sombre = colors.sombre;
-
-/** Couleurs des images, toutes issues des tokens. */
+/** Couleurs des images, celles d'apps/web (tokens `imagePartage`). */
 export const OG_COULEURS = {
-  marque: sombre["texte-action"],
-  titre: sombre["texte-titre"],
-  texte: palette["ardoise-200"],
-  mention: sombre["texte-mention"],
-  pastille: sombre["fond-neutre"],
-  neutre: sombre["statut-neutre"],
-  scrutins: chartPalette[0],
-  textes: chartPalette[1],
-  agenda: sombre["statut-succes"],
-  lobbying: sombre["statut-avertissement"],
-  succes: sombre["statut-succes"],
-  erreur: sombre["statut-erreur"],
-  info: sombre["statut-info"],
-  avertissement: sombre["statut-avertissement"],
+  ...imagePartage,
+  scrutins: imagePartage.marque,
+  info: imagePartage.marque,
 } as const;
 
 /**
@@ -107,8 +94,8 @@ export const OgLayout = ({
       flexDirection: "column",
       justifyContent: "space-between",
       padding: "60px 64px",
-      background: `linear-gradient(145deg, ${palette["nuit-950"]} 0%, ${palette["nuit-800"]} 100%)`,
-      color: OG_COULEURS.titre,
+      background: `linear-gradient(145deg, ${OG_COULEURS.fondDebut} 0%, ${OG_COULEURS.fondFin} 100%)`,
+      color: OG_COULEURS.blanc,
       fontFamily: "Inter, sans-serif",
     }}
   >
@@ -146,7 +133,7 @@ export const OgLayout = ({
       {children}
     </div>
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
-      <span style={{ fontSize: "20px", color: OG_COULEURS.mention }}>
+      <span style={{ fontSize: "20px", color: OG_COULEURS.signature }}>
         Transparence politique en France
       </span>
       <span style={{ fontSize: "28px", fontWeight: 700, color: OG_COULEURS.marque }}>
@@ -180,19 +167,31 @@ export const OgStat = ({ label, value }: { label: string; value: string }) => (
 export const OgPage = ({
   badge,
   badgeColor,
+  surtitre,
   titre,
   sousTitre,
   stats,
 }: {
   badge: string;
   badgeColor?: string;
+  /** Au-dessus du titre, dans la couleur du badge (la date d'un scrutin). */
+  surtitre?: string;
   titre: string;
   sousTitre: string;
   stats?: { label: string; value: string }[];
 }) => (
   <OgLayout badge={badge} badgeColor={badgeColor}>
     <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-      <span style={{ fontSize: "64px", fontWeight: 700, lineHeight: 1.15 }}>{titre}</span>
+      {surtitre ? (
+        <span style={{ fontSize: "28px", color: badgeColor ?? OG_COULEURS.marque }}>
+          {surtitre}
+        </span>
+      ) : null}
+      <span
+        style={{ fontSize: "64px", fontWeight: 700, color: OG_COULEURS.titre, lineHeight: 1.15 }}
+      >
+        {titre}
+      </span>
       <span
         style={{ fontSize: "32px", color: OG_COULEURS.texte, lineHeight: 1.3, maxWidth: "900px" }}
       >

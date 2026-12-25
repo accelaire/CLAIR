@@ -1,0 +1,76 @@
+.carte {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-4v);
+  padding: var(--clair-espacement-4v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: var(--clair-fond-surface);
+}
+
+.contenu {
+  flex: 1;
+  min-width: 0;
+}
+
+.auteur {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-3v);
+  padding-top: var(--clair-espacement-3v);
+  border-top: var(--clair-trait-defaut);
+  text-decoration: none;
+  color: var(--clair-texte-defaut);
+}
+
+.texte {
+  flex: 1;
+  min-width: 0;
+}
+
+.nom,
+.categorie {
+  display: block;
+}
+
+.nom {
+  overflow-wrap: break-word;
+  font-weight: 600;
+}
+
+.categorie {
+  margin-top: 2px;
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.fleche {
+  flex-shrink: 0;
+  width: var(--clair-espacement-4v);
+  height: var(--clair-espacement-4v);
+  color: var(--clair-texte-mention);
+}
+
+.auteur:hover .nom,
+.auteur:hover .fleche {
+  color: var(--clair-texte-action);
+}
+
+@media (min-width: 1024px) {
+  .carte {
+    flex-direction: row;
+    justify-content: space-between;
+  }
+
+  .auteur {
+    box-sizing: border-box;
+    flex-shrink: 0;
+    align-self: flex-start;
+    width: 280px;
+    padding-top: 0;
+    padding-left: var(--clair-espacement-4v);
+    border-top: 0;
+    border-left: var(--clair-trait-defaut);
+  }
+}

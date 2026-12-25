@@ -1,3 +1,4 @@
+import { fireEvent } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { renderScreen } from "../test-utils.tsx";
 import { AmendementsOnglet } from "./AmendementsOnglet.tsx";
@@ -26,6 +27,62 @@ describe("AmendementsOnglet", () => {
     );
     expect(queryByRole("link", { name: "Lire le débat de ce vote" })).toBeNull();
     expect(queryByRole("link", { name: "Voir dans la séance" })).toBeNull();
+  });
+});
+
+describe("AmendementsOnglet, séance", () => {
+  it("dit le parent, les sous-amendements et l'alinéa visé", () => {
+    const [amendement] = scrutinDetailExemple().amendements;
+    if (!amendement) throw new Error("fixture sans amendement");
+    const { getByRole, getByText } = renderScreen(
+      <AmendementsOnglet
+        scrutin={scrutinDetailExemple({
+          amendements: [
+            {
+              ...amendement,
+              alinea: "2",
+              sousAmendementsCount: 1,
+              amendementParent: {
+                id: "parent",
+                uid: "AMPARENT",
+                numero: "3",
+                auteurLibelle: "Mme Lou Prototype",
+              },
+            },
+          ],
+        })}
+      />,
+    );
+    expect(getByText("Article 1er, alinéa 2")).toBeInTheDocument();
+    expect(getByRole("link", { name: "l'amendement n°3 de Mme Lou Prototype" })).toHaveAttribute(
+      "href",
+      "/dossiers/DOSSIER-EXEMPLE?tab=amendements&amendement=AMPARENT",
+    );
+    expect(getByRole("button", { name: "1 sous-amendement" })).toBeInTheDocument();
+  });
+});
+
+describe("AmendementsOnglet, texte", () => {
+  it("déplie le texte, l'exposé et les signataires d'un amendement", () => {
+    const [amendement] = scrutinDetailExemple().amendements;
+    if (!amendement) throw new Error("fixture sans amendement");
+    const { getByRole, getByText, queryByText } = renderScreen(
+      <AmendementsOnglet
+        scrutin={scrutinDetailExemple({
+          amendements: [
+            { ...amendement, auteurLibelle: "Camille Exemple, Alex Fictif et Sacha Modele" },
+          ],
+        })}
+      />,
+    );
+    expect(getByText("par Camille Exemple et 2 cosignataires")).toBeInTheDocument();
+    expect(queryByText("Texte d'exemple du dispositif.")).toBeNull();
+    const bouton = getByRole("button", { name: "Lire le texte de l'amendement n°7" });
+    fireEvent.click(bouton);
+    expect(bouton).toHaveAttribute("aria-expanded", "true");
+    expect(getByText("Texte d'exemple du dispositif.")).toBeInTheDocument();
+    expect(getByText("Exposé d'exemple.")).toBeInTheDocument();
+    expect(getByText("Camille Exemple, Alex Fictif et Sacha Modele")).toBeInTheDocument();
   });
 });
 

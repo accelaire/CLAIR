@@ -1,8 +1,12 @@
 import type {
+  BilanPoste,
+  ComptesProjets,
+  CouvertureChiffres,
   DomaineMinisteriel,
   FonctionGouvernementale,
-  NatureProjet,
+  MembreGouvernement,
   PersonneGouvernement,
+  PhotoCommons,
   PosteMinisteriel,
   StadeProjet,
 } from "@clair/data";
@@ -19,15 +23,6 @@ export const LIBELLES_STADE: Record<StadeProjet, string> = {
   adopte: "adopté, pas encore promulgué",
   examine: "examiné, sans adoption définitive",
   depose: "déposé, jamais examiné en séance",
-};
-
-export const LIBELLES_NATURE: Record<NatureProjet, string> = {
-  ordinaire: "projet de loi",
-  ratification_ordonnance: "ratification d’ordonnance",
-  convention: "convention internationale",
-  finances: "loi de finances ou de financement de la sécurité sociale",
-  constitutionnelle: "révision constitutionnelle",
-  organique: "loi organique",
 };
 
 /** Pluriel simple : « 1 texte », « 3 textes ». */
@@ -110,9 +105,29 @@ export const de = (mot: string): string =>
 
 export const nomPersonne = (p: { prenom: string; nom: string }): string => `${p.prenom} ${p.nom}`;
 
-/** Fiche CLAIR d'un membre, quand il en a une. */
-export const lienFiche = (p: PersonneGouvernement): string | null =>
+/** Ce qu'il faut pour trouver la page d'une personne : sa fiche, sinon son slug de membre. */
+type AvecPage = {
+  parlementaire?: PersonneGouvernement["parlementaire"];
+  slug?: string | null;
+};
+
+/** Fiche de parlementaire d'une personne, quand elle en a une. */
+export const lienFiche = (p: AvecPage): string | null =>
   p.parlementaire ? parlementaireHref(p.parlementaire.chambre, p.parlementaire.slug) : null;
+
+/** Page d'une personne : sa fiche de parlementaire, sinon sa page de membre du Gouvernement. */
+export const lienPersonne = (p: AvecPage): string | null =>
+  lienFiche(p) ?? (p.slug ? `/gouvernements/membres/${p.slug}` : null);
+
+/** Photo de la fiche, sinon celle de Wikimedia Commons. */
+export const photoDe = (p: {
+  parlementaire?: { photoUrl: string | null } | null;
+  photo?: PhotoCommons | null;
+}): string | null => p.parlementaire?.photoUrl ?? p.photo?.url ?? null;
+
+/** Crédit d'une photo de Commons : « Photo : Autrice, CC BY-SA 4.0, Wikimedia Commons ». */
+export const creditPhoto = (photo: PhotoCommons): string =>
+  `Photo : ${photo.auteur ? `${photo.auteur}, ` : ""}${photo.licence}, Wikimedia Commons`;
 
 /** « Premier ministre » ou « Première ministre », selon la civilité publiée. */
 export const qualitePremierMinistre = (p: PersonneGouvernement): string =>
@@ -255,14 +270,14 @@ export type Etape = {
 export const etapes = (
   g: { dateDebut: string; dateFin: string | null },
   postes: readonly PosteMinisteriel[],
-): Etape[] => {
+): [Etape, ...Etape[]] => {
   const { nomination, changements: suite } = changements(g, postes);
   const premiere: Changement = nomination ?? {
     date: g.dateDebut,
     entrees: postes.filter((p) => p.dateDebut === g.dateDebut),
     sorties: [],
   };
-  return [premiere, ...suite].map((c, i) => {
+  const etapeDe = (c: Changement, i: number): Etape => {
     const sortants = new Set(c.sorties.map((p) => p.uid));
     const personnesSortantes = new Set(c.sorties.map((p) => p.membre.acteurUid));
     const mutations =
@@ -276,7 +291,8 @@ export const etapes = (
       sorties: c.sorties.filter((p) => !mutees.has(p.membre.acteurUid)),
       composition: compositionAu(postes, c.date).filter((p) => !sortants.has(p.uid)),
     };
-  });
+  };
+  return [etapeDe(premiere, 0), ...suite.map((c, i) => etapeDe(c, i + 1))];
 };
 
 /** Un remaniement nomme plusieurs personnes ; un départ ou un changement isolé n'en est pas un. */
@@ -365,3 +381,214 @@ export const fonctionEnCours = (
     gouvernement: f.gouvernement,
   };
 };
+
+/**
+ * Une entrée du parcours d'une personne au Gouvernement : un poste, ou plusieurs postes
+ * reconduits d'un gouvernement à l'autre (voir `regrouperPostes`).
+ */
+export type EntreeGouvernementale = {
+  /** Du plus récent au plus ancien ; le premier donne le libellé. */
+  postes: [FonctionGouvernementale, ...FonctionGouvernementale[]];
+  dateDebut: string;
+  dateFin: string | null;
+  /** Gouvernements traversés, du plus ancien au plus récent, sans doublon. */
+  gouvernements: Array<{ slug: string; nom: string }>;
+  /** Somme des bilans des postes ; `null` si aucun n'en a. */
+  bilan: BilanPoste | null;
+};
+
+/**
+ * Écart maximal, en jours, entre un poste et sa reconduction : la source clôt un poste à la
+ * démission du gouvernement et date le suivant de la nomination des ministres, des semaines après.
+ */
+const ECART_RECONDUCTION_JOURS = 45;
+
+/** Le poste `ancien` est reconduit dans `suivant`, qui commence après sa fin. */
+const seProlongeDans = (
+  ancien: FonctionGouvernementale,
+  suivant: FonctionGouvernementale,
+): boolean => {
+  if (suivant.type !== "poste_ministeriel" || ancien.type !== "poste_ministeriel") return false;
+  if (!suivant.domaine || suivant.domaine !== ancien.domaine) return false;
+  if (suivant.rangProtocolaire == null || suivant.rangProtocolaire !== ancien.rangProtocolaire) {
+    return false;
+  }
+  if (ancien.dateFin === null) return false;
+  const ecart =
+    (dateCivile(suivant.dateDebut).getTime() - dateCivile(ancien.dateFin).getTime()) / 86_400_000;
+  return ecart >= 0 && ecart <= ECART_RECONDUCTION_JOURS;
+};
+
+/**
+ * Les fonctions gouvernementales d'une personne, les postes reconduits regroupés : même domaine
+ * et même rang protocolaire, sans interruption de plus de 45 jours. Une présidence de la
+ * République n'est jamais regroupée. Du plus récent au plus ancien.
+ */
+export const regrouperPostes = (
+  fonctions: readonly FonctionGouvernementale[],
+): EntreeGouvernementale[] => {
+  const tries = [...fonctions].sort(
+    (a, b) => b.dateDebut.localeCompare(a.dateDebut) || a.uid.localeCompare(b.uid),
+  );
+  const groupes: Array<{
+    postes: [FonctionGouvernementale, ...FonctionGouvernementale[]];
+    plusAncien: FonctionGouvernementale;
+  }> = [];
+  for (const f of tries) {
+    const groupe = groupes.at(-1);
+    if (groupe && seProlongeDans(f, groupe.plusAncien)) {
+      groupe.postes.push(f);
+      groupe.plusAncien = f;
+    } else {
+      groupes.push({ postes: [f], plusAncien: f });
+    }
+  }
+  return groupes.map(({ postes, plusAncien }) => {
+    const gouvernements = new Map<string, { slug: string; nom: string }>();
+    for (const { gouvernement } of [...postes].reverse()) {
+      if (gouvernement && !gouvernements.has(gouvernement.slug)) {
+        gouvernements.set(gouvernement.slug, { slug: gouvernement.slug, nom: gouvernement.nom });
+      }
+    }
+    return {
+      postes,
+      dateDebut: plusAncien.dateDebut,
+      dateFin: postes[0].dateFin,
+      gouvernements: [...gouvernements.values()],
+      bilan: cumulerBilans(postes.map((p) => p.bilan)),
+    };
+  });
+};
+
+const cumulerComptes = (a: ComptesProjets, b: ComptesProjets): ComptesProjets => ({
+  total: a.total + b.total,
+  portes: a.portes + b.portes,
+  parNature: {
+    ordinaire: a.parNature.ordinaire + b.parNature.ordinaire,
+    ratification_ordonnance:
+      a.parNature.ratification_ordonnance + b.parNature.ratification_ordonnance,
+    convention: a.parNature.convention + b.parNature.convention,
+    finances: a.parNature.finances + b.parNature.finances,
+    constitutionnelle: a.parNature.constitutionnelle + b.parNature.constitutionnelle,
+    organique: a.parNature.organique + b.parNature.organique,
+  },
+  parStadePortes: {
+    promulgue: a.parStadePortes.promulgue + b.parStadePortes.promulgue,
+    adopte: a.parStadePortes.adopte + b.parStadePortes.adopte,
+    examine: a.parStadePortes.examine + b.parStadePortes.examine,
+    depose: a.parStadePortes.depose + b.parStadePortes.depose,
+  },
+});
+
+/** Couverture de postes réunis : partielle si l'une l'est, chaque périmètre cité une fois. */
+export const cumulerCouvertures = (
+  a: CouvertureChiffres | undefined,
+  b: CouvertureChiffres | undefined,
+): CouvertureChiffres | undefined => {
+  if (!a || !b) return a ?? b;
+  if (a.etat !== "partielle" && b.etat !== "partielle") return a.etat === "complete" ? a : b;
+  const morceaux = [a, b].flatMap((c) => c.perimetre?.split(" ; ") ?? []);
+  return { etat: "partielle", perimetre: [...new Set(morceaux)].join(" ; ") || null };
+};
+
+const concatener = <T>(a: T[] | undefined, b: T[] | undefined): T[] | undefined =>
+  a || b ? [...(a ?? []), ...(b ?? [])] : undefined;
+
+/**
+ * Somme de bilans de postes : comptes additionnés, listes mises bout à bout. Un projet de loi
+ * n'est signé que dans un poste à la fois : la somme ne le compte pas deux fois. `null` si aucun
+ * poste n'a de bilan.
+ */
+export const cumulerBilans = (
+  bilans: ReadonlyArray<BilanPoste | null | undefined>,
+): BilanPoste | null => {
+  const [premier, ...suite] = bilans.filter((b): b is BilanPoste => Boolean(b));
+  if (!premier) return null;
+  return suite.reduce<BilanPoste>(
+    (a, b) => ({
+      textes:
+        a.textes && b.textes
+          ? {
+              chefDeFile: cumulerComptes(a.textes.chefDeFile, b.textes.chefDeFile),
+              cosignataire: a.textes.cosignataire + b.textes.cosignataire,
+              liste: concatener(a.textes.liste, b.textes.liste),
+              couverture: cumulerCouvertures(a.textes.couverture, b.textes.couverture),
+            }
+          : (a.textes ?? b.textes),
+      reponses:
+        a.reponses && b.reponses
+          ? {
+              assemblee: a.reponses.assemblee + b.reponses.assemblee,
+              senat: a.reponses.senat + b.reponses.senat,
+            }
+          : (a.reponses ?? b.reponses),
+      premierMinistre:
+        a.premierMinistre && b.premierMinistre
+          ? {
+              engagements: a.premierMinistre.engagements + b.premierMinistre.engagements,
+              motions: a.premierMinistre.motions + b.premierMinistre.motions,
+              motionsAdoptees:
+                a.premierMinistre.motionsAdoptees + b.premierMinistre.motionsAdoptees,
+              listeEngagements: concatener(
+                a.premierMinistre.listeEngagements,
+                b.premierMinistre.listeEngagements,
+              ),
+              listeMotions: concatener(
+                a.premierMinistre.listeMotions,
+                b.premierMinistre.listeMotions,
+              ),
+            }
+          : (a.premierMinistre ?? b.premierMinistre),
+    }),
+    premier,
+  );
+};
+
+const plusRecent = <T extends { dateDebut: string }>(liste: readonly T[]): T | undefined =>
+  liste.reduce<T | undefined>(
+    (garde, x) => (garde && garde.dateDebut >= x.dateDebut ? garde : x),
+    undefined,
+  );
+
+/**
+ * Où ranger un membre dans le fil d'Ariane de sa page : sous sa fonction la plus récente, un
+ * gouvernement ou la présidence de la République (sa section de `/gouvernements`).
+ */
+export const rattachementDuMembre = (
+  m: Pick<MembreGouvernement, "postes" | "presidences">,
+): { nom: string; href: string } | null => {
+  const poste = plusRecent(m.postes.filter((p) => p.gouvernement !== null));
+  const presidence = plusRecent(m.presidences ?? []);
+  if (presidence && (!poste || presidence.dateDebut > poste.dateDebut)) {
+    return { nom: "Présidence de la République", href: `/gouvernements#${presidence.uid}` };
+  }
+  return poste?.gouvernement
+    ? {
+        nom: `Gouvernement ${poste.gouvernement.nom}`,
+        href: `/gouvernements/${poste.gouvernement.slug}`,
+      }
+    : null;
+};
+
+/** Postes et présidences d'un membre, sous la forme des fonctions d'une fiche de parlementaire. */
+export const fonctionsDuMembre = (m: MembreGouvernement): FonctionGouvernementale[] => [
+  ...(m.presidences ?? []).map(
+    (p): FonctionGouvernementale => ({
+      type: "presidence",
+      uid: p.uid,
+      qualite: m.civilite === "Mme" ? "Présidente de la République" : "Président de la République",
+      intitule: "Présidence de la République",
+      intituleCourt: null,
+      rangProtocolaire: null,
+      domaine: null,
+      dateDebut: p.dateDebut,
+      dateFin: p.dateFin,
+      gouvernement: null,
+      membreSlug: m.slug,
+      bilan: null,
+    }),
+  ),
+  ...m.postes.map(
+    (p): FonctionGouvernementale => ({ ...p, type: "poste_ministeriel", membreSlug: m.slug }),
+  ),
+];

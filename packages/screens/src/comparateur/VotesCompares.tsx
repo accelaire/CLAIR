@@ -2,22 +2,13 @@
 
 import { useApiQuery } from "@clair/api-client";
 import type { PageVotes, ParlementaireCompare, ScrutinDuVote } from "@clair/data";
+import { ErrorState, Link, LoadingState } from "@clair/ui";
+import { Calendar, Filter, Vote } from "lucide-react";
+import type { CSSProperties } from "react";
 import {
-  DataTable,
-  type DataTableColumn,
-  EmptyState,
-  ErrorState,
-  Link,
-  LoadingState,
-  SectionHeader,
-  VotePosition,
-} from "@clair/ui";
-import { Checkbox } from "@mantine/core";
-import {
-  formatDate,
   formatNombre,
+  libellePosition,
   libelleSort,
-  majuscule,
   positionDeVote,
   scrutinHref,
 } from "../shared/parlementaires/chambre.ts";
@@ -31,6 +22,23 @@ export type ScrutinCompare = {
   positions: Record<string, string>;
   divergent: boolean;
 };
+
+/** « 02/06/2026 ». */
+const jourCourt = (iso: string) =>
+  new Date(iso).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" });
+
+/** Position d'un élu sur un scrutin, en pilule. */
+const Position = ({ brute }: { brute: string | undefined }) =>
+  brute === undefined ? (
+    <span className={classes.sansVote}>
+      <span aria-hidden="true">—</span>
+      <span className="clair-visually-hidden">Pas de vote enregistré</span>
+    </span>
+  ) : (
+    <span className={classes.position} data-position={positionDeVote(brute) ?? "absent"}>
+      {libellePosition(brute)}
+    </span>
+  );
 
 /** Lignes affichées au plus. */
 const LIGNES_MAX = 50;
@@ -99,47 +107,35 @@ export const VotesCompares = ({
   );
   const lignes = divergents ? communs.filter((ligne) => ligne.divergent) : communs;
 
-  const colonnes: DataTableColumn<ScrutinCompare>[] = [
-    {
-      key: "scrutin",
-      header: "Scrutin",
-      rowHeader: true,
-      cell: ({ scrutin }) => (
-        <span className={classes.scrutin}>
-          <Link href={scrutinHref(scrutin)}>{majuscule(scrutin.titre)}</Link>
-          <span className={classes.meta}>
-            <time dateTime={scrutin.date}>{formatDate(scrutin.date)}</time> ·{" "}
-            {libelleSort(scrutin.sort)}
-          </span>
-        </span>
-      ),
-    },
-    ...elus.map(
-      (elu): DataTableColumn<ScrutinCompare> => ({
-        key: elu.slug,
-        header: `${elu.prenom.charAt(0)}. ${elu.nom}`,
-        cell: (ligne) => {
-          const brute = ligne.positions[elu.slug];
-          if (brute === undefined) return "—";
-          const position = positionDeVote(brute);
-          return position ? <VotePosition position={position} size="sm" /> : brute;
-        },
-      }),
-    ),
-  ];
+  const colonnes: CSSProperties & Record<`--${string}`, number> = { "--elus": elus.length };
+  const pret = !enCours && !enErreur;
 
   return (
     <section className={classes.section} aria-labelledby="votes-compares">
-      <SectionHeader
-        id="votes-compares"
-        title="Votes comparés"
-        description={`Scrutins votés par au moins deux des élus, parmi les ${VOTES_COMPARES} derniers votes de chacun.`}
-      />
-      <Checkbox
-        label="Uniquement les scrutins où les positions diffèrent"
-        checked={divergents}
-        onChange={(event) => onDivergentsChange(event.currentTarget.checked)}
-      />
+      <div className={classes.votesTete}>
+        <div className={classes.votesTitre}>
+          <h2 id="votes-compares" className={classes.titre} data-compact>
+            <Vote aria-hidden="true" />
+            Votes comparés
+          </h2>
+          {pret ? (
+            <span className={classes.compte} role="status">
+              ({formatNombre(lignes.length)} scrutin{lignes.length > 1 ? "s" : ""})
+            </span>
+          ) : null}
+        </div>
+        {pret ? (
+          <button
+            type="button"
+            className={classes.divergents}
+            aria-pressed={divergents}
+            onClick={() => onDivergentsChange(!divergents)}
+          >
+            <Filter aria-hidden="true" />
+            Divergents seulement
+          </button>
+        ) : null}
+      </div>
       {enCours ? (
         <LoadingState label="Chargement des votes…" variant="skeleton" lines={6} />
       ) : enErreur ? (
@@ -150,23 +146,65 @@ export const VotesCompares = ({
           }}
         />
       ) : lignes.length === 0 ? (
-        <EmptyState
-          title={divergents ? "Aucun scrutin où les positions diffèrent" : "Aucun scrutin commun"}
-        />
+        <p className={classes.vide}>
+          {divergents
+            ? "Aucun vote divergent trouvé entre ces parlementaires"
+            : "Aucun vote commun trouvé"}
+        </p>
       ) : (
-        <>
-          <p className={classes.meta} role="status">
-            {formatNombre(lignes.length)} scrutin{lignes.length > 1 ? "s" : ""}
-            {lignes.length > LIGNES_MAX ? `, les ${LIGNES_MAX} plus récents affichés` : null}
-          </p>
-          <DataTable
-            caption="Positions de vote par scrutin"
-            hideCaption
-            columns={colonnes}
-            rows={lignes.slice(0, LIGNES_MAX)}
-            getRowKey={(ligne) => ligne.scrutin.id}
-          />
-        </>
+        <div className={classes.votes}>
+          <table style={colonnes}>
+            <caption className="clair-visually-hidden">
+              Positions de vote par scrutin, parmi les {VOTES_COMPARES} derniers votes de chacun
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Scrutin</th>
+                {elus.map((elu) => (
+                  <th key={elu.slug} scope="col">
+                    <span aria-hidden="true">
+                      {elu.prenom.charAt(0)}. {elu.nom}
+                    </span>
+                    <span className="clair-visually-hidden">
+                      {elu.prenom} {elu.nom}
+                    </span>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {lignes.slice(0, LIGNES_MAX).map(({ scrutin, positions, divergent }) => (
+                <tr key={scrutin.id} data-divergent={divergent || undefined}>
+                  <th scope="row">
+                    <Link href={scrutinHref(scrutin)} className={classes.scrutin}>
+                      {scrutin.titre}
+                    </Link>
+                    <span className={classes.scrutinMeta}>
+                      <Calendar aria-hidden="true" />
+                      <time dateTime={scrutin.date}>{jourCourt(scrutin.date)}</time>
+                      <span
+                        className={classes.sort}
+                        data-position={/adopt/i.test(scrutin.sort) ? "pour" : "contre"}
+                      >
+                        {libelleSort(scrutin.sort)}
+                      </span>
+                    </span>
+                  </th>
+                  {elus.map((elu) => (
+                    <td key={elu.slug}>
+                      <Position brute={positions[elu.slug]} />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {lignes.length > LIGNES_MAX ? (
+            <p className={classes.limite}>
+              Affichage des {LIGNES_MAX} premiers scrutins sur {formatNombre(lignes.length)}
+            </p>
+          ) : null}
+        </div>
       )}
     </section>
   );

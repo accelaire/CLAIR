@@ -110,7 +110,7 @@ export const HemicycleAvantApres = ({
   );
 
   return (
-    <section className={classes.bloc} aria-labelledby="senat-avant-apres">
+    <section className={classes.bloc} data-serre aria-labelledby="senat-avant-apres">
       <div className={classes.blocEntete}>
         <h2 id="senat-avant-apres" className={classes.titreBloc}>
           Le Sénat avant et après le scrutin
@@ -152,7 +152,7 @@ export const HemicycleAvantApres = ({
         </figure>
       </div>
 
-      <table className={classes.tableau}>
+      <table className={classes.tableau} data-dense>
         <caption className="clair-visually-hidden">
           Sièges par famille politique, avant et après le scrutin
         </caption>

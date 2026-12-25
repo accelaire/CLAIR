@@ -1,16 +1,42 @@
+.ligne {
+  display: flex;
+  gap: var(--clair-espacement-3v);
+  align-items: flex-start;
+  padding: var(--clair-espacement-2v) var(--clair-espacement-3v);
+}
+
+/* Indigo de apps/web : aucun token, la teinte ne porte pas d'information. */
 .bascule {
+  --indigo: var(--clair-teinte-indigo-700);
   display: inline-flex;
+  box-sizing: border-box;
   flex-shrink: 0;
-  align-items: center;
   gap: var(--clair-espacement-1v);
-  padding: var(--clair-espacement-1v) var(--clair-espacement-2v);
-  border: var(--clair-trait-defaut);
+  align-items: center;
+  height: calc(var(--clair-espacement-1v) * 5);
+  margin-left: auto;
+  padding: 0 calc(var(--clair-espacement-1v) * 1.5);
+  border: 1px solid color-mix(in srgb, var(--indigo) 25%, transparent);
   border-radius: var(--clair-rayon-sm);
-  background: var(--clair-fond-surface);
-  color: var(--clair-texte-titre);
+  background: color-mix(in srgb, var(--indigo) 7%, transparent);
+  color: var(--indigo);
   font: inherit;
-  font-size: var(--clair-texte-sm-taille);
+  font-size: var(--clair-texte-xs-taille);
+  font-weight: 500;
+  line-height: var(--clair-texte-xs-interligne);
+  white-space: nowrap;
   cursor: pointer;
+}
+
+:global([data-mantine-color-scheme="dark"]) .bascule {
+  --indigo: var(--clair-teinte-indigo-300);
+
+  border-color: var(--clair-teinte-indigo-800);
+  background: color-mix(in srgb, var(--clair-teinte-indigo-950) 30%, transparent);
+}
+
+.bascule:hover {
+  background: color-mix(in srgb, var(--indigo) 14%, transparent);
 }
 
 .bascule:focus-visible {
@@ -19,8 +45,8 @@
 }
 
 .chevron {
-  width: var(--clair-espacement-4v);
-  height: var(--clair-espacement-4v);
+  width: var(--clair-espacement-3v);
+  height: var(--clair-espacement-3v);
   transition: transform 0.2s ease;
 }
 
@@ -38,9 +64,11 @@
   display: flex;
   flex-basis: 100%;
   flex-direction: column;
-  gap: var(--clair-espacement-2v);
+  gap: var(--clair-espacement-1v);
   margin: 0;
-  padding: 0;
+  padding: var(--clair-espacement-2v) var(--clair-espacement-3v);
+  border-top: var(--clair-trait-defaut);
+  background: color-mix(in srgb, var(--clair-fond-neutre) 20%, transparent);
   list-style: none;
 }
 
@@ -50,9 +78,30 @@
 
 .vote {
   display: flex;
-  flex-wrap: wrap;
+  gap: var(--clair-espacement-2v);
   align-items: center;
-  gap: var(--clair-espacement-1v) var(--clair-espacement-2v);
-  font-size: var(--clair-texte-sm-taille);
-  overflow-wrap: anywhere;
+  margin-inline: calc(var(--clair-espacement-1v) * -1);
+  padding: 2px var(--clair-espacement-1v);
+  border-radius: var(--clair-rayon-sm);
+  color: var(--clair-texte-mention);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  text-decoration: none;
+}
+
+.vote:hover {
+  background: color-mix(in srgb, var(--clair-fond-neutre) 60%, transparent);
+}
+
+.titre {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.voix {
+  flex-shrink: 0;
+  white-space: nowrap;
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useApiQuery } from "@clair/api-client";
-import { type DossierListItem, type DossiersFilters, type PageMeta, pageOf } from "@clair/data";
+import type { DossierListItem, DossiersFilters, PageMeta } from "@clair/data";
 import {
   type ActiveFilter,
   Button,
@@ -10,18 +10,18 @@ import {
   DateRangePicker,
   DossierCard,
   EmptyState,
-  ErrorState,
   FilterBar,
   Link,
-  LoadingState,
   PageHeader,
-  Pagination,
   SearchInput,
   STATUTS,
   useNavigation,
 } from "@clair/ui";
 import { NativeSelect } from "@mantine/core";
 import { ChambreSelect } from "../shared/filtres/ChambreSelect.tsx";
+import cadre from "../shared/liste-continue/PageDeListe.module.css";
+import { ResultatsDeListe } from "../shared/liste-continue/ResultatsDeListe.tsx";
+import { useListeContinue } from "../shared/liste-continue/useListeContinue.ts";
 import type { ScreenProps } from "../shared/types.ts";
 import classes from "./DossiersListeScreen.module.css";
 import {
@@ -56,8 +56,8 @@ const formatJour = (jour: string) =>
 
 /**
  * Liste des dossiers législatifs (ceux qui ont au moins un scrutin) : recherche, filtres
- * (chambre, état, origine du texte, procédure, période de dépôt) et pagination en liens. Tout
- * l'état vit dans l'URL, avec les mêmes clés que apps/web (`search`, `etat`, `gouvernement`,
+ * (chambre, état, origine du texte, procédure, période de dépôt) et liste à défilement continu,
+ * doublée de liens de pages. Tout l'état vit dans l'URL, avec les mêmes clés que apps/web (`search`, `etat`, `gouvernement`,
  * `chambre`, `procedureLibelle`, `dateFrom`, `dateTo`, `page`).
  */
 export const DossiersListeScreen = ({
@@ -66,9 +66,12 @@ export const DossiersListeScreen = ({
 }: DossiersListeScreenProps) => {
   const { navigate, pathname } = useNavigation();
   const params = parseDossiersListeParams(rawParams);
-  const query = useApiQuery<PageMeta<DossierListItem>>("/dossiers", dossiersQueryOf(params), {
-    initialData,
-  });
+  const liste = useListeContinue<DossierListItem>(
+    "/dossiers",
+    { ...dossiersQueryOf(params), page: params.page },
+    { initialData },
+  );
+  const { elements: dossiers, total } = liste;
   const filters = useApiQuery<DossiersFilters>("/dossiers/filters");
   const procedures = filters.data?.procedures ?? [];
 
@@ -127,26 +130,18 @@ export const DossiersListeScreen = ({
   /** Retire les filtres ; la recherche saisie est conservée. */
   const reset = () => update(SANS_FILTRE);
 
-  const page = query.data ? pageOf(query.data) : null;
-
   return (
-    <Container className={classes.page}>
+    <Container className={cadre.page}>
       <PageHeader
         breadcrumb={[{ label: "Accueil", href: "/" }, { label: "Dossiers législatifs" }]}
         title="Dossiers législatifs"
         description={
           <>
-            <p className={classes.lead}>
-              {page && page.total > 0 ? (
-                <>
-                  <span className="clair-chiffres">{page.total.toLocaleString("fr-FR")}</span>{" "}
-                  dossiers avec des scrutins associés
-                </>
-              ) : (
-                "Les projets et propositions de loi de l'Assemblée nationale et du Sénat qui ont fait l'objet d'un scrutin public."
-              )}
+            <p className={cadre.chapo}>
+              {total > 0 ? total.toLocaleString("fr-FR") : "—"}{" "}
+              {total === 1 ? "dossier" : "dossiers"} avec des scrutins associés
             </p>
-            <p className={classes.sources}>
+            <p className={cadre.sources}>
               Sources :{" "}
               <Link href="https://data.assemblee-nationale.fr" external>
                 data.assemblee-nationale.fr
@@ -231,65 +226,58 @@ export const DossiersListeScreen = ({
         />
       </FilterBar>
 
-      <section aria-label="Résultats" className={classes.results}>
-        {query.isPending ? (
-          <LoadingState label="Chargement des dossiers…" variant="skeleton" lines={6} />
-        ) : query.isError ? (
-          <ErrorState
-            message="Les dossiers n'ont pas pu être chargés. Vérifiez votre connexion puis réessayez."
-            onRetry={() => query.refetch()}
-          />
-        ) : page && page.items.length > 0 ? (
-          <>
-            <p className="clair-visually-hidden" aria-live="polite">
-              {page.total.toLocaleString("fr-FR")} dossier{page.total > 1 ? "s" : ""}
-              {aDesFiltres(params) ? " correspondant aux filtres" : ""}
-            </p>
-            <ul className={classes.list}>
-              {page.items.map((dossier) => (
-                <DossierCard
-                  key={dossier.id}
-                  as="li"
-                  titleAs="h2"
-                  href={`/dossiers/${encodeURIComponent(dossier.uid)}`}
-                  dossier={{
-                    titre: dossier.titre,
-                    procedureLibelle: dossier.procedureLibelle,
-                    etat: dossier.etat,
-                    chambre: dossier.chambre,
-                    dateDepot: dossier.dateDepot,
-                    lastScrutinDate: dossier.lastScrutinDate,
-                    nbScrutins: dossier._count.scrutins,
-                    nbAmendements: dossier._count.amendements,
-                    loiNumero: dossier.loiNumero,
-                  }}
-                />
-              ))}
-            </ul>
-            <Pagination
-              page={page.page}
-              total={page.totalPages}
-              hrefFor={hrefFor}
-              label="Pages de dossiers"
+      <section aria-label="Résultats" className={cadre.resultats}>
+        <ResultatsDeListe
+          liste={liste}
+          hrefFor={hrefFor}
+          textes={{
+            chargement: "Chargement des dossiers…",
+            erreur: "Une erreur est survenue lors du chargement des dossiers.",
+            fin: "Tous les dossiers ont été chargés",
+            affiches: ["dossier affiché", "dossiers affichés"],
+          }}
+          pages={!aDesFiltres(params) && "Pages de dossiers"}
+          vide={
+            <EmptyState
+              title="Aucun dossier trouvé"
+              description={
+                aDesFiltres(params)
+                  ? "Aucun dossier ne correspond à ces critères. Modifiez ou retirez des filtres."
+                  : "Aucun dossier législatif avec scrutin n'est disponible pour le moment."
+              }
+              action={
+                aDesFiltres(params) ? (
+                  <Button
+                    variant="secondaire"
+                    onClick={() => update({ ...SANS_FILTRE, search: "" })}
+                  >
+                    Effacer les filtres
+                  </Button>
+                ) : undefined
+              }
             />
-          </>
-        ) : (
-          <EmptyState
-            title="Aucun dossier trouvé"
-            description={
-              aDesFiltres(params)
-                ? "Aucun dossier ne correspond à ces critères. Modifiez ou retirez des filtres."
-                : "Aucun dossier législatif avec scrutin n'est disponible pour le moment."
-            }
-            action={
-              aDesFiltres(params) ? (
-                <Button variant="secondaire" onClick={() => update({ ...SANS_FILTRE, search: "" })}>
-                  Effacer les filtres
-                </Button>
-              ) : undefined
-            }
-          />
-        )}
+          }
+        >
+          {dossiers.map((dossier) => (
+            <DossierCard
+              key={dossier.id}
+              as="li"
+              titleAs="h2"
+              href={`/dossiers/${encodeURIComponent(dossier.uid)}`}
+              dossier={{
+                titre: dossier.titre,
+                procedureLibelle: dossier.procedureLibelle,
+                etat: dossier.etat,
+                chambre: dossier.chambre,
+                dateDepot: dossier.dateDepot,
+                lastScrutinDate: dossier.lastScrutinDate,
+                nbScrutins: dossier._count.scrutins,
+                nbAmendements: dossier._count.amendements,
+                loiNumero: dossier.loiNumero,
+              }}
+            />
+          ))}
+        </ResultatsDeListe>
       </section>
     </Container>
   );

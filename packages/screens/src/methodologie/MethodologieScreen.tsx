@@ -1,185 +1,165 @@
-import { Callout, Card, Container, Link, PageHeader, SectionHeader } from "@clair/ui";
+import { Container } from "@clair/ui";
+import { ExternalLink } from "lucide-react";
 import editorial from "../shared/editorial/Editorial.module.css";
-import { Blocks } from "../shared/rich-text/RichText.tsx";
+import { RichText } from "../shared/rich-text/RichText.tsx";
 import {
-  aiTechnology,
-  collectProcess,
-  complementarySources,
-  dataModel,
-  enrichedData,
-  hatvpNote,
+  type BlocListe,
+  type BlocMethodologie,
+  type CarteMethodologie,
   limitations,
-  reliabilityGuarantees,
-  sources,
-  stack,
-  updateFrequency,
+  sections,
 } from "./contenu.ts";
 import classes from "./MethodologieScreen.module.css";
 
-/** Sections de la page, dans l'ordre : ancre et titre du sommaire. */
-const SOMMAIRE = [
-  { ancre: "sources", titre: "Sources de données" },
-  { ancre: "synchronisation", titre: "Synchronisation des données" },
-  { ancre: "enrichissement-ia", titre: "Enrichissement par intelligence artificielle" },
-  { ancre: "modele", titre: "Modèle de données" },
-  { ancre: "stack", titre: "Stack technique" },
-  { ancre: "limitations", titre: "Limitations et transparence" },
-];
+const Liste = ({ bloc }: { bloc: BlocListe }) => {
+  const Balise = bloc.puces === "numero" ? "ol" : "ul";
+  return (
+    <Balise
+      className={classes.liste}
+      data-puces={bloc.puces}
+      data-haut={bloc.haut}
+      data-ecart={bloc.ecart}
+    >
+      {bloc.items.map((item, index) => (
+        <li key={index}>
+          <RichText text={item} />
+        </li>
+      ))}
+    </Balise>
+  );
+};
+
+const Bloc = ({ bloc }: { bloc: BlocMethodologie }) => {
+  switch (bloc.type) {
+    case "texte":
+      return (
+        <p className={classes.texte} data-haut={bloc.haut}>
+          <RichText text={bloc.texte} />
+        </p>
+      );
+    case "liste":
+      return <Liste bloc={bloc} />;
+    case "donnees":
+      return (
+        <div>
+          <p className={classes.intitule}>{bloc.titre}</p>
+          <Liste bloc={bloc.liste} />
+        </div>
+      );
+    case "format":
+      return (
+        <p className={classes.texte}>
+          <span className={classes.intitule}>Format :</span> {bloc.texte}
+        </p>
+      );
+    case "note":
+      return (
+        <div className={classes.note}>
+          <h4 className={classes.noteTitre}>{bloc.titre}</h4>
+          {bloc.blocs.map((contenu, index) => (
+            <Bloc key={index} bloc={contenu} />
+          ))}
+        </div>
+      );
+  }
+};
+
+/** Source de données : titre et lien dans un bandeau, contenu dessous. */
+const Source = ({ carte }: { carte: CarteMethodologie }) => (
+  <li id={carte.id} className={classes.source}>
+    <h3 className={`${editorial.carteTitre} ${classes.sourceTitre}`}>
+      {carte.titre}
+      {carte.lien ? (
+        <a
+          href={carte.lien}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`${carte.titre} : ouvrir le site (nouvelle fenêtre)`}
+        >
+          <ExternalLink aria-hidden="true" />
+        </a>
+      ) : null}
+    </h3>
+    <div className={classes.sourceCorps}>
+      {carte.blocs.map((bloc, index) => (
+        <Bloc key={index} bloc={bloc} />
+      ))}
+    </div>
+  </li>
+);
+
+const Carte = ({ carte }: { carte: CarteMethodologie }) => (
+  <li className={classes.carte} data-ton={carte.ton}>
+    <h3 className={editorial.carteTitre}>{carte.titre}</h3>
+    {carte.blocs.map((bloc, index) => (
+      <Bloc key={index} bloc={bloc} />
+    ))}
+  </li>
+);
+
+const COLONNES = { sources: undefined, pile: undefined, deux: "2", trois: "3" } as const;
 
 /**
  * Page « Méthodologie » : sources officielles, synchronisation, enrichissement par IA (donnée
- * générée, distinguée de la donnée officielle), modèle de données, stack et limites.
- * Un sommaire en tête mène à chaque section. Les ancres `#hatvp` et `#enrichissement-ia` sont
- * citées par d'autres pages.
+ * générée, distinguée de la donnée officielle), modèle de données, règles de chaque rubrique et
+ * limites. Les ancres (`#hatvp`, `#enrichissement-ia`, `#questions`…) sont citées par d'autres pages.
  */
 export const MethodologieScreen = () => (
-  <Container size="etroit" className={editorial.page}>
-    <PageHeader
-      title="Méthodologie"
-      description="CLAIR agrège des données publiques provenant de sources officielles. Cette page explique comment nous collectons, structurons et présentons ces informations."
-    />
+  <Container className={editorial.page}>
+    <header className={classes.tete}>
+      <h1 className={editorial.titreTexte}>Méthodologie</h1>
+      <p>
+        CLAIR agrège des données publiques provenant de sources officielles. Cette page explique
+        comment nous collectons, structurons et présentons ces informations.
+      </p>
+    </header>
 
-    <nav aria-labelledby="sommaire" className={classes.toc}>
-      <h2 id="sommaire" className={classes.tocTitle}>
-        Sommaire
+    {sections.map((section) => {
+      const Icone = section.icone;
+      return (
+        <section
+          key={section.id}
+          id={section.id}
+          className={`${editorial.section} ${classes.section}`}
+          aria-labelledby={`${section.id}-titre`}
+        >
+          <h2 id={`${section.id}-titre`} className={`${editorial.titreSection} ${classes.titre}`}>
+            <Icone aria-hidden="true" />
+            {section.titre}
+          </h2>
+          <p className={classes.intro}>{section.intro}</p>
+          <ul
+            className={editorial.grille}
+            data-columns={COLONNES[section.disposition]}
+            data-disposition={section.disposition}
+          >
+            {section.cartes.map((carte) =>
+              section.disposition === "sources" ? (
+                <Source key={carte.titre} carte={carte} />
+              ) : (
+                <Carte key={carte.titre} carte={carte} />
+              ),
+            )}
+          </ul>
+        </section>
+      );
+    })}
+
+    <section
+      id="limitations"
+      className={`${editorial.section} ${editorial.panneau}`}
+      aria-labelledby="limitations-titre"
+    >
+      <h2 id="limitations-titre" className={editorial.titreSection}>
+        Limitations et transparence
       </h2>
-      <ol className={classes.tocList}>
-        {SOMMAIRE.map((section) => (
-          <li key={section.ancre}>
-            <Link href={`#${section.ancre}`}>{section.titre}</Link>
+      <ul className={classes.limitations}>
+        {limitations.map((limite, index) => (
+          <li key={index}>
+            <RichText text={limite} />
           </li>
         ))}
-      </ol>
-    </nav>
-
-    <section className={editorial.section} aria-labelledby="sources">
-      <SectionHeader
-        id="sources"
-        title="Sources de données"
-        description="Toutes nos données proviennent de sources officielles et publiques. Aucune donnée n'est inventée ou estimée."
-      />
-      <div className={classes.stack}>
-        {sources.map((source) => (
-          <Card
-            key={source.title}
-            as="article"
-            title={source.title}
-            padding="lg"
-            footer={
-              <Link href={source.url} external>
-                {source.urlLabel}
-              </Link>
-            }
-          >
-            <div id={source.id} className={classes.anchor}>
-              <Blocks
-                blocks={[
-                  { type: "paragraph", text: source.intro, tone: "mention" },
-                  {
-                    type: "labelled",
-                    label: "Données collectées :",
-                    blocks: [{ type: "list", items: source.collected }],
-                  },
-                  ...(source.format
-                    ? [
-                        {
-                          type: "paragraph" as const,
-                          text: [{ strong: "Format :" }, ` ${source.format}`],
-                        },
-                      ]
-                    : []),
-                ]}
-              />
-              {source.id === "hatvp" ? (
-                <div className={classes.note}>
-                  <Callout tone="avertissement" title="Note sur le comptage" titleAs="h4">
-                    <Blocks blocks={hatvpNote} />
-                  </Callout>
-                </div>
-              ) : null}
-            </div>
-          </Card>
-        ))}
-      </div>
-    </section>
-
-    <section className={editorial.section} aria-labelledby="synchronisation">
-      <SectionHeader
-        id="synchronisation"
-        title="Synchronisation des données"
-        description="Notre système d'ingestion récupère et met à jour les données de manière automatique et régulière."
-      />
-      <div className={classes.stack}>
-        <Card title="Processus de collecte" padding="lg">
-          <Blocks blocks={[collectProcess]} />
-        </Card>
-        <Card title="Fréquence des mises à jour" padding="lg">
-          <Blocks blocks={[updateFrequency]} />
-        </Card>
-      </div>
-    </section>
-
-    <section id="enrichissement-ia" className={editorial.section} aria-labelledby="ia">
-      <SectionHeader
-        id="ia"
-        title="Enrichissement par intelligence artificielle"
-        description="Pour rendre les données parlementaires plus accessibles, CLAIR utilise l'intelligence artificielle pour générer des résumés et des analyses complémentaires."
-      />
-      <div className={classes.stack}>
-        <Card title="Technologie utilisée" padding="lg">
-          <Blocks blocks={[aiTechnology]} />
-        </Card>
-        <Card title="Sources complémentaires" padding="lg">
-          <Blocks blocks={complementarySources} />
-        </Card>
-        <Card title="Données enrichies" padding="lg">
-          <Blocks blocks={[enrichedData]} />
-        </Card>
-        <Callout tone="info" title="Garanties de fiabilité" titleAs="h3">
-          <Blocks blocks={[reliabilityGuarantees]} />
-        </Callout>
-      </div>
-    </section>
-
-    <section className={editorial.section} aria-labelledby="modele">
-      <SectionHeader
-        id="modele"
-        title="Modèle de données"
-        description="Les données sont structurées autour des entités principales suivantes :"
-      />
-      <ul className={editorial.grid} data-columns="2">
-        {dataModel.map((entity) => (
-          <Card key={entity.title} as="li" title={entity.title}>
-            <p className={editorial.cardText}>{entity.text}</p>
-          </Card>
-        ))}
       </ul>
-    </section>
-
-    <section className={editorial.section} aria-labelledby="stack">
-      <SectionHeader
-        id="stack"
-        title="Stack technique"
-        description="CLAIR est construit avec des technologies modernes et open source :"
-      />
-      <ul className={editorial.grid} data-columns="3">
-        {stack.map((part) => (
-          <Card key={part.title} as="li" title={part.title}>
-            <ul className={classes.plainList}>
-              {part.items.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-          </Card>
-        ))}
-      </ul>
-    </section>
-
-    <section className={`${editorial.section} ${editorial.panel}`} aria-labelledby="limitations">
-      <SectionHeader id="limitations" title="Limitations et transparence" />
-      <div className={classes.limitations}>
-        <Blocks blocks={[limitations]} />
-      </div>
     </section>
   </Container>
 );

@@ -33,8 +33,8 @@ const normaliser = (texte: string) =>
   }).join("");
 
 const estUneLimite = (texte: string, debut: number, fin: number) =>
-  (debut === 0 || LIMITE.test(texte[debut - 1] ?? "")) &&
-  (fin >= texte.length || LIMITE.test(texte[fin] ?? ""));
+  (debut === 0 || LIMITE.test(texte.charAt(debut - 1))) &&
+  (fin >= texte.length || LIMITE.test(texte.charAt(fin)));
 
 /**
  * Découpe le texte d'un demandeur en segments, liens compris. Le nom le plus long l'emporte

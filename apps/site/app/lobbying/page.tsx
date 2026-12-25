@@ -14,11 +14,11 @@ export const generateMetadata = async ({ searchParams }: Props): Promise<Metadat
   return {
     title: `Lobbying${suffixe}`,
     description:
-      "Organisations de lobbying déclarées auprès de la HATVP. Budget, secteurs d'activité et actions de représentation d'intérêts sur CLAIR.vote.",
+      "Organisations de lobbying déclarées auprès de la HATVP. Tranche de dépenses, secteurs et activités déclarées, sur CLAIR.vote.",
     alternates: { canonical: page > 1 ? `/lobbying?page=${page}` : "/lobbying" },
     openGraph: {
       title: "Lobbying — Données HATVP",
-      description: "Explorez les organisations de lobbying. Filtrez par budget, secteur ou type.",
+      description: "Explorez les organisations de lobbying. Filtrez par secteur ou type.",
     },
   };
 };

@@ -4,7 +4,10 @@ import type {
   EtapeParcoursDossier,
   PageMeta,
   ScrutinDuDossier,
+  TexteRepris,
 } from "@clair/data";
+import { applicationDuDossierExemple } from "../shared/application-lois/fixtures.ts";
+import { petitionsVisantExemple } from "../shared/petitions/fixtures.ts";
 
 /**
  * Données FICTIVES pour les tests et les stories (« Camille Exemple », textes inventés) :
@@ -89,6 +92,77 @@ export const dossierDetailExemple: DossierDetail = {
   naturesCount: { ensemble: 1 },
   travauxApplication: [],
   loiAppliquee: null,
+};
+
+/** Sous-amendement de `amendementExemple`, sans sort. */
+export const sousAmendementExemple: AmendementDuDossier = {
+  ...amendementExemple,
+  id: "amendement-exemple-2",
+  uid: "AMEXEMPLE2",
+  numero: "8",
+  auteurLibelle: "le Gouvernement",
+  sort: null,
+  amendementParentId: "amendement-exemple-1",
+  amendementParent: {
+    id: "amendement-exemple-1",
+    uid: "AMEXEMPLE1",
+    numero: "7",
+    auteurLibelle: "Camille Exemple",
+  },
+  scrutins: [],
+};
+
+export const texteReprisExemple = (champs: Partial<TexteRepris> = {}): TexteRepris => ({
+  uid: "DLEXEMPLE0",
+  titre: "Proposition de loi d'exemple sur les potagers",
+  legislature: 16,
+  dateDepot: "2023-04-05",
+  etat: "depose",
+  relation: "reprend",
+  partRetrouvee: 0.874,
+  partReprise: 0.5,
+  auteur: {
+    slug: "alex-fictif",
+    nom: "Alex Fictif",
+    groupe: { slug: "groupe-exemple", nom: "EXE", couleur: "#4B7F52" },
+  },
+  ...champs,
+});
+
+/** Dossier d'une loi promulguée, avec pétitions, mesures d'application et textes repris. */
+export const dossierLoiExemple: DossierDetail = {
+  ...dossierDetailExemple,
+  etat: "promulgue",
+  loiNumero: "2026-9001",
+  loiTitre: "relative aux jardins publics (exemple)",
+  loiDateJO: "2026-02-11T00:00:00.000Z",
+  urlLegifrance: "https://example.org/legifrance/1",
+  petitions: [
+    {
+      chambre: "assemblee",
+      numero: 9001,
+      titre: "Pour des bancs dans tous les jardins publics (exemple)",
+      signatures: 12_345,
+    },
+  ],
+  petitionsVisant: petitionsVisantExemple,
+  application: applicationDuDossierExemple(),
+  reprend: Array.from({ length: 7 }, (_, rang) =>
+    texteReprisExemple({
+      uid: `DLREPRIS${rang}`,
+      titre: `Proposition de loi d'exemple n° ${rang + 1} sur les potagers`,
+      relation: rang < 2 ? "reprend" : "en_partie",
+    }),
+  ),
+  reprisPar: [
+    texteReprisExemple({
+      uid: "DLAPRES",
+      titre: "Proposition de loi d'exemple redéposée",
+      auteur: null,
+      dateDepot: null,
+      etat: null,
+    }),
+  ],
 };
 
 export const etapeExemple: EtapeParcoursDossier = {

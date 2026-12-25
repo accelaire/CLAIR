@@ -10,9 +10,9 @@ const MAINTENANT = Date.parse("2026-11-01T11:00:00Z");
 
 describe("GouvernementsListeScreen", () => {
   it("regroupe les gouvernements par présidence, dans l'ordre reçu", () => {
-    expect(parPresidence(gouvernementsFixture.data).map((g) => g.titre)).toEqual([
-      "Présidence d’Ariane Exemple",
-      "Présidence de Bruno Modèle",
+    expect(parPresidence(gouvernementsFixture.data).map((g) => g.cle)).toEqual([
+      "PO-PRES-A",
+      "PO-PRES-B",
     ]);
   });
 
@@ -22,7 +22,9 @@ describe("GouvernementsListeScreen", () => {
       { routes: { "/gouvernements": gouvernementsFixture }, pathname: "/gouvernements" },
     );
     expect(getByRole("heading", { level: 1 })).toHaveTextContent("Gouvernements");
-    expect(getByText(/3 gouvernements depuis 2007/)).toBeInTheDocument();
+    expect(
+      getByText(/3 gouvernements depuis 2010, du plus récent au plus ancien/),
+    ).toBeInTheDocument();
     expect(getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
       "Présidence d’Ariane Exemple",
       "Présidence de Bruno Modèle",
@@ -38,7 +40,7 @@ describe("GouvernementsListeScreen", () => {
     expect(carte).toHaveTextContent("34 membres, dont 17 femmes (50 %)");
     expect(carte).toHaveTextContent("2 recours au 49.3, 3 motions de censure");
     expect(carte).toHaveTextContent(/Durée : \d+ an/);
-    expect(getByRole("link", { name: /open data de l’Assemblée nationale/ })).toHaveAttribute(
+    expect(getByRole("link", { name: /data\.assemblee-nationale\.fr/ })).toHaveAttribute(
       "href",
       "https://example.org/source",
     );

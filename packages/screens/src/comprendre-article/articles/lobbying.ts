@@ -34,20 +34,20 @@ export const lobbying: ComprendreArticle = {
           columns: 2,
           cards: [
             textCard(
-              "Actions de lobbying",
-              "Chaque rencontre ou communication avec un décideur public doit être déclarée : objet de l'action, cible contactée, texte visé.",
+              "Activités de lobbying",
+              "Une fiche par activité et par exercice : son objet, les responsables publics et les décisions visés, les actions menées. La date de l'action n'est pas publiée.",
             ),
             textCard(
-              "Cibles",
-              "Qui a été contacté : parlementaires, ministres, conseillers, administration. CLAIR relie ces actions aux fiches des élus concernés.",
+              "Responsables publics visés",
+              "Un ou plusieurs types de responsables : parlementaires, ministres, conseillers, administration. Le répertoire ne demande pas le nom de la personne contactée. Certaines organisations le citent dans l'objet ou l'observation, qu'elles rédigent librement.",
             ),
             textCard(
-              "Budgets",
-              "Le budget annuel consacré aux activités de lobbying, déclaré par tranches.",
+              "Dépenses",
+              "Les dépenses de lobbying de chaque exercice, déclarées par tranches.",
             ),
             textCard(
               "Identité",
-              "Nom, type d'organisation (entreprise, association, syndicat...), secteur d'activité, nombre de lobbyistes employés.",
+              "Nom, type d'organisation (entreprise, association, syndicat...), secteur d'activité, effectif consacré au lobbying.",
             ),
           ],
         },
@@ -56,38 +56,36 @@ export const lobbying: ComprendreArticle = {
     {
       title: "Les statistiques sur CLAIR",
       blocks: [
-        paragraph(
-          "Sur la page Lobbying, CLAIR affiche quatre indicateurs clés calculés à partir des données du registre HATVP.",
-        ),
+        paragraph("Sur la page Lobbying, CLAIR affiche des indicateurs tirés du registre HATVP."),
         {
           type: "cards",
           columns: 2,
           cards: [
             {
               ...textCard(
-                "Budget déclaré",
-                "Somme des budgets annuels déclarés par les représentants d'intérêts. Ce sont des montants déclaratifs, souvent indiqués par tranches (ex : 100 000 - 200 000 €).",
+                "Dépenses déclarées",
+                "Sur chaque fiche, la tranche de dépenses du dernier exercice déclaré (ex : entre 100 000 € et 200 000 €). La HATVP ne publie pas de montant exact : CLAIR n’en calcule donc aucun total.",
               ),
               icon: TrendingUp,
             },
             {
               ...textCard(
-                "Nombre de lobbyistes",
-                "Nombre de représentants d'intérêts enregistrés auprès de la HATVP : entreprises, associations, cabinets de conseil, syndicats, organisations professionnelles.",
+                "Organisations inscrites",
+                "Nombre de représentants d’intérêts inscrits au répertoire de la HATVP : entreprises, associations, cabinets de conseil, syndicats, organisations professionnelles.",
               ),
               icon: Building2,
             },
             {
               ...textCard(
-                "Actions",
-                "Chaque rencontre, communication ou démarche déclarée auprès d'un décideur public. CLAIR compte chaque activité par exercice fiscal.",
+                "Activités déclarées",
+                "Les fiches d’activité publiées par la HATVP. Une organisation en remplit une par activité et par exercice.",
               ),
               icon: Briefcase,
             },
             {
               ...textCard(
                 "Secteurs",
-                "Les domaines d'activité déclarés par les représentants d'intérêts : énergie, santé, numérique, agriculture, etc.",
+                "Les domaines d’activité déclarés par les représentants d’intérêts : énergie, santé, numérique, agriculture, etc.",
               ),
               icon: Users,
             },

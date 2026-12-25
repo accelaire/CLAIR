@@ -72,4 +72,23 @@ describe("votesApres", () => {
     expect(parPrise.get("a")?.map((s) => s.id)).toEqual(["s2"]);
     expect(parPrise.get("b")?.map((s) => s.id)).toEqual(["s1"]);
   });
+
+  it("descend un vote jusqu'à l'annonce de son résultat, sans franchir une prise de fond", () => {
+    const annonce = { estPresidence: true, contenu: "Voici le résultat du scrutin d'exemple." };
+    const parPrise = votesApres(
+      [
+        prise({ id: "a", scrutinIds: ["s1", "s2"] }),
+        prise({ id: "cri", type: "interruption" }),
+        prise({ id: "r1", ...annonce }),
+        prise({ id: "r2", ...annonce }),
+        prise({ id: "b", scrutinIds: ["s3"] }),
+        prise({ id: "fond" }),
+        prise({ id: "r3", ...annonce }),
+      ],
+      [{ ...scrutin("s1"), numero: 2 }, scrutin("s2"), { ...scrutin("s3"), numero: 3 }],
+    );
+    expect(parPrise.get("r1")?.map((s) => s.id)).toEqual(["s2"]);
+    expect(parPrise.get("r2")?.map((s) => s.id)).toEqual(["s1"]);
+    expect(parPrise.get("b")?.map((s) => s.id)).toEqual(["s3"]);
+  });
 });

@@ -1,7 +1,7 @@
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { renderWithProviders } from "../../test-utils.tsx";
-import { navigationExemple } from "./fixtures.ts";
+import { navigationAvecNouveaute, navigationExemple } from "./fixtures.ts";
 import { Header } from "./Header.tsx";
 
 describe("Header", () => {
@@ -53,16 +53,50 @@ describe("Header", () => {
     expect(document.getElementById(id)).not.toBeNull();
   });
 
-  it("signale la page courante dans le tiroir mobile", async () => {
-    const { findByRole } = renderWithProviders(<Header navigation={navigationExemple} />, {
-      pathname: "/deputes",
-    });
-    // Bouton masqué en CSS hors mobile : happy-dom l'exclut des rôles, on le prend par son libellé.
-    const burger = document.querySelector<HTMLButtonElement>('[aria-label="Ouvrir le menu"]');
-    if (!burger) throw new Error("bouton du menu absent");
-    await userEvent.click(burger);
-    const tiroir = await findByRole("navigation", { name: "Navigation principale (mobile)" });
-    const lien = [...tiroir.querySelectorAll("a")].find((a) => a.textContent === "Députés");
+  it("signale une page nouvelle par un badge lisible dans sa rubrique", async () => {
+    const { getByRole } = renderWithProviders(<Header navigation={navigationAvecNouveaute} />);
+    await userEvent.click(getByRole("button", { name: "Lois" }));
+    expect(getByRole("link", { name: /Pétitions\s*nouveau/ })).toBeVisible();
+    expect(getByRole("link", { name: "Scrutins" })).toBeVisible();
+  });
+
+  it("retire le point du bouton du menu mobile une fois le menu ouvert", async () => {
+    renderWithProviders(<Header navigation={navigationAvecNouveaute} />);
+    const bouton = boutonMenu();
+    const point = () => bouton.querySelector("span[aria-hidden]");
+    expect(point()).not.toBeNull();
+    await userEvent.click(bouton);
+    expect(point()).toBeNull();
+  });
+
+  /** Bouton masqué en CSS hors mobile, exclu des rôles : on le prend par son libellé. */
+  const boutonMenu = () => {
+    const bouton = document.querySelector<HTMLButtonElement>('[aria-label="Ouvrir le menu"]');
+    if (!bouton) throw new Error("bouton du menu absent");
+    return bouton;
+  };
+
+  it("déroule le menu mobile sous l'en-tête et y signale la page courante", async () => {
+    renderWithProviders(<Header navigation={navigationExemple} />, { pathname: "/deputes" });
+    const bouton = boutonMenu();
+    const menu = document.getElementById(bouton.getAttribute("aria-controls") ?? "");
+    expect(menu).toHaveAttribute("hidden");
+    await userEvent.click(bouton);
+    expect(bouton).toHaveAttribute("aria-expanded", "true");
+    expect(bouton).toHaveAttribute("aria-label", "Fermer le menu");
+    expect(menu).not.toHaveAttribute("hidden");
+    expect(document.body.style.overflow).toBe("hidden");
+    const lien = [...(menu?.querySelectorAll("a") ?? [])].find((a) => a.textContent === "Députés");
     expect(lien).toHaveAttribute("aria-current", "page");
+  });
+
+  it("referme le menu mobile avec Échap, rend le focus au bouton et le défilement à la page", async () => {
+    renderWithProviders(<Header navigation={navigationExemple} />);
+    const bouton = boutonMenu();
+    await userEvent.click(bouton);
+    await userEvent.keyboard("{Escape}");
+    expect(bouton).toHaveAttribute("aria-expanded", "false");
+    expect(bouton).toHaveFocus();
+    expect(document.body.style.overflow).toBe("");
   });
 });

@@ -1,24 +1,24 @@
 "use client";
 
-import type { RenvoiDispositif } from "@clair/data";
-import { CornerDownRight } from "lucide-react";
-import { Badge } from "../../core/badge/Badge.tsx";
-import { Card, type CardHeading } from "../../core/card/Card.tsx";
-import { ExpandableText } from "../../core/expandable-text/ExpandableText.tsx";
-import { Link } from "../../core/link/Link.tsx";
-import { StatutBadge } from "../../core/statut-badge/StatutBadge.tsx";
-import { parseStatut } from "../../core/statut-badge/statuts.ts";
+import { libelleAlinea, type RenvoiDispositif } from "@clair/data";
+import { ChevronDown, ChevronRight, CornerDownRight, FileText, Vote } from "lucide-react";
+import { type ReactNode, useId, useState } from "react";
+import type { CardHeading } from "../../core/card/Card.tsx";
 import { Quand } from "../../lib/dates.tsx";
+import { useNavigation } from "../../lib/navigation.tsx";
 import { GroupeBadge, type GroupeBadgeProps } from "../groupe-badge/GroupeBadge.tsx";
 import classes from "./AmendementCard.module.css";
+import { SortAmendement } from "./SortAmendement.tsx";
 import { TexteAmendement } from "./TexteAmendement.tsx";
 
 /** Ce qu'il faut d'un amendement (`/dossiers/:uid/amendements`, fiches) pour en faire une carte. */
 export type AmendementCardData = {
   numero: string;
   articleVise?: string | null;
-  /** Alinéa visé, tel que publié (« alinéa 3 »). */
+  /** Alinéa visé, tel que publié (« Après l'alinéa 9 », « 2 » au Sénat). */
   alinea?: string | null;
+  /** Son numéro, quand la source ne publie que lui. */
+  alineaNumero?: number | null;
   auteurLibelle?: string | null;
   /** Sort brut de l'API (« Adopté », `rejete`, « Irrecevable (art. 40) »…). */
   sort?: string | null;
@@ -27,6 +27,8 @@ export type AmendementCardData = {
   dispositif?: string | null;
   /** Renvois au droit en vigueur cités par le dispositif : liens Légifrance. */
   renvois?: readonly RenvoiDispositif[] | null;
+  /** Ceux que cite l'exposé sommaire. */
+  renvoisExpose?: readonly RenvoiDispositif[] | null;
   dateDepot?: string | null;
   texteRef?: string | null;
   /** Amendement que celui-ci sous-amende. */
@@ -43,6 +45,10 @@ export type AmendementCardProps = {
   showAuteur?: boolean;
   /** Adresse de l'amendement parent : la mention « Sous-amendement à… » devient un lien. */
   parentHref?: string;
+  /** Bloc « D'où vient ce texte ? », sous le texte, avant les liens ; il porte sa propre mise en page. */
+  origine?: ReactNode;
+  /** Sous-amendements et discussions de l'amendement, en bas de la carte. */
+  seance?: ReactNode;
   /** Scrutins publics où l'amendement a été mis aux voix. */
   scrutins?: Array<{ numero: number | string; href: string }>;
   /** Dossier législatif de l'amendement. */
@@ -54,6 +60,14 @@ export type AmendementCardProps = {
   as?: "div" | "article" | "li";
   titleAs?: CardHeading;
 };
+
+/** « 4 mars 2026 », mois abrégé. */
+const jourCourt = new Intl.DateTimeFormat("fr-FR", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "Europe/Paris",
+});
 
 /** Texte d'un fragment HTML de la source (balises retirées, espaces insécables remplacés). */
 const texteDe = (html: string) =>
@@ -71,37 +85,9 @@ const texteDe = (html: string) =>
 const premierAuteur = (libelle: string | null | undefined) =>
   libelle?.split(/,\s*|\s+et\s+/u)[0]?.trim() || null;
 
-/**
- * L'auteur et le nombre de cosignataires plutôt que la liste entière (apps/web,
- * `auteurEtCosignataires`) : un amendement de groupe porte jusqu'à 70 noms. Deux noms au plus :
- * la liste telle quelle.
- */
-const auteurEtCosignataires = (libelle: string) => {
-  const noms = libelle
-    .split(/,\s*|\s+et\s+/u)
-    .map((nom) => nom.trim())
-    .filter(Boolean);
-  if (noms.length <= 2) return { court: libelle, nbCosignataires: 0 };
-  return { court: noms[0] ?? libelle, nbCosignataires: noms.length - 1 };
-};
-
 /** « de M. X », mais « du Gouvernement ». */
 const deLAuteur = (auteur: string) =>
   /^le gouvernement$/iu.test(auteur) ? "du Gouvernement" : `de ${auteur}`;
-
-/** « Mme A et 12 cosignataires », la liste complète dépliable (`details`, natif au clavier). */
-const Auteurs = ({ libelle }: { libelle: string }) => {
-  const { court, nbCosignataires } = auteurEtCosignataires(libelle);
-  if (nbCosignataires === 0) return <span>{libelle}</span>;
-  return (
-    <details className={classes.cosignataires}>
-      <summary>
-        {court} et {nbCosignataires} cosignataire{nbCosignataires > 1 ? "s" : ""}
-      </summary>
-      <p className={classes.liste}>{libelle}</p>
-    </details>
-  );
-};
 
 const SOUS_TITRE: Record<CardHeading, CardHeading> = {
   h2: "h3",
@@ -111,16 +97,22 @@ const SOUS_TITRE: Record<CardHeading, CardHeading> = {
   h6: "h6",
 };
 
+/** Une carte repliée coupe-t-elle ce texte ? Trois lignes font environ 150 caractères sur mobile. */
+const depasse = (texte: string) => texte.length > 150 || texte.split("\n").length > 3;
+
 /**
- * Carte d'un amendement : numéro, sort, article visé, auteur et groupe, exposé sommaire repliable
- * (« Lire la suite »), dispositif avec ses liens Légifrance (`renvois`), mention de sous-amendement, liens vers les scrutins et le dossier.
- * Fusionne `ExpandableAmendementCard.tsx`, son doublon de la fiche sénateur et `AmendementSeance.tsx`.
+ * Carte d'un amendement : numéro, article visé et sort sur une ligne, auteur et groupe, texte de
+ * l'amendement (avec ses liens Légifrance) puis exposé sommaire, coupés à trois lignes jusqu'à
+ * « Lire en entier », liens vers les scrutins et le dossier.
+ * Reprend `ExpandableAmendementCard.tsx` et `ContenuAmendement.tsx` de apps/web.
  */
 export const AmendementCard = ({
   amendement,
   groupe,
   showAuteur = true,
   parentHref,
+  origine,
+  seance,
   scrutins = [],
   dossier,
   highlighted = false,
@@ -128,122 +120,153 @@ export const AmendementCard = ({
   as = "article",
   titleAs = "h3",
 }: AmendementCardProps) => {
+  const { Link } = useNavigation();
+  const [ouvert, setOuvert] = useState(false);
+  const contenuId = useId();
+  const Heading = titleAs;
   const SubHeading = SOUS_TITRE[titleAs];
-  const sort = amendement.sort?.trim() || null;
-  const statut = parseStatut(sort);
-  const libelleSort = sort && !sort.includes("_") && sort !== sort.toLowerCase() ? sort : undefined;
-  const cible = [amendement.articleVise, amendement.alinea].filter(Boolean).join(", ");
+  const cible = [amendement.articleVise, libelleAlinea(amendement)].filter(Boolean).join(", ");
   const parent = amendement.amendementParent;
   const auteurParent = premierAuteur(parent?.auteurLibelle);
   const expose = amendement.exposeSommaire ? texteDe(amendement.exposeSommaire) : "";
-  /** Brut : les positions des renvois portent sur le texte tel que l'API le sert. */
-  const dispositif =
-    amendement.dispositif && texteDe(amendement.dispositif) ? amendement.dispositif : "";
+  const dispositif = amendement.dispositif ? texteDe(amendement.dispositif) : "";
+  const repliable = depasse(dispositif) || depasse(expose);
 
   const libelleParent = parent
     ? `l'amendement n° ${parent.numero}${auteurParent ? ` ${deLAuteur(auteurParent)}` : ""}`
     : "";
-
-  // Dans une liste, l'enveloppe est l'élément de liste (`<li>` enfant direct du `<ul>`), et la
-  // carte un simple bloc à l'intérieur.
-  const Racine = as === "li" ? "li" : "div";
+  const Racine = as;
 
   return (
     <Racine id={id} className={classes.root} data-highlighted={highlighted || undefined}>
-      <Card
-        as={as === "li" ? "div" : as}
-        titleAs={titleAs}
-        title={`Amendement n° ${amendement.numero}`}
-        eyebrow={
-          sort || parent ? (
-            <>
-              {statut ? (
-                <StatutBadge statut={statut} label={libelleSort} size="sm" />
-              ) : sort ? (
-                <Badge tone="neutre" size="sm">
-                  {sort}
-                </Badge>
-              ) : null}
-              {parent ? (
-                <Badge tone="info" size="sm">
-                  Sous-amendement
-                </Badge>
-              ) : null}
-            </>
-          ) : undefined
-        }
-        footer={
-          amendement.dateDepot || amendement.texteRef ? (
-            <p className={classes.footer}>
-              {amendement.dateDepot ? (
-                <span>
-                  Déposé le <Quand iso={amendement.dateDepot} />
-                </span>
-              ) : null}
-              {amendement.texteRef ? <span>Texte {amendement.texteRef}</span> : null}
+      <div className={classes.entete}>
+        <div className={classes.titre}>
+          <Heading className={classes.numero}>
+            <span className="clair-visually-hidden">Amendement </span>
+            <span>n°{amendement.numero}</span>
+          </Heading>
+          {cible ? (
+            <p className={classes.cible}>
+              <span aria-hidden="true">• </span>
+              <span>{cible}</span>
             </p>
-          ) : undefined
-        }
-      >
-        <div className={classes.content}>
-          {cible ? <p className={classes.cible}>{cible}</p> : null}
-          {parent ? (
-            <p className={classes.parent}>
-              <CornerDownRight className={classes.icon} aria-hidden="true" />
-              <span>
-                Sous-amendement à{" "}
-                {parentHref ? <Link href={parentHref}>{libelleParent}</Link> : libelleParent}
-              </span>
-            </p>
-          ) : null}
-          {showAuteur && (amendement.auteurLibelle || groupe) ? (
-            <div className={classes.auteur}>
-              {amendement.auteurLibelle ? <Auteurs libelle={amendement.auteurLibelle} /> : null}
-              {groupe ? (
-                <GroupeBadge
-                  sigle={groupe.sigle}
-                  nom={groupe.nom}
-                  couleur={groupe.couleur}
-                  size="sm"
-                />
-              ) : null}
-            </div>
-          ) : null}
-          {expose ? (
-            <section className={classes.section}>
-              <SubHeading className="clair-visually-hidden">Exposé sommaire</SubHeading>
-              <ExpandableText maxLength={200}>{expose}</ExpandableText>
-            </section>
-          ) : null}
-          {dispositif ? (
-            <section className={classes.section}>
-              <SubHeading className={classes.sectionTitle}>Dispositif</SubHeading>
-              <TexteAmendement
-                texte={dispositif}
-                renvois={amendement.renvois ?? undefined}
-                maxLength={160}
-              />
-            </section>
-          ) : null}
-          {scrutins.length > 0 || dossier ? (
-            <ul className={classes.links}>
-              {scrutins.map((scrutin) => (
-                <li key={scrutin.href}>
-                  <Link href={scrutin.href}>Voir le scrutin n° {scrutin.numero}</Link>
-                </li>
-              ))}
-              {dossier ? (
-                <li>
-                  <Link href={dossier.href}>
-                    <span className="clair-visually-hidden">Dossier : </span>
-                    {dossier.label}
-                  </Link>
-                </li>
-              ) : null}
-            </ul>
           ) : null}
         </div>
-      </Card>
+        <SortAmendement sort={amendement.sort} />
+      </div>
+      {parent ? (
+        <p className={classes.parent}>
+          <CornerDownRight className={classes.icon} aria-hidden="true" />
+          <span>
+            Sous-amendement à{" "}
+            {parentHref ? (
+              <Link href={parentHref} className={classes.lien}>
+                {libelleParent}
+              </Link>
+            ) : (
+              libelleParent
+            )}
+          </span>
+        </p>
+      ) : null}
+      {showAuteur && (amendement.auteurLibelle || groupe) ? (
+        <div className={classes.auteur}>
+          {amendement.auteurLibelle ? (
+            <p
+              className={classes.auteurs}
+              data-ouvert={ouvert || undefined}
+              title={amendement.auteurLibelle}
+            >
+              {amendement.auteurLibelle}
+            </p>
+          ) : null}
+          {groupe ? (
+            <GroupeBadge sigle={groupe.sigle} nom={groupe.nom} couleur={groupe.couleur} size="sm" />
+          ) : null}
+        </div>
+      ) : null}
+      <div id={contenuId} className={classes.contenu}>
+        {!dispositif && !expose ? <p className={classes.sansTexte}>Texte non disponible</p> : null}
+        {dispositif && amendement.dispositif ? (
+          <section>
+            <SubHeading className={classes.sectionTitle}>
+              Texte de l'amendement<span> · la modification proposée</span>
+            </SubHeading>
+            <div className={classes.dispositif}>
+              {/* Brut : les positions des renvois portent sur le texte tel que l'API le sert. */}
+              <TexteAmendement
+                texte={amendement.dispositif}
+                renvois={amendement.renvois ?? undefined}
+                replie={!ouvert}
+              />
+            </div>
+          </section>
+        ) : null}
+        {expose && amendement.exposeSommaire ? (
+          <section className={classes.expose}>
+            <SubHeading className={classes.sectionTitle}>
+              Exposé sommaire<span> · les raisons données par ses auteurs</span>
+            </SubHeading>
+            <TexteAmendement
+              texte={amendement.exposeSommaire}
+              renvois={amendement.renvoisExpose ?? undefined}
+              replie={!ouvert}
+            />
+          </section>
+        ) : null}
+      </div>
+      {repliable ? (
+        <button
+          type="button"
+          className={classes.bascule}
+          aria-expanded={ouvert}
+          aria-controls={contenuId}
+          onClick={() => setOuvert((valeur) => !valeur)}
+        >
+          <ChevronDown aria-hidden="true" />
+          {ouvert ? "Réduire" : "Lire en entier"}
+        </button>
+      ) : null}
+      {origine}
+      {scrutins.length > 0 || dossier ? (
+        <ul className={classes.links}>
+          {scrutins.map((scrutin) => (
+            <li key={scrutin.href}>
+              <Link href={scrutin.href} className={classes.vote}>
+                <Vote aria-hidden="true" />
+                Voir le vote n°{scrutin.numero}
+                <ChevronRight className={classes.petit} aria-hidden="true" />
+              </Link>
+            </li>
+          ))}
+          {dossier ? (
+            <li className={classes.itemDossier}>
+              <Link href={dossier.href} className={classes.dossier}>
+                <FileText aria-hidden="true" />
+                <span className="clair-visually-hidden">Dossier : </span>
+                <span className={classes.tronque}>{dossier.label}</span>
+              </Link>
+            </li>
+          ) : null}
+        </ul>
+      ) : null}
+      {amendement.dateDepot || amendement.texteRef ? (
+        <p className={classes.footer}>
+          {amendement.dateDepot ? (
+            <span>
+              Déposé le <Quand iso={amendement.dateDepot} format={jourCourt} />
+            </span>
+          ) : null}
+          {amendement.texteRef ? (
+            <span className={classes.reference}>
+              {amendement.dateDepot ? <span aria-hidden="true">• </span> : null}
+              <span className="clair-visually-hidden">Texte </span>
+              <span>{amendement.texteRef}</span>
+            </span>
+          ) : null}
+        </p>
+      ) : null}
+      {seance}
     </Racine>
   );
 };

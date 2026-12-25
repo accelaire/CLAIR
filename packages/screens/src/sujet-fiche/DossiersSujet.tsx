@@ -2,37 +2,60 @@
 
 import { useApiQuery } from "@clair/api-client";
 import type { SujetDocumentLie, SujetDossier } from "@clair/data";
-import { DossierCard } from "@clair/ui";
+import { formatDossierTitre, useNavigation } from "@clair/ui";
+import { ArrowRight, BookOpen, Layers } from "lucide-react";
+import type { ReactNode } from "react";
+import { Panneau } from "../shared/panneau/Panneau.tsx";
+import { PastilleChambre, PastilleEtat } from "../shared/pastille/Pastille.tsx";
 import classes from "./SujetFicheScreen.module.css";
 
-/** Dossiers législatifs du sujet (une carte par dossier, lien vers sa fiche). */
+/** Une ligne vers la fiche d'un dossier : étiquettes, titre sur deux lignes, flèche. */
+const LigneDossier = ({
+  uid,
+  titre,
+  etiquettes,
+}: {
+  uid: string;
+  titre: string;
+  etiquettes: ReactNode;
+}) => {
+  const { Link } = useNavigation();
+  return (
+    <li>
+      <Link href={`/dossiers/${uid}`} className={classes.dossier}>
+        <span className={classes.dossierCorps}>
+          <span className={classes.etiquettes}>{etiquettes}</span>
+          <span className={classes.titreLigne}>{titre}</span>
+        </span>
+        <ArrowRight aria-hidden="true" />
+      </Link>
+    </li>
+  );
+};
+
+/** Dossiers législatifs du sujet, chacun lié à sa fiche. */
 export const DossiersSujet = ({ dossiers }: { dossiers: SujetDossier[] }) =>
   dossiers.length === 0 ? null : (
-    <section className={classes.panel} aria-labelledby="dossiers-sujet">
-      <h2 id="dossiers-sujet" className={classes.panelTitle}>
-        Dossiers législatifs{" "}
-        <span className={`${classes.count} clair-chiffres`}>({dossiers.length})</span>
-      </h2>
-      <ul className={classes.list}>
+    <Panneau titre="Dossiers législatifs" icone={Layers} compte={dossiers.length}>
+      <ul className={classes.lignes}>
         {dossiers.map((dossier) => (
-          <DossierCard
+          <LigneDossier
             key={dossier.id}
-            as="li"
-            href={`/dossiers/${dossier.uid}`}
-            dossier={{
-              titre: dossier.titre,
-              procedureLibelle: dossier.procedureLibelle,
-              etat: dossier.etat,
-              chambre: dossier.chambre,
-              dateDepot: dossier.dateDepot,
-              nbScrutins: dossier.scrutinCount,
-              loiNumero: dossier.loiNumero,
-              loiDateJO: dossier.loiDateJO,
-            }}
+            uid={dossier.uid}
+            titre={formatDossierTitre(dossier.titre, dossier.procedureLibelle)}
+            etiquettes={
+              <>
+                <PastilleChambre chambre={dossier.chambre} />
+                <PastilleEtat etat={dossier.etat} />
+                {dossier.loiNumero ? (
+                  <span className={classes.numeroLoi}>Loi n°{dossier.loiNumero}</span>
+                ) : null}
+              </>
+            }
           />
         ))}
       </ul>
-    </section>
+    </Panneau>
   );
 
 /**
@@ -46,27 +69,29 @@ export const DocumentsLies = ({ slug }: { slug: string }) => {
   const documents = data?.data ?? [];
   if (documents.length === 0) return null;
   return (
-    <section className={classes.panel} aria-labelledby="documents-lies">
-      <h2 id="documents-lies" className={classes.panelTitle}>
-        Documents liés{" "}
-        <span className={`${classes.count} clair-chiffres`}>({documents.length})</span>
-      </h2>
-      <p className={classes.mention}>Travaux parlementaires sur cette loi, sans vote propre.</p>
-      <ul className={classes.list}>
+    <Panneau
+      titre="Documents liés"
+      icone={BookOpen}
+      compte={documents.length}
+      mention="Travaux parlementaires sur cette loi, sans vote propre"
+    >
+      <ul className={classes.lignes}>
         {documents.map((doc) => (
-          <DossierCard
+          <LigneDossier
             key={doc.uid}
-            as="li"
-            href={`/dossiers/${doc.uid}`}
-            dossier={{
-              titre: doc.titre,
-              procedureLibelle: doc.procedureLibelle,
-              chambre: doc.chambre,
-              dateDepot: doc.dateDepot,
-            }}
+            uid={doc.uid}
+            titre={doc.titre}
+            etiquettes={
+              <>
+                <PastilleChambre chambre={doc.chambre} />
+                {doc.procedureLibelle ? (
+                  <span className={classes.procedure}>{doc.procedureLibelle}</span>
+                ) : null}
+              </>
+            }
           />
         ))}
       </ul>
-    </section>
+    </Panneau>
   );
 };

@@ -12,6 +12,7 @@ import {
   SearchInput,
   useNavigation,
 } from "@clair/ui";
+import { Layers } from "lucide-react";
 import type { ScreenProps } from "../shared/types.ts";
 import { parseSujetsListeParams, sujetsListeParamsOf } from "./params.ts";
 import classes from "./SujetsListeScreen.module.css";
@@ -49,11 +50,11 @@ const ChargeurSujets = ({ page, search, precedents, initialData, maintenant }: C
     { initialData: search ? undefined : initialData?.[page - 1] },
   );
 
-  if (isPending) return <LoadingState label="Chargement des sujets…" variant="skeleton" />;
+  if (isPending) return <LoadingState label="Chargement des sujets…" />;
   if (isError) {
     return (
       <ErrorState
-        message="Les sujets n'ont pas pu être chargés. Vérifiez votre connexion puis réessayez."
+        message="Une erreur est survenue lors du chargement des sujets."
         onRetry={() => void refetch()}
       />
     );
@@ -74,14 +75,17 @@ const ChargeurSujets = ({ page, search, precedents, initialData, maintenant }: C
 
   if (sujets.length === 0) {
     return (
-      <EmptyState
-        title="Aucun sujet trouvé"
-        description={
-          search
-            ? "Essayez de modifier votre recherche."
-            : "Aucun sujet n'est encore suivi. Les grands textes apparaîtront ici dès leur dépôt."
-        }
-      />
+      <div className={classes.vide}>
+        <EmptyState
+          icon={<Layers />}
+          title="Aucun sujet trouvé"
+          description={
+            search
+              ? "Essayez de modifier votre recherche."
+              : "Aucun sujet n'est encore suivi. Les grands textes apparaîtront ici dès leur dépôt."
+          }
+        />
+      </div>
     );
   }
 
@@ -96,10 +100,13 @@ const ChargeurSujets = ({ page, search, precedents, initialData, maintenant }: C
 export const SujetsListeScreen = ({ params, initialData, maintenant }: SujetsListeScreenProps) => {
   const { navigate, pathname } = useNavigation();
   const { search } = parseSujetsListeParams(params);
-  const total =
-    !search && initialData
-      ? initialData.reduce((somme, page) => somme + page.data.length, 0)
-      : null;
+  // Même requête que le chargeur, donc même entrée de cache : elle donne le total du sous-titre.
+  const premiere = useApiQuery<PageMeta<SujetListItem>>(
+    "/sujets",
+    { page: 1, limit: PAR_PAGE, search: search || undefined },
+    { initialData: search ? undefined : initialData?.[0] },
+  );
+  const total = premiere.data?.meta.total ?? 0;
 
   return (
     <Container className={classes.page}>
@@ -107,14 +114,14 @@ export const SujetsListeScreen = ({ params, initialData, maintenant }: SujetsLis
         title="Sujets parlementaires"
         breadcrumb={[{ label: "Accueil", href: "/" }, { label: "Sujets" }]}
         description={`${
-          total ? `${total.toLocaleString("fr-FR")} grands textes` : "Les grands textes"
-        } de loi suivis de bout en bout, du dépôt au vote final, côté Assemblée comme côté Sénat.`}
+          total > 0 ? total.toLocaleString("fr-FR") : "—"
+        } grands textes de loi suivis de bout en bout, du dépôt au vote final — côté Assemblée comme côté Sénat`}
       />
 
       <div className={classes.search}>
         <SearchInput
-          label="Rechercher un sujet"
-          placeholder="Par exemple : logement"
+          aria-label="Rechercher un sujet"
+          placeholder="Rechercher un sujet..."
           value={search}
           debounceMs={300}
           onChange={(value) =>

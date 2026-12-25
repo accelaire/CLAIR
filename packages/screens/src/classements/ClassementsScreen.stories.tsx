@@ -66,11 +66,11 @@ export const ChangerDeChambre: Story = {
 export const Groupes: Story = {
   args: { params: { tab: "groupes" } },
   play: async ({ canvasElement }) => {
-    const tableau = await within(canvasElement).findByRole("table", {
+    const liste = await within(canvasElement).findByRole("list", {
       name: /groupes politiques par présence/,
     });
-    const lignes = within(tableau).getAllByRole("row");
-    await expect(lignes[1]).toHaveTextContent("Groupe d'exemple numéro 2");
+    const premier = within(liste).getAllByRole("listitem")[0];
+    await expect(premier).toHaveTextContent("Groupe d'exemple numéro 2");
   },
 };
 
@@ -82,7 +82,8 @@ export const MisEnAvant: Story = {
     [API]: () => pageClassement(tous, { page: 3, totalPages: 6 }),
   }),
   play: async ({ canvasElement }) => {
-    await expect(await within(canvasElement).findByText("Mis en avant")).toBeInTheDocument();
+    // Tableau et cartes mobiles : la mention est dans les deux.
+    await expect((await within(canvasElement).findAllByText("Mis en avant")).length).toBe(2);
   },
 };
 

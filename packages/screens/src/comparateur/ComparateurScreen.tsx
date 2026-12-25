@@ -3,22 +3,24 @@
 import { useApiQuery } from "@clair/api-client";
 import type { ApiData, Chambre, ParlementaireCompare } from "@clair/data";
 import {
-  Button,
   buildHref,
   Container,
   EmptyState,
   ErrorState,
-  LoadingState,
-  PageHeader,
-  ParlementaireCard,
+  Link,
+  ParlementaireAvatar,
   useNavigation,
 } from "@clair/ui";
-import { ArrowLeft, Plus } from "lucide-react";
+import { X } from "lucide-react";
+import carte from "../shared/CarteLien.module.css";
 import {
-  CHAMBRE_CONFIG,
-  circonscriptionLisible,
-  MAX_COMPARAISON,
-} from "../shared/parlementaires/chambre.ts";
+  AjouterAComparer,
+  ChargementComparaison,
+  EnTeteComparaison,
+  SelectionInsuffisante,
+} from "../shared/comparaison/Comparaison.tsx";
+import { useActionForte } from "../shared/comparaison/useActionForte.ts";
+import { CHAMBRE_CONFIG, MAX_COMPARAISON } from "../shared/parlementaires/chambre.ts";
 import type { ScreenProps } from "../shared/types.ts";
 import { AmendementsCompares } from "./AmendementsCompares.tsx";
 import classes from "./ComparateurScreen.module.css";
@@ -37,6 +39,62 @@ export type ComparateurScreenProps = ScreenProps<ApiData<ParlementaireCompare[]>
 
 /** Nombre minimal d'élus pour comparer. */
 const MIN = 2;
+
+/** « Exemple-sur-Mer (99) » ; au Sénat le département seul, à défaut la série de renouvellement. */
+const territoire = (chambre: Chambre, elu: ParlementaireCompare) => {
+  const circonscription = elu.circonscription;
+  if (chambre === "senat") {
+    return circonscription?.nom ?? (elu.serie ? `Série ${elu.serie}` : null);
+  }
+  if (!circonscription) return null;
+  const { nom, departement } = circonscription;
+  return departement ? `${nom} (${departement})` : nom;
+};
+
+/** Profil d'un élu comparé : photo, nom, groupe, circonscription, et le bouton qui le retire. */
+const Profil = ({
+  chambre,
+  elu,
+  onRetirer,
+}: {
+  chambre: Chambre;
+  elu: ParlementaireCompare;
+  onRetirer: () => void;
+}) => {
+  const nom = `${elu.prenom} ${elu.nom}`;
+  const lieu = territoire(chambre, elu);
+  return (
+    <li className={`${carte.carte} ${classes.profil}`}>
+      <span className={classes.photo}>
+        <ParlementaireAvatar nom={nom} photoUrl={elu.photoUrl} size="lg" decorative />
+      </span>
+      <h2 className={classes.nom}>
+        <Link href={`${CHAMBRE_CONFIG[chambre].chemin}/${elu.slug}`} className={carte.lien}>
+          {nom}
+        </Link>
+      </h2>
+      {elu.groupe ? (
+        <p className={classes.groupe}>
+          <span
+            className={classes.pastille}
+            style={elu.groupe.couleur ? { backgroundColor: elu.groupe.couleur } : undefined}
+            aria-hidden="true"
+          />
+          {elu.groupe.nom}
+        </p>
+      ) : null}
+      {lieu ? <p className={classes.lieu}>{lieu}</p> : null}
+      <button
+        type="button"
+        className={classes.retirer}
+        aria-label={`Retirer ${nom}`}
+        onClick={onRetirer}
+      >
+        <X aria-hidden="true" />
+      </button>
+    </li>
+  );
+};
 
 /**
  * Comparateur de deux à quatre députés ou sénateurs, choisis dans l'URL (`?slugs=a,b`) :
@@ -57,6 +115,7 @@ export const ComparateurScreen = ({
     compareQueryOf(filtres),
     { initialData, enabled: assez },
   );
+  useActionForte((query.data?.data.length ?? 0) >= MIN);
 
   const aller = (suivants: ComparateurFiltres) =>
     navigate(buildHref(pathname, comparateurParamsOf(suivants)));
@@ -72,75 +131,58 @@ export const ComparateurScreen = ({
     .slice()
     .sort((a, b) => filtres.slugs.indexOf(a.slug) - filtres.slugs.indexOf(b.slug));
 
+  if (!assez) {
+    return (
+      <Container className={classes.page}>
+        <h1 className="clair-visually-hidden">Comparaison de {config.pluriel}</h1>
+        <SelectionInsuffisante
+          titreAs="h2"
+          message={`Veuillez sélectionner au moins ${MIN} ${config.pluriel} pour les comparer.`}
+          liste={listeHref(filtres.slugs)}
+        />
+      </Container>
+    );
+  }
+
   return (
     <Container className={classes.page}>
-      <PageHeader
-        title={`Comparaison de ${config.pluriel}`}
-        breadcrumb={[
-          { label: "Accueil", href: "/" },
-          { label: config.titre, href: config.chemin },
-          { label: "Comparer" },
-        ]}
-        description="Statistiques, votes et amendements de deux à quatre élus, côte à côte."
+      <EnTeteComparaison
+        liste={config.chemin}
+        titre={`Comparaison de ${config.pluriel}`}
+        description="Comparez les statistiques, votes et amendements"
       />
 
-      {!assez ? (
-        <EmptyState
-          title="Sélection insuffisante"
-          description={`Choisissez au moins ${MIN} ${config.pluriel} dans la liste pour les comparer.`}
-          action={
-            <Button href={listeHref(filtres.slugs)} icon={<ArrowLeft />}>
-              Choisir des {config.pluriel}
-            </Button>
-          }
-        />
-      ) : query.isPending ? (
-        <LoadingState label="Chargement de la comparaison…" />
+      {query.isPending ? (
+        <ChargementComparaison />
       ) : query.isError ? (
         <ErrorState
-          message="La comparaison n'a pas pu être chargée. Vérifiez votre connexion puis réessayez."
+          message="Une erreur est survenue lors du chargement des données."
           onRetry={() => query.refetch()}
         />
       ) : elus.length < MIN ? (
         <EmptyState
           title={`${config.titre} introuvables`}
           description="Certains élus de l'adresse n'existent pas ou plus."
-          action={
-            <Button href={config.chemin} icon={<ArrowLeft />}>
-              Retour à la liste
-            </Button>
-          }
         />
       ) : (
-        <>
-          <section className={classes.section} aria-label={`${config.titre} comparés`}>
+        <div className={classes.blocs}>
+          <section aria-label={`${config.titre} comparés`}>
             <ul className={classes.profils}>
               {elus.map((elu) => (
-                <ParlementaireCard
+                <Profil
                   key={elu.slug}
-                  as="li"
-                  titleAs="h2"
                   chambre={chambre}
-                  parlementaire={{
-                    ...elu,
-                    circonscription: circonscriptionLisible(elu.circonscription),
-                  }}
-                  href={`${config.chemin}/${elu.slug}`}
-                  selectable
-                  selected
-                  onSelectedChange={(garde) => {
-                    if (!garde) retirer(elu.slug);
-                  }}
+                  elu={elu}
+                  onRetirer={() => retirer(elu.slug)}
                 />
               ))}
+              {filtres.slugs.length < MAX_COMPARAISON ? (
+                <AjouterAComparer
+                  href={listeHref(filtres.slugs)}
+                  libelle={`Ajouter un ${config.singulier}`}
+                />
+              ) : null}
             </ul>
-            {filtres.slugs.length < MAX_COMPARAISON ? (
-              <div>
-                <Button href={listeHref(filtres.slugs)} variant="secondaire" icon={<Plus />}>
-                  Ajouter un {config.singulier}
-                </Button>
-              </div>
-            ) : null}
           </section>
           <StatsComparees elus={elus} chambre={chambre} />
           <VotesCompares
@@ -150,7 +192,7 @@ export const ComparateurScreen = ({
             onDivergentsChange={(divergents) => aller({ ...filtres, divergents })}
           />
           <AmendementsCompares chemin={config.chemin} elus={elus} />
-        </>
+        </div>
       )}
     </Container>
   );

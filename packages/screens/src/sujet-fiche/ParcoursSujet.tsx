@@ -2,51 +2,17 @@
 
 import { useApiQuery } from "@clair/api-client";
 import type { SujetDetail, SujetDossier, SujetEtapeParcours } from "@clair/data";
-import { ChambreBadge, LegislativeTimeline, Link } from "@clair/ui";
-import { ChevronDown, Landmark, Users } from "lucide-react";
+import { LegislativeTimeline } from "@clair/ui";
+import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
-import { VotesDeLEtape } from "../shared/parcours/VotesDeLEtape.tsx";
-import { compte, formatDate } from "../sujets-liste/format.ts";
+import { EtapesDuParcours } from "../shared/parcours/EtapesDuParcours.tsx";
+import { compte } from "../sujets-liste/format.ts";
 import { etapesDuSujet } from "./parcours.ts";
 import classes from "./SujetFicheScreen.module.css";
 
-/** Une séance ou réunion : date, chambre, volume, objet et votes (repliés). */
-const Etape = ({ etape }: { etape: SujetEtapeParcours }) => {
-  const nom =
-    etape.commission?.nom ??
-    (etape.type === "commission" ? "Réunion de commission" : "Séance publique");
-  const Icone = etape.type === "commission" ? Users : Landmark;
-  return (
-    <li className={classes.etape}>
-      <p className={classes.etapeMeta}>
-        <Icone className={classes.icon} aria-hidden="true" />
-        <time dateTime={etape.date}>{formatDate(etape.date)}</time>
-        {etape.chambre ? <ChambreBadge chambre={etape.chambre} short size="sm" /> : null}
-        {etape.nbPrises ? <span>{compte(etape.nbPrises, "prise")} de parole</span> : null}
-        {etape.nbAvis ? <span>{etape.nbAvis} avis</span> : null}
-      </p>
-      <p className={classes.etapeNom}>
-        {etape.consultable === true ? (
-          <Link href={`/reunions/${encodeURIComponent(etape.uid)}`}>{nom}</Link>
-        ) : (
-          nom
-        )}
-      </p>
-      {etape.textes && etape.textes.length > 0 ? (
-        <p className={classes.mention}>{etape.textes.map((t) => t.titre).join(" · ")}</p>
-      ) : null}
-      {etape.scrutins.length > 0 ? (
-        <div className={classes.votesEtape}>
-          <VotesDeLEtape scrutins={etape.scrutins} date={formatDate(etape.date)} />
-        </div>
-      ) : null}
-    </li>
-  );
-};
-
 /**
- * Séances et réunions où les textes du sujet ont été examinés, repliées par défaut (un sujet en
- * compte jusqu'à soixante). Chargées à part : la page se lit sans elles.
+ * Séances et réunions où les textes du sujet ont été examinés, repliées par défaut et bornées en
+ * hauteur (un sujet en compte jusqu'à soixante). Chargées à part : la page se lit sans elles.
  */
 const SeancesDuSujet = ({ slug }: { slug: string }) => {
   const [ouvert, setOuvert] = useState(false);
@@ -76,29 +42,25 @@ const SeancesDuSujet = ({ slug }: { slug: string }) => {
         aria-controls={id}
         onClick={() => setOuvert((v) => !v)}
       >
-        <ChevronDown className={classes.chevron} data-ouvert={ouvert} aria-hidden="true" />
-        Séances et réunions
-        <span className={classes.mention}>{resume}</span>
+        <ChevronDown data-ouvert={ouvert} aria-hidden="true" />
+        <span>
+          Séances et réunions <span className={classes.toggleResume}>{resume}</span>
+        </span>
       </button>
       <div id={id} hidden={!ouvert}>
-        <p className={classes.mention}>
-          Où les textes de ce sujet ont été examinés, dans l'ordre : chaque étape mène à son débat
-          complet.
+        <p className={classes.seancesTexte}>
+          Où les textes de ce sujet ont été examinés, dans l'ordre : ce qui s'y est dit, ce qui s'y
+          est voté. Chaque étape mène à son débat complet.
         </p>
-        <ol className={classes.etapes}>
-          {etapes.map((etape) => (
-            <Etape key={etape.uid} etape={etape} />
-          ))}
-        </ol>
+        <div className={classes.seancesListe}>
+          <EtapesDuParcours etapes={etapes} />
+        </div>
       </div>
     </div>
   );
 };
 
-/**
- * Parcours parlementaire : frise des étapes (horizontale sur grand écran, comme dans apps/web ;
- * liste sur mobile), puis les séances qui s'y sont tenues.
- */
+/** Parcours parlementaire : frise des étapes, puis, dans la même carte, les séances tenues. */
 export const ParcoursSujet = ({
   slug,
   sujet,
@@ -109,8 +71,8 @@ export const ParcoursSujet = ({
   dossiers: SujetDossier[];
 }) =>
   dossiers.length === 0 ? null : (
-    <div className={classes.block}>
-      <LegislativeTimeline steps={etapesDuSujet(dossiers, sujet)} orientation="responsive">
+    <div className={classes.bloc}>
+      <LegislativeTimeline steps={etapesDuSujet(dossiers, sujet)}>
         <SeancesDuSujet slug={slug} />
       </LegislativeTimeline>
     </div>

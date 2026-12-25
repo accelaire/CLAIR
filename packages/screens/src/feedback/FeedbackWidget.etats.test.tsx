@@ -18,7 +18,7 @@ describe("FeedbackWidget : cas limites", () => {
     await screen.findByRole("dialog", { name: "Votre avis sur CLAIR" });
     await user.click(screen.getByRole("radio", { name: /Bien/ }));
     await user.click(screen.getByRole("button", { name: "Envoyer" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Merci pour votre retour.");
+    expect(await screen.findByRole("status")).toHaveTextContent("Merci pour votre retour");
     expect(envoyer).toHaveBeenCalledWith(
       expect.objectContaining({ sentiment: "positif", message: undefined, email: undefined }),
     );
@@ -31,7 +31,7 @@ describe("FeedbackWidget : cas limites", () => {
     await user.click(screen.getByRole("button", { name: "Donner mon avis sur CLAIR" }));
     await screen.findByRole("dialog", { name: "Votre avis sur CLAIR" });
     await user.click(screen.getByRole("button", { name: "Envoyer" }));
-    await user.type(screen.getByRole("textbox", { name: /Message/ }), "   ");
+    await user.type(screen.getByRole("textbox", { name: /Un mot de plus/ }), "   ");
     expect(screen.getByRole("alert")).toHaveTextContent(/appréciation ou écrivez un message/);
     expect(envoyer).not.toHaveBeenCalled();
   });

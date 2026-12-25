@@ -752,6 +752,13 @@ export const docsNavigation: ZudokuConfig["navigation"] = [
                 label: "Hemicycle",
                 icon: "landmark",
               },
+              {
+                type: "doc",
+                file: "04-front/03-composants/05-graphiques/step-chart.mdx",
+                path: "/front/composants/graphiques/step-chart",
+                label: "StepChart",
+                icon: "chart-line",
+              },
             ],
           },
         ],
@@ -1282,5 +1289,9 @@ export const docsRedirects: ZudokuConfig["redirects"] = [
   {
     from: "/04-front/03-composants/05-graphiques/hemicycle",
     to: "/front/composants/graphiques/hemicycle",
+  },
+  {
+    from: "/04-front/03-composants/05-graphiques/step-chart",
+    to: "/front/composants/graphiques/step-chart",
   },
 ];

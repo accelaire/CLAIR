@@ -2,7 +2,7 @@
 import {
   code,
   externalLink,
-  labelled,
+  labelledDiscret,
   link,
   list,
   paragraph,
@@ -14,7 +14,7 @@ const CONTACT = link("contact@clair.vote", "mailto:contact@clair.vote");
 
 export const confidentialite: LegalPage = {
   title: "Politique de confidentialité",
-  updatedAt: "octobre 2026",
+  updatedAt: "décembre 2026",
   sections: [
     {
       id: "introduction",
@@ -31,6 +31,7 @@ export const confidentialite: LegalPage = {
     {
       id: "responsable-du-traitement",
       title: "Responsable du traitement",
+      ecart: "serre",
       blocks: [
         paragraph(
           "Le responsable du traitement des données personnelles est l'association éditrice du site CLAIR.",
@@ -41,6 +42,7 @@ export const confidentialite: LegalPage = {
     {
       id: "donnees-collectees",
       title: "Données que nous collectons",
+      ecart: "large",
       blocks: [
         {
           type: "labelled",
@@ -79,21 +81,25 @@ export const confidentialite: LegalPage = {
           " dans sa version libre (Community Edition), installée sur notre propre serveur à Varsovie (Pologne, Union européenne). Aucune donnée de visite n'est transmise à un tiers.",
         ]),
         list(
-          labelled(
+          labelledDiscret(
             "Pas de cookies",
             "aucun cookie ni identifiant n'est déposé sur votre appareil, ce qui dispense de bandeau de consentement",
           ),
-          labelled(
+          labelledDiscret(
             "Adresse IP jamais conservée",
             "elle sert, au moment de la visite, à déduire le pays, la région et la ville, à partir d'une base de géolocalisation installée sur notre serveur, sans interroger de service extérieur",
           ),
-          labelled(
+          labelledDiscret(
             "Pas de suivi d'un jour à l'autre",
             "pour compter les visiteurs uniques, l'adresse IP et le navigateur sont combinés à une valeur aléatoire renouvelée chaque jour, puis hachés. L'ancienne valeur est détruite : un visiteur ne peut plus être reconnu le lendemain",
           ),
-          labelled("Pas de tracking cross-site", "Aucun suivi entre différents sites web"),
-          labelled("Logiciel libre", "son code source est public et vérifiable"),
+          labelledDiscret("Pas de tracking cross-site", "Aucun suivi entre différents sites web"),
+          labelledDiscret("Logiciel libre", "son code source est public et vérifiable"),
         ),
+        paragraph([
+          strong("Ce que nous comptons."),
+          " Les pages vues, le site de provenance, le temps de lecture et jusqu'où les pages sont lues, ainsi que : l'onglet ouvert sur la fiche d'un élu ou d'un membre du Gouvernement (par exemple « Amendements ») ; une recherche sur le site, selon qu'elle a donné des résultats ou non, et la catégorie du résultat ouvert ; l'affichage de l'invitation à donner votre avis. Les mots que vous cherchez et le contenu de vos retours ne sont pas enregistrés dans ces statistiques.",
+        ]),
         paragraph([
           strong("Utilisation de l'API."),
           " Chaque appel à l'API publique (api.clair.vote) est compté sur la même instance, dans un tableau de bord séparé : l'adresse appelée sans ses paramètres (par exemple ",

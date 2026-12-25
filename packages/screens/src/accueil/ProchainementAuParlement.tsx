@@ -6,19 +6,19 @@ import type {
   HomepageReunion,
   HomepageUpcoming,
 } from "@clair/data";
-import {
-  Badge,
-  ChambreBadge,
-  EmptyState,
-  ErrorState,
-  EVENEMENT_TYPES,
-  LoadingState,
-  useNavigation,
-} from "@clair/ui";
-import { useEffect, useState } from "react";
+import { ErrorState, EVENEMENT_TYPES, LoadingState, useNavigation } from "@clair/ui";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { type ReactNode, useRef, useState } from "react";
 import { libelleDateEvenement } from "../agenda/evenements.ts";
-import { lienDuDirect, useDirects } from "../shared/reunions/directs.ts";
-import classes from "./AccueilScreen.module.css";
+import {
+  estSansHoraire,
+  natureDeReunion,
+  pointsDeLOrdreDuJour,
+  titreDeReunion,
+} from "../agenda/lecture.ts";
+import { ICONE_EVENEMENT } from "../agenda/RepereCard.tsx";
+import tons from "../agenda/tons.module.css";
+import { lienDuDirect, useDirects, useHeureCourante } from "../shared/reunions/directs.ts";
 import {
   chambreDeReunion,
   heureDe,
@@ -27,30 +27,40 @@ import {
   reunionEnCours,
   reunionsVisibles,
 } from "./agenda.ts";
+import classes from "./ProchainementAuParlement.module.css";
 
-/**
- * Heure courante, lue après l'hydratation puis chaque minute : le rendu serveur (mis en cache)
- * ne peut pas savoir quelle réunion est en cours au moment de la visite.
- */
-const useMaintenant = () => {
-  const [maintenant, setMaintenant] = useState<Date | null>(null);
-  useEffect(() => {
-    setMaintenant(new Date());
-    const minuteur = setInterval(() => setMaintenant(new Date()), 60_000);
-    return () => clearInterval(minuteur);
-  }, []);
-  return maintenant;
-};
+/** Jours visibles d'un coup sur grand écran ; au-delà, des flèches font défiler. */
+const JOURS_VISIBLES = 3;
 
-const Repere = ({ evenement, href }: { evenement: AgendaEvenement; href: string }) => {
+const CHAMBRE = {
+  assemblee: { court: "AN", long: "Assemblée nationale" },
+  senat: { court: "Sénat", long: "Sénat" },
+} as const;
+
+/** Repère institutionnel, en carte dans un jour ou en puce dans les prochaines échéances. */
+const Repere = ({
+  evenement,
+  href,
+  puce = false,
+}: {
+  evenement: AgendaEvenement;
+  href: string;
+  puce?: boolean;
+}) => {
   const { Link: RouterLink } = useNavigation();
-  const { label, icon: Icon } = EVENEMENT_TYPES[evenement.type];
+  const Icone = ICONE_EVENEMENT[evenement.type];
   return (
-    <RouterLink href={href} className={classes.repere}>
-      <Icon className={classes.icone} aria-hidden="true" />
+    <RouterLink
+      href={href}
+      className={`${puce ? classes.puce : classes.repere} ${tons.ton}`}
+      data-ton={evenement.type}
+    >
+      <span className={classes.repereIcone}>
+        <Icone aria-hidden="true" />
+      </span>
       <span className={classes.repereTexte}>
-        <span className="clair-visually-hidden">{label} : </span>
-        <span className={classes.repereTitre}>{evenement.titre}</span>
+        <span className="clair-visually-hidden">{EVENEMENT_TYPES[evenement.type].label} : </span>
+        <span className={classes.repereTitre}>{evenement.titre}</span>{" "}
         <span className={classes.repereDate}>{libelleDateEvenement(evenement)}</span>
       </span>
     </RouterLink>
@@ -69,38 +79,44 @@ const Reunion = ({
   const { Link: RouterLink } = useNavigation();
   const chambre = chambreDeReunion(reunion);
   // Retransmise en ce moment par la chaîne de sa chambre ? (la carte entière est déjà un lien
-  // vers la réunion : la mention reste un texte, comme dans apps/web)
+  // vers la réunion : la mention reste un texte)
   const enDirect = enCours && lienDuDirect(reunion, chambre, directs) !== undefined;
-  const seance = reunion.type === "seance";
-  const organe = reunion.commission?.nomCourt || reunion.commission?.nom;
+  const journee = estSansHoraire(reunion);
+  const point = pointsDeLOrdreDuJour(reunion.odjResume)[0];
   return (
     <li>
       <RouterLink
         href={`/reunions/${encodeURIComponent(reunion.uid)}`}
         className={classes.reunion}
-        data-en-cours={enCours || undefined}
+        data-etat={enDirect ? "direct" : enCours ? "en-cours" : undefined}
       >
-        <time className={classes.heure} dateTime={reunion.dateDebut}>
-          {heureDe(reunion.dateDebut)}
+        <time
+          className={classes.heure}
+          dateTime={reunion.dateDebut}
+          data-journee={journee || undefined}
+        >
+          {journee ? "Journée" : heureDe(reunion.dateDebut)}
         </time>
         <span className={classes.reunionCorps}>
           <span className={classes.badges}>
-            {chambre ? <ChambreBadge chambre={chambre} short size="sm" /> : null}
-            <Badge tone="neutre" size="sm">
-              {seance ? "Séance" : "Commission"}
-            </Badge>
-            {enDirect ? (
-              <Badge tone="erreur" size="sm">
-                En direct
-              </Badge>
-            ) : enCours ? (
-              <Badge tone="info" size="sm">
-                En cours
-              </Badge>
+            {chambre ? (
+              <span className={classes.badge} data-chambre={chambre}>
+                <span aria-hidden="true">{CHAMBRE[chambre].court}</span>
+                <span className="clair-visually-hidden">{CHAMBRE[chambre].long}</span>
+              </span>
             ) : null}
+            {enDirect ? (
+              <span className={classes.direct}>
+                <span className={classes.signal} aria-hidden="true" />
+                En direct
+              </span>
+            ) : (
+              <span className={classes.badge}>{natureDeReunion(reunion)}</span>
+            )}
+            {enCours && !enDirect ? <span className="clair-visually-hidden">En cours</span> : null}
           </span>
-          <span className={classes.organe}>{organe || "Séance publique"}</span>
-          {reunion.odjResume ? <span className={classes.odj}>{reunion.odjResume}</span> : null}
+          <span className={classes.organe}>{titreDeReunion(reunion)}</span>
+          {point ? <span className={classes.odj}>{point}</span> : null}
         </span>
       </RouterLink>
     </li>
@@ -122,6 +138,7 @@ const Jour = ({
   return (
     <li className={classes.jour}>
       <h3 className={classes.jourTitre}>{jour.titre}</h3>
+      {/* Les repères du jour en tête : ils donnent le cadre dans lequel se lisent les réunions. */}
       {jour.evenements.length > 0 ? (
         <ul className={classes.liste}>
           {jour.evenements.map((evenement) => (
@@ -131,16 +148,20 @@ const Jour = ({
           ))}
         </ul>
       ) : null}
-      <ul className={classes.liste}>
-        {visibles.map((reunion) => (
-          <Reunion
-            key={reunion.id}
-            reunion={reunion}
-            enCours={reunionEnCours(reunion, maintenant)}
-            directs={directs}
-          />
-        ))}
-      </ul>
+      {visibles.length > 0 ? (
+        <ul className={classes.liste}>
+          {visibles.map((reunion) => (
+            <Reunion
+              key={reunion.id}
+              reunion={reunion}
+              enCours={reunionEnCours(reunion, maintenant)}
+              directs={directs}
+            />
+          ))}
+        </ul>
+      ) : jour.evenements.length === 0 ? (
+        <p className={classes.terminees}>Les réunions du jour sont terminées.</p>
+      ) : null}
       {restantes > 0 ? (
         <RouterLink href={agendaDuJour} className={classes.plus}>
           Afficher plus ({restantes})
@@ -162,12 +183,71 @@ const Echeances = ({ echeances }: { echeances: AgendaEvenement[] }) =>
             <Repere
               evenement={evenement}
               href={`/agenda?date=${evenement.dateDebut.slice(0, 10)}`}
+              puce
             />
           </li>
         ))}
       </ul>
     </div>
   );
+
+/** Une ligne de jours, avec des flèches dès qu'il y en a plus que n'en montre l'écran. */
+const Jours = ({
+  nombre,
+  suite,
+  children,
+}: {
+  nombre: number;
+  /** Sous les jours, dans le cadre où les flèches se centrent. */
+  suite: ReactNode;
+  children: ReactNode;
+}) => {
+  const liste = useRef<HTMLOListElement>(null);
+  const [premier, setPremier] = useState(0);
+  const allerA = (index: number) => {
+    setPremier(index);
+    const carte = liste.current?.children[index];
+    if (!(carte instanceof HTMLElement)) return;
+    const reduit = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    carte.closest("section")?.scrollTo({
+      left: carte.offsetLeft - 16,
+      behavior: reduit ? "auto" : "smooth",
+    });
+  };
+  return (
+    <div className={classes.carrousel}>
+      {premier > 0 ? (
+        <button
+          type="button"
+          className={classes.fleche}
+          data-sens="precedent"
+          aria-label="Jours précédents"
+          onClick={() => allerA(premier - 1)}
+        >
+          <ChevronLeft aria-hidden="true" />
+        </button>
+      ) : null}
+      {premier + JOURS_VISIBLES < nombre ? (
+        <button
+          type="button"
+          className={classes.fleche}
+          data-sens="suivant"
+          aria-label="Jours suivants"
+          onClick={() => allerA(premier + 1)}
+        >
+          <ChevronRight aria-hidden="true" />
+        </button>
+      ) : null}
+      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: zone défilante, atteignable au clavier pour la faire défiler (RGAA 12.13) */}
+      <section className={classes.defilement} aria-label="Jours à venir" tabIndex={0}>
+        <ol ref={liste} className={classes.jours}>
+          {children}
+        </ol>
+      </section>
+      {suite}
+    </div>
+  );
+};
 
 export type ProchainementAuParlementProps = {
   upcoming: HomepageUpcoming | null | undefined;
@@ -179,8 +259,8 @@ export type ProchainementAuParlementProps = {
 /**
  * Planning des prochains jours de séance et de réunion : un jour par carte (défilement
  * horizontal, au clavier aussi), repères institutionnels en tête de chaque jour, puis les
- * prochaines grandes échéances. Une réunion en cours est signalée en texte : « En direct » quand la
- * chaîne de sa chambre la retransmet, « En cours » sinon.
+ * prochaines grandes échéances. « En direct » signale en texte une réunion que la chaîne de sa
+ * chambre retransmet.
  */
 export const ProchainementAuParlement = ({
   upcoming,
@@ -188,7 +268,7 @@ export const ProchainementAuParlement = ({
   isError,
   onRetry,
 }: ProchainementAuParlementProps) => {
-  const maintenant = useMaintenant();
+  const maintenant = useHeureCourante();
   // Les directs ne sont demandés que si une réunion affichée est en cours.
   const directs = useDirects(
     (upcoming?.events ?? []).some((reunion) => reunionEnCours(reunion, maintenant)),
@@ -204,29 +284,23 @@ export const ProchainementAuParlement = ({
     );
   }
 
-  const echeances = upcoming?.echeances ?? [];
-  const jours = joursDuPlanning(upcoming?.events ?? [], upcoming?.evenements ?? []);
+  const jours = joursDuPlanning(upcoming?.events ?? [], upcoming?.evenements ?? [], maintenant);
+
+  const echeances = <Echeances echeances={upcoming?.echeances ?? []} />;
 
   if (jours.length === 0) {
     return (
       <>
-        <EmptyState title="Aucun événement à venir" />
-        <Echeances echeances={echeances} />
+        <p className={classes.vide}>Aucun événement à venir</p>
+        {echeances}
       </>
     );
   }
-
   return (
-    <>
-      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: zone défilante, atteignable au clavier pour la faire défiler (RGAA 12.13) */}
-      <section className={classes.defilement} aria-label="Jours à venir" tabIndex={0}>
-        <ol className={classes.jours}>
-          {jours.map((jour) => (
-            <Jour key={jour.jour} jour={jour} maintenant={maintenant} directs={directs} />
-          ))}
-        </ol>
-      </section>
-      <Echeances echeances={echeances} />
-    </>
+    <Jours nombre={jours.length} suite={echeances}>
+      {jours.map((jour) => (
+        <Jour key={jour.jour} jour={jour} maintenant={maintenant} directs={directs} />
+      ))}
+    </Jours>
   );
 };

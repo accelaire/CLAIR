@@ -92,6 +92,7 @@ describe("construirePlanDuSite", () => {
       groupes: [],
       elusProvisoires: [],
       gouvernements: ["fictif-ii", "fictif-i"],
+      ministres: ["camille-exemple"],
       maintenant: MAINTENANT,
     });
     expect(urls(entrees)).toEqual(
@@ -99,9 +100,37 @@ describe("construirePlanDuSite", () => {
         `${BASE}/gouvernements`,
         `${BASE}/gouvernements/fictif-ii`,
         `${BASE}/gouvernements/fictif-i`,
+        `${BASE}/gouvernements/membres`,
+        `${BASE}/gouvernements/comparer`,
+        `${BASE}/gouvernements/membres/camille-exemple`,
       ]),
     );
     expect(entrees.find((e) => e.url === `${BASE}/gouvernements/fictif-ii`)).not.toHaveProperty(
+      "lastModified",
+    );
+  });
+});
+
+describe("pétitions", () => {
+  it("liste les pétitions suivies, datées quand l'API donne une date", () => {
+    const entrees = construirePlanDuSite({
+      base: BASE,
+      data: {
+        ...DONNEES_PLAN_VIDES,
+        petitions: [
+          { chambre: "assemblee", numero: 12, updatedAt: "2026-11-02" },
+          { chambre: "senat", numero: 12 },
+        ],
+      },
+      groupes: [],
+      elusProvisoires: [],
+      maintenant: MAINTENANT,
+    });
+    expect(urls(entrees)).toContain(`${BASE}/petitions`);
+    expect(entrees.find((e) => e.url === `${BASE}/petitions/assemblee/12`)).toMatchObject({
+      lastModified: "2026-11-02",
+    });
+    expect(entrees.find((e) => e.url === `${BASE}/petitions/senat/12`)).not.toHaveProperty(
       "lastModified",
     );
   });

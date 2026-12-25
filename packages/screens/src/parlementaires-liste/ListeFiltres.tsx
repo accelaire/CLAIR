@@ -39,13 +39,6 @@ export const ListeFiltres = ({
   const periodeChoisie = periodes.find((periode) => periode.valeur === filtres.periode);
 
   const actifs: ActiveFilter[] = [];
-  if (filtres.recherche) {
-    actifs.push({
-      id: "search",
-      label: `Recherche : ${filtres.recherche}`,
-      onRemove: () => onChange({ recherche: "" }),
-    });
-  }
   if (filtres.groupe) {
     actifs.push({
       id: `groupe=${filtres.groupe}`,

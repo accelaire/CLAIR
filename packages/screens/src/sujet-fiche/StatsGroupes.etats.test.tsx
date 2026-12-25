@@ -82,8 +82,8 @@ describe("StatsGroupes : états", () => {
         },
       },
     );
-    expect(await findByText("Aucune statistique disponible")).toBeInTheDocument();
-    expect(queryByText(/Positions des groupes/)).toBeNull();
+    expect(await findByText("Aucune statistique disponible.")).toBeInTheDocument();
+    expect(queryByText(/positions générées par IA/)).toBeNull();
   });
 
   it("trie par votes", async () => {
@@ -144,23 +144,6 @@ describe("StatsGroupes : états", () => {
     );
   });
 
-  it("un seul groupe caché : libellé au singulier, puis réduire", async () => {
-    const sept = Array.from({ length: 7 }, (_, i) => groupe(`EX${i}`, "assemblee", 1, 0));
-    const { findByRole } = renderScreen(
-      <StatsGroupes
-        slug={SLUG_EXEMPLE}
-        dossiers={[]}
-        chambre=""
-        tri="amendements"
-        onChange={vi.fn()}
-      />,
-      { routes: { [stats]: { data: sept, groupeAmendementDescriptions: {} } } },
-    );
-    const bouton = await findByRole("button", { name: "Afficher l'autre groupe" });
-    fireEvent.click(bouton);
-    expect(bouton).toHaveTextContent("Réduire la liste des groupes");
-  });
-
   it("transmet le choix de chambre et de tri", async () => {
     const onChange = vi.fn();
     const { findByRole, getByRole } = renderScreen(
@@ -173,26 +156,13 @@ describe("StatsGroupes : états", () => {
       />,
       { routes: { [stats]: statsExemple } },
     );
-    fireEvent.click(getByRole("radio", { name: "Sénat" }));
+    fireEvent.change(getByRole("combobox", { name: "Chambre des groupes" }), {
+      target: { value: "senat" },
+    });
     expect(onChange).toHaveBeenCalledWith({ groupes: "senat", tri: "amendements" });
     fireEvent.change(await findByRole("combobox", { name: "Trier les groupes" }), {
       target: { value: "chambre" },
     });
     await waitFor(() => expect(onChange).toHaveBeenCalledWith({ groupes: "", tri: "chambre" }));
-  });
-
-  it("un seul groupe caché : libellé correct au singulier", async () => {
-    const sept = Array.from({ length: 7 }, (_, i) => groupe(`EX${i}`, "assemblee", 1, 0));
-    const { findByRole } = renderScreen(
-      <StatsGroupes
-        slug={SLUG_EXEMPLE}
-        dossiers={[]}
-        chambre=""
-        tri="amendements"
-        onChange={vi.fn()}
-      />,
-      { routes: { [stats]: { data: sept, groupeAmendementDescriptions: {} } } },
-    );
-    expect(await findByRole("button", { name: "Afficher l'autre groupe" })).toBeInTheDocument();
   });
 });

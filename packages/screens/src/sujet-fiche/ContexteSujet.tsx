@@ -1,5 +1,7 @@
 import type { SujetDetail, SujetDossier } from "@clair/data";
-import { Card, DossierCard, Link, ProvenanceLabel } from "@clair/ui";
+import { useNavigation } from "@clair/ui";
+import { BookOpen, ExternalLink, Info, Target } from "lucide-react";
+import { LoiPromulguee } from "../shared/loi-promulguee/LoiPromulguee.tsx";
 import { compte, formatDate } from "../sujets-liste/format.ts";
 import classes from "./SujetFicheScreen.module.css";
 
@@ -7,38 +9,33 @@ import classes from "./SujetFicheScreen.module.css";
 const premier = <K extends keyof SujetDossier>(dossiers: SujetDossier[], cle: K) =>
   dossiers.find((d) => d[cle] !== null && d[cle] !== "")?.[cle] ?? null;
 
+type LienOfficiel = { url: string; label: string; ton: "loi" | "assemblee" | "senat" };
+
 /** Liens officiels sans doublon : Légifrance, puis dossiers de l'Assemblée et du Sénat. */
 const liensOfficiels = (dossiers: SujetDossier[]) => {
   const vus = new Set<string>();
-  const liens: { url: string; label: string }[] = [];
-  const ajoute = (url: string | null, label: string) => {
+  const liens: LienOfficiel[] = [];
+  const ajoute = (url: string | null, label: string, ton: LienOfficiel["ton"]) => {
     if (url && !vus.has(url)) {
       vus.add(url);
-      liens.push({ url, label });
+      liens.push({ url, label, ton });
     }
   };
-  for (const d of dossiers) ajoute(d.urlLegifrance, "Consulter sur Légifrance");
+  for (const d of dossiers) ajoute(d.urlLegifrance, "Consulter sur Légifrance", "loi");
   for (const d of dossiers.filter((d) => d.chambre === "assemblee")) {
-    ajoute(d.urlAN, "Dossier de l'Assemblée nationale");
+    ajoute(d.urlAN, "Dossier Assemblée nationale", "assemblee");
   }
   for (const d of dossiers.filter((d) => d.chambre === "senat")) {
-    ajoute(d.urlSenat, "Dossier du Sénat");
+    ajoute(d.urlSenat, "Dossier Sénat", "senat");
   }
   return liens;
 };
 
 /**
- * Contexte du sujet : résumé et enjeux générés par IA (signalés comme tels), loi promulguée,
+ * Contexte du sujet : résumé et enjeux générés par IA (signalés comme tels), loi promulguée
+ * et application de ses mesures,
  * ou texte en cours d'examen avec ses liens officiels.
  */
-
-/**
- * Intitulé complet de la loi : la source donne la suite du nom (« de finances pour 2026 »), que
- * l'on fait précéder de « Loi », comme la fiche d'un dossier.
- */
-const libelleLoi = (loiTitre: string | null | undefined) =>
-  loiTitre ? (/^loi\b/i.test(loiTitre) ? loiTitre : `Loi ${loiTitre}`) : null;
-
 export const ContexteSujet = ({
   sujet,
   dossiers,
@@ -46,74 +43,97 @@ export const ContexteSujet = ({
   sujet: SujetDetail;
   dossiers: SujetDossier[];
 }) => {
+  const { Link } = useNavigation();
   const loiNumero = premier(dossiers, "loiNumero");
   const liens = liensOfficiels(dossiers);
   const procedure = premier(dossiers, "procedureLibelle");
+  const genere = Boolean(sujet.resume || sujet.enjeux);
+  // Le baromètre de l'application peut connaître la loi avant les dossiers.
+  const application = sujet.application ?? null;
+  const promulguee = (sujet.status === "promulgue" && loiNumero !== null) || application !== null;
+  const dossierDesMesures = application?.dossiers.assemblee ?? application?.dossiers.senat ?? null;
+  if (!genere && !promulguee && sujet.status !== "en_cours") return null;
 
   return (
-    <div className={classes.stack}>
-      {sujet.resume || sujet.enjeux ? (
-        <Card
-          as="section"
-          titleAs="h2"
-          title="En clair"
-          eyebrow={
-            <ProvenanceLabel provenance="ia" methodologyHref="/methodologie#enrichissement-ia" />
-          }
-        >
+    <div className={classes.contexte}>
+      {genere ? (
+        <div className={classes.genere}>
           {sujet.resume ? (
-            <>
-              <h3 className={classes.subTitle}>Résumé</h3>
+            <section aria-labelledby="resume-sujet">
+              <h2 id="resume-sujet" className={classes.titreCarte}>
+                <BookOpen aria-hidden="true" />
+                Résumé
+              </h2>
               <p className={classes.prose}>{sujet.resume}</p>
-            </>
+            </section>
           ) : null}
           {sujet.enjeux ? (
-            <>
-              <h3 className={classes.subTitle}>Enjeux</h3>
+            <section aria-labelledby="enjeux-sujet">
+              <h2 id="enjeux-sujet" className={classes.titreCarte}>
+                <Target aria-hidden="true" />
+                Enjeux
+              </h2>
               <p className={classes.prose}>{sujet.enjeux}</p>
-            </>
+            </section>
           ) : null}
-        </Card>
+          <Link href="/methodologie#enrichissement-ia" className={classes.ia}>
+            <Info aria-hidden="true" />
+            Résumé généré par IA
+          </Link>
+        </div>
       ) : null}
 
-      {sujet.status === "promulgue" && loiNumero ? (
-        <DossierCard
-          as="div"
-          titleAs="h2"
-          dossier={{
-            titre: libelleLoi(premier(dossiers, "loiTitre")) ?? sujet.label,
-            etat: "promulgue",
-            loiNumero,
-            loiDateJO: premier(dossiers, "loiDateJO"),
-            urlLegifrance: premier(dossiers, "urlLegifrance"),
-            urlJournalOfficiel: premier(dossiers, "urlJournalOfficiel"),
-          }}
+      {promulguee ? (
+        <LoiPromulguee
+          loiNumero={loiNumero}
+          loiTitre={premier(dossiers, "loiTitre")}
+          loiDateJO={premier(dossiers, "loiDateJO")}
+          urlLegifrance={premier(dossiers, "urlLegifrance")}
+          urlJournalOfficiel={premier(dossiers, "urlJournalOfficiel")}
+          application={application}
+          mesuresHref={dossierDesMesures ? `/dossiers/${dossierDesMesures}#application` : undefined}
         />
       ) : null}
 
       {sujet.status === "en_cours" ? (
-        <Card as="section" titleAs="h2" title="Texte en cours d'examen">
-          {procedure ? (
-            <p className={classes.prose}>
-              Procédure : <strong>{procedure}</strong>
+        <section className={classes.carte} aria-labelledby="examen-sujet">
+          <h2 id="examen-sujet" className={classes.titreCarte} data-marge="large">
+            <BookOpen aria-hidden="true" />
+            Texte en cours d'examen
+          </h2>
+          <div className={classes.examen}>
+            {procedure ? (
+              <p>
+                Procédure : <strong>{procedure}</strong>
+              </p>
+            ) : null}
+            <p>
+              {compte(sujet.scrutinCount, "scrutin")} enregistré{sujet.scrutinCount > 1 ? "s" : ""}
+              {sujet.dateDernierVote
+                ? `, dernier vote le ${formatDate(sujet.dateDernierVote)}`
+                : ""}
             </p>
-          ) : null}
-          <p className={classes.prose}>
-            {compte(sujet.scrutinCount, "scrutin")} enregistré{sujet.scrutinCount > 1 ? "s" : ""}
-            {sujet.dateDernierVote ? `, dernier vote le ${formatDate(sujet.dateDernierVote)}` : ""}.
-          </p>
-          {liens.length > 0 ? (
-            <ul className={classes.links}>
-              {liens.map((lien) => (
-                <li key={lien.url}>
-                  <Link href={lien.url} external>
-                    {lien.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </Card>
+            {liens.length > 0 ? (
+              <ul className={classes.officiels}>
+                {liens.map((lien) => (
+                  <li key={lien.url}>
+                    <a
+                      href={lien.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={classes.officiel}
+                      data-ton={lien.ton}
+                    >
+                      <ExternalLink aria-hidden="true" />
+                      {lien.label}
+                      <span className="clair-visually-hidden"> (nouvelle fenêtre)</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        </section>
       ) : null}
     </div>
   );

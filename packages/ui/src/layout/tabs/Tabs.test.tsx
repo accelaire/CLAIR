@@ -41,6 +41,14 @@ describe("Tabs", () => {
     expect(onglet.querySelector("[aria-hidden='true']")).toHaveTextContent("3 · 13");
   });
 
+  it("en variante compacte, affiche le compteur entre parenthèses", () => {
+    const { getByRole } = renderWithProviders(
+      <Tabs items={items} label="Détail du dossier" variant="compact" />,
+    );
+    const onglet = getByRole("tab", { name: /Débats/ });
+    expect(onglet.querySelector("[aria-hidden='true']")?.textContent).toMatch(/^\(1.250\)$/);
+  });
+
   it("change d'onglet au clic et aux flèches du clavier", async () => {
     const { getByRole } = renderWithProviders(<Tabs items={items} label="Détail du scrutin" />);
     await userEvent.click(getByRole("tab", { name: /Débats/ }));

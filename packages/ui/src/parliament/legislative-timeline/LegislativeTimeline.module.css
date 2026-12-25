@@ -1,248 +1,238 @@
 .root {
-  display: flex;
-  flex-direction: column;
-  gap: var(--clair-espacement-4v);
-  padding: var(--clair-espacement-4v);
+  padding: calc(var(--clair-espacement-1v) * 5);
   border: var(--clair-trait-defaut);
   border-radius: var(--clair-rayon-lg);
   background: var(--clair-fond-surface);
   color: var(--clair-texte-defaut);
 }
 
-@media (min-width: 640px) {
-  .root {
-    padding: var(--clair-espacement-6v);
-  }
+.entete {
+  display: flex;
+  gap: var(--clair-espacement-2v);
+  align-items: center;
+  height: calc(var(--clair-espacement-1v) * 5);
+  margin-bottom: calc(var(--clair-espacement-1v) * 5);
+  color: var(--clair-texte-mention);
+}
+
+.entete svg {
+  width: var(--clair-espacement-4v);
+  height: var(--clair-espacement-4v);
+}
+
+/* La cible de 24 px du bouton d'aide ne décale ni le titre ni la frise. */
+.entete button {
+  margin-inline: calc(var(--clair-espacement-1v) * -1);
+}
+
+.entete button svg {
+  width: calc(var(--clair-espacement-1v) * 3.5);
+  height: calc(var(--clair-espacement-1v) * 3.5);
 }
 
 .title {
   margin: 0;
-  font-size: var(--clair-texte-h5-taille);
-  line-height: var(--clair-texte-h5-interligne);
-  font-weight: var(--clair-texte-h5-graisse);
   color: var(--clair-texte-titre);
-}
-
-.summary {
-  margin: 0;
   font-size: var(--clair-texte-sm-taille);
+  font-weight: 600;
   line-height: var(--clair-texte-sm-interligne);
-  font-weight: 600;
 }
 
-.timeline {
-  --tl-color: var(--clair-statut-succes);
+/* `position: relative` : les textes masqués des étapes, sinon, élargissent la page sur téléphone. */
+.defilement {
+  position: relative;
+  margin-inline: calc(var(--clair-espacement-1v) * -1);
+  padding: var(--clair-espacement-1v) var(--clair-espacement-1v) var(--clair-espacement-2v);
+  overflow-x: auto;
 }
 
-.timeline .item {
-  --item-border-color: var(--clair-bordure-defaut);
-}
-
-.timeline .item[data-status="active"] {
-  --tli-color: var(--clair-statut-info);
-}
-
-.timeline .bullet {
-  border-color: var(--clair-bordure-forte);
-  background-color: var(--clair-fond-surface);
-  color: var(--clair-fond-page);
-}
-
-.timeline .bullet[data-active] {
-  border-color: var(--tli-color, var(--tl-color));
-  background-color: var(--tli-color, var(--tl-color));
-}
-
-.timeline .item[data-status="active"] .bullet {
-  background-color: var(--clair-fond-surface);
-  border-width: var(--clair-espacement-1v);
-}
-
-.timeline .bullet svg {
-  width: var(--clair-espacement-3v);
-  height: var(--clair-espacement-3v);
-}
-
-.itemTitle {
-  font-size: var(--clair-texte-sm-taille);
-  line-height: var(--clair-texte-sm-interligne);
-  font-weight: 600;
-  color: var(--clair-texte-defaut);
-}
-
-.item[data-status="pending"] .itemTitle {
-  font-weight: 500;
-  color: var(--clair-texte-mention);
-}
-
-.meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--clair-espacement-2v);
-  font-size: var(--clair-texte-xs-taille);
-  line-height: var(--clair-texte-xs-interligne);
-}
-
-.date,
-.pending {
-  color: var(--clair-texte-mention);
-}
-
-.both {
-  padding: 0 var(--clair-espacement-2v);
-  border: var(--clair-trait-defaut);
-  border-radius: var(--clair-rayon-sm);
-  font-weight: 600;
-}
-
-.detail {
-  margin: var(--clair-espacement-1v) 0 0;
-  font-size: var(--clair-texte-xs-taille);
-  line-height: var(--clair-texte-xs-interligne);
-  color: var(--clair-texte-mention);
-}
-
-/*
- * Frise « responsive » : liste verticale sur mobile, horizontale sur grand écran (apps/web).
- * Puces et traits sont décoratifs : le statut de chaque étape est écrit.
- */
 .frise {
-  --frise-puce: var(--clair-espacement-6v);
-  --frise-trait: calc(var(--clair-espacement-1v) / 2);
   display: flex;
-  flex-direction: column;
+  align-items: flex-start;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .palier {
-  position: relative;
   display: flex;
-  gap: var(--clair-espacement-3v);
-  padding-bottom: var(--clair-espacement-4v);
+  flex: 1;
+  align-items: flex-start;
 }
 
 .palier:last-child {
-  padding-bottom: 0;
+  flex: none;
 }
 
-/* Trait vers l'étape suivante : plein jusqu'à la dernière étape atteinte, pointillé ensuite. */
-.palier:not(:last-child)::before {
-  content: "";
-  position: absolute;
-  top: var(--frise-puce);
-  bottom: 0;
-  left: calc(var(--frise-puce) / 2 - var(--frise-trait) / 2);
-  border-inline-start: var(--frise-trait) solid var(--clair-bordure-defaut);
-}
-
-.palier[data-status="done"]:not(:last-child)::before {
-  border-color: var(--clair-statut-succes);
-}
-
-.palier[data-next-pending]:not(:last-child)::before {
-  border-style: dashed;
-  border-color: var(--clair-bordure-forte);
-}
-
-.puce {
-  position: relative;
-  z-index: 1;
-  display: inline-flex;
+.etape {
+  display: flex;
+  flex-direction: column;
   flex-shrink: 0;
   align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  width: var(--frise-puce);
-  height: var(--frise-puce);
-  border: var(--frise-trait) solid var(--clair-bordure-forte);
-  border-radius: var(--clair-rayon-pilule);
-  background: var(--clair-fond-surface);
-  color: var(--clair-fond-page);
-}
-
-.palier[data-status="done"] .puce {
-  border-color: var(--clair-statut-succes);
-  background: var(--clair-statut-succes);
-}
-
-.palier[data-status="active"] .puce {
-  border-width: var(--clair-espacement-1v);
-  border-color: var(--clair-statut-info);
-}
-
-.palier .puce svg {
-  width: var(--clair-espacement-4v);
-  height: var(--clair-espacement-4v);
-}
-
-.palierCorps {
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  gap: var(--clair-espacement-1v);
-  min-width: 0;
-}
-
-.palierTitre {
-  margin: 0;
-  font-size: var(--clair-texte-sm-taille);
-  line-height: var(--clair-texte-sm-interligne);
-  font-weight: 600;
+  min-width: calc(var(--clair-espacement-10v) * 2);
+  padding: 0;
+  border: 0;
+  border-radius: var(--clair-rayon-md);
+  background: none;
   color: var(--clair-texte-defaut);
+  font: inherit;
+  font-size: 10px;
+  line-height: 15px;
+  text-align: center;
+  transition: background-color 0.15s ease;
 }
 
-.palier[data-status="pending"] .palierTitre {
+button.etape {
+  cursor: pointer;
+}
+
+button.etape:hover,
+button.etape[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--clair-fond-neutre) 40%, transparent);
+}
+
+.point {
+  box-sizing: border-box;
+  width: calc(var(--clair-espacement-1v) * 3.5);
+  height: calc(var(--clair-espacement-1v) * 3.5);
+  border: 2px solid var(--clair-fond-page);
+  border-radius: var(--clair-rayon-pilule);
+  background: var(--clair-teinte-vert-500);
+  box-shadow: var(--clair-ombre-sm);
+}
+
+.point[data-ton="erreur"] {
+  background: var(--clair-teinte-rouge-500);
+}
+
+.point[data-ton="avertissement"],
+.point[data-ton="active"] {
+  background: var(--clair-teinte-ambre-500);
+}
+
+.point[data-ton="active"] {
+  animation: pulsation 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.point[data-ton="pending"] {
+  background: color-mix(in srgb, var(--clair-texte-mention) 30%, transparent);
+}
+
+.libelle {
+  margin-top: calc(var(--clair-espacement-1v) * 2.5);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.date {
+  margin-top: 2px;
+  color: var(--clair-texte-mention);
   font-weight: 500;
+}
+
+.chambre,
+.issue {
+  padding: 2px calc(var(--clair-espacement-1v) * 1.5);
+  border-radius: var(--clair-rayon-sm);
+  font-weight: 500;
+}
+
+.chambre {
+  margin-top: calc(var(--clair-espacement-1v) * 1.5);
+  border: 1px solid color-mix(in srgb, var(--clair-fond-action) 30%, transparent);
+  background: color-mix(in srgb, var(--clair-fond-action) 5%, transparent);
+  color: var(--clair-texte-action);
+}
+
+.chambre[data-chambre="assemblee"] {
+  border-color: color-mix(in srgb, var(--clair-chambre-assemblee) 40%, transparent);
+  background: var(--clair-chambre-assemblee-fond);
+  color: var(--clair-chambre-assemblee);
+}
+
+.chambre[data-chambre="senat"] {
+  border-color: color-mix(in srgb, var(--clair-chambre-senat) 40%, transparent);
+  background: var(--clair-chambre-senat-fond);
+  color: var(--clair-chambre-senat);
+}
+
+/* apps/web estompe l'étape à venir à 30 % : ici le gris de mention, lisible. */
+.palier[data-status="pending"] .libelle {
+  color: var(--clair-texte-mention);
+  font-weight: 500;
+}
+
+.palier[data-status="pending"] .chambre {
+  border-color: var(--clair-bordure-defaut);
+  background: none;
   color: var(--clair-texte-mention);
 }
 
-.palierCorps .detail {
-  margin: 0;
+.issue {
+  margin-top: var(--clair-espacement-1v);
+  background: var(--clair-statut-succes-fond);
+  color: var(--clair-statut-succes);
 }
 
-@media (min-width: 1024px) {
-  .frise {
-    flex-direction: row;
-    flex-wrap: wrap;
-    row-gap: var(--clair-espacement-6v);
-  }
+.issue[data-tone="erreur"] {
+  background: var(--clair-statut-erreur-fond);
+  color: var(--clair-statut-erreur);
+}
 
-  .palier {
-    flex: 1 1 0;
-    flex-direction: column;
-    align-items: center;
-    min-width: calc(var(--clair-espacement-16v) + var(--clair-espacement-6v));
-    padding: 0 var(--clair-espacement-1v);
-    text-align: center;
-  }
+.issue[data-tone="avertissement"] {
+  background: var(--clair-statut-avertissement-fond);
+  color: var(--clair-statut-avertissement);
+}
 
-  /* Trait horizontal, du bord de cette puce à celui de la suivante (étapes de même largeur). */
-  .palier:not(:last-child)::before {
-    top: calc(var(--frise-puce) / 2 - var(--frise-trait) / 2);
-    right: calc(-50% + var(--frise-puce) / 2 + var(--clair-espacement-1v));
-    bottom: auto;
-    left: calc(50% + var(--frise-puce) / 2 + var(--clair-espacement-1v));
-    border-inline-start: 0;
-    border-top: var(--frise-trait) solid var(--clair-bordure-defaut);
-  }
+.trait {
+  flex: 1;
+  min-width: calc(var(--clair-espacement-1v) * 5);
+  height: 2px;
+  margin: calc(var(--clair-espacement-1v) * 1.5) var(--clair-espacement-1v) 0;
+  border-radius: var(--clair-rayon-pilule);
+  background: var(--clair-teinte-vert-400);
+}
 
-  .palier[data-status="done"]:not(:last-child)::before {
-    border-color: var(--clair-statut-succes);
-  }
+.trait[data-ton="erreur"] {
+  background: var(--clair-teinte-rouge-400);
+}
 
-  .palier[data-next-pending]:not(:last-child)::before {
-    border-style: dashed;
-    border-color: var(--clair-bordure-forte);
-  }
+.trait[data-ton="avertissement"],
+.trait[data-ton="active"] {
+  background: var(--clair-teinte-ambre-400);
+}
 
-  .palierCorps {
-    align-items: center;
-  }
+.trait[data-ton="pending"] {
+  box-sizing: border-box;
+  border-top: 2px dashed var(--clair-bordure-defaut);
+  border-radius: 0;
+  background: none;
+}
 
-  .palierCorps .meta {
-    justify-content: center;
+.detail {
+  margin: var(--clair-espacement-3v) 0 0;
+  padding-top: var(--clair-espacement-3v);
+  border-top: var(--clair-trait-defaut);
+  color: var(--clair-texte-mention);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+}
+
+.detail strong {
+  color: var(--clair-texte-defaut);
+  font-weight: 500;
+}
+
+@keyframes pulsation {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .point[data-ton="active"] {
+    animation: none;
   }
 }

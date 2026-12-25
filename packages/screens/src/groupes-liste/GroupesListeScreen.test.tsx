@@ -39,7 +39,7 @@ describe("GroupesListeScreen", () => {
     ).toBeInTheDocument();
     expect(getByRole("heading", { level: 2, name: "Sénat" })).toBeInTheDocument();
     const cartes = within(getByRole("list", { name: "Groupes, Assemblée nationale" }));
-    expect(cartes.getByRole("link", { name: /Groupe bis des jardiniers/ })).toHaveAttribute(
+    expect(cartes.getByRole("link", { name: "GBIS" })).toHaveAttribute(
       "href",
       "/groupes/assemblee/gbis",
     );
@@ -58,10 +58,11 @@ describe("GroupesListeScreen", () => {
       { routes: routes(), pathname: "/groupes" },
     );
     const cartes = within(getByRole("list", { name: "Groupes, Assemblée nationale" }));
-    const lien = cartes.getByRole("link", { name: "Groupe d'exemple" });
-    expect(lien.querySelector("img")).toHaveAttribute("src", logoUrl);
-    expect(lien.querySelector("img")).toHaveAttribute("alt", "");
-    expect(cartes.getByRole("link", { name: /Groupe bis/ }).querySelector("img")).toBeNull();
+    const logoDe = (sigle: string) =>
+      cartes.getByRole("link", { name: sigle }).closest("li")?.querySelector("img");
+    expect(logoDe("GEX")).toHaveAttribute("src", logoUrl);
+    expect(logoDe("GEX")).toHaveAttribute("alt", "");
+    expect(logoDe("GBIS")).toBeNull();
   });
 
   it("reprend les données du serveur sans attendre", () => {
@@ -70,7 +71,7 @@ describe("GroupesListeScreen", () => {
       pathname: "/groupes",
     });
     const cartes = within(getByRole("list", { name: "Groupes, Assemblée nationale" }));
-    expect(cartes.getByRole("link", { name: /Groupe d'exemple/ })).toBeInTheDocument();
+    expect(cartes.getByRole("link", { name: "GEX" })).toBeInTheDocument();
   });
 
   it("filtre par recherche, sans tenir compte des accents", async () => {
@@ -79,7 +80,7 @@ describe("GroupesListeScreen", () => {
       { routes: routes(), pathname: "/groupes" },
     );
     const liste = await findByRole("list", { name: "Groupes, Sénat" });
-    expect(within(liste).getByRole("link", { name: /Groupe sénatorial/ })).toBeInTheDocument();
+    expect(within(liste).getByRole("link", { name: "GSEN" })).toBeInTheDocument();
     expect(queryByRole("heading", { level: 2, name: "Assemblée nationale" })).toBeNull();
   });
 
@@ -96,14 +97,12 @@ describe("GroupesListeScreen", () => {
     await waitFor(() => expect(visited[1]).toBe("/groupes?search=bis&chambre=assemblee"));
   });
 
-  it("affiche un état vide et propose d'effacer la recherche", async () => {
-    const { findByText, getByRole, visited } = renderScreen(
-      <GroupesListeScreen params={{ search: "introuvable" }} />,
-      { routes: routes(), pathname: "/groupes" },
-    );
-    expect(await findByText("Aucun groupe trouvé")).toBeInTheDocument();
-    fireEvent.click(getByRole("button", { name: "Voir tous les groupes" }));
-    expect(visited).toEqual(["/groupes"]);
+  it("affiche un état vide quand la recherche ne donne rien", async () => {
+    const { findByText } = renderScreen(<GroupesListeScreen params={{ search: "introuvable" }} />, {
+      routes: routes(),
+      pathname: "/groupes",
+    });
+    expect(await findByText("Aucun groupe trouvé pour cette recherche.")).toBeInTheDocument();
   });
 
   it("signale une erreur et permet de réessayer", async () => {

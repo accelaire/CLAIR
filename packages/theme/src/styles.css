@@ -27,6 +27,11 @@ h6 {
   color: var(--clair-texte-titre);
 }
 
+/* Choix trop long pour son sélecteur : points de suspension, jamais une coupe nette. */
+select {
+  text-overflow: ellipsis;
+}
+
 /* Focus clavier : toujours visible, jamais supprimé. `!important` l'emporte sur les styles de Mantine. */
 /* biome-ignore-start lint/complexity/noImportantStyles: le focus clavier doit primer sur tout autre style. */
 :focus-visible {

@@ -1,6 +1,10 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterEach } from "vitest";
+
+// `findByRole` recalcule l'accessibilité de tout l'écran à chaque essai : sur une machine chargée,
+// un seul essai peut dépasser la seconde accordée par défaut.
+configure({ asyncUtilTimeout: 4000 });
 
 afterEach(() => cleanup());
 

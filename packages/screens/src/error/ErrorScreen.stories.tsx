@@ -18,7 +18,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Page d'erreur du site (`error.tsx`) : message, nouvelle tentative et retour à l'accueil. Sans appel à l'API.",
+          "Page d'erreur du site (`error.tsx`) : message et nouvelle tentative. Sans appel à l'API.",
       },
     },
   },
@@ -44,7 +44,7 @@ export const SansNouvelleTentative: Story = {
   play: async ({ canvasElement }) => {
     const ecran = within(canvasElement);
     await expect(ecran.queryByRole("button", { name: "Réessayer" })).toBeNull();
-    await expect(ecran.getByRole("link", { name: "Revenir à l'accueil" })).toHaveAttribute(
+    await expect(ecran.getByRole("link", { name: "Retour à l'accueil" })).toHaveAttribute(
       "href",
       "/",
     );

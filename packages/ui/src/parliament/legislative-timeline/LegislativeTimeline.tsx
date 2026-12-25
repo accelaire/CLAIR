@@ -1,11 +1,10 @@
 "use client";
 
-import { Timeline } from "@mantine/core";
-import { Check } from "lucide-react";
-import { type ReactNode, useId } from "react";
+import { RotateCw } from "lucide-react";
+import { type ReactNode, useId, useState } from "react";
+import { Aide } from "../../core/aide/Aide.tsx";
 import type { BadgeTone } from "../../core/badge/Badge.tsx";
-import { Badge } from "../../core/badge/Badge.tsx";
-import { ChambreBadge } from "../../core/chambre-badge/ChambreBadge.tsx";
+import { CHAMBRES } from "../../core/chambre-badge/ChambreBadge.tsx";
 import { EmptyState } from "../../core/query-states/QueryStates.tsx";
 import { formatSur, jourParis, Quand } from "../../lib/dates.tsx";
 import classes from "./LegislativeTimeline.module.css";
@@ -50,11 +49,6 @@ export type LegislativeTimelineProps = {
   headingLevel?: 2 | 3 | 4;
   /** Contenu ajouté sous la frise (détail des séances de chaque étape). */
   children?: ReactNode;
-  /**
-   * `vertical` : liste verticale à toutes les tailles. `responsive` : frise horizontale sur grand
-   * écran, comme dans apps/web, et liste verticale sur mobile.
-   */
-  orientation?: "vertical" | "responsive";
 };
 
 export const LEGISLATIVE_OUTCOMES: Record<
@@ -62,10 +56,10 @@ export const LEGISLATIVE_OUTCOMES: Record<
   { label: string; tone: BadgeTone }
 > = {
   adopted: { label: "Adopté", tone: "succes" },
-  adopted_modified: { label: "Adopté modifié", tone: "succes" },
-  adopted_conforme: { label: "Adopté conforme", tone: "succes" },
-  adopted_49_3: { label: "Adopté (49.3)", tone: "succes" },
-  adopted_definitive: { label: "Adopté définitivement", tone: "succes" },
+  adopted_modified: { label: "Modifié", tone: "succes" },
+  adopted_conforme: { label: "Conforme", tone: "succes" },
+  adopted_49_3: { label: "49.3", tone: "succes" },
+  adopted_definitive: { label: "Définitif", tone: "succes" },
   rejected: { label: "Rejeté", tone: "erreur" },
   cmp_accord: { label: "Accord", tone: "succes" },
   cmp_desaccord: { label: "Désaccord", tone: "avertissement" },
@@ -80,17 +74,27 @@ const STATUS_LABELS: Record<LegislativeStepStatus, string> = {
   pending: "Étape à venir",
 };
 
-const chambreDe = (chambre: LegislativeStep["chambre"]) => {
-  if (chambre === "both") return <span className={classes.both}>Assemblée nationale et Sénat</span>;
-  if (chambre === null) return null;
-  return <ChambreBadge chambre={chambre} short size="sm" />;
-};
+/** « 12 mars 2025 », mois abrégé : la frise est étroite. */
+const jourAbrege = new Intl.DateTimeFormat("fr-FR", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "Europe/Paris",
+});
+
+const chambreDe = (chambre: LegislativeStep["chambre"]) =>
+  chambre === "assemblee" || chambre === "senat" ? CHAMBRES[chambre].short : "AN + Sénat";
+
+/** Ton du point et du trait d'une étape : son issue quand elle est franchie, sinon son statut. */
+const tonDe = ({ status, outcome }: LegislativeStep) =>
+  status === "done" ? (outcome ? LEGISLATIVE_OUTCOMES[outcome].tone : "succes") : status;
 
 /** Phrase qui annonce où en est la procédure, lue avant la frise. */
 const summaryOf = (steps: LegislativeStep[]) => {
   const current = steps.find((step) => step.status === "active");
   if (current) {
-    return `Étape en cours : ${current.label}${formatSur(jourParis, current.date) ? `, depuis le ${formatSur(jourParis, current.date)}` : ""}.`;
+    const depuis = formatSur(jourParis, current.date);
+    return `Étape en cours : ${current.label}${depuis ? `, depuis le ${depuis}` : ""}.`;
   }
   const done = steps.filter((step) => step.status === "done").length;
   if (done === steps.length) return "Toutes les étapes sont franchies.";
@@ -98,136 +102,121 @@ const summaryOf = (steps: LegislativeStep[]) => {
   return `${done} étape${done > 1 ? "s" : ""} franchie${done > 1 ? "s" : ""} sur ${steps.length}.`;
 };
 
-/** Ce qui suit le libellé d'une étape : statut, chambre, date, issue officielle et précision. */
-const StepDetails = ({ step }: { step: LegislativeStep }) => {
+/** Ce que montre une étape : point, libellé, date, chambre et issue officielle. */
+const StepBody = ({ step }: { step: LegislativeStep }) => {
   const outcome = step.outcome ? LEGISLATIVE_OUTCOMES[step.outcome] : null;
   return (
     <>
-      <div className={classes.meta}>
-        {step.status === "active" ? (
-          <Badge tone="info" size="sm">
-            En cours
-          </Badge>
-        ) : null}
-        {step.status === "pending" ? <span className={classes.pending}>À venir</span> : null}
+      <span className={classes.point} data-ton={tonDe(step)} aria-hidden="true" />
+      <span className={classes.libelle}>
+        <span className="clair-visually-hidden">{STATUS_LABELS[step.status]} : </span>
+        {step.label}
+      </span>
+      {step.date ? <Quand className={classes.date} iso={step.date} format={jourAbrege} /> : null}
+      <span className={classes.chambre} data-chambre={step.chambre ?? "both"}>
         {chambreDe(step.chambre)}
-        {step.date ? <Quand className={classes.date} iso={step.date} /> : null}
-        {outcome ? (
-          <Badge tone={outcome.tone} size="sm">
-            {outcome.label}
-          </Badge>
-        ) : null}
-      </div>
-      {step.detail ? <p className={classes.detail}>{step.detail}</p> : null}
+      </span>
+      {outcome ? (
+        <span className={classes.issue} data-tone={outcome.tone}>
+          {outcome.label}
+        </span>
+      ) : null}
     </>
   );
 };
 
 /**
- * Frise en liste simple (`ol`) : verticale sur mobile, horizontale sur grand écran. Les puces et
- * les traits sont décoratifs ; le statut de chaque étape est écrit.
- */
-const ResponsiveSteps = ({
-  steps,
-  labelledBy,
-}: {
-  steps: LegislativeStep[];
-  labelledBy: string;
-}) => (
-  <ol className={classes.frise} aria-labelledby={labelledBy}>
-    {steps.map((step, index) => (
-      <li
-        key={step.code}
-        className={classes.palier}
-        data-status={step.status}
-        data-next-pending={steps[index + 1]?.status === "pending" || undefined}
-        aria-current={step.status === "active" ? "step" : undefined}
-      >
-        <span className={classes.puce} aria-hidden="true">
-          {step.status === "done" ? <Check /> : null}
-        </span>
-        <div className={classes.palierCorps}>
-          <p className={classes.palierTitre}>
-            <span className="clair-visually-hidden">{STATUS_LABELS[step.status]} : </span>
-            {step.label}
-          </p>
-          <StepDetails step={step} />
-        </div>
-      </li>
-    ))}
-  </ol>
-);
-
-/**
- * Frise du parcours d'un dossier législatif : étapes franchies, en cours et à venir, avec leur
- * chambre, leur date et leur issue officielle. L'étape courante est annoncée en texte (phrase de
- * résumé et mention de chaque étape), pas seulement par le style. Base : `Timeline` de Mantine.
+ * Frise du parcours d'un texte, horizontale à toutes les tailles comme dans apps/web (elle défile
+ * si la place manque) : étapes franchies, en cours et à venir, avec leur chambre, leur date et leur
+ * issue. L'état de chaque étape et la phrase de résumé sont lus par les lecteurs d'écran, la
+ * couleur ne porte rien seule. La précision d'une étape s'ouvre au survol, au clic ou au clavier.
  */
 export const LegislativeTimeline = ({
   steps,
-  title = "Parcours législatif",
+  title = "Parcours parlementaire",
   headingLevel = 2,
   children,
-  orientation = "vertical",
 }: LegislativeTimelineProps) => {
   const titleId = useId();
+  const detailId = useId();
+  const [ouverte, setOuverte] = useState<string | null>(null);
   const Heading = `h${headingLevel}` as const;
-  const lastReached = steps.reduce(
-    (last, step, index) => (step.status === "pending" ? last : index),
-    -1,
-  );
+  const detaillee = steps.find((step) => step.code === ouverte && step.detail);
 
   return (
     <section className={classes.root} aria-labelledby={titleId}>
-      <Heading id={titleId} className={classes.title}>
-        {title}
-      </Heading>
+      <div className={classes.entete}>
+        <RotateCw aria-hidden="true" />
+        <Heading id={titleId} className={classes.title}>
+          {title}
+        </Heading>
+        <Aide
+          label="le parcours d'un texte"
+          learnMoreHref="/comprendre/dossier-legislatif"
+          learnMoreLabel="Comprendre le parcours législatif"
+        >
+          Le parcours d'un texte de loi entre l'Assemblée nationale et le Sénat, jusqu'à sa
+          promulgation. Un texte peut faire plusieurs allers-retours (navette) avant d'être adopté
+          ou rejeté.
+        </Aide>
+      </div>
       {steps.length === 0 ? (
         <EmptyState title="Aucune étape connue pour ce dossier" />
       ) : (
         <>
-          <p className={classes.summary}>{summaryOf(steps)}</p>
-          {orientation === "responsive" ? (
-            <ResponsiveSteps steps={steps} labelledBy={titleId} />
-          ) : (
-            <Timeline
-              active={lastReached}
-              bulletSize={20}
-              lineWidth={2}
-              role="list"
+          <p className="clair-visually-hidden">{summaryOf(steps)}</p>
+          {/* biome-ignore lint/a11y/noNoninteractiveTabindex: zone à défilement horizontal, atteignable au clavier. */}
+          <section className={classes.defilement} tabIndex={0} aria-label="Étapes du parcours">
+            <ol
+              className={classes.frise}
               aria-labelledby={titleId}
-              classNames={{
-                root: classes.timeline,
-                item: classes.item,
-                itemBullet: classes.bullet,
-                itemTitle: classes.itemTitle,
-              }}
+              style={{ minWidth: `${steps.length * 120}px` }}
             >
               {steps.map((step, index) => {
-                const nextPending = steps[index + 1]?.status === "pending";
+                const suivante = steps[index + 1];
                 return (
-                  <Timeline.Item
+                  <li
                     key={step.code}
-                    role="listitem"
+                    className={classes.palier}
                     data-status={step.status}
                     aria-current={step.status === "active" ? "step" : undefined}
-                    lineVariant={nextPending ? "dashed" : "solid"}
-                    bullet={step.status === "done" ? <Check aria-hidden="true" /> : null}
-                    title={
-                      <>
-                        <span className="clair-visually-hidden">
-                          {STATUS_LABELS[step.status]} :{" "}
-                        </span>
-                        {step.label}
-                      </>
-                    }
                   >
-                    <StepDetails step={step} />
-                  </Timeline.Item>
+                    {step.detail ? (
+                      <button
+                        type="button"
+                        className={classes.etape}
+                        aria-expanded={ouverte === step.code}
+                        aria-controls={detailId}
+                        onClick={() => setOuverte(ouverte === step.code ? null : step.code)}
+                        onMouseEnter={() => setOuverte(step.code)}
+                        onMouseLeave={() => setOuverte(null)}
+                      >
+                        <StepBody step={step} />
+                      </button>
+                    ) : (
+                      <div className={classes.etape}>
+                        <StepBody step={step} />
+                      </div>
+                    )}
+                    {suivante ? (
+                      <span
+                        className={classes.trait}
+                        data-ton={tonDe(suivante)}
+                        aria-hidden="true"
+                      />
+                    ) : null}
+                  </li>
                 );
               })}
-            </Timeline>
-          )}
+            </ol>
+          </section>
+          <div id={detailId}>
+            {detaillee ? (
+              <p className={classes.detail}>
+                <strong>{detaillee.label}</strong> — {detaillee.detail}
+              </p>
+            ) : null}
+          </div>
         </>
       )}
       {children}

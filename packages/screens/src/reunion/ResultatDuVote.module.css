@@ -1,0 +1,162 @@
+/* Indigo des votes d'apps/web, hors des tokens. */
+.vote {
+  --indigo-bord: var(--clair-teinte-indigo-200);
+  --indigo-fond: color-mix(in srgb, var(--clair-teinte-indigo-50) 60%, transparent);
+  --indigo-survol: color-mix(in srgb, var(--clair-teinte-indigo-100) 60%, transparent);
+
+  display: block;
+  margin-top: var(--clair-espacement-4v);
+  padding: var(--clair-espacement-3v) var(--clair-espacement-4v);
+  border: 1px solid var(--indigo-bord);
+  border-radius: var(--clair-rayon-lg);
+  background: var(--indigo-fond);
+  color: var(--clair-texte-defaut);
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+.vote:hover {
+  background: var(--indigo-survol);
+}
+
+.vote[aria-current] {
+  --indigo-bord: var(--clair-teinte-indigo-400);
+  --indigo-fond: var(--clair-teinte-indigo-50);
+  --indigo-survol: color-mix(in srgb, var(--clair-teinte-indigo-100) 70%, transparent);
+
+  box-shadow: 0 0 0 1px var(--indigo-bord);
+}
+
+:global([data-mantine-color-scheme="dark"]) .vote {
+  --indigo-bord: var(--clair-teinte-indigo-900);
+  --indigo-fond: color-mix(in srgb, var(--clair-teinte-indigo-950) 30%, transparent);
+  --indigo-survol: color-mix(in srgb, var(--clair-teinte-indigo-950) 50%, transparent);
+}
+
+:global([data-mantine-color-scheme="dark"]) .vote[aria-current] {
+  --indigo-bord: var(--clair-teinte-indigo-500);
+  --indigo-fond: color-mix(in srgb, var(--clair-teinte-indigo-950) 40%, transparent);
+  --indigo-survol: color-mix(in srgb, var(--clair-teinte-indigo-950) 60%, transparent);
+}
+
+.entete,
+.resultat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--clair-espacement-1v) var(--clair-espacement-2v);
+}
+
+.entete svg {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  color: var(--clair-teinte-indigo-600);
+}
+
+.numero {
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  font-weight: 600;
+  color: var(--clair-teinte-indigo-900);
+}
+
+:global([data-mantine-color-scheme="dark"]) .entete svg {
+  color: var(--clair-teinte-indigo-300);
+}
+
+:global([data-mantine-color-scheme="dark"]) .numero {
+  color: var(--clair-teinte-indigo-200);
+}
+
+.consulte {
+  padding: calc(var(--clair-espacement-1v) / 2) calc(var(--clair-espacement-1v) * 1.5);
+  border-radius: var(--clair-rayon-sm);
+  background: var(--clair-teinte-indigo-600);
+  color: var(--clair-teinte-blanc);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  font-weight: 500;
+}
+
+.titre {
+  display: block;
+  margin-top: var(--clair-espacement-1v);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.titre > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.titre > span::first-letter {
+  text-transform: uppercase;
+}
+
+.resultat {
+  gap: calc(var(--clair-espacement-1v) * 1.5) var(--clair-espacement-3v);
+  margin-top: var(--clair-espacement-2v);
+}
+
+.barre {
+  display: flex;
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--clair-rayon-pilule);
+  background: var(--clair-fond-neutre);
+}
+
+.barre [data-position="pour"] {
+  background: var(--clair-teinte-vert-500);
+}
+
+.barre [data-position="abstention"] {
+  background: var(--clair-teinte-ambre-400);
+}
+
+.barre [data-position="contre"] {
+  background: var(--clair-teinte-rouge-500);
+}
+
+.voix {
+  flex-shrink: 0;
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  font-variant-numeric: tabular-nums;
+  color: var(--clair-texte-mention);
+}
+
+.voix [data-position="pour"] {
+  color: var(--clair-ecart-haut);
+}
+
+.voix [data-position="contre"] {
+  color: var(--clair-decompte-contre);
+}
+
+/* Vote choisi ou survolé : le fond indigo plus soutenu demande des teintes plus foncées. */
+.vote:is([aria-current], :hover) .voix [data-position="pour"] {
+  color: var(--clair-vote-pour);
+}
+
+.vote:is([aria-current], :hover) .voix [data-position="contre"] {
+  color: var(--clair-vote-contre);
+}
+
+.voix abbr {
+  text-decoration: none;
+}
+
+@media (min-width: 640px) {
+  .barre {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+  }
+}

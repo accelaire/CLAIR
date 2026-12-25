@@ -2,7 +2,8 @@
 import { Vote } from "lucide-react";
 import { paragraph, strong } from "../../shared/rich-text/rich-text.ts";
 import type { ComprendreArticle } from "../types.ts";
-import { textCard } from "./helpers.ts";
+import { ARTICLES_CONSTITUTION, ancreConstitution, libelleConstitution } from "./constitution.ts";
+import { textCard, textCardDiscrete } from "./helpers.ts";
 
 export const scrutin: ComprendreArticle = {
   slug: "scrutin",
@@ -26,6 +27,7 @@ export const scrutin: ComprendreArticle = {
     },
     {
       title: "Les types de scrutin",
+      tete: "large",
       blocks: [
         {
           type: "cards",
@@ -49,26 +51,28 @@ export const scrutin: ComprendreArticle = {
     },
     {
       title: "Comment lire un résultat",
+      rythme: "suivi",
       blocks: [
         paragraph("Chaque parlementaire peut voter dans l'une de ces quatre positions :"),
         {
           type: "cards",
           columns: 2,
+          ecart: "serre",
           cards: [
             {
-              badge: { kind: "vote", position: "pour" },
+              badge: { label: "Pour", tone: "pour" },
               blocks: [paragraph("Le parlementaire approuve le texte soumis au vote.")],
             },
             {
-              badge: { kind: "vote", position: "contre" },
+              badge: { label: "Contre", tone: "contre" },
               blocks: [paragraph("Le parlementaire s'oppose au texte.")],
             },
             {
-              badge: { kind: "vote", position: "abstention" },
+              badge: { label: "Abstention", tone: "sort-retire" },
               blocks: [paragraph("Le parlementaire ne se prononce ni pour ni contre.")],
             },
             {
-              badge: { kind: "vote", position: "absent" },
+              badge: { label: "Absent", tone: "absent" },
               blocks: [paragraph("Le parlementaire n'a pas pris part au vote.")],
             },
           ],
@@ -77,12 +81,31 @@ export const scrutin: ComprendreArticle = {
           type: "cards",
           columns: 1,
           cards: [
-            textCard("Les suffrages exprimés", [
+            textCardDiscrete("Les suffrages exprimés", [
               "Les suffrages exprimés = ",
               strong("pour + contre"),
               ". Les abstentions et les absences ne comptent pas. Un texte est adopté si les « pour » dépassent les « contre » parmi les suffrages exprimés.",
             ]),
           ],
+        },
+      ],
+    },
+    {
+      id: "constitution",
+      title: "Les articles de la Constitution cités dans les votes",
+      blocks: [
+        paragraph(
+          "Le titre d'un vote dit souvent la procédure suivie : « motion de censure déposée en application de l'article 49, alinéa 3, de la Constitution », « proposition de résolution (art. 34-1 de la Constitution) ». Ce que disent ces articles, en bref.",
+        ),
+        {
+          type: "cards",
+          columns: 2,
+          ecart: "serre",
+          cards: ARTICLES_CONSTITUTION.map((article) => ({
+            ...textCard(article.objet, article.explication),
+            id: ancreConstitution(article),
+            surtitre: libelleConstitution(article),
+          })),
         },
       ],
     },

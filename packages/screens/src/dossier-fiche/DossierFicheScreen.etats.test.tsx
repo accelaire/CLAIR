@@ -1,12 +1,17 @@
 import { ApiError } from "@clair/api-client";
 import type { DossierDetail } from "@clair/data";
 import { waitFor } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import {
+  applicationDuDossierExemple,
+  mesuresDuDossierExemple,
+} from "../shared/application-lois/fixtures.ts";
 import { renderScreen } from "../test-utils.tsx";
 import { DossierFicheScreen } from "./DossierFicheScreen.tsx";
 import {
   amendementExemple,
   dossierDetailExemple,
+  dossierLoiExemple,
   etapeExemple,
   page,
   scrutinExemple,
@@ -38,25 +43,32 @@ describe("DossierFicheScreen : états", () => {
     expect(await findByRole("heading", { level: 1 })).toBeInTheDocument();
     expect(getByText("etat_inconnu_exemple")).toBeInTheDocument();
     expect(queryByText(/Déposé le/)).toBeNull();
-    expect(queryByText(/Sources officielles/)).toBeNull();
+    expect(queryByText(/Source officielle/)).toBeNull();
   });
 
-  it("deux sources officielles et lien vers le sujet", async () => {
+  it("source officielle de la chambre du dossier et lien vers le sujet", async () => {
     const dossier: DossierDetail = {
       ...dossierDetailExemple,
       etat: null,
       urlSenat: "https://www.senat.fr/exemple",
       sujet: { slug: "sujet-exemple", label: "Sujet d'exemple", status: "en_cours" },
     };
-    const { findByRole, getByText } = renderScreen(<DossierFicheScreen uid="DLEXEMPLE1" />, {
-      routes: routes(dossier),
-      pathname: CHEMIN,
-    });
+    const { findByRole, getByRole, queryByRole } = renderScreen(
+      <DossierFicheScreen uid="DLEXEMPLE1" />,
+      {
+        routes: routes(dossier),
+        pathname: CHEMIN,
+      },
+    );
     expect(await findByRole("link", { name: /Voir l'analyse complète du sujet/ })).toHaveAttribute(
       "href",
       "/sujets/sujet-exemple",
     );
-    expect(getByText(/Sources officielles/)).toHaveTextContent(/Assemblée nationale.*, .*Sénat/);
+    expect(getByRole("link", { name: /Source officielle : Assemblée nationale/ })).toHaveAttribute(
+      "href",
+      dossier.urlAN,
+    );
+    expect(queryByRole("link", { name: /Source officielle : Sénat/ })).toBeNull();
   });
 
   it("parcours en chargement : onglet ouvert sur son attente", async () => {
@@ -92,11 +104,64 @@ describe("DossierFicheScreen : états", () => {
     const { findByRole } = renderScreen(
       <DossierFicheScreen uid="DLEXEMPLE1" params={{ amendement: "AMEXEMPLE1" }} />,
       {
-        routes: routes({ ...dossierDetailExemple, amendementsCount: 0 }),
+        routes: {
+          ...routes({ ...dossierDetailExemple, amendements: [], amendementsCount: 0 }),
+          [`${CHEMIN}/amendements`]: page([amendementExemple]),
+        },
         pathname: CHEMIN,
       },
     );
     expect(await findByRole("tab", { name: /Amendements/, selected: true })).toBeInTheDocument();
     expect(await findByRole("region", { name: "L'amendement demandé" })).toBeInTheDocument();
+  });
+
+  it("une loi qui attend des mesures ouvre l'onglet « Application »", async () => {
+    const { findByRole, findByText } = renderScreen(
+      <DossierFicheScreen uid="DLEXEMPLE1" params={{ tab: "application" }} />,
+      {
+        routes: {
+          ...routes(dossierLoiExemple),
+          [`${CHEMIN}/application`]: mesuresDuDossierExemple,
+        },
+        pathname: CHEMIN,
+      },
+    );
+    const onglet = await findByRole("tab", { name: /Application/, selected: true });
+    expect(onglet).toHaveTextContent("10");
+    expect(await findByText(/Hauteur des bancs publics/)).toBeInTheDocument();
+  });
+
+  it("sans mesure attendue, l'onglet « Application » demandé rend l'onglet par défaut", async () => {
+    const { findByRole, queryByRole } = renderScreen(
+      <DossierFicheScreen uid="DLEXEMPLE1" params={{ tab: "application" }} />,
+      {
+        routes: routes({
+          ...dossierLoiExemple,
+          application: applicationDuDossierExemple({ statut: "application_directe" }),
+        }),
+        pathname: CHEMIN,
+      },
+    );
+    expect(await findByRole("tab", { name: /Parcours/, selected: true })).toBeInTheDocument();
+    expect(queryByRole("tab", { name: /Application/ })).toBeNull();
+  });
+
+  it("un lien `?tab=` amène à la barre d'onglets, une fois ; l'adresse nue n'y touche pas", async () => {
+    const defile = vi.fn();
+    Element.prototype.scrollIntoView = defile;
+    const avec = renderScreen(
+      <DossierFicheScreen uid="DLEXEMPLE1" params={{ tab: "scrutins" }} />,
+      { routes: routes(), pathname: CHEMIN },
+    );
+    await avec.findByRole("tab", { name: /Scrutins/, selected: true });
+    expect(defile).toHaveBeenCalledTimes(1);
+    avec.unmount();
+    const sans = renderScreen(<DossierFicheScreen uid="DLEXEMPLE1" />, {
+      routes: routes(),
+      pathname: CHEMIN,
+    });
+    await sans.findByRole("tab", { name: /Parcours/, selected: true });
+    expect(defile).toHaveBeenCalledTimes(1);
+    Reflect.deleteProperty(Element.prototype, "scrollIntoView");
   });
 });

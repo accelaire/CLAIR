@@ -1,6 +1,13 @@
 import { asString, type QueryParams } from "@clair/ui";
+import { TRIS_PETITIONS, type TriPetitions } from "../shared/petitions/tri.ts";
 
-export const ONGLETS_COMMISSION = ["membres", "agenda", "historique", "dossiers"] as const;
+export const ONGLETS_COMMISSION = [
+  "membres",
+  "agenda",
+  "historique",
+  "dossiers",
+  "petitions",
+] as const;
 export type OngletCommission = (typeof ONGLETS_COMMISSION)[number];
 
 /** États proposés en filtre des textes : ceux qu'accepte `/commissions/:slug/dossiers`. */
@@ -18,7 +25,7 @@ export type EtatDossierFiltre = (typeof ETATS_DOSSIER)[number];
 /**
  * État de la fiche d'une commission dans l'URL. apps/web gardait tout en mémoire ; les clés
  * reprennent celles du site (`tab` comme sur un dossier, `role`, `etat`, `dateFrom`, `dateTo`).
- * `page` vaut pour la liste de l'onglet ouvert (historique ou textes).
+ * `page` vaut pour la liste de l'onglet ouvert (historique, textes ou pétitions).
  */
 export type CommissionFicheParams = {
   /** Onglet demandé ; `null` : l'onglet par défaut selon le type de l'organe. */
@@ -29,6 +36,9 @@ export type CommissionFicheParams = {
   dateFrom: string;
   dateTo: string;
   page: number;
+  /** Onglet des pétitions : tri, et pétitions suivies seulement. */
+  sort: TriPetitions | "";
+  suivies: boolean;
 };
 
 const JOUR = /^\d{4}-\d{2}-\d{2}$/;
@@ -46,6 +56,8 @@ export const parseCommissionFicheParams = (params: QueryParams = {}): Commission
     etat: ETATS_DOSSIER.find((valeur) => valeur === etat) ?? "",
     dateFrom: JOUR.test(dateFrom) ? dateFrom : "",
     dateTo: JOUR.test(dateTo) ? dateTo : "",
+    sort: TRIS_PETITIONS.find((valeur) => valeur === asString(params.sort)) ?? "",
+    suivies: asString(params.suivies) === "true",
     page: Number.isFinite(page) && page > 1 ? page : 1,
   };
 };
@@ -57,6 +69,8 @@ export const commissionFicheParamsOf = (params: CommissionFicheParams) => ({
   etat: params.etat,
   dateFrom: params.dateFrom,
   dateTo: params.dateTo,
+  sort: params.sort,
+  suivies: params.suivies ? "true" : null,
   page: params.page > 1 ? params.page : null,
 });
 
@@ -64,11 +78,13 @@ export const commissionFicheParamsOf = (params: CommissionFicheParams) => ({
 export const ongletsDisponibles = (commission: {
   type: string;
   nbDossiers: number;
+  nbPetitions?: number;
 }): OngletCommission[] => {
   const hemicycle = commission.type === "hemicycle";
   return ONGLETS_COMMISSION.filter((onglet) => {
     if (onglet === "membres") return !hemicycle;
     if (onglet === "dossiers") return !hemicycle && commission.nbDossiers > 0;
+    if (onglet === "petitions") return (commission.nbPetitions ?? 0) > 0;
     return true;
   });
 };

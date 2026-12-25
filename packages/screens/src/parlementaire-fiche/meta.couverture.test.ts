@@ -1,6 +1,6 @@
 import type { ParlementaireDetail } from "@clair/data";
 import { describe, expect, it } from "vitest";
-import { ficheExemple } from "./fixtures.ts";
+import { ficheExemple, mandatsLocauxExemple } from "./fixtures.ts";
 import { metaFiche, nombreMandats, titreBilan } from "./meta.ts";
 
 const mandat = ficheExemple.mandatsParlementaires[0];
@@ -47,8 +47,33 @@ describe("metaFiche", () => {
       stats: undefined,
     };
     expect(metaFiche(fiche, "senat").description).toBe(
-      "Camille Exemple, ancien sénateur. Ses votes, ses interventions et ses amendements. Bilan de son mandat.",
+      "Camille Exemple, ancien sénateur. Ses votes, ses interventions et ses amendements pendant son mandat.",
     );
+  });
+
+  it("parle au pluriel ou au présent sans statistiques", () => {
+    const sans = { ...ficheExemple, stats: undefined };
+    expect(metaFiche(sans, "assemblee").description).toBe(
+      "Camille Exemple (EXE), députée. Ses votes, ses interventions et ses amendements, mis à jour chaque jour.",
+    );
+    const mandatsParlementaires = [mandat, { ...mandat, id: "m16", legislature: 16 }];
+    expect(
+      metaFiche({ ...sans, actif: false, mandatsParlementaires }, "assemblee").description,
+    ).toMatch(/pendant ses mandats\.$/);
+  });
+
+  it("nomme la mairie avec le mandat, et tient dans 155 caractères", () => {
+    const { title, description } = metaFiche(
+      { ...ficheExemple, mandatsLocaux: mandatsLocauxExemple },
+      "assemblee",
+    );
+    expect(title).toBe("Camille Exemple, députée et maire d'Exemple-sur-Mer — votes et activité");
+    expect(description).toBe(
+      "Camille Exemple (EXE), députée et maire d'Exemple-sur-Mer. 120 votes, 4 interventions, 3 amendements déposés. Mis à jour chaque jour.",
+    );
+    // Un nom très long garde au moins un chiffre.
+    const long = metaFiche({ ...ficheExemple, nom: "Exemple ".repeat(30) }, "assemblee");
+    expect(long.description).toMatch(/120 votes\. Mis à jour chaque jour\.$/);
   });
 
   it("parle des mandats au pluriel et omet les volumes nuls", () => {

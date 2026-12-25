@@ -2,12 +2,12 @@
 
 import { Drawer } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { RotateCcw, SlidersHorizontal, X } from "lucide-react";
+import { SlidersHorizontal, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "../../core/button/Button.tsx";
 import classes from "./FilterBar.module.css";
 
-/** Filtre actif, affiché en pastille retirable (« Groupe : SOC »). */
+/** Filtre actif (« Groupe : SOC »), retirable un par un au clavier et au lecteur d'écran. */
 export type ActiveFilter = {
   /** Clé stable (nom du paramètre d'URL et valeur, par exemple `groupe=SOC`). */
   id: string;
@@ -22,9 +22,12 @@ export type FilterBarProps = {
   children: ReactNode;
   /** Recherche, toujours visible (aussi sur mobile, à côté du bouton « Filtres »). */
   search?: ReactNode;
-  /** Filtres actifs, listés en pastilles retirables. */
+  /**
+   * Filtres actifs : leur nombre s'affiche sur le bouton « Filtres », et leur liste retirable
+   * n'apparaît qu'au focus clavier (apps/web n'affiche pas de pastilles).
+   */
   activeFilters?: ActiveFilter[];
-  /** Nombre de filtres actifs, si différent du nombre de pastilles. */
+  /** Nombre de filtres actifs, si différent du nombre de filtres listés. */
   activeCount?: number;
   /** Réinitialise tous les filtres ; le bouton n'apparaît que si un filtre est actif. */
   onReset?: () => void;
@@ -49,9 +52,8 @@ const countLabel = (count: number) =>
   `${count} filtre${count > 1 ? "s" : ""} actif${count > 1 ? "s" : ""}`;
 
 /**
- * Barre de filtres d'une liste : recherche, filtres, compteur de filtres actifs, pastilles
- * retirables et bouton « Réinitialiser ». Sur mobile, les filtres passent dans un tiroir ouvert
- * par le bouton « Filtres ». L'état reste dans l'URL : la barre ne fait que l'afficher.
+ * Barre de filtres d'une liste : recherche, filtres et lien « Effacer ». Sur mobile, les filtres
+ * passent dans un tiroir ouvert par le bouton « Filtres », qui porte leur nombre. L'état reste dans l'URL : la barre ne fait que l'afficher.
  * Remplace `components/FilterBar.tsx` de apps/web (sans framer-motion).
  */
 export const FilterBar = ({
@@ -101,9 +103,10 @@ export const FilterBar = ({
         </div>
         {canReset ? (
           <div className={classes.desktopOnly}>
-            <Button variant="tertiaire" icon={<RotateCcw />} onClick={onReset}>
-              Réinitialiser
-            </Button>
+            <button type="button" className={classes.effacer} onClick={onReset}>
+              <X aria-hidden="true" />
+              Effacer
+            </button>
           </div>
         ) : null}
       </div>
@@ -126,27 +129,39 @@ export const FilterBar = ({
         </ul>
       ) : null}
 
-      <Drawer
-        opened={opened}
-        onClose={close}
-        title={label}
-        position="bottom"
-        size="auto"
-        closeButtonProps={{ "aria-label": "Fermer les filtres" }}
-        classNames={{ body: classes.drawerBody }}
-      >
-        <div className={classes.drawerFilters}>{children}</div>
-        <div className={classes.drawerActions}>
-          {canReset ? (
-            <Button variant="secondaire" icon={<RotateCcw />} onClick={onReset}>
-              Réinitialiser
+      <Drawer.Root opened={opened} onClose={close} position="bottom" size="auto">
+        <Drawer.Overlay />
+        <Drawer.Content className={classes.tiroir}>
+          <Drawer.Header className={classes.tiroirEntete}>
+            <Drawer.Title className={classes.tiroirTitre}>Filtres</Drawer.Title>
+            <div className={classes.tiroirActions}>
+              {canReset ? (
+                <button
+                  type="button"
+                  className={classes.effacer}
+                  onClick={() => {
+                    onReset();
+                    close();
+                  }}
+                >
+                  Réinitialiser
+                </button>
+              ) : null}
+              <Drawer.CloseButton
+                className={classes.fermer}
+                aria-label="Fermer les filtres"
+                icon={<X aria-hidden="true" />}
+              />
+            </div>
+          </Drawer.Header>
+          <Drawer.Body className={classes.tiroirCorps}>{children}</Drawer.Body>
+          <div className={classes.tiroirPied}>
+            <Button variant="primaire" fullWidth onClick={close}>
+              Appliquer
             </Button>
-          ) : null}
-          <Button variant="primaire" onClick={close}>
-            Afficher les résultats
-          </Button>
-        </div>
-      </Drawer>
+          </div>
+        </Drawer.Content>
+      </Drawer.Root>
     </section>
   );
 };

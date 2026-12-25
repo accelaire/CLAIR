@@ -1,0 +1,210 @@
+.mention,
+.avis {
+  margin: 0 0 var(--clair-espacement-4v);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.avis {
+  padding: var(--clair-espacement-2v) var(--clair-espacement-3v);
+  border: 1px dashed var(--clair-bordure-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: color-mix(in srgb, var(--clair-fond-neutre) 40%, transparent);
+}
+
+.lien {
+  font-weight: 500;
+  color: var(--clair-texte-action);
+  text-decoration: none;
+}
+
+.lien:hover,
+.lienSeance:hover,
+.source:hover {
+  text-decoration: underline;
+}
+
+.barre {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-2v);
+  margin-bottom: var(--clair-espacement-4v);
+}
+
+.loupe,
+.nature,
+.ordre {
+  height: 36px;
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: var(--clair-fond-page);
+  color: var(--clair-texte-defaut);
+  font: inherit;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+.loupe,
+.ordre {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.loupe:hover,
+.ordre:hover {
+  background: var(--clair-fond-neutre);
+}
+
+.loupe {
+  width: 36px;
+  padding: 0;
+}
+
+.loupe[data-active] {
+  border-color: var(--clair-fond-action);
+  color: var(--clair-texte-action);
+}
+
+.loupe svg,
+.ordre svg {
+  width: var(--clair-espacement-4v);
+  height: var(--clair-espacement-4v);
+}
+
+.nature {
+  flex: 1;
+  min-width: 0;
+  padding-inline: var(--clair-espacement-2v);
+}
+
+.ordre {
+  gap: calc(var(--clair-espacement-1v) * 1.5);
+  padding-inline: calc(var(--clair-espacement-1v) * 2.5);
+  font-weight: 500;
+}
+
+.ordre svg[data-inverse] {
+  transform: rotate(180deg);
+}
+
+.recherche {
+  margin-bottom: var(--clair-espacement-4v);
+}
+
+/* Le débat se lit dans un cadre qui défile, comme dans apps/web. */
+.cadre {
+  max-height: 600px;
+  overflow-y: auto;
+  padding-right: var(--clair-espacement-2v);
+}
+
+.cadre,
+.passage {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--clair-espacement-1v) * 5);
+}
+
+.cadre > * {
+  flex-shrink: 0;
+}
+
+.sujet {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0 calc(-1 * var(--clair-espacement-1v));
+  padding: calc(var(--clair-espacement-1v) * 1.5) var(--clair-espacement-1v);
+  background: var(--clair-fond-page);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  color: var(--clair-texte-mention);
+}
+
+.vide {
+  margin: 0;
+  padding-block: var(--clair-espacement-8v);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  text-align: center;
+  color: var(--clair-texte-mention);
+}
+
+.pied {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--clair-espacement-2v) calc(var(--clair-espacement-1v) * 5);
+  margin-top: var(--clair-espacement-4v);
+  padding-top: var(--clair-espacement-4v);
+  border-top: var(--clair-trait-defaut);
+}
+
+.lienSeance,
+.source {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.lienSeance {
+  gap: calc(var(--clair-espacement-1v) * 1.5);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  font-weight: 500;
+  color: var(--clair-texte-action);
+}
+
+.lienSeance svg {
+  width: var(--clair-espacement-4v);
+  height: var(--clair-espacement-4v);
+}
+
+.lienSeance svg:last-child {
+  width: 14px;
+  height: 14px;
+}
+
+.source {
+  gap: calc(var(--clair-espacement-1v) * 1.5);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.source svg {
+  width: var(--clair-espacement-3v);
+  height: var(--clair-espacement-3v);
+}
+
+/* Sur mobile, le tri ne garde que sa flèche ; son libellé reste lu. */
+.recherche.recherche input {
+  height: 38px;
+  min-height: 38px;
+  font-size: var(--clair-texte-sm-taille);
+}
+
+@media (max-width: 639px) {
+  .libelleOrdre {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 640px) {
+  .nature,
+  .ordre {
+    padding-inline: var(--clair-espacement-3v);
+  }
+}

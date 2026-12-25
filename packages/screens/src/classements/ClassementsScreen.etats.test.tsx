@@ -1,7 +1,7 @@
 import type { FixtureRoutes, Query } from "@clair/api-client";
 import type { GroupeClasse, GroupeOption, ParlementaireListItem } from "@clair/data";
 import { fireEvent, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderScreen } from "../test-utils.tsx";
 import { ClassementsScreen } from "./ClassementsScreen.tsx";
 import { groupeClasse, pageClassement, parlementaireClasse } from "./fixtures.ts";
@@ -51,6 +51,12 @@ const rendre = (params: Record<string, string>, r: FixtureRoutes = routes()) =>
     pathname: "/classements",
   });
 
+afterEach(() => {
+  Reflect.deleteProperty(HTMLElement.prototype, "offsetParent");
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
 describe("ClassementsScreen : onglet des parlementaires, cas limites", () => {
   it("écrit un tiret pour un élu sans groupe ni statistique", async () => {
     const { findByRole } = rendre({ sort: "amendements" });
@@ -98,21 +104,17 @@ describe("ClassementsScreen : onglet des parlementaires, cas limites", () => {
     expect(visited).toEqual(["/classements"]);
   });
 
-  it("nomme le groupe choisi dans les filtres actifs et permet de le retirer", async () => {
+  it("propose les groupes en pastilles et écrit le choix dans l'URL", async () => {
     const { findByRole, getByRole, visited } = rendre({ groupe: "gex" });
     await findByRole("table", { name: /Classement des parlementaires/ });
-    const liste = getByRole("combobox", { name: "Groupe politique" });
-    expect(
-      within(liste).getByRole("option", { name: "GEX (Groupe d'exemple)" }),
-    ).toBeInTheDocument();
-    expect(within(liste).getByRole("option", { name: "GMEME" })).toBeInTheDocument();
-    fireEvent.change(liste, { target: { value: "gmeme" } });
-    expect(visited).toEqual(["/classements?groupe=gmeme"]);
-  });
-
-  it("garde le slug d'un groupe inconnu dans le filtre actif", async () => {
-    const { findByText } = rendre({ groupe: "inconnu" });
-    expect(await findByText(/Groupe : inconnu/)).toBeInTheDocument();
+    const groupes = within(getByRole("group", { name: "Groupe politique" }));
+    expect(groupes.getByRole("button", { name: /^GEX\s*, Groupe d'exemple$/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    fireEvent.click(groupes.getByRole("button", { name: "GMEME" }));
+    fireEvent.click(groupes.getByRole("button", { name: "Tous" }));
+    expect(visited).toEqual(["/classements?groupe=gmeme", "/classements"]);
   });
 
   it("trie en ordre croissant depuis l'en-tête de colonne", async () => {
@@ -124,7 +126,7 @@ describe("ClassementsScreen : onglet des parlementaires, cas limites", () => {
   });
 
   it("à l'Assemblée, classe les députés sans la note du Sénat", async () => {
-    const { findByRole, queryByText, getByText } = rendre(
+    const { findByRole, queryByText } = rendre(
       { chambre: "assemblee" },
       routes(tous, { prefixe: "/deputes" }),
     );
@@ -132,12 +134,69 @@ describe("ClassementsScreen : onglet des parlementaires, cas limites", () => {
       await findByRole("table", { name: /Classement des parlementaires/ }),
     ).toBeInTheDocument();
     expect(queryByText(/Classement des députés. Au Sénat/)).not.toBeInTheDocument();
-    expect(getByText(/« n.c. » : non classé/)).toBeInTheDocument();
   });
 
   it("sans chambre, rappelle que la présence classe les députés", async () => {
     const { findByText } = rendre({});
     expect(await findByText(/Classement des députés. Au Sénat/)).toBeInTheDocument();
+  });
+
+  it("montre photo et groupe, et range un élu sans groupe avec les non-inscrits", async () => {
+    const photo = "https://photo.exemple.invalid/1.jpg";
+    const { findByRole, getByRole } = rendre(
+      {},
+      routes([
+        { ...parlementaireClasse(1), photoUrl: photo },
+        { ...parlementaireClasse(2), groupe: null },
+      ]),
+    );
+    const tableau = await findByRole("table", { name: /Classement des parlementaires/ });
+    const ligne = within(tableau).getByRole("row", { name: /Camille Exemple1/ });
+    expect(ligne.querySelector("img")).toHaveAttribute("src", photo);
+    expect(within(tableau).getByRole("row", { name: /Camille Exemple2/ })).toHaveTextContent("NI");
+    expect(getByRole("list", { name: "Top 5 — Présence" })).toHaveTextContent("Non inscrit");
+  });
+
+  it("partage le rang d'un élu avec les filtres de la page", async () => {
+    const copier = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText: copier } });
+    const { findByRole } = rendre(
+      { chambre: "assemblee", periode: "carriere", groupe: "gex", sort: "loyaute" },
+      routes(tous, { prefixe: "/deputes" }),
+    );
+    const tableau = await findByRole("table", { name: /par loyauté/ });
+    fireEvent.click(
+      within(tableau).getByRole("button", { name: "Partager le rang de Camille Exemple2" }),
+    );
+    await vi.waitFor(() => expect(copier).toHaveBeenCalled());
+    const url = new URL(String(copier.mock.calls[0]?.[0]), "https://exemple.invalid");
+    expect(url.pathname).toBe("/classements");
+    expect(Object.fromEntries(url.searchParams)).toMatchObject({
+      sort: "loyaute",
+      order: "desc",
+      chambre: "assemblee",
+      periode: "carriere",
+      groupe: "gex",
+      highlight: "personne-exemple-2",
+      rank: "2",
+    });
+  });
+
+  it.each([
+    [false, "smooth"],
+    [true, "auto"],
+  ])("amène l'élu mis en avant à l'écran (moins d'animations : %s)", async (reduit, behavior) => {
+    // happy-dom ne calcule pas la mise en page : toute ligne y est dite visible.
+    Object.defineProperty(HTMLElement.prototype, "offsetParent", {
+      configurable: true,
+      get: () => document.body,
+    });
+    const defiler = vi.spyOn(Element.prototype, "scrollIntoView").mockReturnValue(undefined);
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    vi.spyOn(window, "matchMedia").mockReturnValue({ ...media, matches: reduit });
+    const { findByRole } = rendre({ highlight: "personne-exemple-2", rank: "2" });
+    await findByRole("table", { name: /Classement des parlementaires/ });
+    expect(defiler).toHaveBeenCalledWith({ behavior, block: "center" });
   });
 
   it("change d'onglet vers les groupes en effaçant la mise en avant", async () => {
@@ -175,18 +234,19 @@ describe("ClassementsScreen : onglet des groupes, cas limites", () => {
     ["membres", /par nombre de membres/],
   ])("classe les groupes par « %s »", async (groupeSort, nom) => {
     const { findByRole } = rendre({ tab: "groupes", groupeSort }, routesGroupes);
-    const tableau = await findByRole("table", { name: nom });
-    expect(within(tableau).getAllByRole("row")).toHaveLength(4);
+    const liste = await findByRole("list", { name: nom });
+    expect(within(liste).getAllByRole("listitem")).toHaveLength(3);
   });
 
-  it("met en avant un groupe, prend la présence solennelle au Sénat et écrit un tiret sans donnée", async () => {
+  it("met en avant un groupe, prend la présence solennelle au Sénat et omet un taux absent", async () => {
     const { findByRole, getByText } = rendre({ tab: "groupes", highlight: "g3" }, routesGroupes);
-    const tableau = await findByRole("table", { name: /groupes politiques/ });
-    const senat = within(tableau).getByRole("row", { name: /numéro 3/ });
-    expect(senat).toHaveTextContent("Mis en avant");
-    expect(senat).toHaveTextContent(/66\s%/);
-    const vide = within(tableau).getByRole("row", { name: /numéro 4/ });
-    expect(within(vide).getAllByText("—")).toHaveLength(3);
+    const liste = await findByRole("list", { name: /groupes politiques/ });
+    const senat = within(liste).getByRole("link", { name: /numéro 3/ });
+    expect(senat).toHaveTextContent("mis en avant");
+    expect(senat).toHaveTextContent("Présence 66%");
+    const vide = within(liste).getByRole("link", { name: /numéro 4/ });
+    expect(vide).toHaveTextContent("—");
+    expect(vide).not.toHaveTextContent("Loyauté");
     expect(getByText(/Au Sénat, la présence moyenne d'un groupe/)).toBeInTheDocument();
   });
 
@@ -195,8 +255,25 @@ describe("ClassementsScreen : onglet des groupes, cas limites", () => {
       { tab: "groupes", chambre: "assemblee" },
       routesGroupes,
     );
-    await findByRole("table", { name: /groupes politiques/ });
+    await findByRole("list", { name: /groupes politiques/ });
     expect(queryByText(/Au Sénat, la présence moyenne/)).not.toBeInTheDocument();
+  });
+
+  it("n'annonce aucun groupe quand la chambre n'en a pas de siégeant", async () => {
+    const { findByText } = rendre(
+      { tab: "groupes" },
+      { "/groupes": { data: [{ ...groupeClasse(1, 50), membresActifsCount: 0 }] } },
+    );
+    expect(await findByText("Aucun groupe à classer pour cette chambre")).toBeInTheDocument();
+  });
+
+  it("amène le groupe mis en avant à l'écran, sans animation si le lecteur le demande", async () => {
+    const defiler = vi.spyOn(Element.prototype, "scrollIntoView").mockReturnValue(undefined);
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    vi.spyOn(window, "matchMedia").mockReturnValue({ ...media, matches: true });
+    const { findByRole } = rendre({ tab: "groupes", highlight: "g3" }, routesGroupes);
+    await findByRole("list", { name: /groupes politiques/ });
+    expect(defiler).toHaveBeenCalledWith({ behavior: "auto", block: "center" });
   });
 
   it("change de critère dans la liste", async () => {

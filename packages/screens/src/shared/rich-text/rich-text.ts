@@ -9,7 +9,8 @@ export type InlineLink = { text: string; href: string; external?: boolean };
 
 export type Inline =
   | string
-  | { strong: string }
+  /** `discret` : gras de la couleur du texte qui l'entoure. */
+  | { strong: string; discret?: boolean }
   | { em: string }
   | { code: string }
   | { link: InlineLink }
@@ -19,8 +20,8 @@ export type Inline =
 export type RichText = string | readonly Inline[];
 
 export type Block =
-  | { type: "paragraph"; text: RichText; tone?: "mention" | "petit" }
-  | { type: "list"; ordered?: boolean; items: readonly RichText[] }
+  | { type: "paragraph"; text: RichText; tone?: "mention" | "petit" | "fort" }
+  | { type: "list"; items: readonly RichText[] }
   /** Sous-partie introduite par un intitulé en gras (« Données collectées : »). */
   | { type: "labelled"; label: string; blocks: readonly Block[] };
 
@@ -31,7 +32,15 @@ export const labelled = (label: string, ...rest: readonly Inline[]): Inline[] =>
   ...rest,
 ];
 
+/** `labelled` dont le libellé garde la couleur du texte. */
+export const labelledDiscret = (label: string, ...rest: readonly Inline[]): Inline[] => [
+  strongDiscret(label),
+  " : ",
+  ...rest,
+];
+
 export const strong = (text: string): Inline => ({ strong: text });
+export const strongDiscret = (text: string): Inline => ({ strong: text, discret: true });
 export const code = (text: string): Inline => ({ code: text });
 export const link = (text: string, href: string): Inline => ({ link: { text, href } });
 export const externalLink = (text: string, href: string): Inline => ({
@@ -41,8 +50,3 @@ export const br: Inline = { br: true };
 
 export const paragraph = (text: RichText): Block => ({ type: "paragraph", text });
 export const list = (...items: readonly RichText[]): Block => ({ type: "list", items });
-export const orderedList = (...items: readonly RichText[]): Block => ({
-  type: "list",
-  ordered: true,
-  items,
-});

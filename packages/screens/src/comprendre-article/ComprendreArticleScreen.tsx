@@ -1,9 +1,8 @@
-import { Button, Callout, Container, PageHeader, SectionHeader } from "@clair/ui";
+import { Button, Container } from "@clair/ui";
 import { ArrowRight } from "lucide-react";
-import { ArticleNav, neighboursOf } from "../shared/editorial/ArticleNav.tsx";
 import editorial from "../shared/editorial/Editorial.module.css";
 import { ArticleBlocks } from "./ArticleBlocks.tsx";
-import { COMPRENDRE_ARTICLES, COMPRENDRE_ORDER, type ComprendreSlug } from "./articles/index.ts";
+import { COMPRENDRE_ARTICLES, type ComprendreSlug } from "./articles/index.ts";
 import classes from "./ComprendreArticleScreen.module.css";
 
 export type ComprendreArticleScreenProps = {
@@ -11,58 +10,45 @@ export type ComprendreArticleScreenProps = {
   slug: ComprendreSlug;
 };
 
-const hrefOf = (slug: string) => `/comprendre/${slug}`;
-
 /** Ancre d'une section : celle du contenu (citée ailleurs) ou sa position. */
 const sectionId = (id: string | undefined, index: number) => id ?? `section-${index + 1}`;
 
 /**
- * Fiche « Comprendre » : fil d'Ariane, titre, encart de données en direct éventuel, sections
- * (texte, cartes, étapes), liens d'exploration et navigation vers les fiches voisines.
+ * Fiche « Comprendre » : titre, encart de données en direct éventuel, sections (texte, cartes,
+ * étapes) et liens d'exploration.
  */
 export const ComprendreArticleScreen = ({ slug }: ComprendreArticleScreenProps) => {
   const article = COMPRENDRE_ARTICLES[slug];
   const Icon = article.icon;
-  const { previous, next } = neighboursOf(COMPRENDRE_ORDER, slug);
-  const [primary, ...secondary] = article.actions;
   return (
-    <Container size="etroit" className={editorial.page}>
-      <PageHeader
-        breadcrumb={[
-          { label: "Accueil", href: "/" },
-          { label: "Comprendre", href: "/comprendre" },
-          { label: article.title },
-        ]}
-        title={
-          <>
-            <span className={editorial.titleIcon} aria-hidden="true">
-              <Icon />
-            </span>
-            {article.title}
-          </>
-        }
-      />
+    <Container className={editorial.page}>
+      <h1 className={editorial.titreArticle}>
+        <Icon aria-hidden="true" />
+        {article.title}
+      </h1>
 
       {article.liveData ? (
-        <Callout tone="mise-en-avant" title={article.liveData.title} titleAs="h2">
-          <ul className={`${editorial.actions} ${classes.liveActions}`}>
+        <div className={classes.direct}>
+          <p className={classes.directTitre}>{article.liveData.title}</p>
+          <ul className={`${editorial.actions} ${classes.directActions}`}>
             {article.liveData.actions.map((action, index) => {
               const ActionIcon = action.icon;
               return (
                 <li key={action.href}>
                   <Button
                     href={action.href}
-                    size="sm"
                     variant={index === 0 ? "primaire" : "secondaire"}
                     icon={ActionIcon ? <ActionIcon /> : undefined}
+                    className={`${editorial.bouton} ${classes.directBouton}`}
                   >
                     {action.label}
+                    <ArrowRight className={classes.fleche} aria-hidden="true" />
                   </Button>
                 </li>
               );
             })}
           </ul>
-        </Callout>
+        </div>
       ) : null}
 
       {article.sections.map((section, index) => {
@@ -72,37 +58,30 @@ export const ComprendreArticleScreen = ({ slug }: ComprendreArticleScreenProps) 
             key={section.title}
             id={id}
             className={editorial.section}
+            data-ecart="article"
             aria-labelledby={`${id}-titre`}
           >
-            <SectionHeader id={`${id}-titre`} title={section.title} />
-            <ArticleBlocks blocks={section.blocks} />
+            <h2 id={`${id}-titre`} className={editorial.titreSection}>
+              {section.title}
+            </h2>
+            <ArticleBlocks blocks={section.blocks} rythme={section.rythme} tete={section.tete} />
           </section>
         );
       })}
 
-      {primary ? (
-        <ul className={`${editorial.actions} ${classes.actions}`}>
-          <li>
-            <Button href={primary.href} icon={<ArrowRight />} iconPosition="end">
-              {primary.label}
+      <ul className={editorial.actions} data-ecart="article">
+        {article.actions.map((action, index) => (
+          <li key={action.href}>
+            <Button
+              href={action.href}
+              variant={index === 0 ? "primaire" : "secondaire"}
+              className={editorial.bouton}
+            >
+              {action.label}
             </Button>
           </li>
-          {secondary.map((action) => (
-            <li key={action.href}>
-              <Button href={action.href} variant="secondaire">
-                {action.label}
-              </Button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-
-      <ArticleNav
-        label="Autres fiches Comprendre"
-        index={{ title: "Toutes les fiches Comprendre", href: "/comprendre" }}
-        previous={previous ? { title: previous.title, href: hrefOf(previous.slug) } : null}
-        next={next ? { title: next.title, href: hrefOf(next.slug) } : null}
-      />
+        ))}
+      </ul>
     </Container>
   );
 };

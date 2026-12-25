@@ -42,6 +42,16 @@ describe("planning de l'accueil", () => {
     expect(reunionsVisibles(reunionsDuMardi, pendant)).toMatchObject({ restantes: 0 });
   });
 
+  it("retire les réunions terminées et range sous aujourd'hui celle commencée hier", () => {
+    const apres = new Date("2026-03-04T01:00:00.000Z");
+    expect(reunionsVisibles(reunionsDuMardi, apres).visibles).toEqual([]);
+    const mission = { ...reunionSeance, dateFin: "2026-03-05T18:00:00.000Z" };
+    expect(joursDuPlanning([mission], [], apres)[0]?.jour).toBe("2026-03-04");
+    // Page gardée depuis la veille : pas de carte « hier », même pour une réunion terminée.
+    const jours = joursDuPlanning([reunionSeance, reunionMercredi], [], apres);
+    expect(jours.map((jour) => jour.jour)).toEqual(["2026-03-04"]);
+  });
+
   it("formate jour et heure en français, heure de Paris", () => {
     expect(titreDuJour("2026-03-03")).toBe("Mardi 3 mars");
     expect(heureDe("2026-03-03T14:00:00.000Z")).toBe("15:00");

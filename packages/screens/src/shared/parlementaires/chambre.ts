@@ -125,20 +125,5 @@ export const libellePosition = (position: string) => {
 export const libelleSort = (sort: string) =>
   /adopt/i.test(sort) ? "Adopté" : /rejet/i.test(sort) ? "Rejeté" : sort;
 
-/** « 09 - Circonscription 2 » : nom générique de la source, qui répète le département et le numéro. */
-const NOM_GENERIQUE = /^\s*\S+\s*-\s*Circonscription\s+\d+\s*$/i;
-
-/**
- * Circonscription prête pour `ParlementaireCard` : le nom générique de l'Assemblée devient
- * « Département 09 », pour lire « Département 09, 2e circonscription » et non
- * « 09 - Circonscription 2 (09), 2e circonscription ».
- */
-export const circonscriptionLisible = <C extends { nom: string; departement: string }>(
-  circonscription: C | null,
-): C | null =>
-  circonscription && NOM_GENERIQUE.test(circonscription.nom)
-    ? { ...circonscription, nom: `Département ${circonscription.departement}`, departement: "" }
-    : circonscription;
-
 /** « la loi… » → « La loi… » : les titres de scrutin de l'Assemblée commencent en minuscule. */
 export const majuscule = (texte: string) => texte.charAt(0).toUpperCase() + texte.slice(1);

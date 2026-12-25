@@ -17,6 +17,7 @@ const RUBRIQUES = [
   "/sujets",
   "/commissions",
   "/agenda",
+  "/petitions",
   "/lobbying",
   "/lobbying/actions",
   "/groupes",

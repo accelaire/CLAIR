@@ -1,5 +1,6 @@
 import type { SujetDossier } from "@clair/data";
 import { describe, expect, it } from "vitest";
+import { applicationDuDossierExemple } from "../shared/application-lois/fixtures.ts";
 import { renderScreen } from "../test-utils.tsx";
 import { ContexteSujet } from "./ContexteSujet.tsx";
 import { dossiersExemple, sujetExemple } from "./fixtures.ts";
@@ -37,9 +38,9 @@ describe("ContexteSujet : états", () => {
         dossiers={[]}
       />,
     );
-    expect(queryByRole("heading", { name: "En clair" })).toBeNull();
+    expect(queryByRole("heading", { name: "Résumé" })).toBeNull();
     const examen = getByRole("heading", { name: "Texte en cours d'examen" }).closest("section");
-    expect(examen).toHaveTextContent("1 scrutin enregistré.");
+    expect(examen).toHaveTextContent("1 scrutin enregistré");
     expect(queryByText(/Procédure/)).toBeNull();
     expect(queryByRole("link")).toBeNull();
   });
@@ -58,21 +59,51 @@ describe("ContexteSujet : états", () => {
     );
     expect(externes.map((lien) => lien.textContent)).toEqual([
       expect.stringContaining("Consulter sur Légifrance"),
-      expect.stringContaining("Dossier de l'Assemblée nationale"),
-      expect.stringContaining("Dossier du Sénat"),
+      expect.stringContaining("Dossier Assemblée nationale"),
+      expect.stringContaining("Dossier Sénat"),
     ]);
     expect(getByText("Proposition de loi")).toBeInTheDocument();
   });
 
-  it("loi promulguée : carte de la loi, titre du sujet à défaut de titre de loi", () => {
+  it("loi promulguée : carte de la loi, numéro seul à défaut de titre et de lien", () => {
     const { getByText, queryByRole } = renderScreen(
       <ContexteSujet
         sujet={{ ...sujetExemple, status: "promulgue" }}
         dossiers={[{ ...an, etat: "promulgue", loiNumero: "2026-12" }]}
       />,
     );
-    expect(getByText(sujetExemple.label)).toBeInTheDocument();
+    expect(getByText("Loi n°2026-12")).toBeInTheDocument();
     expect(queryByRole("heading", { name: "Texte en cours d'examen" })).toBeNull();
+  });
+
+  it("loi connue du seul baromètre : son numéro, son lien et ses mesures", () => {
+    const { getByRole } = renderScreen(
+      <ContexteSujet
+        sujet={{ ...sujetExemple, application: applicationDuDossierExemple() }}
+        dossiers={[]}
+      />,
+    );
+    expect(getByRole("link", { name: /Loi n°2026-9001/ })).toHaveAttribute(
+      "href",
+      "https://example.org/legifrance/1",
+    );
+    expect(getByRole("link", { name: "Voir les mesures" })).toHaveAttribute(
+      "href",
+      "/dossiers/EXEMPLE-DOSSIER-1#application",
+    );
+  });
+
+  it.each([
+    [{ assemblee: null, senat: "EXEMPLE-SENAT" }, 1],
+    [{ assemblee: null, senat: null }, 0],
+  ])("ne mène aux mesures que par un dossier connu (%o)", (dossiers, liens) => {
+    const { queryAllByRole } = renderScreen(
+      <ContexteSujet
+        sujet={{ ...sujetExemple, application: applicationDuDossierExemple({ dossiers }) }}
+        dossiers={[]}
+      />,
+    );
+    expect(queryAllByRole("link", { name: "Voir les mesures" })).toHaveLength(liens);
   });
 
   it("loi promulguée avec son titre officiel", () => {
@@ -88,15 +119,33 @@ describe("ContexteSujet : états", () => {
     expect(getByText("Loi d'exemple sur les jardins")).toBeInTheDocument();
   });
 
-  it("loi promulguée : la suite du nom donnée par la source est précédée de « Loi »", () => {
-    const { getByRole } = renderScreen(
+  it("loi promulguée : intitulé de la source, date de publication et liens officiels", () => {
+    const { getByRole, getByText } = renderScreen(
       <ContexteSujet
         sujet={{ ...sujetExemple, status: "promulgue" }}
-        dossiers={[{ ...an, loiNumero: "2026-12", loiTitre: "de finances d'exemple pour 2026" }]}
+        dossiers={[
+          {
+            ...an,
+            loiNumero: "2026-12",
+            loiTitre: "de finances d'exemple pour 2026",
+            loiDateJO: "2026-07-02",
+            urlLegifrance: "https://example.org/loi",
+            urlJournalOfficiel: "https://example.org/jo",
+          },
+        ]}
       />,
     );
-    expect(
-      getByRole("heading", { name: "Loi de finances d'exemple pour 2026" }),
-    ).toBeInTheDocument();
+    expect(getByRole("region", { name: "Loi promulguée" })).toHaveTextContent(
+      "Publiée au Journal officiel le 2 juillet 2026",
+    );
+    expect(getByText("de finances d'exemple pour 2026")).toBeInTheDocument();
+    expect(getByRole("link", { name: /Loi n°2026-12/ })).toHaveAttribute(
+      "href",
+      "https://example.org/loi",
+    );
+    expect(getByRole("link", { name: /Journal officiel/ })).toHaveAttribute(
+      "href",
+      "https://example.org/jo",
+    );
   });
 });

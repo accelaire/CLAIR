@@ -1,4 +1,4 @@
-import type { RenvoiDispositif } from "./amendements.ts";
+import type { RenvoiDispositif, RenvoiTitre, SeanceAmendement } from "./amendements.ts";
 import type { Chambre } from "./common.ts";
 import type { MotionDuScrutin } from "./gouvernements.ts";
 import type { ScrutinListItem } from "./scrutins.ts";
@@ -40,10 +40,16 @@ export type InterventionScrutin = {
   hasMore?: boolean;
   date: string;
   ordre: number | null;
+  /** Séance de la prise, où son rang a un sens. */
+  seanceId?: string | null;
   sourceUrl: string | null;
   orateurNom: string | null;
   orateurPrenom: string | null;
   orateurQualite: string | null;
+  /** Groupe annoncé par le compte rendu, quand la personne n'est pas reliée à sa fiche. */
+  orateurGroupe?: string | null;
+  /** Conduite de la séance (« La parole est à… »). */
+  estPresidence?: boolean;
   articleVise: string | null;
   amendementsVises: string[] | null;
   texteNumero: string | null;
@@ -58,12 +64,11 @@ export type InterventionScrutin = {
 };
 
 /** Amendement mis aux voix par le scrutin. */
-export type AmendementScrutin = {
+export type AmendementScrutin = SeanceAmendement & {
   id: string;
   uid: string;
   numero: string;
   articleVise: string | null;
-  alinea?: string | null;
   dispositif: string | null;
   /** Liens Légifrance du dispositif (absents d'une réponse ancienne en cache). */
   renvois?: RenvoiDispositif[];
@@ -72,12 +77,7 @@ export type AmendementScrutin = {
   sort: string | null;
   dateDepot: string | null;
   dossier?: { uid: string } | null;
-  amendementParent?: {
-    id: string;
-    uid: string;
-    numero: string;
-    auteurLibelle: string | null;
-  } | null;
+  chambre?: string | null;
   /** Prise de parole où l'amendement a été défendu en séance, si elle est connue. */
   defense?: InterventionScrutin | null;
 };
@@ -105,6 +105,10 @@ export type SeanceDuVote = { uid: string; rang: number | null };
 /** Scrutin détaillé (`/scrutins/:numero`, réponse `{ data }`). */
 export type ScrutinDetail = Omit<ScrutinListItem, "votesCount" | "dossierId"> & {
   dossierId?: string | null;
+  /** Articles et textes de loi cités dans le titre (positions dedans). */
+  renvoisTitre?: RenvoiTitre[];
+  /** Ceux que cite le résumé et que sa source cite aussi (positions dans `resumeIA`). */
+  renvoisResume?: RenvoiDispositif[];
   texteNumero: string | null;
   texteTitre: string | null;
   seanceRef: string | null;
@@ -115,6 +119,11 @@ export type ScrutinDetail = Omit<ScrutinListItem, "votesCount" | "dossierId"> & 
   votesByPosition: Record<PositionVote, VoteParlementaire[]>;
   votesByGroupe: Record<string, DecompteGroupe>;
   totalVotes: number;
+  /**
+   * `false` : la source n'a publié que la position des groupes et le nom des députés qui ne l'ont
+   * pas suivie (14e législature, juillet 2012 à février 2014).
+   */
+  votesComplets?: boolean;
   totalInterventions: number;
   /** `true` : le débat est celui du vote ; `false` : celui de la journée. */
   debatRattache?: boolean;

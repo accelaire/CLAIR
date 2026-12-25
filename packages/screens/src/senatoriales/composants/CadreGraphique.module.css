@@ -91,3 +91,12 @@
   width: var(--clair-espacement-4v);
   height: var(--clair-espacement-4v);
 }
+
+/* Le bouton de partage prend la taille des deux autres actions. */
+.actions button {
+  justify-content: center;
+  width: calc(var(--clair-espacement-1v) * 9);
+  height: calc(var(--clair-espacement-1v) * 9);
+  padding: 0;
+  border-radius: var(--clair-rayon-md);
+}

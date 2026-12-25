@@ -4,6 +4,7 @@ import {
   filArianeJsonLd,
   groupeJsonLd,
   lobbyisteJsonLd,
+  ministreJsonLd,
   parlementaireJsonLd,
   scrutinJsonLd,
   serialiserJsonLd,
@@ -59,6 +60,24 @@ describe("scrutinJsonLd", () => {
       expect.objectContaining({ name: "result", value: "Adopté" }),
     );
   });
+
+  it("situe un vote du Congrès à Versailles, sans site officiel", () => {
+    const data = scrutinJsonLd(
+      {
+        numero: 1,
+        titre: "Projet de loi constitutionnelle (exemple)",
+        chambre: "congres",
+        date: "2026-03-12",
+        sort: "adopté",
+        nombrePour: 700,
+        nombreContre: 70,
+        nombreAbstention: 50,
+      },
+      `${BASE}/scrutins/1?chambre=congres&session=17`,
+    );
+    expect(data.organizer).toEqual({ "@type": "Organization", name: "Congrès du Parlement" });
+    expect(data.location).toMatchObject({ address: { addressLocality: "Versailles" } });
+  });
 });
 
 describe("autres données structurées", () => {
@@ -86,10 +105,25 @@ describe("autres données structurées", () => {
       memberOf: { name: "Assemblée nationale" },
     });
     expect(
-      lobbyisteJsonLd(BASE, { id: "x", nom: "Org", secteur: null, ville: "Lyon", nbLobbyistes: 3 }),
-    ).toMatchObject({ address: { addressLocality: "Lyon" }, numberOfEmployees: { value: 3 } });
+      lobbyisteJsonLd(BASE, { id: "x", nom: "Org", secteur: null, ville: "Lyon" }),
+    ).toMatchObject({ address: { addressLocality: "Lyon" } });
     expect(siteWebJsonLd(BASE)).toMatchObject({
       potentialAction: { target: { urlTemplate: `${BASE}/recherche?q={search_term_string}` } },
+    });
+  });
+});
+
+describe("ministreJsonLd", () => {
+  it("ne donne un emploi qu'à un membre en fonction", () => {
+    const m = { slug: "camille-exemple", prenom: "Camille", nom: "Exemple" };
+    expect(ministreJsonLd(BASE, m, null)).not.toHaveProperty("jobTitle");
+    expect(
+      ministreJsonLd(BASE, { ...m, photo: { url: "https://example.org/p.jpg" } }, "Ministre"),
+    ).toMatchObject({
+      name: "Camille Exemple",
+      jobTitle: "Ministre",
+      image: "https://example.org/p.jpg",
+      url: `${BASE}/gouvernements/membres/camille-exemple`,
     });
   });
 });

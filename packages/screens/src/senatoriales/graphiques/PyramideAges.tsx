@@ -120,7 +120,7 @@ export const PyramideAges = ({
         })}
       </ul>
 
-      <div className={classes.legende}>
+      <div className={classes.legende} data-large>
         <span className={classes.legendeEntree}>
           <span
             className={classes.carre}

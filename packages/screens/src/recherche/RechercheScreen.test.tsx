@@ -1,6 +1,6 @@
 import { ApiError, type Query } from "@clair/api-client";
-import { fireEvent, waitFor, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, fireEvent, waitFor, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { renderScreen } from "../test-utils.tsx";
 import {
   ancienneDeputee,
@@ -8,18 +8,17 @@ import {
   apercuVide,
   commissionDissoute,
   deputeExemple,
-  pageDeputes,
+  pagePersonnes,
 } from "./fixtures.ts";
 import { RechercheScreen } from "./RechercheScreen.tsx";
 
 describe("RechercheScreen", () => {
   it("invite à saisir une recherche", () => {
-    const { getByRole, getByText, queryByRole } = renderScreen(<RechercheScreen />, {
+    const { getByRole, getByText } = renderScreen(<RechercheScreen />, {
       routes: {},
     });
     expect(getByRole("heading", { level: 1 })).toHaveTextContent("Recherche");
     expect(getByText("Commencez à taper pour rechercher")).toBeInTheDocument();
-    expect(queryByRole("switch")).toBeNull();
   });
 
   it("exige deux caractères", () => {
@@ -39,9 +38,9 @@ describe("RechercheScreen", () => {
       <RechercheScreen params={{ q: "exemple" }} />,
       { pathname: "/recherche", routes: { "/search": apercuExemple() } },
     );
-    const deputes = await findByRole("region", { name: /Députés/ });
-    expect(within(deputes).getByRole("heading", { level: 2 })).toHaveTextContent("Députés(12)");
-    const fiche = within(deputes).getByRole("link", { name: "Camille Exemple" });
+    const personnes = await findByRole("region", { name: /Personnes/ });
+    expect(within(personnes).getByRole("heading", { level: 2 })).toHaveTextContent("Personnes(12)");
+    const fiche = within(personnes).getByRole("link", { name: "Camille Exemple" });
     expect(fiche).toHaveAttribute("href", "/deputes/camille-exemple");
     expect(fiche.closest("li")).toHaveTextContent("EX");
     const scrutin = getByRole("link", { name: /jardins partagés/ });
@@ -50,32 +49,41 @@ describe("RechercheScreen", () => {
     expect(getByRole("button", { name: /Tout \(13\)/ })).toHaveAttribute("aria-pressed", "true");
 
     fireEvent.click(
-      within(deputes).getByRole("button", { name: "Voir les 12 résultats : Députés" }),
+      within(personnes).getByRole("button", { name: "Voir les 12 résultats : Personnes" }),
     );
-    expect(visited).toContain("/recherche?q=exemple&type=deputes");
+    expect(visited).toContain("/recherche?q=exemple&type=personnes");
   });
 
-  it("propose les résultats archivés et les inclut dans l'URL", async () => {
-    const { findByRole, getByRole, visited } = renderScreen(
-      <RechercheScreen params={{ q: "exemple" }} />,
-      { pathname: "/recherche", routes: { "/search": apercuExemple() } },
+  it("filtre les personnes par rôle", async () => {
+    const page = pagePersonnes([deputeExemple]);
+    const { findByRole, visited } = renderScreen(
+      <RechercheScreen params={{ q: "exemple", type: "personnes" }} />,
+      {
+        pathname: "/recherche",
+        routes: {
+          "/search": {
+            ...page,
+            meta: {
+              ...page.meta,
+              counts: {
+                ...page.meta.counts,
+                personnesParRole: { deputes: 1, senateurs: 7, gouvernement: 0 },
+              },
+            },
+          },
+        },
+      },
     );
-    fireEvent.click(
-      await findByRole("button", { name: "3 résultats archivés correspondent aussi" }),
-    );
-    expect(visited).toContain("/recherche?q=exemple&anciens=1");
-    fireEvent.click(
-      getByRole("switch", { name: "Inclure les anciens parlementaires et commissions" }),
-    );
-    expect(visited.filter((href) => href === "/recherche?q=exemple&anciens=1")).toHaveLength(2);
+    fireEvent.click(await findByRole("button", { name: /Sénateurs \(7\)/ }));
+    expect(visited).toContain("/recherche?q=exemple&type=personnes&role=senateurs");
   });
 
   it("signale un mandat clos et une commission dissoute en texte", async () => {
     const { findByRole, getByRole } = renderScreen(
-      <RechercheScreen params={{ q: "exemple", type: "deputes", anciens: "1" }} />,
+      <RechercheScreen params={{ q: "exemple", type: "personnes" }} />,
       {
         routes: {
-          "/search": pageDeputes([ancienneDeputee, commissionDissoute], { inclureAnciens: true }),
+          "/search": pagePersonnes([ancienneDeputee, commissionDissoute]),
         },
       },
     );
@@ -89,13 +97,13 @@ describe("RechercheScreen", () => {
 
   it("charge les résultats suivants d'une catégorie à la demande", async () => {
     const { findByRole, findByText } = renderScreen(
-      <RechercheScreen params={{ q: "exemple", type: "deputes" }} />,
+      <RechercheScreen params={{ q: "exemple", type: "personnes" }} />,
       {
         routes: {
           "/search": (query: Query) =>
             query.page === 1
-              ? pageDeputes([deputeExemple], { total: 2, hasNext: true })
-              : pageDeputes([ancienneDeputee], { page: 2, total: 2 }),
+              ? pagePersonnes([deputeExemple], { total: 2, hasNext: true })
+              : pagePersonnes([ancienneDeputee], { page: 2, total: 2 }),
         },
       },
     );
@@ -104,6 +112,38 @@ describe("RechercheScreen", () => {
     expect(await findByRole("link", { name: "Dominique Exemple" })).toBeInTheDocument();
     expect(await findByText("Tous les résultats ont été chargés")).toBeInTheDocument();
     expect(await findByText("2 résultats affichés sur 2")).toBeInTheDocument();
+  });
+
+  it("charge la suite quand le bas de la liste approche", async () => {
+    let atteindreLeBas: () => void = () => undefined;
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(rappel: (entrees: { isIntersecting: boolean }[]) => void) {
+          atteindreLeBas = () => rappel([{ isIntersecting: true }]);
+        }
+        observe() {}
+        disconnect() {
+          atteindreLeBas = () => undefined;
+        }
+      },
+    );
+    const { findByRole, findByText } = renderScreen(
+      <RechercheScreen params={{ q: "exemple", type: "personnes" }} />,
+      {
+        routes: {
+          "/search": (query: Query) =>
+            query.page === 1
+              ? pagePersonnes([deputeExemple], { total: 2, hasNext: true })
+              : pagePersonnes([ancienneDeputee], { page: 2, total: 2 }),
+        },
+      },
+    );
+    await findByText("1 résultat affiché sur 2");
+    act(() => atteindreLeBas());
+    expect(await findByRole("link", { name: "Dominique Exemple" })).toBeInTheDocument();
+    expect(await findByText("Tous les résultats ont été chargés")).toBeInTheDocument();
+    vi.unstubAllGlobals();
   });
 
   it("annonce l'absence de résultat", async () => {

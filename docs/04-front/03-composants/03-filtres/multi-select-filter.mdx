@@ -7,7 +7,7 @@ description: "Filtre à choix multiple avec recherche insensible aux accents ; l
 
 import { MultiSelectFilter } from "@clair/ui";
 
-Filtre à choix multiple, **contrôlé** (`value` est la liste des valeurs choisies, à écrire dans l'URL en paramètre répété). La recherche ignore la casse et les accents ; chaque option peut afficher un nombre. Le nombre d'éléments choisis figure dans le libellé et est annoncé aux lecteurs d'écran ; le bouton « Tout désélectionner » est accessible au clavier. Remplace `components/MultiSelectFilter.tsx` du site actuel. [Toutes les variantes dans l'atelier Storybook](https://storybook.clair.vote/?path=/docs/composants-filtres-multiselectfilter--docs)
+Filtre à choix multiple, **contrôlé** (`value` est la liste des valeurs choisies, à écrire dans l'URL en paramètre répété). Un bouton de la taille d'une liste déroulante ouvre une liste de cases à cocher ; au-delà de huit choix, elle porte une recherche qui ignore la casse et les accents. Chaque option peut afficher un nombre. Le bouton montre `placeholder` sans choix, le libellé d'un choix unique, sinon leur nombre suivi de `plural` (« 3 secteurs ») ; `label` et le nombre de choix sont lus par les lecteurs d'écran. Échap ferme la liste, et le bouton « Tout désélectionner » est accessible au clavier. Remplace `components/MultiSelectFilter.tsx` du site actuel. [Toutes les variantes dans l'atelier Storybook](https://storybook.clair.vote/?path=/docs/composants-filtres-multiselectfilter--docs)
 
 ## Import
 

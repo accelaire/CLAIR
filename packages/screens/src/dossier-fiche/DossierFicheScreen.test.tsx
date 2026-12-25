@@ -41,7 +41,7 @@ describe("DossierFicheScreen", () => {
     expect(getByRole("heading", { level: 1 })).toHaveTextContent(
       "Proposition de loi ordinaire relative aux jardins partagés",
     );
-    expect(getByText("Générée par IA, à vérifier")).toBeInTheDocument();
+    expect(getByText("Résumé généré par IA")).toBeInTheDocument();
     expect(getByRole("link", { name: "Commission d'exemple" })).toHaveAttribute(
       "href",
       "/commissions/commission-exemple",
@@ -85,7 +85,7 @@ describe("DossierFicheScreen", () => {
       <DossierFicheScreen uid="DLEXEMPLE1" params={{ tab: "amendements" }} />,
       { routes: routes(), pathname: CHEMIN },
     );
-    expect(await findByRole("heading", { name: "Amendement n° 7" })).toBeInTheDocument();
+    expect(await findByRole("heading", { name: "Amendement n°7" })).toBeInTheDocument();
     fireEvent.change(await findByLabelText("Groupe de l'auteur"), {
       target: { value: "groupe-exemple" },
     });

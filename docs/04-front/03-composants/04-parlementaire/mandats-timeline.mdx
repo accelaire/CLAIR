@@ -7,7 +7,7 @@ description: "Mandats et fonctions d'un parlementaire : chambre, législature ou
 
 import { MandatsTimeline } from "@clair/ui";
 
-Frise des mandats d'un parlementaire, du plus récent au plus ancien, construite sur `Timeline` de Mantine. Chaque mandat donne sa chambre, sa période, ses dates, le groupe de l'époque (couleur toujours doublée du nom et du sigle), la circonscription et les fonctions exercées : les fonctions en cours sont visibles, les anciennes se déplient. Fusionne `MandatsBlock` et `FonctionsMandat` du site actuel. Exemples : personne fictive. [Toutes les variantes dans l'atelier Storybook](https://storybook.clair.vote/?path=/docs/composants-parlementaire-mandatstimeline--docs)
+Frise des mandats d'un parlementaire, du plus récent au plus ancien. Chaque mandat donne sa chambre, sa période, ses dates, le groupe de l'époque (couleur toujours doublée du nom et du sigle), la circonscription et les fonctions exercées : les fonctions en cours sont visibles, les anciennes se déplient. Fusionne `MandatsBlock` et `FonctionsMandat` du site actuel. Exemples : personne fictive. [Toutes les variantes dans l'atelier Storybook](https://storybook.clair.vote/?path=/docs/composants-parlementaire-mandatstimeline--docs)
 
 ## Import
 
@@ -107,7 +107,7 @@ import { MandatsTimeline } from "@clair/ui";
 
 ## Avec des postes au Gouvernement
 
-`postes` insère les postes ministériels (et la présidence de la République) à leur date parmi les mandats : un député nommé ministre cède son siège, ce n'est pas une fonction de son mandat. Pastille carrée, et la nature du poste est écrite en toutes lettres (« Gouvernement »), jamais portée par la seule couleur. `details` reçoit le contenu ajouté sous l'entrée, par exemple le bilan du poste.
+`postes` insère les postes ministériels (et la présidence de la République) à leur date parmi les mandats : un député nommé ministre cède son siège, ce n'est pas une fonction de son mandat. Pastille carrée, et la nature du poste est écrite en toutes lettres (« Gouvernement »), jamais portée par la seule couleur. `details` reçoit le contenu ajouté sous l'entrée, par exemple le bilan du poste. Un poste reconduit d'un gouvernement à l'autre fait une seule entrée : `gouvernements` les liste, du plus ancien au plus récent (« Gouvernements A, B et C »).
 
 <Preview>
   <MandatsTimeline
@@ -126,7 +126,7 @@ import { MandatsTimeline } from "@clair/ui";
         libelle: "Ministre déléguée · Exemples numériques",
         dateDebut: "2020-07-26",
         dateFin: "2022-05-20",
-        gouvernement: { nom: "Exemple II", href: "#gouvernement" },
+        gouvernements: [{ nom: "Exemple II", href: "#gouvernement" }],
         details: "2 textes portés, dont 1 promulgué · 14 réponses en séance",
       },
     ]}
@@ -150,9 +150,51 @@ import { MandatsTimeline } from "@clair/ui";
       libelle: "Ministre déléguée · Exemples numériques",
       dateDebut: "2020-07-26",
       dateFin: "2022-05-20",
-      gouvernement: { nom: "Exemple II", href: "#gouvernement" },
+      gouvernements: [{ nom: "Exemple II", href: "#gouvernement" }],
       details: "2 textes portés, dont 1 promulgué · 14 réponses en séance",
     },
+  ]}
+/>
+```
+
+## Avec des mandats locaux
+
+`locaux` ajoute les mandats locaux en cours (maire, conseiller régional…) au même rang que les autres, avec une pastille ronde creuse. Sans date de début connue, l'entrée dit « en cours » et vient en tête. La fonction parlementaire est alors nommée (« Députée · XVIIe législature »), pour distinguer les deux. `fonctions` reçoit les fonctions qu'aucun mandat ne porte : elles suivent la frise.
+
+<Preview>
+  <MandatsTimeline
+    sexe="F"
+    mandats={[
+      {
+        id: "an-17",
+        chambre: "assemblee",
+        periode: "XVIIe législature",
+        dateDebut: "2024-07-18",
+        groupe: { sigle: "ECO", nom: "Écologiste et social", couleur: "var(--clair-groupe-eco)" },
+      },
+    ]}
+    locaux={[
+      { id: "l1", fonction: "Maire d'Exemple-sur-Mer", dateDebut: "2026-03-27" },
+      { id: "l2", fonction: "Conseillère régionale", lieu: "Région Exemple" },
+    ]}
+  />
+</Preview>
+
+```tsx
+<MandatsTimeline
+  sexe="F"
+  mandats={[
+    {
+      id: "an-17",
+      chambre: "assemblee",
+      periode: "XVIIe législature",
+      dateDebut: "2024-07-18",
+      groupe: { sigle: "ECO", nom: "Écologiste et social", couleur: "var(--clair-groupe-eco)" },
+    },
+  ]}
+  locaux={[
+    { id: "l1", fonction: "Maire d'Exemple-sur-Mer", dateDebut: "2026-03-27" },
+    { id: "l2", fonction: "Conseillère régionale", lieu: "Région Exemple" },
   ]}
 />
 ```

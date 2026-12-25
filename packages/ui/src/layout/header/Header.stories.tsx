@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { navigationExemple } from "./fixtures.ts";
+import { navigationAvecNouveaute, navigationExemple } from "./fixtures.ts";
 import { Header } from "./Header.tsx";
 
 const meta = {
@@ -20,7 +20,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "En-tête du site : rubriques en menus déroulants accessibles au clavier, recherche, thème, appel à l'action ; tiroir sur mobile.",
+          "En-tête du site : rubriques en menus déroulants accessibles au clavier, recherche, thème, appel à l'action ; sur mobile, menu déroulé sous l'en-tête.",
       },
     },
   },
@@ -45,6 +45,33 @@ export const MenuOuvert: Story = {
   },
 };
 
+/** Une page récente (`nouveau`) : un point sur sa rubrique, un badge sur son lien. */
+export const PageNouvelle: Story = {
+  args: { navigation: navigationAvecNouveaute },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Lois" }));
+    await waitFor(() => expect(canvas.getByRole("link", { name: /Pétitions/ })).toBeVisible());
+  },
+};
+
+/** Sur mobile, le point est sur le bouton du menu tant qu'il est fermé. */
+export const PageNouvelleMobile: Story = {
+  args: { navigation: navigationAvecNouveaute },
+  globals: { viewport: { value: "xs" } },
+};
+
 export const Mobile: Story = { globals: { viewport: { value: "xs" } } };
+
+/** Sur mobile, le menu se déroule sous l'en-tête et défile lui-même. */
+export const MenuMobile: Story = {
+  globals: { viewport: { value: "xs" } },
+  play: async ({ canvasElement }) => {
+    const bouton = canvasElement.querySelector<HTMLButtonElement>("button[aria-controls^='menu-']");
+    if (!bouton) throw new Error("bouton du menu absent");
+    bouton.click();
+    await waitFor(() => expect(bouton).toHaveAttribute("aria-expanded", "true"));
+  },
+};
 
 export const Sombre: Story = { globals: { theme: "dark" } };

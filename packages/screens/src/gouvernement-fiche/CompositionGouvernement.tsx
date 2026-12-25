@@ -1,9 +1,7 @@
 "use client";
 
 import type { DomaineMinisteriel, GouvernementDetail, PosteMinisteriel } from "@clair/data";
-import { Badge, Button } from "@clair/ui";
 import { useEffect, useRef } from "react";
-import { NomMembre, PortraitMembre } from "../shared/gouvernements/ElementsGouvernement.tsx";
 import {
   dateCourte,
   dateLongue,
@@ -11,16 +9,15 @@ import {
   etapes as etapesDuGouvernement,
   libellePoste,
   natureEtape,
+  nomPersonne,
   parDomaine,
 } from "../shared/gouvernements/gouvernements.ts";
+import { BlocPersonne, Portrait } from "./Elements.tsx";
 import classes from "./GouvernementFicheScreen.module.css";
 
 type Marque = "entree" | "mutation";
 
-const MARQUES: Record<Marque, { texte: string; tone: "succes" | "info" }> = {
-  entree: { texte: "Entrée", tone: "succes" },
-  mutation: { texte: "Nouveau poste", tone: "info" },
-};
+const MARQUES: Record<Marque, string> = { entree: "Entrée", mutation: "Nouveau poste" };
 
 /** Le bilan d'une étape dans la frise : « +3 −1 ↔2 », dit en toutes lettres aux lecteurs d'écran. */
 const BilanEtape = ({ e }: { e: Etape }) => {
@@ -65,20 +62,25 @@ const BilanEtape = ({ e }: { e: Etape }) => {
   );
 };
 
+/** Un poste : toute la ligne mène à la fiche de la personne. */
 const Poste = ({ p, marque }: { p: PosteMinisteriel; marque: Marque | null }) => (
-  <li className={classes.poste}>
-    <PortraitMembre personne={p.membre} />
-    <div className={classes.posteCorps}>
-      <p className={classes.posteNom} data-delegue={p.rangProtocolaire >= 40 || undefined}>
-        <NomMembre personne={p.membre} />
-        {marque ? (
-          <Badge tone={MARQUES[marque].tone} size="sm">
-            {MARQUES[marque].texte}
-          </Badge>
-        ) : null}
-      </p>
-      <p className={classes.mention}>{libellePoste(p.qualite, p.intituleCourt, p.intitule)}</p>
-    </div>
+  <li>
+    <BlocPersonne personne={p.membre} className={classes.poste}>
+      <Portrait personne={p.membre} />
+      <span className={classes.posteCorps}>
+        <span className={classes.posteNom} data-delegue={p.rangProtocolaire >= 40 || undefined}>
+          <span className={classes.nomDeLigne}>{nomPersonne(p.membre)}</span>
+          {marque ? (
+            <span className={classes.marque} data-marque={marque}>
+              {MARQUES[marque]}
+            </span>
+          ) : null}
+        </span>
+        <span className={classes.posteLibelle}>
+          {libellePoste(p.qualite, p.intituleCourt, p.intitule)}
+        </span>
+      </span>
+    </BlocPersonne>
   </li>
 );
 
@@ -104,10 +106,10 @@ export const CompositionGouvernement = ({
   onEtape,
 }: CompositionGouvernementProps) => {
   const etapes = etapesDuGouvernement(gouvernement, gouvernement.postes);
+  const [nomination, ...suite] = etapes;
   const derniere = etapes.length - 1;
-  const trouve = etapes.findIndex((x) => x.date === etape);
-  const choix = trouve === -1 ? derniere : trouve;
-  const e = etapes[choix];
+  const e = etapes.find((x) => x.date === etape) ?? suite.at(-1) ?? nomination;
+  const choix = etapes.indexOf(e);
 
   // La frise s'ouvre sur l'étape choisie : sur un gouvernement à treize étapes, la dernière
   // serait hors champ, à droite.
@@ -116,11 +118,9 @@ export const CompositionGouvernement = ({
   useEffect(() => {
     const conteneur = frise.current;
     const bouton = selection.current;
-    if (!conteneur || !bouton || choix < 0) return;
+    if (!conteneur || !bouton) return;
     conteneur.scrollLeft = bouton.offsetLeft - conteneur.clientWidth / 2 + bouton.clientWidth / 2;
   }, [choix]);
-
-  if (!e) return <p className={classes.mention}>Aucun poste enregistré pour ce gouvernement.</p>;
 
   const changement = e.nature === "changement";
   const marques = new Map<string, Marque>([
@@ -141,13 +141,13 @@ export const CompositionGouvernement = ({
         : `Composition au ${dateLongue(e.date)}`;
 
   return (
-    <section className={classes.pile} aria-labelledby="titre-composition">
+    <section className={classes.composition} aria-labelledby="titre-composition">
       <h2 id="titre-composition" className={classes.titreSection}>
         Composition et remaniements
       </h2>
       {etapes.length > 1 ? (
         <>
-          <p className={classes.mention}>
+          <p className={classes.consigne}>
             Choisissez une étape pour voir la composition qui en résulte.{" "}
             <span data-signe="plus">+ entrées</span>, <span data-signe="moins">− départs</span>,{" "}
             <span data-signe="mutation">↔ changements de poste</span>.
@@ -176,25 +176,25 @@ export const CompositionGouvernement = ({
         </>
       ) : null}
 
-      <div className={classes.pile}>
-        <div>
-          <h3 className={classes.sousTitre}>{titre}</h3>
-          <p className={classes.mention}>
-            {e.composition.length} membres au {dateLongue(e.date)}, rangés par domaine ; dans chaque
-            domaine, les ministres d’abord. Le classement par domaine est celui de CLAIR.
-          </p>
-        </div>
+      <div className={classes.etapeChoisie}>
+        <h3 className={classes.titreEtape}>{titre}</h3>
+        <p className={classes.resumeEtape}>
+          {e.composition.length} membres au {dateLongue(e.date)}, rangés par domaine ; dans chaque
+          domaine, les ministres d’abord.
+        </p>
 
         {changement && e.sorties.length > 0 ? (
           <div className={classes.sorties}>
-            <p className={classes.fort}>Quittent le gouvernement</p>
-            <ul className={classes.listeSimple}>
+            <p className={classes.sortiesTitre}>Quittent le gouvernement</p>
+            <ul className={classes.listeMotions}>
               {e.sorties.map((p) => (
                 <li key={p.uid}>
-                  <NomMembre personne={p.membre} />{" "}
-                  <span className={classes.mentionEnLigne}>
-                    {libellePoste(p.qualite, p.intituleCourt, p.intitule)}
-                  </span>
+                  <BlocPersonne personne={p.membre} className={classes.sortant}>
+                    <span className={classes.nomDeLigne}>{nomPersonne(p.membre)}</span>{" "}
+                    <span className={classes.mentionEnLigne}>
+                      {libellePoste(p.qualite, p.intituleCourt, p.intitule)}
+                    </span>
+                  </BlocPersonne>
                 </li>
               ))}
             </ul>
@@ -211,7 +211,7 @@ export const CompositionGouvernement = ({
               <h4 id={`domaine-${domaine.cle}`} className={classes.domaineTitre}>
                 {domaine.libelle}
               </h4>
-              <ul className={classes.listeSimple}>
+              <ul className={classes.postes}>
                 {postes.map((p) => (
                   <Poste key={p.uid} p={p} marque={marques.get(p.uid) ?? null} />
                 ))}
@@ -220,11 +220,9 @@ export const CompositionGouvernement = ({
           ))}
         </div>
         {choix !== derniere ? (
-          <div>
-            <Button variant="tertiaire" onClick={() => onEtape("")}>
-              Revenir à la composition {finale}
-            </Button>
-          </div>
+          <button type="button" className={classes.revenir} onClick={() => onEtape("")}>
+            Revenir à la composition {finale}
+          </button>
         ) : null}
       </div>
     </section>

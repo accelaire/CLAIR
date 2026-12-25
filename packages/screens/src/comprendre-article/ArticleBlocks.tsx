@@ -1,74 +1,83 @@
-import { Badge, Card, StatutBadge, VotePosition } from "@clair/ui";
-import { Fragment } from "react";
 import editorial from "../shared/editorial/Editorial.module.css";
 import { Steps } from "../shared/editorial/Steps.tsx";
 import { Blocks } from "../shared/rich-text/RichText.tsx";
 import { CollapsibleList } from "./CollapsibleList.tsx";
 import classes from "./ComprendreArticleScreen.module.css";
-import type { ArticleBadge, ArticleBlock, ArticleCard } from "./types.ts";
-
-const BadgeView = ({ badge }: { badge: ArticleBadge }) => {
-  switch (badge.kind) {
-    case "vote":
-      return <VotePosition position={badge.position} />;
-    case "statut":
-      return <StatutBadge statut={badge.statut} />;
-    case "libelle":
-      return <Badge tone={badge.tone}>{badge.label}</Badge>;
-  }
-};
+import type { ArticleBlock, ArticleCard } from "./types.ts";
 
 const CardView = ({ card }: { card: ArticleCard }) => {
   const Icon = card.icon;
-  const title =
-    card.title !== undefined && Icon ? (
-      <span className={classes.cardTitle}>
-        <Icon aria-hidden="true" className={classes.cardTitleIcon} />
-        {card.title}
-      </span>
-    ) : (
-      card.title
-    );
   return (
-    <Card as="li" title={title} eyebrow={card.badge ? <BadgeView badge={card.badge} /> : undefined}>
-      <div className={classes.cardBody}>
+    <li id={card.id} className={`${editorial.carte} ${classes.carte}`}>
+      {card.surtitre ? <p className={classes.surtitre}>{card.surtitre}</p> : null}
+      {card.title !== undefined ? (
+        <h3 className={`${editorial.carteTitre} ${card.titreDiscret ? classes.titreDiscret : ""}`}>
+          {Icon ? <Icon aria-hidden="true" /> : null}
+          {card.title}
+        </h3>
+      ) : null}
+      {card.badge ? (
+        <div className={classes.badge} data-serre={card.badge.serre}>
+          <span className={classes.etiquette} data-tone={card.badge.tone} data-fin={card.badge.fin}>
+            {card.badge.label}
+          </span>
+        </div>
+      ) : null}
+      <div className={editorial.carteTexte}>
         <Blocks blocks={card.blocks} />
       </div>
-    </Card>
+    </li>
   );
 };
 
-/** Blocs d'une section de fiche : texte, grilles de cartes (repliables) et étapes. */
-export const ArticleBlocks = ({ blocks }: { blocks: readonly ArticleBlock[] }) => (
-  <div className={classes.blocks}>
-    {blocks.map((block, index) => {
-      const key = `${block.type}-${index}`;
-      if (block.type === "steps") return <Steps key={key} steps={block.steps} />;
-      if (block.type === "cards") {
-        const cards = block.cards.map((card, cardIndex) => (
-          <CardView key={card.title ?? `carte-${cardIndex}`} card={card} />
-        ));
-        return block.collapsible ? (
-          <CollapsibleList
-            key={key}
-            className={editorial.grid}
-            columns={block.columns}
-            visible={block.collapsible.visible}
-            moreLabel={block.collapsible.moreLabel}
-          >
-            {cards}
-          </CollapsibleList>
-        ) : (
-          <ul key={key} className={editorial.grid} data-columns={block.columns}>
-            {cards}
-          </ul>
-        );
-      }
-      return (
-        <Fragment key={key}>
-          <Blocks blocks={[block]} />
-        </Fragment>
-      );
-    })}
+/** Bloc d'une section de fiche : texte, grille de cartes (repliable) ou étapes. */
+const ArticleBlockView = ({ block }: { block: ArticleBlock }) => {
+  if (block.type === "steps") return <Steps steps={block.steps} />;
+  if (block.type !== "cards") return <Blocks blocks={[block]} />;
+  const cards = block.cards.map((card, index) => (
+    <CardView key={card.id ?? card.title ?? `carte-${index}`} card={card} />
+  ));
+  const className = `${editorial.grille} ${classes.cartes}`;
+  return block.collapsible ? (
+    <CollapsibleList
+      className={className}
+      columns={block.columns}
+      ecart={block.ecart}
+      visible={block.collapsible.visible}
+      moreLabel={block.collapsible.moreLabel}
+    >
+      {cards}
+    </CollapsibleList>
+  ) : (
+    <ul
+      className={className}
+      data-columns={block.columns}
+      data-ecart={block.ecart}
+      data-puces={block.puces}
+    >
+      {cards}
+    </ul>
+  );
+};
+
+/** Blocs d'une section de fiche, dans l'ordre. */
+export const ArticleBlocks = ({
+  blocks,
+  rythme = "large",
+  tete,
+}: {
+  blocks: readonly ArticleBlock[];
+  rythme?: "large" | "moyen" | "suivi";
+  tete?: "large";
+}) => (
+  <div className={classes.blocs} data-rythme={rythme} data-tete={tete}>
+    {blocks.map((block, index) => (
+      <div
+        key={`${block.type}-${index}`}
+        data-bloc={block.type === "steps" || block.type === "cards" ? "cartes" : "texte"}
+      >
+        <ArticleBlockView block={block} />
+      </div>
+    ))}
   </div>
 );

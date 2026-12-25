@@ -1,7 +1,8 @@
 "use client";
 
 import "dayjs/locale/fr";
-import { Calendar, type CalendarAriaLabels } from "@mantine/dates";
+import { Calendar, type CalendarAriaLabels, DatesProvider } from "@mantine/dates";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { KeyboardEvent, ReactNode } from "react";
 import classes from "./CalendrierMois.module.css";
 
@@ -83,7 +84,7 @@ const auClavier = (
   const semaine = [
     ...(event.currentTarget
       .closest("tr")
-      ?.querySelectorAll<HTMLButtonElement>("button:not([data-hidden])") ?? []),
+      ?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)") ?? []),
   ];
   const cible = event.key === "Home" ? semaine[0] : semaine.at(-1);
   if (!cible) return;
@@ -100,7 +101,8 @@ const nomDuMois = (mois: string) =>
  * Calendrier d'un mois (`Calendar` de `@mantine/dates`, en français, semaine du lundi) où chaque
  * jour est un bouton : son nom accessible dit tout ce que montrent ses marques. Clavier de Mantine
  * (flèches, y compris d'un mois à l'autre ; Entrée ou Espace pour choisir), plus Début / Fin et
- * Page précédente / suivante. Le titre du mois est annoncé quand il change. Les jours hors du mois sont masqués. Remplace la grille de `MonthCalendar` de apps/web.
+ * Page précédente / suivante. Le titre du mois est annoncé quand il change. Les jours hors du mois
+ * sont estompés et inactifs. Remplace la grille de `MonthCalendar` de apps/web.
  */
 export const CalendrierMois = ({
   mois,
@@ -122,42 +124,48 @@ export const CalendrierMois = ({
       <Titre className="clair-visually-hidden" aria-live="polite">
         {nomDuMois(mois)}
       </Titre>
-      <Calendar
-        locale="fr"
-        firstDayOfWeek={1}
-        date={`${mois}-01`}
-        onDateChange={changerDeMois}
-        maxLevel="month"
-        hideOutsideDates
-        highlightToday={false}
-        fullWidth
-        ariaLabels={ariaLabels}
-        getDayAriaLabel={(jour) => getJour?.(jour).label ?? jourEnLettres(jour)}
-        getDayProps={(jour) => ({
-          selected: jour === selection,
-          "aria-pressed": jour === selection,
-          "aria-current": jour === aujourdhui ? "date" : undefined,
-          "data-periode": getJour?.(jour).periode || undefined,
-          onClick: () => onSelect(jour),
-          onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) =>
-            auClavier(event, mois, onMoisChange),
-        })}
-        renderDay={(jour) => (
-          <span className={classes.contenu}>
-            <span className={classes.numero}>{Number(jour.slice(8))}</span>
-            <span className={classes.marques} aria-hidden="true">
-              {getJour?.(jour).marques}
+      {/* Toujours six semaines : la grille garde sa hauteur d'un mois à l'autre. */}
+      <DatesProvider settings={{ consistentWeeks: true }}>
+        <Calendar
+          locale="fr"
+          firstDayOfWeek={1}
+          date={`${mois}-01`}
+          onDateChange={changerDeMois}
+          maxLevel="month"
+          highlightToday={false}
+          previousIcon={<ChevronLeft aria-hidden="true" />}
+          nextIcon={<ChevronRight aria-hidden="true" />}
+          fullWidth
+          ariaLabels={ariaLabels}
+          getDayAriaLabel={(jour) => getJour?.(jour).label ?? jourEnLettres(jour)}
+          getDayProps={(jour) => ({
+            selected: jour === selection,
+            disabled: jour.slice(0, 7) !== mois,
+            "aria-pressed": jour === selection,
+            "aria-current": jour === aujourdhui ? "date" : undefined,
+            "data-periode": (jour.startsWith(mois) && getJour?.(jour).periode) || undefined,
+            onClick: () => onSelect(jour),
+            onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) =>
+              auClavier(event, mois, onMoisChange),
+          })}
+          renderDay={(jour) => (
+            <span className={classes.contenu}>
+              <span className={classes.numero}>{Number(jour.slice(8))}</span>
+              <span className={classes.marques} aria-hidden="true">
+                {jour.startsWith(mois) ? getJour?.(jour).marques : null}
+              </span>
             </span>
-          </span>
-        )}
-        classNames={{
-          calendarHeader: classes.entete,
-          calendarHeaderLevel: classes.niveau,
-          calendarHeaderControl: classes.controle,
-          weekday: classes.jourSemaine,
-          day: classes.jour,
-        }}
-      />
+          )}
+          classNames={{
+            calendarHeader: classes.entete,
+            calendarHeaderLevel: classes.niveau,
+            calendarHeaderControl: classes.controle,
+            weekday: classes.jourSemaine,
+            monthCell: classes.cellule,
+            day: classes.jour,
+          }}
+        />
+      </DatesProvider>
     </div>
   );
 };

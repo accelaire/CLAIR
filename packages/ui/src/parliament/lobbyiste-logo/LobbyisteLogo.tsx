@@ -1,25 +1,15 @@
 import { Avatar } from "@mantine/core";
+import { Building2 } from "lucide-react";
 import classes from "./LobbyisteLogo.module.css";
 
-/**
- * Initiales d'un représentant d'intérêts, sur ses seuls caractères alphanumériques : première
- * lettre du premier et du dernier mot, ou les deux premiers caractères d'un nom en un mot
- * (« 1001PACT » donne « 10 », pas « 1 »).
- */
-export const initialesLobbyiste = (nom: string): string => {
-  const mots = nom.match(/[\p{L}\p{N}]+/gu) ?? [];
-  const premier = mots[0] ?? "";
-  const dernier = mots.length > 1 ? (mots[mots.length - 1] ?? "") : "";
-  const lettres = dernier ? `${premier.charAt(0)}${dernier.charAt(0)}` : premier.slice(0, 2);
-  return lettres.toUpperCase();
-};
+const TAILLES = { sm: 32, md: 48, lg: 64 } as const;
 
 export type LobbyisteLogoProps = {
   /** Nom du représentant d'intérêts (`nom` dans le répertoire de la HATVP). */
   nom: string;
   /**
    * Adresse du logo, calculée par l'application (le composant n'appelle aucun service tiers).
-   * Absente ou en erreur : initiales du nom.
+   * Absente ou en erreur : une icône d'immeuble, comme dans apps/web.
    */
   logoUrl?: string | null;
   size?: "sm" | "md" | "lg";
@@ -28,7 +18,7 @@ export type LobbyisteLogoProps = {
 };
 
 /**
- * Logo d'un représentant d'intérêts, ou ses initiales en repli.
+ * Logo d'un représentant d'intérêts, ou une icône d'immeuble en repli.
  * Remplace `lobbying/LobbyisteLogo.tsx` de apps/web.
  */
 export const LobbyisteLogo = ({
@@ -44,15 +34,15 @@ export const LobbyisteLogo = ({
       component="span"
       src={logoUrl ?? null}
       alt=""
-      size={size}
+      size={TAILLES[size]}
       radius="md"
-      classNames={{ root: classes.root, placeholder: classes.placeholder, image: classes.image }}
+      classNames={{ root: classes.root, image: classes.image }}
       role={decorative ? undefined : "img"}
       aria-label={decorative ? undefined : libelle}
       aria-hidden={decorative ? true : undefined}
       imageProps={{ loading: "lazy" }}
     >
-      <span aria-hidden="true">{initialesLobbyiste(nom)}</span>
+      <Building2 className={classes.icone} aria-hidden="true" />
     </Avatar>
   );
 };

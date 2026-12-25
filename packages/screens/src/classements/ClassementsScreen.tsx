@@ -1,14 +1,7 @@
 "use client";
 
-import {
-  buildHref,
-  Container,
-  Link,
-  PageHeader,
-  ShareButton,
-  Tabs,
-  useNavigation,
-} from "@clair/ui";
+import { buildHref, Container, Link, ShareButton, Tabs, useNavigation } from "@clair/ui";
+import { BarChart3, Users } from "lucide-react";
 import type { ScreenProps } from "../shared/types.ts";
 import classes from "./ClassementsScreen.module.css";
 import { OngletGroupes } from "./OngletGroupes.tsx";
@@ -18,8 +11,8 @@ import { type ClassementsParams, classementsParamsOf, parseClassementsParams } f
 export type ClassementsScreenProps = ScreenProps;
 
 /**
- * Classements des parlementaires et des groupes politiques. Présentation apartisane : aucune
- * couleur de jugement, valeurs calculées par CLAIR signalées comme telles. Onglet, chambre,
+ * Classements des parlementaires et des groupes politiques. Même présentation que apps/web.
+ * Onglet, chambre,
  * critère, ordre, période, groupe, page et élément mis en avant vivent dans l'URL, avec les clés
  * de apps/web (`tab`, `chambre`, `sort`, `order`, `periode`, `groupe`, `page`, `highlight`,
  * `rank`, `groupeSort`). Remplace `app/classements/PageClient.tsx` de apps/web.
@@ -34,22 +27,19 @@ export const ClassementsScreen = ({ params: rawParams }: ClassementsScreenProps)
 
   return (
     <Container className={classes.page}>
-      <PageHeader
-        breadcrumb={[{ label: "Accueil", href: "/" }, { label: "Classements" }]}
-        title="Classements parlementaires"
-        description={
-          <>
-            <p className={classes.lead}>
-              Comparez l'activité des parlementaires et des groupes politiques
-            </p>
-            <p className={classes.sources}>
-              Indicateurs calculés par CLAIR à partir des données officielles, mis à jour chaque
-              jour · <Link href="/comprendre/parlementaire">Comprendre les indicateurs</Link>
-            </p>
-          </>
-        }
-        actions={<ShareButton title="Classements parlementaires — CLAIR" />}
-      />
+      <header className={classes.entete}>
+        <div className={classes.titre}>
+          <h1>Classements parlementaires</h1>
+          <ShareButton title="Classements parlementaires — CLAIR" />
+        </div>
+        <p className={classes.lead}>
+          Comparez l'activité des parlementaires et des groupes politiques
+        </p>
+        <p className={classes.sources}>
+          Données mises à jour quotidiennement ·{" "}
+          <Link href="/comprendre/parlementaire">Comprendre les indicateurs</Link>
+        </p>
+      </header>
       <Tabs
         label="Type de classement"
         value={params.tab}
@@ -64,6 +54,7 @@ export const ClassementsScreen = ({ params: rawParams }: ClassementsScreenProps)
           {
             value: "parlementaires",
             label: "Parlementaires",
+            icon: <Users />,
             content:
               params.tab === "parlementaires" ? (
                 <OngletParlementaires params={params} update={update} hrefFor={hrefFor} />
@@ -72,6 +63,7 @@ export const ClassementsScreen = ({ params: rawParams }: ClassementsScreenProps)
           {
             value: "groupes",
             label: "Groupes politiques",
+            icon: <BarChart3 />,
             content:
               params.tab === "groupes" ? <OngletGroupes params={params} update={update} /> : null,
           },

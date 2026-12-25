@@ -3,11 +3,11 @@
   --avatar-color: var(--clair-texte-mention);
   --avatar-radius: var(--clair-rayon-lg);
   flex-shrink: 0;
-  border: var(--clair-trait-defaut);
 }
 
-.placeholder {
-  font-weight: 600;
+.icone {
+  width: 50%;
+  height: 50%;
 }
 
 .image {

@@ -1,9 +1,17 @@
 "use client";
 
-import { Button, useNavigation } from "@clair/ui";
-import { Modal, Radio, Textarea, TextInput } from "@mantine/core";
-import { CircleCheck, MessageCircle, X } from "lucide-react";
-import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from "react";
+import { useNavigation } from "@clair/ui";
+import { Check, Loader2, MessageCircle, X } from "lucide-react";
+import {
+  type FormEvent,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
+import { mesurer } from "../shared/mesure/mesure.ts";
 import classes from "./FeedbackWidget.module.css";
 import {
   CLES,
@@ -70,6 +78,7 @@ const useRelance = (pathname: string, ouvert: boolean) => {
     if (!s || ouvertRef.current) return;
     if (doitRelancer(s.session, s.local, Date.now())) {
       s.session.setItem(CLES.relanceVue, "1");
+      mesurer("Invitation à donner son avis", {});
       setRelance(true);
     }
   }, []);
@@ -99,10 +108,61 @@ const useRelance = (pathname: string, ouvert: boolean) => {
   return { relance, masquer: () => setRelance(false), ignorer };
 };
 
+/** Confirmation affichée avant que le panneau ne se referme seul. */
+const DUREE_MERCI_MS = 2500;
+
+/** Choix unique en cases côte à côte : de vrais boutons radio, masqués à l'œil. */
+const Choix = <T extends string>({
+  legende,
+  nom,
+  options,
+  valeur,
+  onChange,
+  premier,
+}: {
+  legende: string;
+  nom: string;
+  options: { value: T; label: string; emoji?: string }[];
+  valeur: T | null;
+  onChange: (valeur: T) => void;
+  /** Reçoit le focus à l'ouverture du panneau. */
+  premier?: RefObject<HTMLInputElement | null>;
+}) => (
+  <fieldset className={classes.choix}>
+    <legend>{legende}</legend>
+    <div className={classes.options}>
+      {options.map((option, index) => (
+        <label
+          key={option.value}
+          className={option.emoji ? `${classes.option} ${classes.humeur}` : classes.option}
+        >
+          <input
+            ref={index === 0 ? premier : undefined}
+            type="radio"
+            className="clair-visually-hidden"
+            name={nom}
+            value={option.value}
+            checked={valeur === option.value}
+            onChange={() => onChange(option.value)}
+          />
+          {option.emoji ? (
+            <span className={classes.emoji} aria-hidden="true">
+              {option.emoji}
+            </span>
+          ) : null}
+          <span>{option.label}</span>
+        </label>
+      ))}
+    </div>
+  </fieldset>
+);
+
 /**
- * Bouton flottant « Donner mon avis » et son formulaire de retour, dans une fenêtre modale
- * (focus piégé et rendu au bouton à la fermeture, Échap pour fermer). Un sentiment ou un message
- * suffit ; l'adresse électronique est facultative. À placer une fois, dans le layout du site.
+ * Bouton flottant « Donner mon avis » et son formulaire de retour, dans un panneau posé dans
+ * l'angle de l'écran, comme dans apps/web : la page reste lisible et utilisable derrière. Le focus
+ * entre dans le panneau à l'ouverture et revient au bouton à la fermeture (croix ou Échap). Un
+ * sentiment ou un message suffit ; l'adresse électronique est facultative. À placer une fois, dans
+ * le layout du site.
  */
 export const FeedbackWidget = ({ envoyer }: FeedbackWidgetProps) => {
   const { pathname } = useNavigation();
@@ -118,6 +178,39 @@ export const FeedbackWidget = ({ envoyer }: FeedbackWidgetProps) => {
   const [erreurs, setErreurs] = useState<{ contenu?: string; email?: string }>({});
   const [envoi, setEnvoi] = useState<"repos" | "en-cours" | "reussi" | "echec">("repos");
   const id = useId();
+  const premier = useRef<HTMLInputElement>(null);
+  const bouton = useRef<HTMLButtonElement>(null);
+  const panneau = useRef<HTMLDivElement>(null);
+  const rendreFocus = useRef(false);
+
+  // Le panneau et le bouton se remplacent : le focus suit, sans jamais être pris à la page.
+  useEffect(() => {
+    if (ouvert) premier.current?.focus();
+    else if (rendreFocus.current) bouton.current?.focus();
+    rendreFocus.current = false;
+  }, [ouvert]);
+
+  const fermer = useCallback(() => {
+    const actif = document.activeElement;
+    // Champ disparu avec le formulaire envoyé : le navigateur a remis le focus sur la page.
+    rendreFocus.current = actif === document.body || !!panneau.current?.contains(actif);
+    setOuvert(false);
+  }, []);
+
+  useEffect(() => {
+    if (!ouvert) return;
+    const surTouche = (event: KeyboardEvent) => {
+      if (event.key === "Escape") fermer();
+    };
+    window.addEventListener("keydown", surTouche);
+    return () => window.removeEventListener("keydown", surTouche);
+  }, [ouvert, fermer]);
+
+  useEffect(() => {
+    if (!ouvert || envoi !== "reussi") return;
+    const minuterie = window.setTimeout(fermer, DUREE_MERCI_MS);
+    return () => window.clearTimeout(minuterie);
+  }, [ouvert, envoi, fermer]);
 
   const ouvrir = (origine: RetourVisiteur["trigger"]) => {
     setDeclencheur(origine);
@@ -166,115 +259,127 @@ export const FeedbackWidget = ({ envoyer }: FeedbackWidgetProps) => {
     }
   };
 
+  const vide = !sentiment && !message.trim();
+  const effacerErreur = () => setErreurs((e) => ({ ...e, contenu: undefined }));
+
+  if (!ouvert) {
+    return (
+      <div className={classes.ancre}>
+        {relance ? (
+          <div className={classes.relance}>
+            <button
+              type="button"
+              className={classes.relanceTexte}
+              aria-haspopup="dialog"
+              onClick={() => ouvrir("nudge")}
+            >
+              Un retour à nous faire ?
+            </button>
+            <button
+              type="button"
+              className={classes.croix}
+              aria-label="Ignorer la proposition de donner mon avis"
+              onClick={ignorer}
+            >
+              <X aria-hidden="true" />
+            </button>
+          </div>
+        ) : null}
+        <button
+          ref={bouton}
+          type="button"
+          className={classes.declencheur}
+          aria-label="Donner mon avis sur CLAIR"
+          aria-haspopup="dialog"
+          onClick={() => ouvrir("passif")}
+        >
+          <MessageCircle aria-hidden="true" />
+          {relance ? <span className={classes.point} aria-hidden="true" /> : null}
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className={classes.ancre}>
-      {relance && !ouvert ? (
-        <div className={classes.relance}>
-          <p className={classes.relanceTexte}>Un retour à nous faire ?</p>
-          <Button size="sm" onClick={() => ouvrir("nudge")}>
-            Donner mon avis
-          </Button>
-          <Button
-            size="sm"
-            variant="tertiaire"
-            icon={<X />}
-            aria-label="Ignorer la proposition de donner mon avis"
-            onClick={ignorer}
-          />
+      <div ref={panneau} role="dialog" aria-labelledby={`${id}-titre`} className={classes.panneau}>
+        <div className={classes.entete}>
+          <h2 id={`${id}-titre`}>Votre avis sur CLAIR</h2>
+          <button
+            type="button"
+            className={classes.croix}
+            aria-label="Fermer le formulaire de retour"
+            onClick={fermer}
+          >
+            <X aria-hidden="true" />
+          </button>
         </div>
-      ) : null}
-      <Button
-        variant="secondaire"
-        icon={<MessageCircle />}
-        aria-label="Donner mon avis sur CLAIR"
-        aria-haspopup="dialog"
-        className={classes.declencheur}
-        onClick={() => ouvrir("passif")}
-      />
-
-      <Modal
-        opened={ouvert}
-        onClose={() => setOuvert(false)}
-        title="Votre avis sur CLAIR"
-        closeButtonProps={{ "aria-label": "Fermer le formulaire de retour" }}
-        classNames={{ title: classes.titre }}
-        returnFocus
-        trapFocus
-      >
         {envoi === "reussi" ? (
           <div className={classes.succes} role="status">
-            <CircleCheck aria-hidden="true" className={classes.succesIcone} />
-            <p>Merci pour votre retour.</p>
-            <Button variant="secondaire" onClick={() => setOuvert(false)}>
-              Fermer
-            </Button>
+            <Check aria-hidden="true" />
+            <p>
+              Merci pour votre retour <span aria-hidden="true">🙏</span>
+            </p>
           </div>
         ) : (
           <form className={classes.formulaire} onSubmit={soumettre} noValidate>
-            <p className={classes.aide}>
-              Une appréciation ou un message suffit. Les autres champs sont facultatifs.
-            </p>
-            <Radio.Group
-              label="Comment trouvez-vous le site ?"
-              value={sentiment}
+            <Choix
+              legende="Comment trouvez-vous le site ?"
+              nom={`${id}-sentiment`}
+              options={SENTIMENTS}
+              valeur={sentiment}
               onChange={(valeur) => {
-                const trouve = SENTIMENTS.find((s) => s.value === valeur);
-                setSentiment(trouve ? trouve.value : null);
-                if (trouve) setErreurs((e) => ({ ...e, contenu: undefined }));
+                setSentiment(valeur);
+                effacerErreur();
               }}
-            >
-              <div className={classes.options}>
-                {SENTIMENTS.map((s) => (
-                  <Radio
-                    key={s.value}
-                    value={s.value}
-                    label={
-                      <>
-                        <span aria-hidden="true">{s.emoji}</span> {s.label}
-                      </>
-                    }
-                  />
-                ))}
-              </div>
-            </Radio.Group>
-            <Radio.Group
-              label="Type de retour"
-              value={type}
-              onChange={(valeur) =>
-                setType(TYPES.find((t) => t.value === valeur)?.value ?? "autre")
-              }
-            >
-              <div className={classes.options}>
-                {TYPES.map((t) => (
-                  <Radio key={t.value} value={t.value} label={t.label} />
-                ))}
-              </div>
-            </Radio.Group>
-            <Textarea
-              label="Message (facultatif)"
-              description="2 000 caractères au plus."
-              maxLength={2000}
-              rows={4}
-              value={message}
-              onChange={(event) => {
-                setMessage(event.currentTarget.value);
-                if (event.currentTarget.value.trim()) {
-                  setErreurs((e) => ({ ...e, contenu: undefined }));
-                }
-              }}
-              error={erreurs.contenu}
-              errorProps={{ role: "alert" }}
+              premier={premier}
             />
-            <TextInput
-              type="email"
-              label="Adresse électronique (facultatif)"
-              description="Seulement si vous souhaitez une réponse. Format : prenom.nom@exemple.fr"
-              autoComplete="email"
-              value={email}
-              onChange={(event) => setEmail(event.currentTarget.value)}
-              error={erreurs.email}
-              errorProps={{ role: "alert" }}
+            <Choix
+              legende="Type de retour"
+              nom={`${id}-type`}
+              options={TYPES}
+              valeur={type}
+              onChange={setType}
             />
+            <div>
+              <textarea
+                className={classes.champ}
+                aria-label="Un mot de plus ? (optionnel)"
+                placeholder="Un mot de plus ? (optionnel)"
+                maxLength={2000}
+                rows={3}
+                value={message}
+                aria-invalid={erreurs.contenu ? true : undefined}
+                aria-describedby={erreurs.contenu ? `${id}-contenu` : undefined}
+                onChange={(event) => {
+                  setMessage(event.currentTarget.value);
+                  if (event.currentTarget.value.trim()) effacerErreur();
+                }}
+              />
+              {erreurs.contenu ? (
+                <p id={`${id}-contenu`} className={classes.erreur} role="alert">
+                  {erreurs.contenu}
+                </p>
+              ) : null}
+            </div>
+            <div>
+              <input
+                type="email"
+                className={classes.champ}
+                aria-label="Email si vous voulez une réponse (optionnel)"
+                placeholder="Email si vous voulez une réponse (optionnel)"
+                autoComplete="email"
+                value={email}
+                aria-invalid={erreurs.email ? true : undefined}
+                aria-describedby={erreurs.email ? `${id}-email` : undefined}
+                onChange={(event) => setEmail(event.currentTarget.value)}
+              />
+              {erreurs.email ? (
+                <p id={`${id}-email`} className={classes.erreur} role="alert">
+                  {erreurs.email}
+                </p>
+              ) : null}
+            </div>
             <div className={classes.piege} aria-hidden="true">
               <label htmlFor={`${id}-website`}>Ne pas remplir ce champ</label>
               <input
@@ -289,15 +394,22 @@ export const FeedbackWidget = ({ envoyer }: FeedbackWidgetProps) => {
             </div>
             {envoi === "echec" ? (
               <p className={classes.erreur} role="alert">
-                L'envoi a échoué. Vérifiez votre connexion et réessayez.
+                Une erreur est survenue, réessayez.
               </p>
             ) : null}
-            <Button type="submit" fullWidth loading={envoi === "en-cours"}>
-              {envoi === "en-cours" ? "Envoi en cours…" : "Envoyer"}
-            </Button>
+            {/* Estompé tant que rien n'est saisi, mais cliquable : il dit alors ce qui manque. */}
+            <button
+              type="submit"
+              className={classes.envoyer}
+              data-vide={vide || undefined}
+              disabled={envoi === "en-cours"}
+            >
+              {envoi === "en-cours" ? <Loader2 aria-hidden="true" /> : null}
+              {envoi === "en-cours" ? "Envoi..." : "Envoyer"}
+            </button>
           </form>
         )}
-      </Modal>
+      </div>
     </div>
   );
 };

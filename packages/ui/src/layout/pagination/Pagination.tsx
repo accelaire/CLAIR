@@ -1,7 +1,5 @@
 "use client";
 
-import { usePagination } from "@mantine/hooks";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { useNavigation } from "../../lib/navigation.tsx";
 import classes from "./Pagination.module.css";
@@ -40,6 +38,18 @@ type ControlProps = {
   children: ReactNode;
 };
 
+/** Pages affichées : 1 … 4 5 [6] 7 8 … 20 ; toutes jusqu'à sept (comme apps/web). */
+export const plageDePages = (page: number, total: number, voisines: number): (number | "…")[] => {
+  if (total <= 7) return Array.from({ length: total }, (_, index) => index + 1);
+  const pages = Array.from({ length: total }, (_, index) => index + 1).filter(
+    (numero) => numero === 1 || numero === total || Math.abs(numero - page) <= voisines,
+  );
+  return pages.flatMap((numero, index) => {
+    const precedente = pages[index - 1];
+    return precedente !== undefined && numero - precedente > 1 ? ["…" as const, numero] : [numero];
+  });
+};
+
 /**
  * Pagination : `nav` nommée, pages en liens (`hrefFor`, à préférer pour le référencement) ou en
  * boutons (`onChange`). La page courante porte `aria-current="page"`. Sur un écran étroit, seuls
@@ -48,7 +58,7 @@ type ControlProps = {
 export const Pagination = ({
   page: pageDemandee,
   total,
-  siblings = 1,
+  siblings = 2,
   label = "Pagination",
   hrefFor,
   onChange,
@@ -57,7 +67,7 @@ export const Pagination = ({
   // Page bornée : une adresse au-delà de la dernière page (?page=9 sur 3) ne doit pas afficher
   // « Page 9 sur 3 » ni proposer une page « Suivante » inexistante.
   const page = Math.min(Math.max(1, Math.trunc(pageDemandee) || 1), Math.max(1, total));
-  const { range } = usePagination({ total, page, siblings, boundaries: 1 });
+  const range = plageDePages(page, total, siblings);
 
   if (total <= 1) return null;
 
@@ -71,7 +81,7 @@ export const Pagination = ({
   }: ControlProps) => {
     if (hrefFor) {
       return disabled ? (
-        <span className={className} data-disabled="">
+        <span className={className} data-disabled="" aria-disabled="true" aria-hidden="true">
           {children}
         </span>
       ) : (
@@ -109,14 +119,13 @@ export const Pagination = ({
             rel: "prev",
             children: (
               <>
-                <ChevronLeft className={classes.icon} aria-hidden="true" />
-                Précédent
+                <span aria-hidden="true">← </span>Précédent
               </>
             ),
           })}
         </li>
         {range.map((item, index) =>
-          item === "dots" ? (
+          item === "…" ? (
             <li
               key={index < range.indexOf(page) ? "dots-avant" : "dots-apres"}
               className={classes.dots}
@@ -151,8 +160,7 @@ export const Pagination = ({
             rel: "next",
             children: (
               <>
-                Suivant
-                <ChevronRight className={classes.icon} aria-hidden="true" />
+                Suivant<span aria-hidden="true"> →</span>
               </>
             ),
           })}

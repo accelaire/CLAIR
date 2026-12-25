@@ -1,7 +1,6 @@
 "use client";
 
 import type { SujetListItem } from "@clair/data";
-import { Button } from "@clair/ui";
 import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
 import { SujetCard } from "./SujetCard.tsx";
@@ -29,7 +28,7 @@ export const SectionRepliable = ({
   const restants = sujets.length - visibles;
 
   return (
-    <section className={classes.section} aria-labelledby={`${id}-titre`}>
+    <section aria-labelledby={`${id}-titre`}>
       <h2 id={`${id}-titre`} className={classes.sectionTitle}>
         <button
           type="button"
@@ -54,16 +53,24 @@ export const SectionRepliable = ({
         </ul>
         {restants > 0 ? (
           <div className={classes.more}>
-            <Button variant="secondaire" onClick={() => setVisibles((n) => n + VISIBLES_INITIAUX)}>
+            <button
+              type="button"
+              className={classes.suite}
+              onClick={() => setVisibles((n) => n + VISIBLES_INITIAUX)}
+            >
               Voir plus ({Math.min(restants, VISIBLES_INITIAUX)} sur {restants} restants)
-            </Button>
+            </button>
           </div>
         ) : null}
         {restants <= 0 && sujets.length > VISIBLES_INITIAUX ? (
           <div className={classes.more}>
-            <Button variant="tertiaire" onClick={() => setVisibles(VISIBLES_INITIAUX)}>
+            <button
+              type="button"
+              className={classes.suite}
+              onClick={() => setVisibles(VISIBLES_INITIAUX)}
+            >
               Réduire
-            </Button>
+            </button>
           </div>
         ) : null}
       </div>

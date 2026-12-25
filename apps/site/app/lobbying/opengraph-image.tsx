@@ -9,5 +9,5 @@ export default imageRubrique({
   badgeColor: OG_COULEURS.lobbying,
   titre: "Lobbying",
   sousTitre:
-    "Les représentants d'intérêts déclarés à la HATVP : budgets, secteurs, actions menées.",
+    "Les représentants d'intérêts déclarés à la HATVP : dépenses, secteurs, activités déclarées.",
 });

@@ -1,10 +1,18 @@
-import { LOBBYISTE_TYPE_LIBELLES, type LobbyisteDetail } from "@clair/data";
-import { filArianeJsonLd, LobbyisteFicheScreen, lobbyisteJsonLd } from "@clair/screens";
+import type { ActivitesPage, LobbyisteDetail } from "@clair/data";
+import {
+  activitesLobbyisteQueryOf,
+  categorieEnLettres,
+  etatDInscription,
+  filArianeJsonLd,
+  LobbyisteFicheScreen,
+  lobbyisteJsonLd,
+  parseLobbyisteFicheParams,
+} from "@clair/screens";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { JsonLd } from "@/components/JsonLd.tsx";
-import { fetchResource } from "@/lib/api-server.ts";
+import { fetchListe, fetchResource } from "@/lib/api-server.ts";
 import { SITE_URL } from "@/lib/env.ts";
 
 export const revalidate = 3600;
@@ -17,8 +25,6 @@ type Props = {
 /** L'API n'accepte qu'un UUID (400 sinon) : toute autre adresse est une page inexistante. */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const TYPES: Record<string, string> = LOBBYISTE_TYPE_LIBELLES;
-
 /** Un seul appel par rendu pour les métadonnées et la page. */
 const loadLobbyiste = cache(async (id: string) =>
   UUID.test(id) ? fetchResource<{ data: LobbyisteDetail }>(`/lobbying/${id}`) : null,
@@ -29,12 +35,15 @@ export const generateMetadata = async ({ params }: Props): Promise<Metadata> => 
   const lobbyiste = (await loadLobbyiste(id))?.data;
   if (!lobbyiste) return {};
   const title = `${lobbyiste.nom} — Lobbying`;
-  const nbActions = lobbyiste.actions.length;
+  const nb = lobbyiste.actionsCount ?? 0;
   const description = [
-    lobbyiste.nom,
-    lobbyiste.type ? (TYPES[lobbyiste.type] ?? lobbyiste.type) : null,
+    lobbyiste.nomUsage ? `${lobbyiste.nom} (${lobbyiste.nomUsage})` : lobbyiste.nom,
+    categorieEnLettres(lobbyiste),
     lobbyiste.secteur ? `Secteur : ${lobbyiste.secteur}` : null,
-    nbActions > 0 ? `${nbActions} action${nbActions > 1 ? "s" : ""} de lobbying` : null,
+    nb > 0
+      ? `${nb.toLocaleString("fr-FR")} ${nb > 1 ? "activités déclarées" : "activité déclarée"}`
+      : null,
+    etatDInscription(lobbyiste),
     "Données HATVP sur CLAIR.vote.",
   ]
     .filter(Boolean)
@@ -53,6 +62,19 @@ const Page = async ({ params, searchParams }: Props) => {
   const { id } = await params;
   const lobbyiste = await loadLobbyiste(id);
   if (!lobbyiste) notFound();
+  const raw = await searchParams;
+  const { dateFrom, dateTo, page, limit } = activitesLobbyisteQueryOf(
+    parseLobbyisteFicheParams(raw),
+  );
+  // Une organisation sortie du répertoire n'a plus d'activité publiée.
+  const activites = lobbyiste.data.sortiDuRegistreLe
+    ? null
+    : await fetchListe<ActivitesPage>(`/lobbying/${id}/activites`, {
+        page: String(page),
+        limit: String(limit),
+        ...(dateFrom ? { dateFrom } : {}),
+        ...(dateTo ? { dateTo } : {}),
+      });
   return (
     <>
       <JsonLd
@@ -64,7 +86,12 @@ const Page = async ({ params, searchParams }: Props) => {
           ]),
         ]}
       />
-      <LobbyisteFicheScreen id={id} params={await searchParams} initialData={lobbyiste} />
+      <LobbyisteFicheScreen
+        id={id}
+        params={raw}
+        initialData={lobbyiste}
+        initialActivites={activites ?? undefined}
+      />
     </>
   );
 };

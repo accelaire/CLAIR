@@ -38,9 +38,6 @@ const parcours = (slug: GuideSlug): Story => ({
     const ecran = within(canvasElement);
     const article = GUIDE_ARTICLES[slug];
     await expect(ecran.getByRole("heading", { level: 1 })).toHaveTextContent(article.title);
-    await expect(ecran.getByRole("navigation", { name: "Fil d'Ariane" })).toHaveTextContent(
-      "Guide pratique",
-    );
     await expect(ecran.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(
       article.steps.map((step) => step.title),
     );
@@ -54,13 +51,9 @@ export const Defaut: Story = {
   play: async (context) => {
     await parcours("decouvrir-mon-depute").play?.(context);
     const ecran = within(context.canvasElement);
-    // Premier parcours : pas de précédent, le suivant est « Suivre un sujet ».
-    const voisins = ecran.getByRole("navigation", { name: "Autres parcours du guide" });
-    await expect(voisins).not.toHaveTextContent("Précédent");
-    await expect(voisins.querySelector('a[href="/guide/suivre-un-sujet"]')).not.toBeNull();
-    // Au clavier, le premier arrêt est le fil d'Ariane.
+    // Au clavier, le premier arrêt est le lien pour commencer.
     await userEvent.tab();
-    await expect(ecran.getByRole("link", { name: "Accueil" })).toHaveFocus();
+    await expect(ecran.getByRole("link", { name: /^Commencer/ })).toHaveFocus();
   },
 };
 

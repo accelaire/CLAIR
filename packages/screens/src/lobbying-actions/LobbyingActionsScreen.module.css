@@ -3,49 +3,48 @@
 }
 
 /* 32 px entre l'en-tête de page et la suite, comme dans apps/web. */
-.page > :first-child {
+.page > header {
   margin-bottom: var(--clair-espacement-6v);
 }
 
-.lead,
-.sources {
-  margin: 0;
+.retour {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--clair-espacement-1v);
+  margin-bottom: var(--clair-espacement-4v);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
 }
 
-.sources {
-  margin-top: var(--clair-espacement-1v);
-  font-size: var(--clair-texte-xs-taille);
-  line-height: var(--clair-texte-xs-interligne);
+.page .retour {
   color: var(--clair-texte-mention);
+  text-decoration: none;
 }
 
-.sources a {
-  color: inherit;
-}
-
-.sources a:hover {
+.page .retour:hover {
   color: var(--clair-texte-defaut);
 }
 
-.sources svg {
-  display: none;
+.retour svg {
+  width: var(--clair-espacement-4v);
+  height: var(--clair-espacement-4v);
+}
+
+.effacer {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--clair-texte-action);
+  font: inherit;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  cursor: pointer;
+}
+
+.effacer:hover {
+  text-decoration: underline;
 }
 
 .results {
   margin-top: var(--clair-espacement-6v);
-}
-
-.count {
-  margin: 0 0 var(--clair-espacement-4v);
-  font-size: var(--clair-texte-sm-taille);
-  color: var(--clair-texte-mention);
-}
-
-.list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--clair-espacement-4v);
-  margin: 0 0 var(--clair-espacement-8v);
-  padding: 0;
-  list-style: none;
 }

@@ -3,12 +3,12 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { enErreur, jamais, parametresEcran } from "../story-utils.ts";
 import { AgendaScreen } from "./AgendaScreen.tsx";
-import { agendaExemple, reunionAgendaExemple } from "./fixtures.ts";
+import { acteExemple, agendaExemple, reunionAgendaExemple } from "./fixtures.ts";
 import { jourParis } from "./params.ts";
 
 const PATH = "/agenda";
 const AUJOURDHUI = "2026-03-03";
-const routes = { [PATH]: agendaExemple() };
+const routes = { [PATH]: agendaExemple(undefined, undefined, [acteExemple]) };
 const navigate = fn();
 
 /**
@@ -39,7 +39,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Route `/agenda`. Calendrier du mois (réunions de commission, séances publiques, repères institutionnels) et détail du jour choisi, avec le lien du direct d'une réunion en cours. Données fictives.",
+          "Route `/agenda`. Calendrier du mois (qui siège, repères institutionnels, actes du Gouvernement) et détail du jour choisi, du matin au soir, avec le lien du direct d'une réunion en cours. Données fictives.",
       },
     },
   },
@@ -54,13 +54,12 @@ export const Defaut: Story = {
     await expect(ecran.getByRole("heading", { level: 1 })).toHaveTextContent(
       "Agenda parlementaire",
     );
-    const jour = await ecran.findByRole("button", { name: /mardi 3 mars, 2 réunions/ });
+    const mois = within(ecran.getByRole("region", { name: "Calendrier" }));
+    const jour = await mois.findByRole("button", { name: /mardi 3 mars, 2 réunions/ });
     await expect(jour).toHaveAttribute("aria-pressed", "true");
-    const reunions = await ecran.findByRole("list", { name: "Réunions du jour" });
-    await expect(within(reunions).getByRole("link", { name: "Séance publique" })).toHaveAttribute(
-      "href",
-      "/reunions/RUSNREXEMPLE3",
-    );
+    await expect(
+      await ecran.findByRole("link", { name: "Voir le détail : Séance publique" }),
+    ).toHaveAttribute("href", "/reunions/RUSNREXEMPLE3");
     await userEvent.click(ecran.getByRole("button", { name: /mardi 10 mars/ }));
     await expect(navigate).toHaveBeenCalledWith(`${PATH}?date=2026-03-10`);
     await userEvent.click(ecran.getByRole("button", { name: "Mois suivant" }));
@@ -83,8 +82,10 @@ export const Evenements: Story = {
 export const FiltreType: Story = {
   args: { params: { date: "2026-03-03" } },
   play: async ({ canvasElement }) => {
-    await userEvent.selectOptions(within(canvasElement).getByLabelText("Type"), "seance");
-    await expect(navigate).toHaveBeenCalledWith(`${PATH}?date=2026-03-03&type=seance`);
+    const ecran = within(canvasElement);
+    await userEvent.click(ecran.getByRole("button", { name: /^Types/ }));
+    await userEvent.click(ecran.getByRole("checkbox", { name: /Séances publiques/ }));
+    await expect(navigate).toHaveBeenCalledWith(`${PATH}?date=2026-03-03&types=seances`);
   },
 };
 
@@ -96,8 +97,7 @@ export const EnDirect: Story = {
   }),
   play: async ({ canvasElement }) => {
     const ecran = within(canvasElement);
-    await expect(await ecran.findByText("En direct")).toBeInTheDocument();
-    await expect(await ecran.findByRole("link", { name: /Suivre en direct/ })).toHaveAttribute(
+    await expect(await ecran.findByRole("link", { name: /En direct/ })).toHaveAttribute(
       "href",
       DIRECT,
     );
@@ -107,9 +107,7 @@ export const EnDirect: Story = {
 export const Chargement: Story = {
   parameters: parametresEcran(PATH, { [PATH]: jamais }),
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByRole("status")).toHaveTextContent(
-      "Chargement de l'agenda",
-    );
+    await expect(within(canvasElement).getByText(/Chargement de l'agenda/)).toBeInTheDocument();
   },
 };
 
@@ -118,7 +116,7 @@ export const Vide: Story = {
   parameters: parametresEcran(PATH, { [PATH]: agendaExemple({}, []) }),
   play: async ({ canvasElement }) => {
     await expect(
-      await within(canvasElement).findByText("Aucune réunion ce jour"),
+      await within(canvasElement).findByText("Ni séance ni réunion ce jour-là."),
     ).toBeInTheDocument();
   },
 };

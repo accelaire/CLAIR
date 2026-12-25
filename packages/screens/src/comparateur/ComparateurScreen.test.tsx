@@ -20,7 +20,7 @@ describe("ComparateurScreen", () => {
       { pathname, routes },
     );
     expect(getByText("Sélection insuffisante")).toBeInTheDocument();
-    expect(getByRole("link", { name: /Choisir des députés/ })).toHaveAttribute(
+    expect(getByRole("link", { name: /Retour à la liste/ })).toHaveAttribute(
       "href",
       "/deputes?compare=camille-exemple",
     );
@@ -44,20 +44,26 @@ describe("ComparateurScreen", () => {
       .getAllByRole("columnheader")
       .map((th) => th.textContent);
     expect(entetes).toEqual(["Indicateur", "Camille Exemple", "Dominique Test"]);
-    expect(within(stats).getByRole("row", { name: /Présence 60\s%\s40\s%/ })).toBeInTheDocument();
-    const votes = await findByRole("table", { name: "Positions de vote par scrutin" });
+    expect(
+      within(stats).getByRole("row", {
+        name: /^Présence 60% \(valeur la plus haute\) 40% \(valeur la plus basse\)$/,
+      }),
+    ).toBeInTheDocument();
+    const votes = await findByRole("table", { name: /^Positions de vote par scrutin/ });
     // Deux scrutins communs (le troisième n'a été voté que par une élue).
     expect(within(votes).getAllByRole("row")).toHaveLength(3);
     expect(getAllByRole("heading", { level: 2 }).length).toBeGreaterThan(0);
   });
 
   it("filtre les scrutins divergents et retire un élu par l'URL", async () => {
-    const { findByRole, getByLabelText, visited } = renderScreen(
+    const { findByRole, visited } = renderScreen(
       <ComparateurScreen chambre="assemblee" params={params} />,
       { pathname, routes },
     );
-    fireEvent.click(await findByRole("checkbox", { name: /Comparer Camille Exemple/ }));
-    fireEvent.click(getByLabelText("Uniquement les scrutins où les positions diffèrent"));
+    fireEvent.click(await findByRole("button", { name: "Retirer Camille Exemple" }));
+    const divergents = await findByRole("button", { name: "Divergents seulement" });
+    expect(divergents).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(divergents);
     expect(visited).toEqual([
       "/deputes?compare=dominique-test",
       "/deputes/comparer?slugs=camille-exemple%2Cdominique-test&divergents=1",
@@ -65,32 +71,33 @@ describe("ComparateurScreen", () => {
   });
 
   it("compare les amendements et charge ceux d'un élu à la demande, dix par dix", async () => {
-    const { findByRole, getByRole, findAllByRole } = renderScreen(
+    const { findByRole, getByRole, queryByRole } = renderScreen(
       <ComparateurScreen chambre="assemblee" params={params} />,
       { pathname, routes },
     );
     const section = await findByRole("region", { name: "Amendements" });
     // 2 déposés, 1 adopté : 50 % d'adoption (fixtures).
-    expect(section).toHaveTextContent("2 déposés");
+    expect(section).toHaveTextContent("2 proposés");
     expect(section).toHaveTextContent("1 adopté");
-    expect(section).toHaveTextContent("50 % d'adoption");
-    expect(section).toHaveTextContent("Calculée par CLAIR");
+    expect(section).toHaveTextContent("(50% adoption)");
+    expect(section).toHaveTextContent("calculés par CLAIR");
 
     const bouton = getByRole("button", {
-      name: "Voir les derniers amendements de Camille Exemple",
+      name: "Amendements de Camille Exemple",
     });
     expect(bouton).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(bouton);
     const liste = await findByRole("list", { name: "Amendements de Camille Exemple" });
-    expect(await within(liste).findAllByRole("heading", { level: 4 })).toHaveLength(10);
-    expect(
-      getByRole("button", { name: "Masquer les amendements de Camille Exemple" }),
-    ).toHaveAttribute("aria-expanded", "true");
+    expect(await within(liste).findAllByRole("listitem")).toHaveLength(10);
+    expect(getByRole("button", { name: "Amendements de Camille Exemple" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
 
-    fireEvent.click(within(liste).getByRole("button", { name: "Voir plus" }));
-    await findAllByRole("heading", { level: 4, name: /12/ });
-    expect(within(liste).getAllByRole("heading", { level: 4 })).toHaveLength(12);
-    expect(within(liste).queryByRole("button", { name: "Voir plus" })).toBeNull();
+    fireEvent.click(getByRole("button", { name: "Voir plus" }));
+    await within(liste).findByText("N° 12");
+    expect(within(liste).getAllByRole("listitem")).toHaveLength(12);
+    expect(queryByRole("button", { name: "Voir plus" })).toBeNull();
   });
 
   it("signale une erreur récupérable", async () => {

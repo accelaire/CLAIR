@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { scrutinHref } from "../shared/scrutins.ts";
-import { parseNumero, parseScrutinFicheParams, scrutinFicheParamsOf } from "./params.ts";
+import { parseScrutinFicheParams, scrutinFicheParamsOf } from "./params.ts";
 
 describe("paramètres de la fiche d'un scrutin", () => {
   it("vaut l'Assemblée par défaut, comme l'API", () => {
@@ -29,12 +29,6 @@ describe("paramètres de la fiche d'un scrutin", () => {
       ordre: "desc",
       page: 2,
     });
-  });
-
-  it("n'accepte qu'un numéro entier positif", () => {
-    expect(parseNumero("54")).toBe(54);
-    expect(parseNumero("0")).toBeNull();
-    expect(parseNumero("54abc")).toBeNull();
   });
 
   it("construit une adresse non ambiguë (chambre et session)", () => {

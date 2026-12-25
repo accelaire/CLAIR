@@ -781,4 +781,30 @@ export const redirects = [
   },
   // Fiche provisoire d'une élue dont le ministère écrit le prénom « Chistine ».
   { source: "/senateurs/chistine-bost", destination: "/senateurs/christine-bost", permanent: true },
+  // Anciens sénateurs devenus députés : leur seconde fiche est fondue dans celle de député.
+  {
+    source: "/senateurs/dominique-voynet-04082l",
+    destination: "/deputes/dominique-voynet",
+    permanent: true,
+  },
+  {
+    source: "/senateurs/philippe-bonnecarrere-14089y",
+    destination: "/deputes/philippe-bonnecarrere",
+    permanent: true,
+  },
+  {
+    source: "/senateurs/sophie-taille-polian-19689q",
+    destination: "/deputes/sophie-taille-polian",
+    permanent: true,
+  },
+  {
+    source: "/senateurs/stephane-mazars-12039e",
+    destination: "/deputes/stephane-mazars",
+    permanent: true,
+  },
+  {
+    source: "/senateurs/valerie-letard-01043q",
+    destination: "/deputes/valerie-letard",
+    permanent: true,
+  },
 ];

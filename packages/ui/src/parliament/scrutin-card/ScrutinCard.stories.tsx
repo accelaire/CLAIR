@@ -57,9 +57,9 @@ export const Defaut: Story = {
     await userEvent.tab();
     await attendreFocusVisible(lien, carteDe(lien));
 
-    await expect(canvas.getByText("Scrutin n° 1234")).toBeVisible();
+    await expect(canvas.getByText("Scrutin n°1234")).toBeVisible();
     await expect(canvas.getByText("17e législature")).toBeVisible();
-    await expect(canvas.getByText("Vote solennel")).toBeVisible();
+    await expect(canvas.getByText("Solennel")).toBeVisible();
     await expect(canvas.getByText(/^Budget, Santé, Travail/)).toHaveTextContent(
       "Thématiques : Budget, Santé, Travail +2 et 2 autres",
     );
@@ -82,11 +82,13 @@ export const Rejete: Story = {
   },
 };
 
-/** Importance calculée par CLAIR (classement automatique), annoncée comme telle. */
+/** Importance calculée par CLAIR (classement automatique), annoncée comme telle aux lecteurs d'écran. */
 export const Important: Story = {
   args: { scrutin: scrutinAdopte },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText("Important · calculé par CLAIR")).toBeVisible();
+    await expect(within(canvasElement).getByText("Important")).toHaveTextContent(
+      "Important, classement calculé par CLAIR",
+    );
   },
 };
 

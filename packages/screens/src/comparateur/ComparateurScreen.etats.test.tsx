@@ -1,4 +1,4 @@
-import { ApiError, type FixtureRoutes } from "@clair/api-client";
+import { ApiError, type FixtureRoutes, type Query } from "@clair/api-client";
 import type {
   AmendementParlementaire,
   PageAmendements,
@@ -61,8 +61,8 @@ const routesBase: FixtureRoutes = {
 const erreur = () => Promise.reject(new ApiError(500, "/deputes"));
 
 describe("taux d'adoption", () => {
-  it("vaut null sans amendement déposé, pas 0 %", () => {
-    expect(tauxAdoption(0, 0)).toBeNull();
+  it("vaut 0 sans amendement déposé, comme dans apps/web", () => {
+    expect(tauxAdoption(0, 0)).toBe(0);
     expect(tauxAdoption(3, 1)).toBe(33);
   });
 });
@@ -100,7 +100,7 @@ describe("ComparateurScreen : cas limites", () => {
         },
       },
     );
-    fireEvent.click(await findByRole("checkbox", { name: /Comparer Alix Fictif/ }));
+    fireEvent.click(await findByRole("button", { name: "Retirer Alix Fictif" }));
     expect(visited).toEqual([
       "/deputes/comparer?slugs=camille-exemple%2Cdominique-test%2Csacha-fictif",
     ]);
@@ -127,13 +127,13 @@ describe("ComparateurScreen : statistiques", () => {
       },
     );
     const stats = await findByRole("table", { name: "Statistiques comparées" });
-    expect(
-      within(stats).getByRole("row", { name: /Participation \(tous scrutins/ }),
-    ).toHaveTextContent(/60\s%/);
+    expect(within(stats).getByRole("row", { name: /^Participation / })).toHaveTextContent(/60%/);
     expect(within(stats).getAllByText("Non mesurable").length).toBeGreaterThan(0);
-    expect(within(stats).getByText("Aucun vote à comparer")).toBeInTheDocument();
+    expect(within(stats).getByRole("row", { name: /^Loyauté groupe/ })).toHaveTextContent(
+      "Non mesurable",
+    );
     expect(within(stats).getAllByText("Non disponible").length).toBeGreaterThan(0);
-    expect(getByText("Statistiques non disponibles.")).toBeInTheDocument();
+    expect(getByText("Statistiques non disponibles")).toBeInTheDocument();
     expect(getByRole("region", { name: "Statistiques" })).toHaveTextContent(
       /un scrutin ordinaire se vote par groupe/,
     );
@@ -149,10 +149,14 @@ describe("ComparateurScreen : statistiques", () => {
       routes: { ...routesBase, "/deputes/compare": { data: [avecSolennel, dominique] } },
     });
     const stats = await findByRole("table", { name: "Statistiques comparées" });
-    const ligne = within(stats).getByRole("row", { name: /Présence aux scrutins solennels/ });
-    expect(ligne).toHaveTextContent(/75\s%/);
-    expect(ligne).toHaveTextContent("Non disponible");
-    expect(within(stats).getByText("Non mesurable")).toBeInTheDocument();
+    const ligne = within(stats).getByRole("row", { name: /^Présence solennelle/ });
+    expect(ligne).toHaveTextContent(/75%/);
+    expect(ligne).toHaveTextContent("Non mesurable");
+    expect(
+      within(stats).getByRole("row", {
+        name: /^Présence — ?Non mesurable|^Présence Non mesurable/,
+      }),
+    ).toBeInTheDocument();
   });
 });
 
@@ -168,10 +172,10 @@ describe("ComparateurScreen : votes comparés", () => {
         },
       },
     );
-    const votes = await findByRole("table", { name: "Positions de vote par scrutin" });
+    const votes = await findByRole("table", { name: /^Positions de vote par scrutin/ });
     expect(within(votes).getAllByRole("row")).toHaveLength(2);
     expect(within(votes).getByText("procuration")).toBeInTheDocument();
-    expect(await findByRole("status", { name: "" })).toHaveTextContent(/^1 scrutin$/);
+    expect(await findByRole("status", { name: "" })).toHaveTextContent(/^\(1 scrutin\)$/);
   });
 
   it("écrit un tiret pour l'élu qui n'a pas voté un scrutin commun aux deux autres", async () => {
@@ -190,7 +194,7 @@ describe("ComparateurScreen : votes comparés", () => {
         },
       },
     );
-    const votes = await findByRole("table", { name: "Positions de vote par scrutin" });
+    const votes = await findByRole("table", { name: /^Positions de vote par scrutin/ });
     expect(within(votes).getAllByText("—").length).toBeGreaterThan(0);
   });
 
@@ -200,14 +204,14 @@ describe("ComparateurScreen : votes comparés", () => {
       pathname,
       routes: vide,
     });
-    expect(await tous.findByText("Aucun scrutin commun")).toBeInTheDocument();
+    expect(await tous.findByText("Aucun vote commun trouvé")).toBeInTheDocument();
     tous.unmount();
     const divergents = renderScreen(
       <ComparateurScreen chambre="assemblee" params={{ ...params, divergents: "1" }} />,
       { pathname, routes: vide },
     );
     expect(
-      await divergents.findByText("Aucun scrutin où les positions diffèrent"),
+      await divergents.findByText("Aucun vote divergent trouvé entre ces parlementaires"),
     ).toBeInTheDocument();
   });
 
@@ -221,7 +225,7 @@ describe("ComparateurScreen : votes comparés", () => {
         "/deputes/dominique-test/votes": pageVotes(soixante),
       },
     });
-    expect(await findByText(/60 scrutins, les 50 plus récents affichés/)).toBeInTheDocument();
+    expect(await findByText("Affichage des 50 premiers scrutins sur 60")).toBeInTheDocument();
   });
 
   it("signale une erreur de chargement des votes", async () => {
@@ -242,7 +246,7 @@ const pageAmendements = (data: AmendementParlementaire[], hasNext?: boolean): Pa
 });
 
 describe("ComparateurScreen : amendements", () => {
-  it("écrit les singuliers et l'absence d'amendement déposé", async () => {
+  it("écrit les singuliers et les zéros", async () => {
     const un: ParlementaireCompare = {
       ...camille,
       stats: camille.stats ? { ...camille.stats, amendements: { proposes: 1, adoptes: 0 } } : null,
@@ -258,9 +262,9 @@ describe("ComparateurScreen : amendements", () => {
       routes: { ...routesBase, "/deputes/compare": { data: [un, zero] } },
     });
     const section = await findByRole("region", { name: "Amendements" });
-    expect(section).toHaveTextContent("1 déposé");
+    expect(section).toHaveTextContent("1 proposé");
     expect(section).toHaveTextContent("0 adopté");
-    expect(section).toHaveTextContent("Aucun amendement déposé");
+    expect(section).toHaveTextContent("0 proposé0 adopté(0% adoption)");
   });
 
   it("écrit le pluriel des adoptés", async () => {
@@ -275,46 +279,35 @@ describe("ComparateurScreen : amendements", () => {
     expect(await findByRole("region", { name: "Amendements" })).toHaveTextContent("2 adoptés");
   });
 
-  it("relie le dossier de l'amendement, par son titre court sinon son titre", async () => {
-    const avecDossiers = pageAmendements(
-      [
-        {
-          ...amendementBase,
-          id: "a1",
-          dossier: { uid: "DLR-FICTIF-1", titre: "Titre long fictif", titreCourt: "Court fictif" },
-        },
-        {
-          ...amendementBase,
-          id: "a2",
-          dossier: { uid: "DLR-FICTIF-2", titre: "Autre titre fictif", titreCourt: null },
-        },
-      ],
-      undefined,
-    );
-    const { findByRole, getByRole } = renderScreen(
-      <ComparateurScreen chambre="assemblee" params={params} />,
+  it("résume un amendement : numéro, article, exposé, date et sort", async () => {
+    const page = pageAmendements([
       {
-        pathname,
-        routes: { ...routesBase, "/deputes/camille-exemple/amendements": avecDossiers },
+        ...amendementBase,
+        id: "a1",
+        numero: "7",
+        articleVise: "2",
+        exposeSommaire: "Exposé fictif.",
+        dateDepot: "2026-03-02T00:00:00.000Z",
+        sort: "Adopté",
       },
+      { ...amendementBase, id: "a2", numero: "8", articleVise: null, sort: "Sort fictif" },
+    ]);
+    const { findByRole, getByRole, queryByRole } = renderScreen(
+      <ComparateurScreen chambre="assemblee" params={params} />,
+      { pathname, routes: { ...routesBase, "/deputes/camille-exemple/amendements": page } },
     );
-    await findByRole("region", { name: "Amendements" });
-    fireEvent.click(
-      getByRole("button", { name: "Voir les derniers amendements de Camille Exemple" }),
-    );
+    const bouton = await findByRole("button", { name: "Amendements de Camille Exemple" });
+    fireEvent.click(bouton);
     const liste = await findByRole("list", { name: "Amendements de Camille Exemple" });
-    expect(await within(liste).findByRole("link", { name: /Court fictif/ })).toHaveAttribute(
-      "href",
-      "/dossiers/DLR-FICTIF-1",
-    );
-    expect(within(liste).getByRole("link", { name: /Autre titre fictif/ })).toBeInTheDocument();
+    const [premierAmendement, second] = within(liste).getAllByRole("listitem");
+    expect(premierAmendement).toHaveTextContent("N° 7Art. 2Exposé fictif.02/03/2026Adopté");
+    expect(second).toHaveTextContent("Sort fictif");
     // Sans `hasNext`, la page 1 sur 2 propose la suite.
-    expect(within(liste).getByRole("button", { name: "Voir plus" })).toBeInTheDocument();
+    expect(getByRole("button", { name: "Voir plus" })).toBeInTheDocument();
 
-    fireEvent.click(getByRole("button", { name: "Masquer les amendements de Camille Exemple" }));
-    expect(
-      getByRole("button", { name: "Voir les derniers amendements de Camille Exemple" }),
-    ).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(bouton);
+    expect(bouton).toHaveAttribute("aria-expanded", "false");
+    expect(queryByRole("list", { name: "Amendements de Camille Exemple" })).toBeNull();
   });
 
   it("indique l'absence d'amendement, puis une erreur de chargement", async () => {
@@ -322,10 +315,8 @@ describe("ComparateurScreen : amendements", () => {
       pathname,
       routes: { ...routesBase, "/deputes/camille-exemple/amendements": pageAmendements([]) },
     });
-    fireEvent.click(
-      await vide.findByRole("button", { name: "Voir les derniers amendements de Camille Exemple" }),
-    );
-    expect(await vide.findByText("Aucun amendement trouvé.")).toBeInTheDocument();
+    fireEvent.click(await vide.findByRole("button", { name: "Amendements de Camille Exemple" }));
+    expect(await vide.findByText("Aucun amendement trouvé")).toBeInTheDocument();
     vide.unmount();
 
     const enErreur = renderScreen(<ComparateurScreen chambre="assemblee" params={params} />, {
@@ -334,11 +325,116 @@ describe("ComparateurScreen : amendements", () => {
     });
     fireEvent.click(
       await enErreur.findByRole("button", {
-        name: "Voir les derniers amendements de Camille Exemple",
+        name: "Amendements de Camille Exemple",
       }),
     );
     expect(
       await enErreur.findByText("Les amendements n'ont pas pu être chargés."),
     ).toBeInTheDocument();
+  });
+
+  it("n'écrit que le numéro d'un amendement sans exposé, date ni sort", async () => {
+    const page = pageAmendements(
+      [
+        {
+          ...amendementBase,
+          numero: "9",
+          articleVise: null,
+          exposeSommaire: null,
+          dateDepot: null,
+          sort: null,
+        },
+      ],
+      false,
+    );
+    const { findByRole } = renderScreen(<ComparateurScreen chambre="assemblee" params={params} />, {
+      pathname,
+      routes: { ...routesBase, "/deputes/camille-exemple/amendements": page },
+    });
+    fireEvent.click(await findByRole("button", { name: "Amendements de Camille Exemple" }));
+    const liste = await findByRole("list", { name: "Amendements de Camille Exemple" });
+    expect(within(liste).getByRole("listitem")).toHaveTextContent(/^N° 9$/);
+  });
+
+  it("reprend après un échec, au début puis à la page qui a manqué", async () => {
+    const pages: number[] = [];
+    const { findByRole, findByText } = renderScreen(
+      <ComparateurScreen chambre="assemblee" params={params} />,
+      {
+        pathname,
+        routes: {
+          ...routesBase,
+          "/deputes/camille-exemple/amendements": (query: Query) => {
+            const page = Number(query.page ?? 1);
+            pages.push(page);
+            // La première demande de chaque page échoue.
+            if (pages.filter((p) => p === page).length === 1) {
+              return new Promise((_, rejeter) => {
+                setTimeout(() => rejeter(new ApiError(500, "/deputes")), 50);
+              });
+            }
+            return amendementsCamille({ page });
+          },
+        },
+      },
+    );
+    fireEvent.click(await findByRole("button", { name: "Amendements de Camille Exemple" }));
+    fireEvent.click(await findByRole("button", { name: "Réessayer" }));
+    fireEvent.click(await findByRole("button", { name: "Voir plus" }));
+    expect(await findByRole("button", { name: "Chargement..." })).toBeDisabled();
+    fireEvent.click(await findByRole("button", { name: "Réessayer" }));
+    expect(await findByText("N° 12")).toBeInTheDocument();
+    expect(pages).toEqual([1, 1, 2, 2]);
+    const liste = await findByRole("list", { name: "Amendements de Camille Exemple" });
+    expect(within(liste).getAllByRole("listitem")).toHaveLength(12);
+  });
+});
+
+describe("ComparateurScreen : profils", () => {
+  const circonscription = (nom: string) => ({
+    id: "c",
+    departement: "99",
+    numero: 2,
+    nom,
+    type: "legislative",
+  });
+
+  it("écrit le groupe, sa couleur et la circonscription d'un député", async () => {
+    const elus: ParlementaireCompare[] = [
+      {
+        ...camille,
+        circonscription: circonscription("Exemple-sur-Mer"),
+        groupe: camille.groupe ? { ...camille.groupe, couleur: "#123456" } : null,
+      },
+      { ...dominique, circonscription: circonscription("99 - Circonscription 2"), groupe: null },
+    ];
+    const { findByRole } = renderScreen(<ComparateurScreen chambre="assemblee" params={params} />, {
+      pathname,
+      routes: { ...routesBase, "/deputes/compare": { data: elus } },
+    });
+    const profils = await findByRole("region", { name: "Députés comparés" });
+    const [premierProfil, second] = within(profils).getAllByRole("listitem");
+    expect(premierProfil).toHaveTextContent("EXEExemple-sur-Mer (99)");
+    expect(within(profils).getByText("EXE").firstElementChild).toHaveStyle({
+      backgroundColor: "#123456",
+    });
+    expect(second).not.toHaveTextContent("EXE");
+    expect(second).toHaveTextContent("99 - Circonscription 2 (99)");
+    expect(second).not.toHaveTextContent("()");
+  });
+
+  it("au Sénat, écrit le département, à défaut la série", async () => {
+    const elus: ParlementaireCompare[] = [
+      { ...camille, chambre: "senat", circonscription: circonscription("Exemple-sur-Mer") },
+      { ...dominique, chambre: "senat", circonscription: null, serie: "2" },
+    ];
+    const { findByRole } = renderScreen(<ComparateurScreen chambre="senat" params={params} />, {
+      pathname: "/senateurs/comparer",
+      routes: { "/senateurs/compare": { data: elus } },
+    });
+    const profils = await findByRole("region", { name: "Sénateurs comparés" });
+    const [premierProfil, second] = within(profils).getAllByRole("listitem");
+    expect(premierProfil).toHaveTextContent(/Exemple-sur-Mer$/);
+    expect(second).toHaveTextContent(/Série 2$/);
   });
 });

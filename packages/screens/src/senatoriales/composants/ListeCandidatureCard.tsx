@@ -1,7 +1,7 @@
 "use client";
 
 import type { ListeCandidature } from "@clair/data";
-import { Link } from "@clair/ui";
+import { useNavigation } from "@clair/ui";
 import { couleurFamille, libelleFamille } from "../lib/familles.ts";
 import { lienPersonne } from "../lib/format.ts";
 import classes from "./Cartes.module.css";
@@ -12,6 +12,7 @@ import classes from "./Cartes.module.css";
  * renvoient à leur fiche.
  */
 export const ListeCandidatureCard = ({ liste }: { liste: ListeCandidature }) => {
+  const { Link } = useNavigation();
   const proportionnel = liste.modeScrutin === "proportionnel";
   const titulaires = liste.candidats.filter((c) => c.role === "titulaire");
   const remplacants = liste.candidats.filter((c) => c.role === "suppleant");
@@ -30,7 +31,7 @@ export const ListeCandidatureCard = ({ liste }: { liste: ListeCandidature }) => 
         <div className={classes.listeTitres}>
           <h3 className={classes.titreCarte}>{titre}</h3>
           {liste.nuanceLibelle ? (
-            <p className={classes.texteMention}>
+            <p className={classes.nuance}>
               {liste.nuanceLibelle}
               {liste.famille === "droite_ou_extreme_droite" ? (
                 <span className={classes.etiquette}>{libelleFamille(liste.famille)}</span>

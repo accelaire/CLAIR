@@ -30,3 +30,15 @@ export const navigationExemple: HeaderProps["navigation"] = [
     ],
   },
 ];
+
+/** Une rubrique qui contient une page récente. */
+export const navigationAvecNouveaute: HeaderProps["navigation"] = [
+  {
+    label: "Lois",
+    items: [
+      { label: "Scrutins", href: "/scrutins" },
+      { label: "Pétitions", href: "/petitions", nouveau: true },
+    ],
+  },
+  { label: "Lobbying", href: "/lobbying" },
+];

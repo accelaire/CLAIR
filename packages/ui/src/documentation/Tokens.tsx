@@ -7,6 +7,7 @@ import {
   radius,
   shadows,
   spacing,
+  teintes,
   typeScale,
   voteChartColors,
 } from "@clair/theme";
@@ -25,13 +26,16 @@ const Swatch = ({ name, value, note }: SwatchProps) => (
   </div>
 );
 
-export type SwatchSet = "palette" | "clair" | "sombre" | "groupes" | "graphiques";
+export type SwatchSet = "palette" | "teintes" | "clair" | "sombre" | "groupes" | "graphiques";
 
 /** Nuancier lu directement dans `@clair/theme` : la documentation ne peut pas diverger du code. */
 export const ColorSwatches = ({ set }: { set: SwatchSet }) => {
   const entries: SwatchProps[] =
-    set === "palette"
-      ? Object.entries(palette).map(([name, value]) => ({ name, value }))
+    set === "palette" || set === "teintes"
+      ? Object.entries(set === "palette" ? palette : teintes).map(([name, value]) => ({
+          name,
+          value,
+        }))
       : set === "clair" || set === "sombre"
         ? Object.entries(colors[set]).map(([name, value]) => ({ name: `--clair-${name}`, value }))
         : set === "groupes"

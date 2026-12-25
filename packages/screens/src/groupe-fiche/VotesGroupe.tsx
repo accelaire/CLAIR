@@ -2,22 +2,13 @@
 
 import { useApiQuery } from "@clair/api-client";
 import type { ApiData, Chambre, GroupeVotes } from "@clair/data";
-import {
-  BarChart,
-  Button,
-  ChartFrame,
-  EmptyState,
-  ErrorState,
-  Link,
-  LoadingState,
-  SectionHeader,
-  StatCard,
-  VotePosition,
-} from "@clair/ui";
+import { ErrorState, LoadingState, useNavigation } from "@clair/ui";
+import { ChartColumn, Filter, type LucideIcon, Minus, ThumbsDown, ThumbsUp } from "lucide-react";
 import { formatNombre } from "../groupes-liste/format.ts";
-import { formatDate, positionDeVote, scrutinHref } from "../shared/parlementaires/chambre.ts";
-import { METHODOLOGIE_INDICATEURS } from "./ChiffresGroupe.tsx";
+import { scrutinHref } from "../shared/scrutins.ts";
+import { Anneau } from "./Graphiques.tsx";
 import classes from "./GroupeFicheScreen.module.css";
+import { SansDonnee, TitreSection } from "./TitreSection.tsx";
 
 type VotesGroupeProps = {
   chambre: Chambre;
@@ -28,19 +19,79 @@ type VotesGroupeProps = {
   onInitieChange: (initie: boolean) => void;
 };
 
-const POSITIONS = [
-  { key: "pour", label: "Pour", color: "var(--clair-graphique-vote-pour)" },
-  { key: "contre", label: "Contre", color: "var(--clair-graphique-vote-contre)" },
-  { key: "abstention", label: "Abstention", color: "var(--clair-graphique-vote-abstention)" },
-] as const;
+type Position = "pour" | "contre" | "abstention";
+
+const POSITIONS: {
+  cle: Position;
+  label: string;
+  court: string;
+  icone: LucideIcon;
+  couleur: string;
+}[] = [
+  { cle: "pour", label: "Pour", court: "Pour", icone: ThumbsUp, couleur: "#22c55e" },
+  { cle: "contre", label: "Contre", court: "Contre", icone: ThumbsDown, couleur: "#ef4444" },
+  { cle: "abstention", label: "Abstention", court: "Abst.", icone: Minus, couleur: "#eab308" },
+];
 
 const part = (valeur: number, total: number) =>
   total > 0 ? Math.round((valeur / total) * 100) : 0;
 
+const jour = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris" });
+
+type ScrutinRecent = GroupeVotes["scrutinsRecents"][number];
+
+/** Un scrutin récent : position majoritaire du groupe, titre, voix du groupe et cohésion. */
+const LigneScrutin = ({ scrutin, chambre }: { scrutin: ScrutinRecent; chambre: Chambre }) => {
+  const { Link } = useNavigation();
+  const position = POSITIONS.find(({ cle }) => cle === scrutin.positionMajoritaire);
+  const Icone = position?.icone ?? Minus;
+  const { pour, contre, abstention } = scrutin.groupeVotes;
+  return (
+    <li>
+      <Link
+        href={scrutinHref({ numero: scrutin.numero, chambre, session: scrutin.session })}
+        className={classes.scrutin}
+      >
+        <span className={classes.scrutinPosition} data-position={position?.cle ?? "abstention"}>
+          <Icone aria-hidden="true" />
+          <span className="clair-visually-hidden">
+            {position
+              ? `Position majoritaire : ${position.label}. `
+              : "Pas de position majoritaire. "}
+          </span>
+        </span>
+        <span className={classes.scrutinTexte}>
+          <span className={classes.scrutinTitre}>{scrutin.titre}</span>
+          <span className={classes.scrutinMeta}>
+            <time dateTime={scrutin.date}>{jour.format(new Date(scrutin.date))}</time>
+            <span data-position="pour">
+              {pour}
+              <span aria-hidden="true">+</span>
+              <span className="clair-visually-hidden"> pour</span>
+            </span>
+            <span data-position="contre">
+              {contre}
+              <span aria-hidden="true">-</span>
+              <span className="clair-visually-hidden"> contre</span>
+            </span>
+            <span data-position="abstention">
+              {abstention}
+              <span aria-hidden="true">○</span>
+              <span className="clair-visually-hidden"> abstention{abstention > 1 ? "s" : ""}</span>
+            </span>
+            <span className={classes.scrutinCohesion}>
+              {scrutin.cohesion}% <abbr title="cohésion">coh.</abbr>
+            </span>
+          </span>
+        </span>
+      </Link>
+    </li>
+  );
+};
+
 /**
- * Votes du groupe : répartition des voix exprimées (barre empilée avec son tableau), taux de
- * participation, cohésion et derniers scrutins. Le filtre « scrutins demandés par le groupe »
- * vit dans l'URL. Remplace le camembert Recharts de apps/web.
+ * Votes du groupe : répartition des voix exprimées (anneau et légende chiffrée), participation,
+ * cohésion et derniers scrutins. Le filtre « initiés par le groupe » vit dans l'URL.
  */
 export const VotesGroupe = ({
   chambre,
@@ -60,20 +111,22 @@ export const VotesGroupe = ({
   const exprimes = votes
     ? votes.positions.pour + votes.positions.contre + votes.positions.abstention
     : 0;
+  const pourcentages = votes
+    ? { pour: part(votes.positions.pour, exprimes), contre: part(votes.positions.contre, exprimes) }
+    : { pour: 0, contre: 0 };
+  /** L'abstention complète à 100 : les trois parts arrondies font toujours le tout. */
+  const pourcentage = (cle: Position) =>
+    cle === "abstention"
+      ? exprimes > 0
+        ? 100 - pourcentages.pour - pourcentages.contre
+        : 0
+      : pourcentages[cle];
 
   return (
     <section aria-labelledby="votes" className={classes.section}>
-      <SectionHeader id="votes" title="Statistiques de votes" />
-      <div className={classes.filtre}>
-        <Button
-          variant={initie ? "primaire" : "secondaire"}
-          size="sm"
-          aria-pressed={initie}
-          onClick={() => onInitieChange(!initie)}
-        >
-          Seulement les scrutins demandés par le groupe
-        </Button>
-      </div>
+      <TitreSection id="votes" icone={ChartColumn}>
+        Statistiques de votes
+      </TitreSection>
       {query.isPending ? (
         <LoadingState label="Chargement des votes du groupe…" />
       ) : query.isError ? (
@@ -81,113 +134,83 @@ export const VotesGroupe = ({
           message="Les votes du groupe n'ont pas pu être chargés."
           onRetry={() => query.refetch()}
         />
-      ) : votes && votes.totalVotes > 0 ? (
+      ) : votes ? (
         <div className={classes.deuxColonnes}>
-          <ChartFrame
-            title="Répartition des votes exprimés"
-            subtitle={`${formatNombre(exprimes)} votes exprimés par les membres du groupe${initie ? ", scrutins demandés par le groupe" : ""}`}
-            headingLevel={3}
-            provenance="calculee"
-            methodologyHref={METHODOLOGIE_INDICATEURS}
-            table={{
-              caption: "Votes exprimés par les membres du groupe, par position",
-              columns: [
-                { key: "position", label: "Position" },
-                { key: "votes", label: "Votes" },
-                { key: "part", label: "Part (%)" },
-              ],
-              rows: POSITIONS.map(({ key, label }) => ({
-                position: label,
-                votes: votes.positions[key],
-                part: part(votes.positions[key], exprimes),
-              })),
-            }}
-          >
-            <BarChart
-              data={[
-                {
-                  categorie: "Votes exprimés",
-                  pour: votes.positions.pour,
-                  contre: votes.positions.contre,
-                  abstention: votes.positions.abstention,
-                },
-              ]}
-              categoryKey="categorie"
-              series={POSITIONS.map(({ key, label, color }) => ({ key, label, color }))}
-              type="percent"
-              horizontal
-              height={120}
-              legendLabel="Légende : répartition des votes exprimés"
-            />
-            <ul className={classes.repartition}>
-              {POSITIONS.map(({ key, label }) => (
-                <li key={key}>
-                  <strong className="clair-chiffres">
-                    {part(votes.positions[key], exprimes)}&nbsp;%
-                  </strong>{" "}
-                  {label} ({formatNombre(votes.positions[key])})
+          <div className={classes.carte}>
+            <div className={classes.repartitionTete}>
+              <h3 className={classes.titreCarte}>Répartition des votes</h3>
+              <button
+                type="button"
+                className={classes.initie}
+                aria-label="Initiés par le groupe"
+                aria-pressed={initie}
+                title="Filtrer uniquement les scrutins demandés par ce groupe"
+                onClick={() => onInitieChange(!initie)}
+              >
+                <Filter aria-hidden="true" />
+                Initiés<span className={classes.initieSuite}> par le groupe</span>
+              </button>
+            </div>
+            <div className={classes.anneauCadre}>
+              <Anneau
+                parts={POSITIONS.map(({ cle, couleur }) => ({
+                  cle,
+                  couleur,
+                  valeur: votes.positions[cle],
+                }))}
+              />
+              <p className={classes.anneauCentre}>
+                <strong>{formatNombre(exprimes)}</strong>
+                <span>votes exprimés</span>
+              </p>
+            </div>
+            <ul className={classes.legende}>
+              {POSITIONS.map(({ cle, label, court, icone: Icone }) => (
+                <li key={cle} data-position={cle}>
+                  <Icone aria-hidden="true" />
+                  <strong>{pourcentage(cle)}%</strong>
+                  {court === label ? <span>{label}</span> : <abbr title={label}>{court}</abbr>}
+                  <small>({formatNombre(votes.positions[cle])})</small>
                 </li>
               ))}
             </ul>
-          </ChartFrame>
+          </div>
 
           <div className={classes.colonne}>
-            <ul className={classes.chiffresDeux}>
-              <StatCard
-                as="li"
-                label="Participation aux scrutins"
-                value={votes.tauxParticipation}
-                unit="%"
-              />
-              <StatCard
-                as="li"
-                label="Cohésion"
-                value={votes.cohesionMoyenne}
-                unit="%"
-                help="Part moyenne des membres votants alignés sur la position majoritaire du groupe."
-              />
-            </ul>
-            <h3 className={classes.sousTitre}>
-              Derniers scrutins ({formatNombre(votes.scrutinsRecents.length)})
-            </h3>
-            <ul className={classes.scrutins}>
-              {votes.scrutinsRecents.map((scrutin) => {
-                const position = positionDeVote(scrutin.positionMajoritaire);
-                return (
-                  <li key={scrutin.id} className={classes.scrutin}>
-                    <Link
-                      href={scrutinHref({
-                        numero: scrutin.numero,
-                        chambre,
-                        session: scrutin.session,
-                      })}
-                    >
-                      {scrutin.titre}
-                    </Link>
-                    <span className={classes.scrutinMeta}>
-                      <time dateTime={scrutin.date}>{formatDate(scrutin.date)}</time>
-                      {position ? (
-                        <span>
-                          Position majoritaire : <VotePosition position={position} size="sm" />
-                        </span>
-                      ) : (
-                        <span>Pas de position majoritaire</span>
-                      )}
-                      <span>
-                        {scrutin.groupeVotes.pour} pour, {scrutin.groupeVotes.contre} contre,{" "}
-                        {scrutin.groupeVotes.abstention} abstention
-                        {scrutin.groupeVotes.abstention > 1 ? "s" : ""}
-                      </span>
-                      <span>Cohésion {scrutin.cohesion}&nbsp;%</span>
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
+            <dl className={classes.indicateurs}>
+              <div className={classes.indicateur}>
+                <dt>Participation aux scrutins</dt>
+                <dd data-ton="participation">{votes.tauxParticipation}%</dd>
+              </div>
+              <div
+                className={classes.indicateur}
+                title="Part moyenne des membres votants alignés sur la position majoritaire du groupe."
+              >
+                <dt>Cohésion</dt>
+                <dd data-ton="cohesion">{votes.cohesionMoyenne}%</dd>
+              </div>
+            </dl>
+            <div className={classes.derniers}>
+              <h3 className={classes.titreCarte}>
+                Derniers scrutins ({votes.scrutinsRecents.length})
+              </h3>
+              <section
+                className={classes.cadre}
+                // biome-ignore lint/a11y/noNoninteractiveTabindex: cadre défilant, atteignable au clavier.
+                tabIndex={0}
+                aria-label="Derniers scrutins du groupe"
+              >
+                <ul className={classes.scrutins}>
+                  {votes.scrutinsRecents.map((scrutin) => (
+                    <LigneScrutin key={scrutin.id} scrutin={scrutin} chambre={chambre} />
+                  ))}
+                </ul>
+              </section>
+            </div>
           </div>
         </div>
       ) : (
-        <EmptyState title="Aucune donnée de vote disponible" />
+        <SansDonnee icone={ChartColumn}>Aucune donnée de vote disponible.</SansDonnee>
       )}
     </section>
   );

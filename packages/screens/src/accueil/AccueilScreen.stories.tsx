@@ -1,8 +1,15 @@
+import type { HomepageResponse } from "@clair/data";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { enErreur, jamais, parametresEcran } from "../story-utils.ts";
 import { AccueilScreen } from "./AccueilScreen.tsx";
 import { homepageExemple } from "./fixtures.ts";
+
+/** Mêmes jours en 2099 (même calendrier) : l'agenda reste « à venir » quel que soit le jour. */
+const donnees: HomepageResponse = {
+  ...homepageExemple,
+  upcoming: JSON.parse(JSON.stringify(homepageExemple.upcoming).replaceAll("2026-", "2099-")),
+};
 
 const PATH = "/";
 const API = "/homepage";
@@ -14,11 +21,11 @@ const meta = {
   args: {},
   parameters: {
     layout: "fullscreen",
-    ...parametresEcran(PATH, { [API]: homepageExemple }, navigate),
+    ...parametresEcran(PATH, { [API]: donnees }, navigate),
     docs: {
       description: {
         component:
-          "Route `/`. Accroche et recherche, chiffres clés (calculés par CLAIR), agenda des prochains jours et échéances, derniers dossiers discutés, puis contenu éditorial (fonctionnalités, questions fréquentes, soutien). Données fictives.",
+          "Route `/`. Accroche et recherche, chiffres clés (calculés par CLAIR), agenda des prochains jours et échéances, derniers dossiers discutés, dernières pétitions au Parlement, puis contenu éditorial (fonctionnalités, questions fréquentes, soutien). Données fictives.",
       },
     },
   },
@@ -69,6 +76,7 @@ export const Vide: Story = {
     [API]: {
       ...homepageExemple,
       trendingDossiers: [],
+      petitionsAuParlement: [],
       upcoming: { events: [], evenements: [], echeances: [] },
     },
   }),

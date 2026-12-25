@@ -86,9 +86,9 @@ describe("OrdreDuJour : états", () => {
     const { getByRole } = renderScreen(
       <OrdreDuJour resume={null} complet={reunionExemple.odjComplet} />,
     );
-    const bouton = getByRole("button", { name: "Voir l'autre point de l'ordre du jour" });
+    const bouton = getByRole("button", { name: "+ 1 autre point à l'ordre du jour" });
     fireEvent.click(bouton);
-    expect(bouton).toHaveTextContent("Réduire l'ordre du jour");
+    expect(bouton).toHaveTextContent("Réduire");
   });
 
   it("plusieurs points cachés", () => {
@@ -96,7 +96,7 @@ describe("OrdreDuJour : états", () => {
       <OrdreDuJour resume={null} complet={"- Un\n- Deux\n- Trois\n- Quatre\n- Cinq"} />,
     );
     expect(
-      getByRole("button", { name: "Voir les 2 autres points de l'ordre du jour" }),
+      getByRole("button", { name: "+ 2 autres points à l'ordre du jour" }),
     ).toBeInTheDocument();
   });
 });

@@ -10,7 +10,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Page 404 du site (`not-found.tsx`) : message et chemins de repli vers l'accueil et la recherche. Sans appel à l'API.",
+          "Page 404 du site (`not-found.tsx`) : message et retour à l'accueil. Sans appel à l'API.",
       },
     },
   },
@@ -23,17 +23,8 @@ export const Defaut: Story = {
   play: async ({ canvasElement }) => {
     const ecran = within(canvasElement);
     await expect(ecran.getByRole("heading", { level: 1 })).toHaveTextContent("Page introuvable");
-    // Au clavier : le champ de recherche, son bouton, puis l'accueil et la page de recherche.
     await userEvent.tab();
-    await expect(ecran.getByRole("searchbox", { name: /Rechercher un élu/ })).toHaveFocus();
-    await userEvent.tab();
-    await expect(ecran.getByRole("button", { name: "Rechercher" })).toHaveFocus();
-    await userEvent.tab();
-    await expect(ecran.getByRole("link", { name: "Revenir à l'accueil" })).toHaveFocus();
-    await userEvent.tab();
-    const recherche = ecran.getByRole("link", { name: "Faire une recherche" });
-    await expect(recherche).toHaveFocus();
-    await expect(recherche).toHaveAttribute("href", "/recherche");
+    await expect(ecran.getByRole("link", { name: "Retour à l'accueil" })).toHaveFocus();
   },
 };
 

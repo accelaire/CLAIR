@@ -1,7 +1,7 @@
 import { codeDepuisSlug, modeDeScrutin, pluriel } from "@clair/screens";
 import { notFound } from "next/navigation";
+import { imageOg, OG_COULEURS, OG_SIZE, OgPage } from "@/lib/og.tsx";
 import { circonscriptionPourImage } from "../_chargement.ts";
-import { imageOg, OG_SIZE, OgPage } from "../_og/og.tsx";
 
 export const runtime = "nodejs";
 export const contentType = "image/png";
@@ -67,7 +67,7 @@ const Image = async ({ params }: Props) => {
   return imageOg(
     <OgPage
       badge="Sénatoriales 2026"
-      badgeColor="#f43f5e"
+      badgeColor={OG_COULEURS.elections}
       surtitre="Dimanche 27 septembre 2026"
       titre={circo ? circo.nom : "Sénatoriales 2026"}
       sousTitre={

@@ -14,16 +14,35 @@
   border: 0;
   border-top: var(--clair-trait-defaut);
   border-radius: 0;
+  background: color-mix(in srgb, var(--clair-fond-page) 95%, transparent);
+  backdrop-filter: blur(8px);
 }
 
+/* Une seule rangée : la liste défile, les actions restent en vue (comme dans apps/web). */
 .inner {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--clair-espacement-2v) var(--clair-espacement-4v);
   max-width: var(--clair-largeur-contenu);
   margin-inline: auto;
   padding: var(--clair-espacement-3v) var(--clair-espacement-4v);
+}
+
+.rangee {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--clair-espacement-4v);
+  min-width: 0;
+}
+
+.choix {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-3v);
+  min-width: 0;
+  overflow-x: auto;
 }
 
 .summary {
@@ -36,21 +55,20 @@
 
 .list {
   display: flex;
-  flex: 1 1 auto;
+  align-items: center;
   gap: var(--clair-espacement-2v);
-  min-width: 0;
   margin: 0;
   padding: 0;
   list-style: none;
-  overflow-x: auto;
 }
 
 .item {
-  display: inline-flex;
+  display: flex;
   flex-shrink: 0;
   align-items: center;
   gap: var(--clair-espacement-2v);
-  padding: var(--clair-espacement-1v);
+  padding: var(--clair-espacement-1v) var(--clair-espacement-2v) var(--clair-espacement-1v)
+    var(--clair-espacement-1v);
   border-radius: var(--clair-rayon-pilule);
   background: var(--clair-fond-neutre);
   color: var(--clair-texte-defaut);
@@ -62,11 +80,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--clair-espacement-8v);
-  height: var(--clair-espacement-8v);
+  width: 28px;
+  height: 28px;
   border-radius: var(--clair-rayon-pilule);
   object-fit: cover;
-  background: var(--clair-fond-surface);
+  background: color-mix(in srgb, var(--clair-texte-mention) 20%, transparent);
   color: var(--clair-texte-mention);
 }
 
@@ -80,13 +98,41 @@
   white-space: nowrap;
 }
 
-.detail {
-  font-weight: 400;
-  color: var(--clair-texte-mention);
+.pastille {
+  width: var(--clair-espacement-2v);
+  height: var(--clair-espacement-2v);
+  border-radius: var(--clair-rayon-pilule);
+  background: var(--groupe-couleur);
 }
 
+/* Cible de 24 px (WCAG 2.5.8) sans élargir la pastille : les marges négatives l'absorbent. */
 .remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--clair-espacement-6v);
+  height: var(--clair-espacement-6v);
+  margin: 0 -3px;
+  padding: 0;
+  border: 0;
   border-radius: var(--clair-rayon-pilule);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.remove:hover {
+  background: color-mix(in srgb, var(--clair-texte-mention) 20%, transparent);
+}
+
+.remove:focus-visible {
+  outline: var(--clair-focus-contour);
+  outline-offset: calc(-1 * var(--clair-focus-epaisseur));
+}
+
+.remove svg {
+  width: 14px;
+  height: 14px;
 }
 
 .actions {
@@ -94,12 +140,31 @@
   flex-shrink: 0;
   align-items: center;
   gap: var(--clair-espacement-2v);
-  margin-left: auto;
+}
+
+.effacer[data-variant] {
+  padding-inline: var(--clair-espacement-3v);
+  border: var(--clair-trait-defaut);
+  background: none;
+  color: var(--clair-texte-defaut);
+  font-weight: 400;
+}
+
+/* Mobile : l'icône seule, le libellé reste lu. */
+@media (max-width: 639.98px) {
+  .effacer > :last-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 .hint {
   flex-basis: 100%;
-  margin: 0;
+  margin: var(--clair-espacement-2v) 0 0;
   font-size: var(--clair-texte-xs-taille);
   line-height: var(--clair-texte-xs-interligne);
   color: var(--clair-texte-mention);

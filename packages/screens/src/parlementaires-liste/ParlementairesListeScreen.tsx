@@ -1,15 +1,14 @@
 "use client";
 
 import { useApiQuery } from "@clair/api-client";
-import {
-  type ApiData,
-  type Chambre,
-  type GroupeOption,
-  type LegislatureDisponible,
-  type PageMeta,
-  type ParlementaireListItem,
-  pageOf,
-  type SessionDisponible,
+import type {
+  ApiData,
+  Chambre,
+  GroupeOption,
+  LegislatureDisponible,
+  PageMeta,
+  ParlementaireListItem,
+  SessionDisponible,
 } from "@clair/data";
 import {
   Button,
@@ -26,9 +25,10 @@ import {
 } from "@clair/ui";
 import { GitCompareArrows, X } from "lucide-react";
 import { useState } from "react";
+import { SuiteDeListe } from "../shared/liste-continue/SuiteDeListe.tsx";
+import { useListeContinue } from "../shared/liste-continue/useListeContinue.ts";
 import {
   CHAMBRE_CONFIG,
-  circonscriptionLisible,
   formatNombre,
   libelleLegislature,
   MAX_COMPARAISON,
@@ -62,9 +62,17 @@ const versPeriode = (periode: LegislatureDisponible | SessionDisponible): Period
     ? { valeur: String(periode.legislature), label: libelleLegislature(periode.legislature) }
     : { valeur: periode.session, label: `Session ${periode.session}` };
 
+/** Au Sénat, comme apps/web : le département sans son numéro, à défaut la série. */
+const lieuDElection = (elu: ParlementaireListItem, chambre: Chambre) => {
+  const lieu = elu.circonscription;
+  if (chambre === "assemblee") return lieu;
+  if (lieu) return { ...lieu, departement: "" };
+  return elu.serie ? { nom: `Série ${elu.serie}`, departement: "", numero: 0 } : null;
+};
+
 /**
- * Liste des députés ou des sénateurs : recherche, filtres (groupe, période), tri, pagination en
- * liens et sélection pour le comparateur. Tout l'état vit dans l'URL ; la première page est
+ * Liste des députés ou des sénateurs : recherche, filtres (groupe, période), tri, défilement continu
+ * doublé de liens de pages, et sélection pour le comparateur. Tout l'état vit dans l'URL ; la première page est
  * rendue côté serveur (`initialData`). Fusionne /deputes et /senateurs de apps/web.
  */
 export const ParlementairesListeScreen = ({
@@ -77,11 +85,12 @@ export const ParlementairesListeScreen = ({
   const paths = listePaths(chambre);
   const filtres = parseParlementairesListeParams(params, chambre);
 
-  const liste = useApiQuery<PageMeta<ParlementaireListItem>>(
+  const liste = useListeContinue<ParlementaireListItem>(
     paths.liste,
-    listeQueryOf(filtres, chambre),
+    { ...listeQueryOf(filtres, chambre), page: filtres.page },
     { initialData: initialData.liste },
   );
+  const { elements: parlementaires, total } = liste;
   const groupes = useApiQuery<ApiData<GroupeOption[]>>(
     paths.groupes,
     groupesQueryOf(filtres, chambre),
@@ -121,16 +130,19 @@ export const ParlementairesListeScreen = ({
   const [modeComparaison, setModeComparaison] = useState(params.compare === "true");
   const comparaison = modeComparaison || filtres.comparer.length > 0;
 
-  const page = liste.data ? pageOf(liste.data) : null;
   const pageHref = (numero: number) =>
     buildHref(pathname, parlementairesListeParamsOf({ ...filtres, page: numero }, chambre));
 
-  const elus = (n: number) => `${formatNombre(n)} ${n > 1 ? config.pluriel : config.singulier}`;
-  const effectif = page
-    ? estPeriodeCourante && !filtres.recherche && !filtres.groupe
-      ? `${elus(page.total)} sur ${formatNombre(config.sieges)} sièges`
-      : `${elus(page.total)}${estPeriodeCourante ? "" : page.total > 1 ? " ont siégé" : " a siégé"}`
-    : null;
+  const sansFiltre = !filtres.recherche && !filtres.groupe && !filtres.periode;
+  const effectif = `${total > 0 ? formatNombre(total) : "—"} ${
+    total === 1 ? config.singulier : config.pluriel
+  } ${
+    estPeriodeCourante
+      ? `sur ${formatNombre(config.sieges)} sièges`
+      : total === 1
+        ? "a siégé"
+        : "ont siégé"
+  }`;
 
   return (
     <Container className={classes.page} data-selection={filtres.comparer.length > 0 || undefined}>
@@ -140,7 +152,7 @@ export const ParlementairesListeScreen = ({
         description={
           <>
             <p className={classes.effectif}>
-              {effectif ?? config.titre}
+              {effectif}
               {periodeAffichee ? ` — ${periodeAffichee.label}` : null}
             </p>
             <p className={classes.liens}>
@@ -195,7 +207,8 @@ export const ParlementairesListeScreen = ({
       {comparaison ? (
         <p className={classes.aide}>
           <GitCompareArrows aria-hidden="true" />
-          Mode comparaison actif — Cochez « Comparer » sur 2 à {MAX_COMPARAISON} {config.pluriel}
+          Mode comparaison actif — Cliquez sur les cartes pour sélectionner 2 à {MAX_COMPARAISON}{" "}
+          {config.pluriel}
         </p>
       ) : null}
 
@@ -208,15 +221,27 @@ export const ParlementairesListeScreen = ({
         onReset={reinitialiser}
       />
 
-      <section aria-label={`Liste des ${config.pluriel}`} className={classes.resultats}>
-        {liste.isPending ? (
-          <LoadingState label={`Chargement des ${config.pluriel}…`} variant="skeleton" lines={6} />
-        ) : liste.isError ? (
+      <section aria-label={`Liste des ${config.pluriel}`}>
+        {liste.enAttente ? (
+          <LoadingState label={`Chargement des ${config.pluriel}…`} variant="cards">
+            <div className={classes.grille}>
+              {Array.from({ length: 12 }, (_, index) => (
+                <div key={index} className={classes.fantome}>
+                  <span />
+                  <div>
+                    <span />
+                    <span />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </LoadingState>
+        ) : liste.enErreur ? (
           <ErrorState
-            message={`La liste des ${config.pluriel} n'a pas pu être chargée. Vérifiez votre connexion puis réessayez.`}
-            onRetry={() => liste.refetch()}
+            message={`Une erreur est survenue lors du chargement des ${config.pluriel}.`}
+            onRetry={liste.recharger}
           />
-        ) : page && page.items.length === 0 ? (
+        ) : parlementaires.length === 0 ? (
           <EmptyState
             title={`Aucun ${config.singulier} trouvé`}
             description="Modifiez la recherche ou retirez des filtres."
@@ -226,14 +251,10 @@ export const ParlementairesListeScreen = ({
               </Button>
             }
           />
-        ) : page ? (
+        ) : (
           <>
-            <p className="clair-visually-hidden" role="status">
-              {formatNombre(page.total)} résultat{page.total > 1 ? "s" : ""}
-              {page.totalPages > 1 ? ` — page ${page.page} sur ${page.totalPages}` : null}
-            </p>
             <ul className={classes.grille}>
-              {page.items.map((elu) => {
+              {parlementaires.map((elu) => {
                 const selectionne = filtres.comparer.includes(elu.slug);
                 return (
                   <ParlementaireCard
@@ -243,7 +264,7 @@ export const ParlementairesListeScreen = ({
                     chambre={chambre}
                     parlementaire={{
                       ...elu,
-                      circonscription: circonscriptionLisible(elu.circonscription),
+                      circonscription: lieuDElection(elu, chambre),
                     }}
                     href={`${config.chemin}/${elu.slug}`}
                     selectable={comparaison}
@@ -260,21 +281,31 @@ export const ParlementairesListeScreen = ({
                 );
               })}
             </ul>
-            <Pagination
-              page={page.page}
-              total={page.totalPages}
+            <SuiteDeListe
+              suite={liste.suite}
               hrefFor={pageHref}
-              label={`Pages de la liste des ${config.pluriel}`}
+              fin={`Tous les ${config.pluriel} ont été chargés`}
+              avancement={`${formatNombre(parlementaires.length)} ${config.pluriel} affichés sur ${formatNombre(total)}`}
             />
+            {sansFiltre ? (
+              <div className={classes.pagination}>
+                <Pagination
+                  page={liste.page}
+                  total={liste.totalPages}
+                  hrefFor={pageHref}
+                  label={`Pages de la liste des ${config.pluriel}`}
+                />
+              </div>
+            ) : null}
           </>
-        ) : null}
+        )}
       </section>
 
       {filtres.comparer.length > 0 ? (
         <SelectionComparaison
           chambre={chambre}
           slugs={filtres.comparer}
-          connus={page?.items ?? []}
+          connus={parlementaires}
           onChange={choisir}
         />
       ) : null}

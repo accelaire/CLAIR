@@ -48,7 +48,7 @@ export const Defaut: Story = {
       "Groupes parlementaires",
     );
     const cartes = within(await ecran.findByRole("list", { name: "Groupes, Assemblée nationale" }));
-    await expect(cartes.getByRole("link", { name: /Groupe bis des jardiniers/ })).toHaveAttribute(
+    await expect(cartes.getByRole("link", { name: "GBIS" })).toHaveAttribute(
       "href",
       "/groupes/assemblee/gbis",
     );
@@ -73,9 +73,7 @@ export const Recherche: Story = {
   args: { params: { search: "senatorial" } },
   play: async ({ canvasElement }) => {
     const liste = await within(canvasElement).findByRole("list", { name: "Groupes, Sénat" });
-    await expect(
-      within(liste).getByRole("link", { name: /Groupe sénatorial/ }),
-    ).toBeInTheDocument();
+    await expect(within(liste).getByRole("link", { name: "GSEN" })).toBeInTheDocument();
   },
 };
 
@@ -92,9 +90,12 @@ export const Vide: Story = {
   args: { params: { search: "introuvable" } },
   play: async ({ canvasElement }) => {
     const ecran = within(canvasElement);
-    await expect(await ecran.findByText("Aucun groupe trouvé")).toBeInTheDocument();
-    await userEvent.click(ecran.getByRole("button", { name: "Voir tous les groupes" }));
-    await expect(navigate).toHaveBeenCalledWith(PATH);
+    await expect(
+      await ecran.findByText("Aucun groupe trouvé pour cette recherche."),
+    ).toBeInTheDocument();
+    // Comme apps/web, pas de bouton : on vide le champ de recherche.
+    await userEvent.clear(ecran.getByRole("searchbox", { name: "Rechercher un groupe" }));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(PATH));
   },
 };
 

@@ -1,4 +1,4 @@
-import type { Chambre } from "./common.ts";
+import type { ChambreScrutin } from "./common.ts";
 
 /** Sort d'un scrutin tel que l'écrit l'API (« adopté », « rejeté »…). */
 export type SortScrutin = string;
@@ -7,7 +7,7 @@ export type SortScrutin = string;
 export type ScrutinListItem = {
   id: string;
   numero: number;
-  chambre: Chambre;
+  chambre: ChambreScrutin;
   session: string | null;
   legislature: number | null;
   date: string;

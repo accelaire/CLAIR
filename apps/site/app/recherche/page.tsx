@@ -15,7 +15,7 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 export const metadata: Metadata = {
   title: "Recherche",
   description:
-    "Recherchez sur CLAIR.vote des parlementaires, groupes, commissions, scrutins, sujets, lobbyistes et dossiers législatifs.",
+    "Recherchez sur CLAIR.vote des parlementaires, des membres du Gouvernement, des gouvernements, groupes, commissions, scrutins, sujets, lobbyistes, dossiers législatifs et pétitions.",
   alternates: { canonical: "/recherche" },
 };
 

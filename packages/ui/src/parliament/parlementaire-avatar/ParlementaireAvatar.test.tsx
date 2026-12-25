@@ -10,9 +10,18 @@ describe("ParlementaireAvatar", () => {
     expect(getByRole("img", { name: "Camille Exemple" })).toBeInTheDocument();
   });
 
-  it("affiche les initiales sans photo", () => {
-    const { getByRole, getByText } = renderWithProviders(
+  it("montre une icône sans photo, sans perdre le nom", () => {
+    const { getByRole, queryByText } = renderWithProviders(
       <ParlementaireAvatar nom="Camille Exemple" />,
+    );
+    const avatar = getByRole("img", { name: "Camille Exemple" });
+    expect(avatar.querySelector("svg")).not.toBeNull();
+    expect(queryByText("CE")).toBeNull();
+  });
+
+  it("affiche les initiales sans photo, au choix", () => {
+    const { getByRole, getByText } = renderWithProviders(
+      <ParlementaireAvatar nom="Camille Exemple" repli="initiales" />,
     );
     expect(getByRole("img", { name: "Camille Exemple" })).toBeInTheDocument();
     expect(getByText("CE")).toBeInTheDocument();

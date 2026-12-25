@@ -50,6 +50,13 @@ const meta = {
       description: "Onglet actif au premier rendu (mode non contrôlé).",
       table: { category: "État" },
     },
+    variant: {
+      description:
+        "Dessin de la barre : `barre` (icône et compteur en pastille), `souligne` (fiche d'un parlementaire) ou `compact` (compteur entre parenthèses, dossiers).",
+      control: "inline-radio",
+      options: ["barre", "souligne", "compact"],
+      table: { category: "Apparence", defaultValue: { summary: "barre" } },
+    },
     onChange: { description: "Appelé au changement d'onglet.", table: { category: "Événements" } },
   },
   parameters: {
@@ -140,6 +147,22 @@ export const CompteurTexte: Story = {
     await expect(onglet).toHaveAccessibleName(/3 recours au 49\.3, 13 motions de censure/);
   },
 };
+
+/** Libellés espacés et soulignés, sans icône : la fiche d'un député ou d'un sénateur. */
+export const Souligne: Story = {
+  args: {
+    variant: "souligne",
+    items: [
+      { value: "votes", label: "Votes récents", content: <p>Votes de Camille Exemple.</p> },
+      { value: "interventions", label: "Interventions", content: <p>Interventions.</p> },
+      { value: "amendements", label: "Amendements", content: <p>Amendements.</p> },
+    ],
+    label: "Activité de Camille Exemple",
+  },
+};
+
+/** Onglets bas, compteur entre parenthèses : la page d'un dossier. */
+export const Compact: Story = { args: { variant: "compact" } };
 
 export const Mobile: Story = { globals: { viewport: { value: "xs" } } };
 

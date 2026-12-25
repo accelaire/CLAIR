@@ -64,11 +64,6 @@
   color: var(--clair-texte-mention);
 }
 
-[data-marge].texteMention,
-[data-marge].ligneFamille {
-  margin-top: var(--clair-espacement-3v);
-}
-
 .lienSource {
   color: var(--clair-texte-action);
   text-decoration: underline;
@@ -97,16 +92,13 @@
   border: var(--clair-trait-defaut);
   border-radius: var(--clair-rayon-md);
   background: var(--clair-fond-surface);
-  font-weight: var(--clair-texte-h6-graisse);
+  font-weight: 500;
   color: var(--clair-texte-defaut);
 }
 
 /* Blocs */
 .bloc,
 .carte {
-  display: flex;
-  flex-direction: column;
-  gap: var(--clair-espacement-3v);
   min-width: 0;
   padding: calc(var(--clair-espacement-1v) * 5);
   border: var(--clair-trait-defaut);
@@ -114,8 +106,33 @@
   background: var(--clair-fond-surface);
 }
 
-.bloc {
-  gap: var(--clair-espacement-6v);
+.bloc > * + * {
+  margin-top: var(--clair-espacement-6v);
+}
+
+.bloc[data-serre] > * + * {
+  margin-top: var(--clair-espacement-4v);
+}
+
+/* Marges du haut des éléments d'une carte (`mt-*` de l'actuel). */
+.carte > .marge1 {
+  margin-top: var(--clair-espacement-1v);
+}
+
+.carte > .marge2 {
+  margin-top: var(--clair-espacement-2v);
+}
+
+.carte > .marge3 {
+  margin-top: var(--clair-espacement-3v);
+}
+
+.carte > .marge4 {
+  margin-top: var(--clair-espacement-4v);
+}
+
+.carte > .marge5 {
+  margin-top: calc(var(--clair-espacement-1v) * 5);
 }
 
 .blocEntete {
@@ -170,12 +187,14 @@
 .compteurTotal {
   font-size: var(--clair-texte-lg-taille);
   color: var(--clair-texte-mention);
+  line-height: var(--clair-texte-lg-interligne);
 }
 
 .compteurLibelle {
   margin: var(--clair-espacement-1v) 0 0;
   font-size: var(--clair-texte-sm-taille);
   color: var(--clair-texte-mention);
+  line-height: var(--clair-texte-sm-interligne);
 }
 
 .barreEtats {
@@ -243,7 +262,8 @@
 
 .segmentEtat[data-statut="pas_ouvert"],
 .carreEtat[data-statut="pas_ouvert"] {
-  border: var(--clair-trait-epaisseur) dashed var(--clair-bordure-forte);
+  border: var(--clair-trait-epaisseur) dashed
+    color-mix(in srgb, var(--clair-texte-mention) 60%, transparent);
   background: transparent;
 }
 
@@ -258,6 +278,8 @@
   margin: 0;
   padding: 0;
   list-style: none;
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
 }
 
 .boutonEtat {
@@ -301,8 +323,9 @@
 .detailTitre {
   margin: 0;
   font-size: var(--clair-texte-xs-taille);
-  font-weight: var(--clair-texte-h6-graisse);
+  font-weight: 500;
   color: var(--clair-texte-defaut);
+  line-height: var(--clair-texte-xs-interligne);
 }
 
 .detailListe {
@@ -323,6 +346,7 @@
   font-size: var(--clair-texte-xs-taille);
   color: var(--clair-texte-defaut);
   text-decoration: none;
+  line-height: var(--clair-texte-xs-interligne);
 }
 
 a.puce:hover {
@@ -333,6 +357,7 @@ a.puce:hover {
   margin: 0;
   font-size: var(--clair-texte-xs-taille);
   color: var(--clair-texte-mention);
+  line-height: var(--clair-texte-xs-interligne);
 }
 
 /* Déroulé de la journée et jalons */
@@ -344,6 +369,7 @@ a.puce:hover {
 .derouleTitre {
   margin: 0 0 var(--clair-espacement-3v);
   font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
 }
 
 .etapes,
@@ -389,7 +415,8 @@ a.puce:hover {
   width: var(--clair-espacement-3v);
   height: var(--clair-espacement-3v);
   flex-shrink: 0;
-  border: calc(var(--clair-trait-epaisseur) * 2) solid var(--clair-bordure-forte);
+  border: calc(var(--clair-trait-epaisseur) * 2) solid
+    color-mix(in srgb, var(--clair-texte-mention) 50%, transparent);
   border-radius: var(--clair-rayon-pilule);
 }
 
@@ -417,10 +444,19 @@ a.puce:hover {
   font-size: var(--clair-texte-sm-taille);
   font-weight: var(--clair-texte-h6-graisse);
   color: var(--clair-texte-defaut);
+  line-height: var(--clair-texte-sm-interligne);
 }
 
 .etape[data-etat="a_venir"] .etapeHeure {
   color: var(--clair-texte-mention);
+}
+
+.jalons .etape[data-etat="a_venir"] .etapeHeure {
+  color: var(--clair-texte-defaut);
+}
+
+.jalons .etape[data-etat="a_venir"] .etapePoint {
+  border-color: color-mix(in srgb, var(--clair-texte-mention) 60%, transparent);
 }
 
 .etapeLibelle {
@@ -443,8 +479,9 @@ a.puce:hover {
 
 .figcaption {
   font-size: var(--clair-texte-sm-taille);
-  font-weight: var(--clair-texte-h6-graisse);
+  font-weight: 500;
   color: var(--clair-texte-defaut);
+  line-height: var(--clair-texte-sm-interligne);
 }
 
 .figcaptionNote {
@@ -474,6 +511,7 @@ a.puce:hover {
   list-style: none;
   font-size: var(--clair-texte-xs-taille);
   color: var(--clair-texte-mention);
+  line-height: var(--clair-texte-xs-interligne);
 }
 
 .horsArc li {
@@ -502,7 +540,8 @@ a.puce:hover {
 }
 
 .point[data-vide] {
-  border: var(--clair-trait-epaisseur) solid var(--clair-bordure-forte);
+  border: var(--clair-trait-epaisseur) solid
+    color-mix(in srgb, var(--clair-texte-mention) 60%, transparent);
 }
 
 .familleLigne {
@@ -541,27 +580,43 @@ a.puce:hover {
 
 .tableau th,
 .tableau td {
-  padding: calc(var(--clair-espacement-1v) * 2.5) 0;
-  border-bottom: var(--clair-trait-defaut);
+  padding: calc(var(--clair-espacement-1v) * 2.5) 1px;
   text-align: left;
   font-weight: var(--clair-texte-sm-graisse);
-  vertical-align: top;
+  vertical-align: middle;
 }
 
 .tableau thead th {
   padding-block: var(--clair-espacement-2v);
   font-size: var(--clair-texte-xs-taille);
-  font-weight: var(--clair-texte-h6-graisse);
+  font-weight: 500;
   color: var(--clair-texte-mention);
+  line-height: var(--clair-texte-xs-interligne);
 }
 
-.tableau tbody tr:last-child th,
-.tableau tbody tr:last-child td {
+.tableau tr {
+  border-bottom: var(--clair-trait-defaut);
+}
+
+.tableau tbody tr:last-child {
   border-bottom: 0;
 }
 
+.tableau td.fort {
+  font-weight: 600;
+}
+
+.tableau[data-listes] .nomListe {
+  line-height: 1.375;
+}
+
+.tableau [data-numerique] .etiquette {
+  padding-inline: calc(var(--clair-espacement-1v) * 1.5);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+}
+
 .tableau [data-numerique] {
-  padding-left: var(--clair-espacement-2v);
   text-align: right;
   white-space: nowrap;
 }
@@ -570,10 +625,30 @@ a.puce:hover {
   white-space: normal;
 }
 
-@media (min-width: 640px) {
-  .tableau [data-numerique] {
-    padding-left: var(--clair-espacement-4v);
-  }
+.tableau thead th[data-insecable] {
+  white-space: nowrap;
+}
+
+.tableau[data-dense] th,
+.tableau[data-dense] td {
+  padding-block: calc(var(--clair-espacement-1v) * 1.5);
+}
+
+.tableau[data-largeur-min] tbody th,
+.tableau[data-largeur-min] tbody td {
+  padding-block: var(--clair-espacement-2v);
+}
+
+.tableau[data-largeur-min] tbody th {
+  padding-right: var(--clair-espacement-3v);
+}
+
+.tableau[data-largeur-min] [data-numerique] {
+  padding-left: var(--clair-espacement-3v);
+}
+
+.tableau [data-retrait] {
+  padding-left: var(--clair-espacement-4v);
 }
 
 .colRang {
@@ -595,7 +670,7 @@ a.puce:hover {
 
 .nomListe {
   display: block;
-  font-weight: var(--clair-texte-h6-graisse);
+  font-weight: 500;
   color: var(--clair-texte-defaut);
 }
 
@@ -631,27 +706,31 @@ a.puce:hover {
 .moyenneValeur {
   font-size: var(--clair-texte-xs-taille);
   font-weight: var(--clair-texte-h6-graisse);
+  line-height: var(--clair-texte-xs-interligne);
 }
 
 .moyenneRang {
-  font-size: var(--clair-texte-xs-taille);
+  font-size: 10px;
 }
 
 .moyenneSuivante {
   padding: calc(var(--clair-espacement-1v) / 2) calc(var(--clair-espacement-1v) * 1.5);
-  border: var(--clair-trait-epaisseur) dashed var(--clair-bordure-forte);
+  border: var(--clair-trait-epaisseur) dashed
+    color-mix(in srgb, var(--clair-texte-defaut) 60%, transparent);
   border-radius: var(--clair-rayon-sm);
   font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
 }
 
 /* Liste en tête, élus */
 .surtitre {
   margin: 0;
   font-size: var(--clair-texte-xs-taille);
-  font-weight: var(--clair-texte-h6-graisse);
+  font-weight: 500;
   letter-spacing: 0.025em;
   text-transform: uppercase;
   color: var(--clair-texte-mention);
+  line-height: var(--clair-texte-xs-interligne);
 }
 
 .ligneFamille {
@@ -670,10 +749,14 @@ a.puce:hover {
   border-radius: var(--clair-rayon-pilule);
 }
 
+.titreListe + .texteMention {
+  margin-top: calc(var(--clair-espacement-1v) / 2);
+}
+
 .titreListe {
   margin: 0;
   font-size: var(--clair-texte-h4-taille);
-  line-height: var(--clair-texte-h4-interligne);
+  line-height: 1.375;
   font-weight: var(--clair-texte-h4-graisse);
   color: var(--clair-texte-titre);
 }
@@ -683,7 +766,6 @@ a.puce:hover {
   flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--clair-espacement-2v) var(--clair-espacement-6v);
-  margin-top: var(--clair-espacement-1v);
 }
 
 .grandChiffre {
@@ -716,7 +798,8 @@ a.puce:hover {
 }
 
 .pointSiege[data-vide] {
-  border: var(--clair-trait-epaisseur) solid var(--clair-bordure-forte);
+  border: var(--clair-trait-epaisseur) solid
+    color-mix(in srgb, var(--clair-texte-mention) 60%, transparent);
 }
 
 .points {
@@ -724,7 +807,7 @@ a.puce:hover {
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--clair-espacement-1v);
-  max-width: calc(var(--clair-espacement-4v) * 5.5);
+  max-width: 88px;
 }
 
 .elus {
@@ -756,6 +839,7 @@ a.puce:hover {
   border-radius: var(--clair-rayon-pilule);
   font-size: var(--clair-texte-sm-taille);
   font-weight: var(--clair-texte-h6-graisse);
+  line-height: var(--clair-texte-sm-interligne);
 }
 
 .eluTexte {
@@ -773,22 +857,24 @@ a.puce:hover {
 }
 
 .etiquette {
-  display: inline-block;
+  display: inline;
   margin-left: calc(var(--clair-espacement-1v) * 1.5);
-  padding: calc(var(--clair-espacement-1v) / 2) calc(var(--clair-espacement-1v) * 1.5);
+  padding: calc(var(--clair-espacement-1v) / 2) var(--clair-espacement-1v);
   border-radius: var(--clair-rayon-sm);
-  font-size: var(--clair-texte-xs-taille);
-  line-height: var(--clair-texte-xs-interligne);
-  font-weight: var(--clair-texte-h6-graisse);
+  font-size: 11px;
+  line-height: inherit;
+  font-weight: 500;
 }
 
 .eluNom .etiquette {
   margin-left: 0;
+  padding: calc(var(--clair-espacement-1v) / 2) calc(var(--clair-espacement-1v) * 1.5);
+  line-height: 16.5px;
 }
 
 .etiquette[data-ton="info"] {
-  background: var(--clair-statut-info-fond);
-  color: var(--clair-statut-info);
+  background: color-mix(in srgb, var(--clair-fond-action) 10%, transparent);
+  color: var(--clair-texte-action);
 }
 
 .etiquette[data-ton="contour"] {
@@ -811,13 +897,17 @@ a.puce:hover {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--clair-espacement-4v);
-  margin: var(--clair-espacement-1v) 0 0;
+  margin: 0;
 }
 
 @media (min-width: 640px) {
   .participation[data-large] {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
+}
+
+.carte > .elus {
+  margin-top: var(--clair-espacement-3v);
 }
 
 .participation > div,
@@ -869,7 +959,7 @@ a.puce:hover {
 .titreCarte {
   margin: 0;
   font-size: var(--clair-texte-md-taille);
-  line-height: var(--clair-texte-sm-interligne);
+  line-height: 1.375;
   font-weight: var(--clair-texte-h6-graisse);
   color: var(--clair-texte-titre);
 }
@@ -877,6 +967,7 @@ a.puce:hover {
 .resumeListe {
   margin: var(--clair-espacement-1v) 0 0;
   font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
 }
 
 .candidatsListe,
@@ -907,6 +998,7 @@ a.puce:hover {
   text-align: right;
   font-size: var(--clair-texte-xs-taille);
   color: var(--clair-texte-mention);
+  line-height: var(--clair-texte-xs-interligne);
 }
 
 .candidatTexte {
@@ -930,8 +1022,9 @@ a.puce:hover {
   align-items: center;
   gap: var(--clair-espacement-2v);
   margin-block: var(--clair-espacement-1v);
-  font-size: var(--clair-texte-xs-taille);
+  font-size: 11px;
   color: var(--clair-texte-mention);
+  line-height: 16.5px;
 }
 
 .flottaison > span {
@@ -960,6 +1053,7 @@ a.puce:hover {
   border: var(--clair-trait-defaut);
   border-radius: var(--clair-rayon-md);
   font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
 }
 
 .repli[open] .repliBouton {
@@ -999,6 +1093,7 @@ a.puce:hover {
   font-size: var(--clair-texte-sm-taille);
   color: var(--clair-texte-mention);
   cursor: pointer;
+  line-height: var(--clair-texte-sm-interligne);
 }
 
 .segmentBouton:hover {
@@ -1008,7 +1103,7 @@ a.puce:hover {
 .segmentBouton[aria-pressed="true"] {
   background: var(--clair-fond-page);
   box-shadow: var(--clair-ombre-sm);
-  font-weight: var(--clair-texte-h6-graisse);
+  font-weight: 500;
   color: var(--clair-texte-defaut);
 }
 
@@ -1021,6 +1116,7 @@ a.puce:hover {
   list-style: none;
   font-size: var(--clair-texte-xs-taille);
   color: var(--clair-texte-mention);
+  line-height: var(--clair-texte-xs-interligne);
 }
 
 .legendeFamilles li {
@@ -1055,7 +1151,6 @@ a.puce:hover {
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--clair-espacement-3v);
-  height: 100%;
   padding: var(--clair-espacement-3v);
   border: var(--clair-trait-defaut);
   border-radius: var(--clair-rayon-lg);
@@ -1084,15 +1179,13 @@ a.vignette:focus-visible {
 }
 
 .vignetteTexte {
-  display: flex;
   min-width: 0;
-  flex-direction: column;
-  gap: calc(var(--clair-espacement-1v) / 2);
 }
 
 .vignetteNom {
-  font-weight: var(--clair-texte-h6-graisse);
-  line-height: var(--clair-texte-sm-interligne);
+  font-weight: 500;
+  line-height: 1.375;
+  display: block;
 }
 
 .pastilleEtat {
@@ -1102,6 +1195,7 @@ a.vignette:focus-visible {
   font-size: var(--clair-texte-xs-taille);
   line-height: var(--clair-texte-xs-interligne);
   color: var(--clair-texte-mention);
+  margin-top: calc(var(--clair-espacement-1v) / 2);
 }
 
 .pastilleEtat[data-connue] {
@@ -1117,7 +1211,7 @@ a.vignette:focus-visible {
   justify-content: center;
   border: var(--clair-trait-epaisseur) solid currentColor;
   border-radius: var(--clair-rayon-pilule);
-  font-size: calc(var(--clair-texte-xs-taille) * 0.75);
+  font-size: 9px;
   font-weight: var(--clair-texte-h1-graisse);
   line-height: 1;
 }
@@ -1167,4 +1261,69 @@ a.vignette:focus-visible {
   .vignette {
     transition: none;
   }
+}
+
+/* Liens : sans soulignement au repos, comme l'actuel. */
+.lien {
+  color: var(--clair-texte-action);
+  text-decoration: none;
+}
+
+.candidatNom > .lien {
+  font-weight: 500;
+}
+
+.lien:hover {
+  text-decoration: underline;
+}
+
+.lien:focus-visible {
+  outline: var(--clair-focus-contour);
+  outline-offset: var(--clair-focus-decalage);
+}
+
+/* Lien pris dans une phrase : trait discret, la couleur ne suffit pas (WCAG 1.4.1). */
+.lien[data-phrase] {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+}
+
+.moyen {
+  font-weight: 500;
+  color: var(--clair-texte-defaut);
+}
+
+.nomRepli {
+  display: block;
+  font-weight: 600;
+  line-height: 1.375;
+  color: var(--clair-texte-defaut);
+}
+
+.tri {
+  height: 33px;
+  padding: calc(var(--clair-espacement-1v) * 1.5) var(--clair-espacement-3v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: var(--clair-fond-page);
+  font: inherit;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  color: var(--clair-texte-defaut);
+}
+
+.tri:focus-visible {
+  outline: var(--clair-focus-contour);
+  outline-offset: var(--clair-focus-decalage);
+}
+
+.ligneFamille[data-serre] {
+  gap: var(--clair-espacement-2v);
+}
+
+.grille {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-4v);
+  min-width: 0;
 }

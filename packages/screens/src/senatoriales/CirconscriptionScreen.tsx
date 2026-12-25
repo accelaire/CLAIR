@@ -2,7 +2,7 @@
 
 import { useApiQuery } from "@clair/api-client";
 import type { ListeCandidats, ListeSortants, ResultatsCirconscription } from "@clair/data";
-import { Container, ErrorState, Link, LoadingState, useNavigation } from "@clair/ui";
+import { Container, ErrorState, LoadingState, useNavigation } from "@clair/ui";
 import { ArrowLeft, Info } from "lucide-react";
 import type { ScreenProps } from "../shared/types.ts";
 import { EncartSoutien } from "./composants/EncartSoutien.tsx";
@@ -55,7 +55,7 @@ export const CirconscriptionScreen = ({
   resultats = null,
   maintenant: maintenantIso,
 }: CirconscriptionScreenProps) => {
-  const { Link: RouterLink } = useNavigation();
+  const { Link } = useNavigation();
   const { code, nom, nbSieges } = circonscription;
   const sortantsQuery = useApiQuery<ListeSortants>(
     "/senatoriales/2026/sortants",
@@ -99,10 +99,10 @@ export const CirconscriptionScreen = ({
 
   return (
     <Container className={classes.page} data-serre>
-      <RouterLink href="/senatoriales-2026" className={classes.retour}>
+      <Link href="/senatoriales-2026" className={classes.retour}>
         <ArrowLeft aria-hidden="true" />
         Sénatoriales du 27 septembre 2026
-      </RouterLink>
+      </Link>
 
       <div className={classes.enteteSerre}>
         <h1 className={classes.h1} data-taille="fiche">
@@ -307,7 +307,7 @@ export const CirconscriptionScreen = ({
       </section>
 
       <div className={classes.pied}>
-        <Link href="/senatoriales-2026">
+        <Link href="/senatoriales-2026" className={classes.lienDiscret}>
           Voir les {nbCirconscriptions} départements concernés par le renouvellement
         </Link>
       </div>

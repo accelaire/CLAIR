@@ -1,12 +1,12 @@
 "use client";
 
 import type { ScrutinListItem } from "@clair/data";
-import { Calendar, Tag } from "lucide-react";
+import { Calendar, CircleCheckBig, CircleX, Tag } from "lucide-react";
+import type { ReactNode } from "react";
 import { Badge } from "../../core/badge/Badge.tsx";
 import { Card, type CardHeading } from "../../core/card/Card.tsx";
 import { ChambreBadge } from "../../core/chambre-badge/ChambreBadge.tsx";
-import { StatutBadge } from "../../core/statut-badge/StatutBadge.tsx";
-import { parseStatut } from "../../core/statut-badge/statuts.ts";
+import { parseStatut, STATUTS, type Statut } from "../../core/statut-badge/statuts.ts";
 import { Quand } from "../../lib/dates.tsx";
 import { libelleThematique } from "../../lib/thematiques.ts";
 import classes from "./ScrutinCard.module.css";
@@ -30,7 +30,7 @@ export type ScrutinCardProps = {
   /** Adresse du scrutin : le titre est l'unique lien de la carte. */
   href: string;
   /**
-   * Période qui désambiguïse le numéro (« Session 2025-2026 », « 17e législature ») :
+   * Période qui désambiguïse le numéro (« 2025-2026 », « XVIIe ») :
    * il est réinitialisé à chaque session au Sénat et à chaque législature à l'Assemblée.
    */
   periode?: string | null;
@@ -39,8 +39,8 @@ export type ScrutinCardProps = {
 };
 
 const TYPES_VOTE: Record<string, string> = {
-  solennel: "Vote solennel",
-  ordinaire: "Vote ordinaire",
+  solennel: "Solennel",
+  ordinaire: "Ordinaire",
   motion: "Motion",
 };
 
@@ -52,11 +52,16 @@ const SEUIL_IMPORTANT = 4;
 
 const nombre = new Intl.NumberFormat("fr-FR");
 
+const ICONES_SORT: Partial<Record<Statut, ReactNode>> = {
+  adopte: <CircleCheckBig />,
+  rejete: <CircleX />,
+};
+
 /**
- * Carte d'un scrutin : numéro, chambre, sort (adopté, rejeté) en badge texte près du titre, titre
- * (lien vers le scrutin, coupé à deux lignes à l'écran mais lu en entier), puis date, mode,
- * thématiques (trois au plus) et résultat chiffré en texte (pour, contre, abstention) sur une ligne.
- * Remplace `scrutins/ScrutinListCard.tsx` de apps/web.
+ * Carte d'un scrutin : numéro, chambre et période, titre (lien vers le scrutin, coupé à deux
+ * lignes à l'écran mais lu en entier), date, mode et thématiques (trois au plus) ; à droite, les
+ * voix (pour, contre, abstention) et le sort en badge. Même disposition que
+ * `scrutins/ScrutinListCard.tsx` de apps/web.
  */
 export const ScrutinCard = ({
   scrutin,
@@ -76,11 +81,12 @@ export const ScrutinCard = ({
       as={as}
       titleAs={titleAs}
       href={href}
+      className={classes.carte}
       title={<span className={classes.titre}>{scrutin.titre}</span>}
       eyebrow={
         <>
-          <span className={classes.numero}>Scrutin n° {scrutin.numero}</span>
-          <ChambreBadge chambre={scrutin.chambre} short size="sm" />
+          <span className={classes.numero}>Scrutin n°{scrutin.numero}</span>
+          <ChambreBadge chambre={scrutin.chambre} size="sm" />
           {periode ? (
             <Badge tone="neutre" size="sm">
               {periode}
@@ -88,62 +94,66 @@ export const ScrutinCard = ({
           ) : null}
           {important ? (
             <Badge tone="avertissement" size="sm">
-              Important · calculé par CLAIR
+              Important
+              <span className="clair-visually-hidden">, classement calculé par CLAIR</span>
             </Badge>
           ) : null}
-          {/* Le sort remonte près du titre, comme dans apps/web : on le lit d'un coup d'œil. */}
-          <span className={classes.sort}>
-            {statut ? (
-              <StatutBadge statut={statut} size="sm" />
-            ) : (
-              <Badge tone="neutre" size="sm">
-                {scrutin.sort}
-              </Badge>
-            )}
-          </span>
         </>
       }
     >
-      <div className={classes.content}>
-        <p className={classes.meta}>
-          <span className={classes.date}>
-            <Calendar className={classes.icon} aria-hidden="true" />
-            <Quand iso={scrutin.date} />
-          </span>
-          {typeVote ? <span>{typeVote}</span> : null}
-          {tags.length > 0 ? (
-            <span className={classes.date}>
-              <Tag className={classes.icon} aria-hidden="true" />
-              <span>
-                <span className="clair-visually-hidden">Thématiques : </span>
-                {tags.slice(0, TAGS_MAX).map(libelleThematique).join(", ")}
-                {autresTags > 0 ? (
-                  <>
-                    {" "}
-                    <span aria-hidden="true">+{autresTags}</span>
-                    <span className="clair-visually-hidden">
-                      {` et ${autresTags} autre${autresTags > 1 ? "s" : ""}`}
-                    </span>
-                  </>
-                ) : null}
-              </span>
+      <p className={classes.meta}>
+        <span className={classes.item}>
+          <Calendar className={classes.icon} aria-hidden="true" />
+          <Quand iso={scrutin.date} />
+        </span>
+        {typeVote ? <span className={classes.type}>{typeVote}</span> : null}
+        {tags.length > 0 ? (
+          <span className={classes.item}>
+            <Tag className={classes.iconTag} aria-hidden="true" />
+            <span>
+              <span className="clair-visually-hidden">Thématiques : </span>
+              {tags.slice(0, TAGS_MAX).map(libelleThematique).join(", ")}
+              {autresTags > 0 ? (
+                <>
+                  {" "}
+                  <span aria-hidden="true">+{autresTags}</span>
+                  <span className="clair-visually-hidden">
+                    {` et ${autresTags} autre${autresTags > 1 ? "s" : ""}`}
+                  </span>
+                </>
+              ) : null}
             </span>
-          ) : null}
-        </p>
+          </span>
+        ) : null}
+      </p>
+      <div className={classes.resultat}>
         <dl className={classes.counts}>
-          <div className={classes.count}>
-            <dt>Pour</dt>
-            <dd className="clair-chiffres">{nombre.format(scrutin.nombrePour)}</dd>
+          <div className={classes.pour}>
+            <dt className="clair-visually-hidden">Pour</dt>
+            <dd>
+              <CircleCheckBig aria-hidden="true" />
+              {nombre.format(scrutin.nombrePour)}
+            </dd>
           </div>
-          <div className={classes.count}>
-            <dt>Contre</dt>
-            <dd className="clair-chiffres">{nombre.format(scrutin.nombreContre)}</dd>
+          <div className={classes.contre}>
+            <dt className="clair-visually-hidden">Contre</dt>
+            <dd>
+              <CircleX aria-hidden="true" />
+              {nombre.format(scrutin.nombreContre)}
+            </dd>
           </div>
-          <div className={classes.count}>
-            <dt>Abstention</dt>
-            <dd className="clair-chiffres">{nombre.format(scrutin.nombreAbstention)}</dd>
+          <div className={classes.abstention}>
+            <dt className="clair-visually-hidden">Abstention</dt>
+            <dd>{nombre.format(scrutin.nombreAbstention)} abs.</dd>
           </div>
         </dl>
+        {statut ? (
+          <Badge tone={STATUTS[statut].tone} icon={ICONES_SORT[statut]}>
+            {STATUTS[statut].label}
+          </Badge>
+        ) : (
+          <Badge tone="neutre">{scrutin.sort}</Badge>
+        )}
       </div>
     </Card>
   );

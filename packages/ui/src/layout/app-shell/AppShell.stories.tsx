@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, userEvent, waitFor, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { attendreFocusVisible } from "../../story-utils.ts";
 import { Footer } from "../footer/Footer.tsx";
 import { footerExemple } from "../footer/fixtures.ts";
@@ -53,55 +53,52 @@ export const Defaut: Story = {
   },
 };
 
-/**
- * Menu mobile : le bouton l'ouvre dans un tiroir, Échap le ferme et rend le focus au bouton ;
- * le bouton « fermer » du tiroir le ferme aussi.
- */
+/** Menu mobile : le bouton le déroule sous l'en-tête et le replie ; Échap rend le focus au bouton. */
 export const Mobile: Story = {
   globals: { viewport: { value: "xs" } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    const menu = () => canvas.queryByRole("navigation", { name: "Navigation principale (mobile)" });
     const burger = canvas.getByRole("button", { name: "Ouvrir le menu" });
     await expect(burger).toHaveAttribute("aria-expanded", "false");
 
-    // Ouverture au clavier : le tiroir (portail Mantine) est rendu hors du canevas.
+    // Ouverture au clavier.
     burger.focus();
     await userEvent.keyboard("{Enter}");
-    const tiroir = await screen.findByRole("dialog", { name: "Menu" });
     await expect(burger).toHaveAttribute("aria-expanded", "true");
     await expect(burger).toHaveAccessibleName("Fermer le menu");
-    const navigation = within(tiroir).getByRole("navigation", {
-      name: "Navigation principale (mobile)",
-    });
     await waitFor(() =>
-      expect(within(navigation).getByRole("link", { name: "Députés" })).toBeVisible(),
+      expect(
+        canvas.getByRole("navigation", { name: "Navigation principale (mobile)" }),
+      ).toBeVisible(),
     );
 
-    // Échap ferme le tiroir et rend le focus au bouton.
+    // Échap replie le menu et rend le focus au bouton.
     await userEvent.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Menu" })).toBeNull());
+    await waitFor(() => expect(menu()).toBeNull());
     await expect(burger).toHaveAttribute("aria-expanded", "false");
     await waitFor(() => expect(burger).toHaveFocus());
 
-    // Réouverture au clic, fermeture par le bouton du tiroir.
+    // Réouverture puis fermeture par le même bouton.
     await userEvent.click(burger);
-    const rouvert = await screen.findByRole("dialog", { name: "Menu" });
-    await userEvent.click(within(rouvert).getByRole("button", { name: "Fermer le menu" }));
-    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Menu" })).toBeNull());
+    await waitFor(() => expect(menu()).toBeVisible());
+    await userEvent.click(burger);
+    await waitFor(() => expect(menu()).toBeNull());
     await expect(burger).toHaveAccessibleName("Ouvrir le menu");
   },
 };
 
-/** Menu mobile laissé ouvert : le tiroir est vérifié par axe, bouton de fermeture compris. */
+/** Menu mobile laissé ouvert, pour que axe le vérifie. */
 export const MenuMobileOuvert: Story = {
   globals: { viewport: { value: "xs" } },
   play: async ({ canvasElement }) => {
-    await userEvent.click(within(canvasElement).getByRole("button", { name: "Ouvrir le menu" }));
-    const tiroir = await screen.findByRole("dialog", { name: "Menu" });
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Ouvrir le menu" }));
     await waitFor(() =>
-      expect(within(tiroir).getByRole("button", { name: "Fermer le menu" })).toBeVisible(),
+      expect(
+        canvas.getByRole("navigation", { name: "Navigation principale (mobile)" }),
+      ).toBeVisible(),
     );
-    await expect(within(tiroir).getByRole("link", { name: "Nous soutenir" })).toBeVisible();
   },
 };
 

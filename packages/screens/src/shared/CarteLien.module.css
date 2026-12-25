@@ -1,0 +1,49 @@
+/* Carte dont le seul lien (`.lien`) s'étend à toute la surface, pour les mises en page que Card ne porte pas. */
+.carte {
+  position: relative;
+  box-sizing: border-box;
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: var(--clair-fond-surface);
+  color: var(--clair-texte-defaut);
+  list-style: none;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.carte:hover {
+  border-color: var(--clair-fond-action);
+  box-shadow: var(--clair-ombre-md);
+}
+
+.carte:has(.lien:focus-visible) {
+  outline: var(--clair-focus-contour);
+  outline-offset: var(--clair-focus-decalage);
+}
+
+.carte .lien {
+  color: inherit;
+  text-decoration: none;
+}
+
+.carte .lien::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+/* biome-ignore-start lint/complexity/noImportantStyles: un seul anneau, celui de la carte, malgré le focus global en !important. */
+.carte .lien:focus-visible {
+  outline: none !important;
+}
+/* biome-ignore-end lint/complexity/noImportantStyles: fin. */
+
+.carte p,
+.carte dl,
+.carte dd,
+.carte h2,
+.carte h3 {
+  margin: 0;
+}

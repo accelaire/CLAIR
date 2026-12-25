@@ -11,9 +11,9 @@ const maintenant = new Date("2026-12-01T00:00:00.000Z");
 const hrefFor = (page: number) => `/commissions/${SLUG}?tab=historique&page=${page}`;
 
 describe("HistoriqueReunions : états", () => {
-  it("signale une erreur pour les séances de l'hémicycle", async () => {
+  it("signale une erreur", async () => {
     const { findByText } = renderScreen(
-      <HistoriqueReunions slug={SLUG} page={1} hrefFor={hrefFor} maintenant={maintenant} seances />,
+      <HistoriqueReunions slug={SLUG} page={1} hrefFor={hrefFor} maintenant={maintenant} />,
       {
         routes: {
           [CHEMIN]: () => {
@@ -22,21 +22,19 @@ describe("HistoriqueReunions : états", () => {
         },
       },
     );
-    expect(await findByText("Les séances passées n'ont pas pu être chargées.")).toBeInTheDocument();
+    expect(
+      await findByText("Les réunions passées n'ont pas pu être chargées."),
+    ).toBeInTheDocument();
   });
 
   it("dit quand aucune réunion passée n'est enregistrée", async () => {
     const { findByText } = renderScreen(
-      <HistoriqueReunions
-        slug={SLUG}
-        page={1}
-        hrefFor={hrefFor}
-        maintenant={maintenant}
-        seances={false}
-      />,
+      <HistoriqueReunions slug={SLUG} page={1} hrefFor={hrefFor} maintenant={maintenant} />,
       { routes: { [CHEMIN]: pageReunions([], 0) } },
     );
-    expect(await findByText("Aucune réunion passée enregistrée")).toBeInTheDocument();
+    expect(
+      await findByText("Aucune réunion passée enregistrée pour cette commission."),
+    ).toBeInTheDocument();
   });
 
   it("écrit la page au-delà de la première dans l'URL", () => {

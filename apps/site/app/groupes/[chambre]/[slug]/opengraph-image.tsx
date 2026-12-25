@@ -55,7 +55,7 @@ const Image = async ({ params }: { params: Params }) => {
             justifyContent: "center",
             fontSize: "32px",
             fontWeight: 700,
-            color: OG_COULEURS.titre,
+            color: OG_COULEURS.blanc,
           }}
         >
           {groupe.nom.slice(0, 2).toUpperCase()}

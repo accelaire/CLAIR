@@ -1,4 +1,5 @@
 import type { AgendaEvenement } from "./agenda.ts";
+import type { PetitionResume } from "./petitions.ts";
 
 /**
  * Réponse de `/homepage` : chiffres clés, dossiers récemment discutés et agenda des jours à venir.
@@ -18,6 +19,9 @@ export type HomepageStats = {
   actionsLobby: number;
   interventions: number;
   amendements: number;
+  /** Absents d'un cache rempli avant leur ajout. */
+  petitions?: number;
+  gouvernements?: number;
 };
 
 /** Dossier législatif récemment discuté. */
@@ -54,6 +58,8 @@ export type HomepageReunion = {
     nomCourt: string | null;
     chambre: string;
     organeRef: string | null;
+    /** Nature de l'organe ; absente d'un cache écrit avant son ajout. */
+    type?: string | null;
   } | null;
 };
 
@@ -69,6 +75,8 @@ export type HomepageUpcoming = {
 export type HomepageResponse = {
   stats: HomepageStats;
   trendingDossiers: HomepageDossier[];
+  /** Dernières pétitions à franchir une étape ; absent d'un cache rempli avant son ajout. */
+  petitionsAuParlement?: PetitionResume[];
   /** Fin de la dernière synchronisation réussie. */
   lastUpdate: string | null;
   upcoming: HomepageUpcoming | null;

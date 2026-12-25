@@ -9,10 +9,7 @@ import {
 } from "@clair/data";
 import {
   type ActiveFilter,
-  Badge,
-  Button,
   buildHref,
-  Card,
   ChambreBadge,
   Container,
   EmptyState,
@@ -20,13 +17,13 @@ import {
   FilterBar,
   Link,
   LoadingState,
-  PageHeader,
   SearchInput,
   useNavigation,
 } from "@clair/ui";
 import { Checkbox, NativeSelect } from "@mantine/core";
-import { ChevronDown } from "lucide-react";
-import { useState } from "react";
+import { Building2, Calendar, Users } from "lucide-react";
+import carte from "../shared/CarteLien.module.css";
+import { EnTeteIcone } from "../shared/EnTeteIcone.tsx";
 import { ChambreSelect } from "../shared/filtres/ChambreSelect.tsx";
 import type { ScreenProps } from "../shared/types.ts";
 import classes from "./CommissionsListeScreen.module.css";
@@ -70,32 +67,32 @@ const moisAnnee = (iso: string) =>
   );
 
 const CommissionCarte = ({ commission }: { commission: CommissionListItem }) => (
-  <Card
-    as="li"
-    titleAs="h3"
-    href={`/commissions/${encodeURIComponent(commission.slug)}`}
-    title={commission.nom}
-    eyebrow={
-      <>
-        <ChambreBadge chambre={commission.chambre} short size="sm" />
-        {commission.actif ? null : <Badge size="sm">Inactive</Badge>}
-      </>
-    }
-    footer={
-      commission.dateDebut ? (
-        <span className={classes.mention}>Depuis {moisAnnee(commission.dateDebut)}</span>
-      ) : undefined
-    }
-  >
+  <li className={`${carte.carte} ${classes.carte}`}>
+    <div className={classes.carteTete}>
+      <h3 className={classes.carteTitre}>
+        <Link href={`/commissions/${encodeURIComponent(commission.slug)}`} className={carte.lien}>
+          {commission.nom}
+        </Link>
+      </h3>
+      <ChambreBadge chambre={commission.chambre} short size="sm" />
+    </div>
     {/* Toujours affiché, comme apps/web (décision du 14/11/2026), même quand c'est un code. */}
     {commission.nomCourt ? <p className={classes.nomCourt}>{commission.nomCourt}</p> : null}
     <p className={classes.chiffres}>
-      <span className="clair-chiffres">{commission.nbMembres.toLocaleString("fr-FR")}</span> membre
-      {commission.nbMembres > 1 ? "s" : ""} ·{" "}
-      <span className="clair-chiffres">{commission.nbReunions.toLocaleString("fr-FR")}</span>{" "}
-      réunion{commission.nbReunions > 1 ? "s" : ""}
+      <span>
+        <Users aria-hidden="true" />
+        {commission.nbMembres} membre{commission.nbMembres > 1 ? "s" : ""}
+      </span>
+      <span>
+        <Calendar aria-hidden="true" />
+        {commission.nbReunions} réunion{commission.nbReunions > 1 ? "s" : ""}
+      </span>
     </p>
-  </Card>
+    {commission.dateDebut ? (
+      <p className={classes.mention}>Depuis {moisAnnee(commission.dateDebut)}</p>
+    ) : null}
+    {commission.actif ? null : <p className={classes.inactive}>Inactive</p>}
+  </li>
 );
 
 /**
@@ -140,44 +137,30 @@ export const CommissionsListeScreen = ({
       : null,
   ].filter((filtre): filtre is ActiveFilter => filtre !== null);
 
-  const effacer = () => update({ search: "", chambre: "", type: "", historique: false });
-
   const commissions = query.data ? filtrer(pageOf(query.data).items, params.search) : [];
   const sections = parType(commissions);
 
-  // Sections repliées : seule la première (les commissions permanentes, quand il y en a) est
-  // ouverte par défaut ; une recherche ou un filtre de type ouvre tout ce qu'il reste.
-  const [choix, setChoix] = useState<Record<string, boolean>>({});
-  const toutOuvrir = params.search !== "" || params.type !== "";
-  const estOuvert = (type: string) => choix[type] ?? (toutOuvrir || sections[0]?.type === type);
-  const ouvrir = (type: string, ouvert: boolean) =>
-    setChoix((avant) => ({ ...avant, [type]: ouvert }));
-
   return (
     <Container className={classes.page}>
-      <PageHeader
-        breadcrumb={[{ label: "Accueil", href: "/" }, { label: "Commissions" }]}
-        title="Commissions parlementaires"
+      <EnTeteIcone
+        icone={<Building2 />}
+        titre="Commissions parlementaires"
         description={
           <>
-            <p className={classes.lead}>
-              {query.data
-                ? `${commissions.length.toLocaleString("fr-FR")} commission${commissions.length > 1 ? "s" : ""}`
-                : "—"}
-              {params.historique ? " (toutes, incl. passées)" : " actives"} — Assemblée nationale &
-              Sénat
-            </p>
-            <p className={classes.sources}>
-              Sources :{" "}
-              <Link href="https://data.assemblee-nationale.fr" external>
-                data.assemblee-nationale.fr
-              </Link>
-              ,{" "}
-              <Link href="https://data.senat.fr" external>
-                data.senat.fr
-              </Link>{" "}
-              · <Link href="/comprendre/commissions">Comprendre les commissions</Link>
-            </p>
+            {commissions.length > 0
+              ? `${commissions.length} commission${commissions.length > 1 ? "s" : ""}`
+              : "—"}
+            {params.historique ? " (toutes, incl. passées)" : " actives"} — Assemblée nationale &
+            Sénat
+          </>
+        }
+        sources={
+          <>
+            Source :{" "}
+            <Link href="https://data.assemblee-nationale.fr" external>
+              data.assemblee-nationale.fr
+            </Link>{" "}
+            · <Link href="/comprendre/commissions">Comprendre les commissions</Link>
           </>
         }
       />
@@ -214,7 +197,7 @@ export const CommissionsListeScreen = ({
         />
         <Checkbox
           className={classes.historique}
-          label="Inclure les organes passés"
+          label="Inclure les passées"
           checked={params.historique}
           onChange={(event) => update({ historique: event.currentTarget.checked })}
         />
@@ -222,10 +205,20 @@ export const CommissionsListeScreen = ({
 
       <section aria-label="Résultats" className={classes.results}>
         {query.isPending ? (
-          <LoadingState label="Chargement des commissions…" variant="skeleton" lines={6} />
+          <LoadingState label="Chargement des commissions…" variant="cards">
+            <div className={classes.grille}>
+              {Array.from({ length: 9 }, (_, index) => (
+                <div key={index} className={classes.fantome}>
+                  <span />
+                  <span />
+                  <span />
+                </div>
+              ))}
+            </div>
+          </LoadingState>
         ) : query.isError ? (
           <ErrorState
-            message="Les commissions n'ont pas pu être chargées. Vérifiez votre connexion puis réessayez."
+            message="Une erreur est survenue lors du chargement des commissions."
             onRetry={() => query.refetch()}
           />
         ) : sections.length > 0 ? (
@@ -236,65 +229,24 @@ export const CommissionsListeScreen = ({
               {params.historique ? " (actifs et passés)" : " actifs"}
               {aDesFiltres(params) ? " correspondant aux filtres" : ""}
             </p>
-            {sections.length > 1 ? (
-              <nav aria-labelledby="sommaire-types" className={classes.sommaire}>
-                <h2 id="sommaire-types" className={classes.sommaireTitre}>
-                  Types d'organes
-                </h2>
-                <ul className={classes.sommaireListe}>
-                  {sections.map(({ type, items }) => (
-                    <li key={type}>
-                      <a href={`#type-${type}`} onClick={() => ouvrir(type, true)}>
-                        {typeCommission(type).section}
-                      </a>{" "}
-                      <span className={classes.sectionCompte}>({items.length})</span>
-                    </li>
+            {sections.map(({ type, items }) => (
+              <section key={type} className={classes.section} aria-labelledby={`type-${type}`}>
+                <div className={classes.sectionTete}>
+                  <h2 id={`type-${type}`} className={classes.sectionTitre}>
+                    {typeCommission(type).section}
+                  </h2>
+                  <span className={classes.sectionCompte}>({items.length})</span>
+                </div>
+                <ul className={classes.grille}>
+                  {items.map((commission) => (
+                    <CommissionCarte key={commission.id} commission={commission} />
                   ))}
                 </ul>
-              </nav>
-            ) : null}
-            {sections.map(({ type, items }) => {
-              const ouvert = estOuvert(type);
-              return (
-                <section key={type} className={classes.section} aria-labelledby={`type-${type}`}>
-                  <h2 id={`type-${type}`} className={classes.sectionTitre}>
-                    <button
-                      type="button"
-                      className={classes.bascule}
-                      aria-expanded={ouvert}
-                      aria-controls={`liste-${type}`}
-                      onClick={() => ouvrir(type, !ouvert)}
-                    >
-                      <ChevronDown className={classes.chevron} aria-hidden="true" />
-                      {typeCommission(type).section}{" "}
-                      <span className={classes.sectionCompte}>({items.length})</span>
-                    </button>
-                  </h2>
-                  <ul id={`liste-${type}`} className={classes.grille} hidden={!ouvert}>
-                    {items.map((commission) => (
-                      <CommissionCarte key={commission.id} commission={commission} />
-                    ))}
-                  </ul>
-                </section>
-              );
-            })}
+              </section>
+            ))}
           </>
         ) : (
-          <EmptyState
-            title="Aucune commission trouvée"
-            description={
-              aDesFiltres(params)
-                ? "Aucune commission ne correspond à ces critères. Modifiez ou retirez des filtres."
-                : "Aucune commission n'est disponible pour le moment."
-            }
-            action={
-              aDesFiltres(params) ? (
-                <Button variant="secondaire" onClick={effacer}>
-                  Effacer les filtres
-                </Button>
-              ) : undefined
-            }
-          />
+          <EmptyState title="Aucune commission ne correspond à vos filtres." />
         )}
       </section>
     </Container>

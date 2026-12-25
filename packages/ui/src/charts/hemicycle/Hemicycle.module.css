@@ -38,14 +38,14 @@
   fill: var(--clair-texte-mention);
   font-family: var(--clair-police-interface);
   font-size: var(--clair-texte-sm-taille);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .legend {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: var(--clair-espacement-1v) var(--clair-espacement-2v);
+  gap: var(--clair-espacement-1v);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -55,10 +55,10 @@
   display: inline-flex;
   align-items: center;
   gap: var(--clair-espacement-1v);
-  padding: var(--clair-espacement-1v) var(--clair-espacement-2v);
+  padding: var(--clair-espacement-1v) 6px;
   border: 1px solid transparent;
   border-radius: var(--clair-rayon-pilule);
-  font-size: var(--clair-texte-xs-taille);
+  font-size: 10px;
   line-height: var(--clair-texte-xs-interligne);
 }
 
@@ -74,6 +74,10 @@
   color: inherit;
 }
 
+.legendLink:not(:hover) {
+  text-decoration: none;
+}
+
 .swatch {
   flex-shrink: 0;
   width: var(--clair-espacement-3v);
@@ -83,18 +87,27 @@
 }
 
 .sigle {
-  font-weight: 700;
+  color: var(--clair-texte-mention);
   text-decoration: none;
 }
 
 .count {
-  color: var(--clair-texte-mention);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 @media (min-width: 640px) {
+  .legend {
+    gap: var(--clair-espacement-2v);
+  }
+
   .legendItem {
-    font-size: var(--clair-texte-sm-taille);
-    line-height: var(--clair-texte-sm-interligne);
+    padding: 6px 10px;
+    font-size: var(--clair-texte-xs-taille);
+  }
+
+  .legendItem,
+  .legendLink {
+    gap: 6px;
   }
 }

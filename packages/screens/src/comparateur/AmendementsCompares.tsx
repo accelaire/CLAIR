@@ -1,165 +1,164 @@
 "use client";
 
-import { useApiQuery } from "@clair/api-client";
-import type { PageAmendements, ParlementaireCompare } from "@clair/data";
-import {
-  AmendementCard,
-  Button,
-  ErrorState,
-  LoadingState,
-  ProvenanceLabel,
-  SectionHeader,
-} from "@clair/ui";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { useApiPages } from "@clair/api-client";
+import type { AmendementParlementaire, PageAmendements, ParlementaireCompare } from "@clair/data";
+import { ErrorState, Link, LoadingState, SortAmendement } from "@clair/ui";
+import { Calendar, ChevronDown, ChevronUp, FileText } from "lucide-react";
 import { useId, useState } from "react";
-import { formatNombre, scrutinHref } from "../shared/parlementaires/chambre.ts";
+import { formatNombre } from "../shared/parlementaires/chambre.ts";
 import classes from "./ComparateurScreen.module.css";
 
 /** Amendements chargés à chaque « Voir plus » (comme apps/web). */
 export const AMENDEMENTS_PAR_PAGE = 10;
 
-/** Taux d'adoption en pourcentage entier ; `null` sans amendement déposé (pas 0 %). */
+/** Taux d'adoption en pourcentage entier ; 0 sans amendement déposé, comme dans apps/web. */
 export const tauxAdoption = (proposes: number, adoptes: number) =>
-  proposes > 0 ? Math.round((adoptes / proposes) * 100) : null;
+  proposes > 0 ? Math.round((adoptes / proposes) * 100) : 0;
 
-type PageProps = {
-  chemin: string;
-  slug: string;
-  page: number;
-  derniere: boolean;
-  onSuivante: () => void;
+const jourCourt = (iso: string) =>
+  new Date(iso).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" });
+
+const Amendement = ({ amendement }: { amendement: AmendementParlementaire }) => {
+  return (
+    <li className={classes.amendement}>
+      <div className={classes.amendementCorps}>
+        <p className={classes.amendementTete}>
+          <strong>N° {amendement.numero}</strong>
+          {amendement.articleVise ? <span>Art. {amendement.articleVise}</span> : null}
+        </p>
+        {amendement.exposeSommaire ? (
+          <p className={classes.expose}>{amendement.exposeSommaire}</p>
+        ) : null}
+        {amendement.dateDepot ? (
+          <p className={classes.depot}>
+            <Calendar aria-hidden="true" />
+            <time dateTime={amendement.dateDepot}>{jourCourt(amendement.dateDepot)}</time>
+          </p>
+        ) : null}
+      </div>
+      {amendement.sort ? (
+        <Link
+          href="/comprendre/dossier-legislatif#amendements-sort"
+          className={classes.amendementSort}
+        >
+          <SortAmendement sort={amendement.sort} />
+        </Link>
+      ) : null}
+    </li>
+  );
 };
 
-/** Une page des derniers amendements d'un élu ; la dernière affichée porte « Voir plus ». */
-const PageAmendementsElu = ({ chemin, slug, page, derniere, onSuivante }: PageProps) => {
-  const query = useApiQuery<PageAmendements>(`${chemin}/${encodeURIComponent(slug)}/amendements`, {
-    page: String(page),
-    limit: String(AMENDEMENTS_PAR_PAGE),
-  });
+/** Derniers amendements d'un élu (déposés ou cosignés), dix par dix. */
+const ListeAmendements = ({ chemin, slug, nom }: { chemin: string; slug: string; nom: string }) => {
+  const query = useApiPages<PageAmendements>(
+    `${chemin}/${encodeURIComponent(slug)}/amendements`,
+    { limit: String(AMENDEMENTS_PAR_PAGE) },
+    {
+      suivante: ({ meta }) =>
+        (meta.hasNext ?? meta.page < meta.totalPages) ? meta.page + 1 : null,
+    },
+  );
+  const amendements = query.data?.pages.flatMap((page) => page.data) ?? [];
+
   if (query.isPending) {
     return (
-      <li className={classes.amendementsEtat}>
+      <div className={classes.amendementsEtat}>
         <LoadingState label="Chargement des amendements…" variant="skeleton" lines={3} />
-      </li>
+      </div>
     );
   }
   if (query.isError) {
     return (
-      <li className={classes.amendementsEtat}>
+      <div className={classes.amendementsEtat}>
         <ErrorState
           message="Les amendements n'ont pas pu être chargés."
-          onRetry={() => query.refetch()}
+          onRetry={() => (query.data ? query.fetchNextPage() : query.refetch())}
         />
-      </li>
+      </div>
     );
   }
-  const { data, meta } = query.data;
-  if (page === 1 && data.length === 0) {
-    return <li className={classes.meta}>Aucun amendement trouvé.</li>;
+  if (amendements.length === 0) {
+    return <p className={classes.amendementsVide}>Aucun amendement trouvé</p>;
   }
   return (
     <>
-      {data.map((amendement) => (
-        // AmendementCard enveloppe sa carte dans un <div> : `as="li"` laisserait un <div> dans la
-        // liste. L'élément de liste porte donc la carte.
-        <li key={amendement.id} className={classes.amendementsEtat}>
-          <AmendementCard
-            titleAs="h4"
-            amendement={amendement}
-            showAuteur={false}
-            scrutins={amendement.scrutins.map((scrutin) => ({
-              numero: scrutin.numero,
-              href: scrutinHref(scrutin),
-            }))}
-            dossier={
-              amendement.dossier
-                ? {
-                    label: amendement.dossier.titreCourt ?? amendement.dossier.titre,
-                    href: `/dossiers/${amendement.dossier.uid}`,
-                  }
-                : null
-            }
-          />
-        </li>
-      ))}
-      {derniere && (meta.hasNext ?? meta.page < meta.totalPages) ? (
-        <li className={classes.amendementsEtat}>
-          <Button variant="secondaire" onClick={onSuivante}>
-            Voir plus
-          </Button>
-        </li>
+      <ul className={classes.amendementsListe} aria-label={`Amendements de ${nom}`}>
+        {amendements.map((amendement) => (
+          <Amendement key={amendement.id} amendement={amendement} />
+        ))}
+      </ul>
+      {query.hasNextPage ? (
+        <div className={classes.amendementsSuite}>
+          <button
+            type="button"
+            disabled={query.isFetchingNextPage}
+            onClick={() => query.fetchNextPage()}
+          >
+            {query.isFetchingNextPage ? "Chargement..." : "Voir plus"}
+          </button>
+        </div>
       ) : null}
     </>
   );
 };
 
-/** Bloc d'un élu : déposés, adoptés, taux d'adoption, puis ses derniers amendements à la demande. */
+/** Carte d'un élu : proposés, adoptés, taux d'adoption ; dépliée, elle liste ses amendements. */
 const AmendementsElu = ({ chemin, elu }: { chemin: string; elu: ParlementaireCompare }) => {
-  const [pages, setPages] = useState(0);
+  const [ouvert, setOuvert] = useState(false);
   const listeId = useId();
-  const ouvert = pages > 0;
   const nom = `${elu.prenom} ${elu.nom}`;
   const { proposes, adoptes } = elu.stats?.amendements ?? { proposes: 0, adoptes: 0 };
   const taux = tauxAdoption(proposes, adoptes);
+  const Chevron = ouvert ? ChevronUp : ChevronDown;
 
   return (
     <li className={classes.amendementsElu}>
-      <h3 className={classes.amendementsNom}>{nom}</h3>
-      {elu.stats ? (
-        <>
-          <p className={classes.amendementsChiffres}>
-            <span>
-              {formatNombre(proposes)} déposé{proposes > 1 ? "s" : ""}
-            </span>
-            <span>
-              {formatNombre(adoptes)} adopté{adoptes > 1 ? "s" : ""}
-            </span>
-            <span>
-              {taux === null ? "Aucun amendement déposé" : `${formatNombre(taux)} % d'adoption`}
-            </span>
-          </p>
-          {/* Barre décorative : le taux est écrit juste au-dessus. */}
-          <div className={classes.amendementsBarre} aria-hidden="true">
-            <div className={classes.amendementsTaux} style={{ inlineSize: `${taux ?? 0}%` }} />
-          </div>
-        </>
-      ) : (
-        <p className={classes.meta}>Statistiques non disponibles.</p>
-      )}
-      <div>
-        <Button
-          variant="tertiaire"
-          size="sm"
-          aria-label={`${ouvert ? "Masquer les amendements" : "Voir les derniers amendements"} de ${nom}`}
-          aria-expanded={ouvert}
-          aria-controls={ouvert ? listeId : undefined}
-          icon={ouvert ? <ChevronUp /> : <ChevronDown />}
-          onClick={() => setPages(ouvert ? 0 : 1)}
-        >
-          {ouvert ? "Masquer les amendements" : "Voir les derniers amendements"}
-        </Button>
+      <div className={classes.amendementsTete}>
+        <div>
+          <h3>
+            {/* Le bouton s'étend à tout l'en-tête : la carte se déplie d'un clic, comme dans apps/web. */}
+            <button
+              type="button"
+              aria-expanded={ouvert}
+              aria-controls={ouvert ? listeId : undefined}
+              onClick={() => setOuvert(!ouvert)}
+            >
+              <span className="clair-visually-hidden">Amendements de </span>
+              {nom}
+            </button>
+          </h3>
+          {elu.stats ? (
+            <p className={classes.amendementsChiffres}>
+              <span>
+                {formatNombre(proposes)} proposé{proposes > 1 ? "s" : ""}
+              </span>
+              <span className={classes.adoptes}>
+                {formatNombre(adoptes)} adopté{adoptes > 1 ? "s" : ""}
+              </span>
+              <span className={classes.taux}>({taux}% adoption)</span>
+            </p>
+          ) : (
+            <p className={classes.amendementsChiffres}>Statistiques non disponibles</p>
+          )}
+        </div>
+        <Chevron aria-hidden="true" />
+        {/* Barre décorative : le taux est écrit juste au-dessus. */}
+        <div className={classes.amendementsBarre} aria-hidden="true">
+          <div style={{ inlineSize: `${taux}%` }} />
+        </div>
       </div>
       {ouvert ? (
-        <ul id={listeId} className={classes.amendementsListe} aria-label={`Amendements de ${nom}`}>
-          {Array.from({ length: pages }, (_, index) => (
-            <PageAmendementsElu
-              key={index}
-              chemin={chemin}
-              slug={elu.slug}
-              page={index + 1}
-              derniere={index + 1 === pages}
-              onSuivante={() => setPages(pages + 1)}
-            />
-          ))}
-        </ul>
+        <div id={listeId} className={classes.amendementsDetail}>
+          <ListeAmendements chemin={chemin} slug={elu.slug} nom={nom} />
+        </div>
       ) : null}
     </li>
   );
 };
 
 /**
- * Amendements des élus comparés (bloc `ComparisonAmendements` de apps/web) : déposés, adoptés et
- * taux d'adoption de chacun, puis ses derniers amendements (déposés ou cosignés), dix par dix.
+ * Amendements des élus comparés (bloc `ComparisonAmendements` de apps/web) : proposés, adoptés et
+ * taux d'adoption de chacun, puis ses derniers amendements, dix par dix.
  */
 export const AmendementsCompares = ({
   chemin,
@@ -169,17 +168,11 @@ export const AmendementsCompares = ({
   elus: ParlementaireCompare[];
 }) => (
   <section className={classes.section} aria-labelledby="amendements-compares">
-    <SectionHeader
-      id="amendements-compares"
-      title="Amendements"
-      description={
-        <>
-          Amendements déposés et adoptés de chaque élu, puis ses derniers amendements, déposés ou
-          cosignés. Taux d'adoption :{" "}
-          <ProvenanceLabel provenance="calculee" methodologyHref="/methodologie" />.
-        </>
-      }
-    />
+    <h2 id="amendements-compares" className={classes.titre}>
+      <FileText aria-hidden="true" />
+      Amendements
+    </h2>
+    <p className="clair-visually-hidden">Taux d'adoption calculés par CLAIR.</p>
     <ul className={classes.amendements}>
       {elus.map((elu) => (
         <AmendementsElu key={elu.slug} chemin={chemin} elu={elu} />

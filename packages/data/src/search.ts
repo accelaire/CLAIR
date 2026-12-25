@@ -1,46 +1,96 @@
 /**
  * Réponses de `/search` (recherche globale). Forme relevée sur
- * `apps/api/src/modules/search/search.controller.ts` le 2026-10-27.
+ * `apps/api/src/modules/search/search.controller.ts` le 2026-12-24.
  */
 
-/** Catégories de la recherche, dans le vocabulaire du paramètre `type`. */
+import type { Chambre } from "./common.ts";
+import type { PersonneGouvernement } from "./gouvernements.ts";
+import type { TypeEtapePetition } from "./petitions.ts";
+
+/**
+ * Catégories de la recherche, dans le vocabulaire du paramètre `type`. L'API garde aussi `deputes`
+ * et `senateurs` pour ses anciens clients : une personne passée par plusieurs rôles n'y est qu'une
+ * fois.
+ */
 export type SearchCategorie =
-  | "deputes"
-  | "senateurs"
+  | "personnes"
+  | "gouvernements"
   | "groupes"
   | "commissions"
   | "scrutins"
   | "sujets"
   | "lobbyistes"
-  | "dossiers";
+  | "dossiers"
+  | "petitions";
 
-export type SearchCounts = Record<SearchCategorie, number> & { total: number };
+/** Rôles d'une personne (`role`, avec `type=personnes`) ; une personne peut en avoir plusieurs. */
+export type SearchRole = "deputes" | "senateurs" | "gouvernement";
 
-/** Député ou sénateur ; pour un mandat clos, groupe et circonscription sont ceux du dernier mandat. */
-export type SearchParlementaire = {
-  _type: "depute" | "senateur";
-  id: string;
-  slug: string;
-  chambre: string;
-  nom: string;
+export type SearchCounts = Record<SearchCategorie, number> & {
+  total: number;
+  /** Ces comptes se recoupent : ils ne s'additionnent pas. */
+  personnesParRole?: Record<SearchRole, number>;
+};
+
+/**
+ * Une personne : parlementaire et membre du Gouvernement ne font qu'un résultat, anciens compris
+ * (classés après les personnes en fonction).
+ */
+export type SearchPersonne = {
+  _type: "personne";
+  cle: string;
   prenom: string;
-  nomComplet: string;
-  photoUrl: string | null;
-  /** Sigle du groupe. */
-  groupe?: string | null;
-  groupeCouleur?: string | null;
-  circonscription?: string | null;
-  departement?: string | null;
-  actif: boolean;
-  ancien: boolean;
+  nom: string;
   sexe: string | null;
-  dernierMandat: {
+  photoUrl: string | null;
+  /** Crédit d'une photo de Wikimedia Commons (membre du Gouvernement sans fiche). */
+  photoCredit?: SearchPhotoCredit | null;
+  enFonction: boolean;
+  /** Pour un mandat clos, groupe et circonscription sont ceux du dernier mandat. */
+  parlementaire: {
+    slug: string;
     chambre: string;
-    legislature: number | null;
-    mandature: number | null;
-    dateDebut: string;
-    dateFin: string | null;
+    actif: boolean;
+    groupe: { nom: string; couleur: string | null } | null;
+    circonscription: { nom: string; departement: string } | null;
+    dernierMandat: {
+      chambre: string;
+      legislature: number | null;
+      mandature: number | null;
+      dateFin: string | null;
+    } | null;
   } | null;
+  gouvernement: {
+    membreSlug: string;
+    civilite: string | null;
+    dernierPoste: {
+      qualite: string;
+      intitule: string;
+      intituleCourt: string | null;
+      dateDebut: string;
+      dateFin: string | null;
+      gouvernement: { slug: string; nom: string } | null;
+    } | null;
+  } | null;
+  roles: SearchRole[];
+};
+
+export type SearchPhotoCredit = { auteur: string | null; licence: string };
+
+export type SearchGouvernement = {
+  _type: "gouvernement";
+  slug: string;
+  /** « Valls II » : sans le mot « Gouvernement ». */
+  nom: string;
+  dateDebut: string;
+  dateFin: string | null;
+  enCours: boolean;
+  premierMinistre:
+    | (Pick<PersonneGouvernement, "prenom" | "nom" | "parlementaire"> & {
+        /** Photo de Wikimedia Commons, à défaut de fiche. */
+        photo?: (SearchPhotoCredit & { url: string }) | null;
+      })
+    | null;
 };
 
 export type SearchScrutin = {
@@ -63,8 +113,23 @@ export type SearchLobbyiste = {
   id: string;
   nom: string;
   type: string | null;
+  /** Intitulé de la HATVP (« Association ») ; `type` est le code de CLAIR. */
+  categorieLibelle?: string | null;
   secteur: string | null;
   ville?: string | null;
+};
+
+export type SearchPetition = {
+  _type: "petition";
+  id: string;
+  chambre: Chambre;
+  numero: number;
+  titre: string;
+  /** `null` quand la source ne publie pas le compteur. */
+  signatures: number | null;
+  collecte: "ouverte" | "close";
+  etape: TypeEtapePetition | null;
+  etapeDate: string | null;
 };
 
 export type SearchDossier = {
@@ -114,20 +179,23 @@ export type SearchSujet = {
 };
 
 export type SearchResult =
-  | SearchParlementaire
+  | SearchPersonne
+  | SearchGouvernement
   | SearchScrutin
   | SearchLobbyiste
   | SearchDossier
   | SearchGroupe
   | SearchCommission
-  | SearchSujet;
+  | SearchSujet
+  | SearchPetition;
 
 type SearchMetaBase = {
   query: string;
   counts: SearchCounts;
-  inclureAnciens: boolean;
-  /** Mandats clos et organes dissous qui correspondent aussi (0 quand ils sont inclus). */
-  anciensDisponibles: number;
+  /** Aucune correspondance exacte : ce sont des noms approchants. */
+  approximatif?: boolean;
+  /** Résultat à mettre en tête : `cle` d'une personne, `slug` d'un gouvernement. */
+  meilleurResultat?: { categorie: "personnes" | "gouvernements"; cle: string } | null;
 };
 
 /** `type=all` : cinq résultats au plus par catégorie, et le compte de chacune. */
@@ -141,6 +209,7 @@ export type SearchPageResponse = {
   data: SearchResult[];
   meta: SearchMetaBase & {
     type: SearchCategorie;
+    role?: SearchRole | null;
     page: number;
     limit: number;
     total: number;

@@ -40,11 +40,12 @@ describe("ListeFiltres", () => {
       groupe: "exemple",
       periode: "2024",
     });
-    fireEvent.click(screen.getByRole("button", { name: "Retirer le filtre Recherche : exemple" }));
+    // La recherche se lit et s'efface dans son champ : elle ne compte pas comme un filtre.
+    expect(screen.queryByRole("button", { name: /Retirer le filtre Recherche/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Retirer le filtre Groupe : EXE" }));
     fireEvent.click(screen.getByRole("button", { name: "Retirer le filtre Session 2024" }));
-    expect(changements).toEqual([{ recherche: "" }, { groupe: "" }, { periode: "", groupe: "" }]);
-    fireEvent.click(screen.getAllByRole("button", { name: /Réinitialiser/ })[0] as HTMLElement);
+    expect(changements).toEqual([{ groupe: "" }, { periode: "", groupe: "" }]);
+    fireEvent.click(screen.getByRole("button", { name: "Effacer" }));
     expect(reinitialises()).toBe(1);
   });
 

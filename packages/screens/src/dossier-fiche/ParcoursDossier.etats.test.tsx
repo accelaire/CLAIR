@@ -2,7 +2,7 @@ import type { EtapeParcoursDossier } from "@clair/data";
 import { describe, expect, it } from "vitest";
 import { renderScreen } from "../test-utils.tsx";
 import { etapeExemple } from "./fixtures.ts";
-import { ParcoursDossier, volumeEtape } from "./ParcoursDossier.tsx";
+import { ParcoursDossier } from "./ParcoursDossier.tsx";
 
 // Étapes fictives.
 const reunion: EtapeParcoursDossier = {
@@ -41,9 +41,16 @@ describe("ParcoursDossier : états", () => {
   });
 
   it("résume le volume de chaque étape", () => {
-    expect(volumeEtape(reunion)).toBe("1 prise de parole · 4 avis sur amendements");
-    expect(volumeEtape(reunionNommee)).toBeNull();
-    expect(volumeEtape({ ...reunion, nbPrises: 3, nbAvis: null })).toBe("3 prises de parole");
+    const { getAllByRole } = renderScreen(
+      <ParcoursDossier
+        etapes={[reunion, reunionNommee, { ...reunion, uid: "R3", nbPrises: 3, nbAvis: null }]}
+      />,
+    );
+    const [avecAvis, sansVolume, sansAvis] = getAllByRole("listitem");
+    expect(avecAvis).toHaveTextContent(/1 prise de parole\s*4 avis/);
+    expect(sansVolume).not.toHaveTextContent(/prise|avis/);
+    expect(sansAvis).toHaveTextContent("3 prises de parole");
+    expect(sansAvis).not.toHaveTextContent("avis");
   });
 
   it("nomme l'étape par sa commission quand elle est connue", () => {
@@ -57,14 +64,14 @@ describe("ParcoursDossier : états", () => {
     );
     expect(getByText("Réunion de commission")).toBeInTheDocument();
     expect(getByText("Séance publique")).toBeInTheDocument();
-    expect(queryByRole("link", { name: "Séance publique" })).toBeNull();
+    expect(queryByRole("link", { name: /Séance publique/ })).toBeNull();
   });
 
   it("une étape consultable mène à son débat", () => {
     const { getByRole } = renderScreen(
       <ParcoursDossier etapes={[{ ...seanceDeuxVotes, consultable: true }]} />,
     );
-    expect(getByRole("link", { name: "Séance publique" })).toHaveAttribute(
+    expect(getByRole("link", { name: /Séance publique/ })).toHaveAttribute(
       "href",
       "/reunions/SEANCEEXEMPLE2",
     );

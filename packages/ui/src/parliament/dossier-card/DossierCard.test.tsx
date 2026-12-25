@@ -20,7 +20,7 @@ describe("DossierCard", () => {
     const { getByText } = renderWithProviders(
       <DossierCard dossier={dossierEnCours} href="/dossier" />,
     );
-    expect(getByText("En cours")).toHaveAttribute("data-tone", "info");
+    expect(getByText("En cours")).toHaveAttribute("data-tone", "avertissement");
     expect(getByText("20 janvier 2026")).toBeInTheDocument();
     expect(getByText("4 scrutins")).toBeInTheDocument();
     expect(getByText("128 amendements")).toBeInTheDocument();
@@ -32,7 +32,7 @@ describe("DossierCard", () => {
     );
     expect(queryByRole("link", { name: dossierPromulgue.titre })).toBeNull();
     expect(getByText("Promulgué")).toBeInTheDocument();
-    expect(getByText(/Loi n° 2026-0000/)).toBeInTheDocument();
+    expect(getByText(/Loi n°2026-0000/)).toBeInTheDocument();
     expect(
       getByRole("link", { name: "Texte de la loi sur Légifrance (nouvelle fenêtre)" }),
     ).toHaveAttribute("href", "https://www.legifrance.gouv.fr");

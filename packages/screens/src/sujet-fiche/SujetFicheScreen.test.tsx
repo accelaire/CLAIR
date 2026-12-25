@@ -1,5 +1,5 @@
 import { ApiError } from "@clair/api-client";
-import { fireEvent, waitFor, within } from "@testing-library/react";
+import { fireEvent, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { contexteGouvernementalExemple } from "../shared/contexte-gouvernemental/fixtures.ts";
 import { renderScreen } from "../test-utils.tsx";
@@ -16,24 +16,35 @@ describe("SujetFicheScreen", () => {
     expect(getByRole("status")).toHaveTextContent("Chargement du sujet");
   });
 
-  it("présente le sujet, signale l'IA et les calculs, liste scrutins et dossiers", async () => {
-    const { findByRole, findByText, getByRole, getAllByRole, getAllByText } = renderScreen(
+  it("présente le sujet et signale l'IA", async () => {
+    const { findByText, findAllByText, getByRole, getAllByText } = renderScreen(
       <SujetFicheScreen slug={SLUG_EXEMPLE} />,
       { pathname, routes: routesSujetExemple },
     );
-    expect(await findByRole("heading", { level: 1 })).toHaveTextContent(sujetExemple.label);
+    // Attentes par le texte : une recherche par rôle relit tout l'écran à chaque essai.
+    await findAllByText(sujetExemple.label);
+    expect(getByRole("heading", { level: 1 })).toHaveTextContent(sujetExemple.label);
     expect(getAllByText("En cours").length).toBeGreaterThan(0);
-    expect(getAllByText(/Générée par IA/).length).toBeGreaterThan(0);
-    expect(await findByText(/Calculée par CLAIR/)).toBeInTheDocument();
-    expect(getByRole("heading", { name: "Parcours législatif" })).toBeInTheDocument();
-    const scrutin = await findByRole("link", { name: /l'ensemble de la proposition de loi/ });
+    expect(getAllByText(/par IA/).length).toBeGreaterThan(0);
+    expect(await findByText(/positions générées par IA/)).toBeInTheDocument();
+    expect(getByRole("heading", { name: "Parcours parlementaire" })).toBeInTheDocument();
+  });
+
+  it("liste les scrutins, les dossiers et leurs amendements", async () => {
+    const { findAllByText, getByRole, getAllByRole } = renderScreen(
+      <SujetFicheScreen slug={SLUG_EXEMPLE} />,
+      { pathname, routes: routesSujetExemple },
+    );
+    await findAllByText(/l'ensemble de la proposition de loi/);
+    const scrutin = getByRole("link", { name: /l'ensemble de la proposition de loi/ });
     expect(scrutin).toHaveAttribute("href", "/scrutins/42?chambre=senat&session=2025");
     expect(
       getAllByRole("link", {
-        name: "Proposition de loi relative aux jardins partagés (exemple)",
+        name: /Proposition de loi relative aux jardins partagés \(exemple\)/,
       })[0],
     ).toHaveAttribute("href", "/dossiers/DLR5L17N00001");
-    expect(await findByRole("link", { name: /4 amendements/ })).toHaveAttribute(
+    await findAllByText(/4 amendements/);
+    expect(getByRole("link", { name: /4 amendements/ })).toHaveAttribute(
       "href",
       "/dossiers/DLR5L17N00001?groupe=exa&tab=amendements",
     );
@@ -56,7 +67,7 @@ describe("SujetFicheScreen", () => {
     expect(getByRole("heading", { level: 1 })).toHaveTextContent(sujetExemple.label);
   });
 
-  it("ne montre d'abord que six groupes, les autres derrière un bouton", async () => {
+  it("montre tous les groupes dans un cadre défilant", async () => {
     // Huit groupes fictifs.
     const groupes = Array.from({ length: 8 }, (_, i) => ({
       nom: `EX${i}`,
@@ -66,8 +77,8 @@ describe("SujetFicheScreen", () => {
       votes: { pour: 1, contre: 0, abstention: 0, absent: 0 },
       amendements: 8 - i,
     }));
-    const { findByRole, getByRole, queryByText } = renderScreen(
-      <SujetFicheScreen slug={SLUG_EXEMPLE} />,
+    const { getByRole } = renderScreen(
+      <SujetFicheScreen slug={SLUG_EXEMPLE} initialData={{ sujet: { data: sujetExemple } }} />,
       {
         pathname,
         routes: {
@@ -76,13 +87,9 @@ describe("SujetFicheScreen", () => {
         },
       },
     );
-    const bouton = await findByRole("button", { name: "Afficher les 2 autres groupes" });
-    expect(bouton).toHaveAttribute("aria-expanded", "false");
-    const panneau = getByRole("region", { name: "Groupes politiques" });
-    expect(queryByText("EX7")).toBeNull();
-    fireEvent.click(bouton);
-    expect(bouton).toHaveAttribute("aria-expanded", "true");
-    expect(panneau).toHaveTextContent("EX7");
+    const panneau = getByRole("region", { name: "Stats par groupe politique" });
+    await waitFor(() => expect(panneau).toHaveTextContent("EX7"));
+    expect(panneau).toHaveTextContent("EX0");
   });
 
   it("affiche l'état vide des scrutins filtrés", async () => {
@@ -123,8 +130,9 @@ describe("SujetFicheScreen", () => {
       pathname,
       routes: routesSujetExemple,
     });
-    const chambre = await findByRole("group", { name: "Chambre" });
-    fireEvent.click(within(chambre).getByRole("radio", { name: "Sénat" }));
+    fireEvent.change(await findByRole("combobox", { name: "Filtrer par chambre" }), {
+      target: { value: "senat" },
+    });
     await waitFor(() => expect(visited).toContain(`${pathname}?chambre=senat`));
     fireEvent.change(await findByRole("combobox", { name: "Trier les groupes" }), {
       target: { value: "votes" },

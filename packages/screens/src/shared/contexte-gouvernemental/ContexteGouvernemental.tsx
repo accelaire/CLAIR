@@ -1,42 +1,61 @@
 import type {
   ContexteGouvernemental,
-  MotionCensure,
+  MotionDuBilan,
   MotionDuScrutin,
   PersonneGouvernement,
   RepereGouvernement,
-  StadeProjet,
 } from "@clair/data";
-import { Badge, type BadgeTone, Link } from "@clair/ui";
+import { useNavigation } from "@clair/ui";
 import { Gavel, Landmark } from "lucide-react";
+import type { ReactNode } from "react";
 import {
   dateLongue,
   LIBELLES_STADE,
   libellePoste,
-  lienFiche,
+  lienPersonne,
   nomPersonne,
 } from "../gouvernements/gouvernements.ts";
 import { scrutinHref } from "../scrutins.ts";
 import classes from "./ContexteGouvernemental.module.css";
 
+/** Lien dans une phrase : `action` en bleu, `nom` dans la couleur du texte, `neutre` de graisse normale. */
+const Lien = ({
+  href,
+  ton,
+  children,
+}: {
+  href: string;
+  ton: "action" | "nom" | "neutre";
+  children: ReactNode;
+}) => {
+  const { Link } = useNavigation();
+  return (
+    <Link href={href} className={classes[ton]}>
+      {children}
+    </Link>
+  );
+};
+
 /** Lien vers la page d'un gouvernement (même adresse que apps/web : `/gouvernements/<slug>`). */
 const LienGouvernement = ({ g, ancre }: { g: RepereGouvernement | null; ancre: string }) =>
   g ? (
-    <Link href={`/gouvernements/${encodeURIComponent(g.slug)}#${ancre}`}>gouvernement {g.nom}</Link>
+    <Lien href={`/gouvernements/${encodeURIComponent(g.slug)}#${ancre}`} ton="action">
+      gouvernement {g.nom}
+    </Lien>
   ) : (
     <>Gouvernement</>
   );
 
-/** Nom d'une personne, lié à sa fiche quand elle en a une. */
+/** Nom d'une personne, lié à sa fiche, sinon à sa page de membre du Gouvernement. */
 const Nom = ({ p }: { p: PersonneGouvernement }) => {
-  const fiche = lienFiche(p);
-  return fiche ? <Link href={fiche}>{nomPersonne(p)}</Link> : <span>{nomPersonne(p)}</span>;
-};
-
-const TON_STADE: Record<StadeProjet, BadgeTone> = {
-  promulgue: "succes",
-  adopte: "info",
-  examine: "avertissement",
-  depose: "neutre",
+  const fiche = lienPersonne(p);
+  return fiche ? (
+    <Lien href={fiche} ton="nom">
+      {nomPersonne(p)}
+    </Lien>
+  ) : (
+    <span>{nomPersonne(p)}</span>
+  );
 };
 
 type Signataire = ContexteGouvernemental["projets"][number]["signataires"][number];
@@ -89,19 +108,24 @@ const Signataires = ({ signataires }: { signataires: Signataire[] }) => {
 };
 
 /** Une motion de censure liée à un 49.3 : voix, majorité requise, résultat, lien vers le scrutin. */
-const Motion = ({ m }: { m: MotionCensure }) => (
+const Motion = ({ m }: { m: MotionDuBilan }) => (
   <li className={classes.motion} data-adoptee={m.adoptee || undefined}>
     <span className={classes.fort}>
       {m.premierSignataire ? `Motion de ${m.premierSignataire}` : "Motion de censure"}
     </span>
     {" : "}
-    {m.pour.toLocaleString("fr-FR")} voix pour
-    {m.majoriteRequise !== null ? (
-      <>, {m.majoriteRequise.toLocaleString("fr-FR")} requises</>
-    ) : null}
-    , {m.adoptee ? <strong>adoptée, le gouvernement est renversé</strong> : "rejetée"}
+    {m.pour !== null ? `${m.pour.toLocaleString("fr-FR")} voix pour` : "voix non publiées"}
+    {m.majoriteRequise !== null ? `, ${m.majoriteRequise.toLocaleString("fr-FR")} requises` : null},{" "}
+    {m.adoptee ? <strong>adoptée, le gouvernement est renversé</strong> : "rejetée"}
     {" · "}
-    <Link href={scrutinHref(m.scrutin)}>scrutin du {dateLongue(m.date)}</Link>
+    {/* Avant juin 2017, CLAIR n'a pas le scrutin : le jour du vote, sans lien. */}
+    {m.scrutin ? (
+      <Lien href={scrutinHref(m.scrutin)} ton="nom">
+        scrutin du {dateLongue(m.date)}
+      </Lien>
+    ) : (
+      `vote du ${dateLongue(m.date)}`
+    )}
   </li>
 );
 
@@ -141,9 +165,9 @@ export const ContexteGouvernementalBandeau = ({
               Déposé {p.chambreDepot === "senat" ? "au Sénat" : "à l’Assemblée"} le{" "}
               {dateLongue(p.dateDepot)} par le{" "}
               <LienGouvernement g={p.gouvernement} ancre="textes" />.{" "}
-              <Badge tone={TON_STADE[p.stade]} size="sm">
+              <span className={classes.stade} data-stade={p.stade}>
                 {LIBELLES_STADE[p.stade]}
-              </Badge>
+              </span>
             </p>
             <Signataires signataires={p.signataires} />
           </div>
@@ -161,9 +185,10 @@ export const ContexteGouvernementalBandeau = ({
             </h3>
             <ol className={classes.liste}>
               {contexte.engagements.map((e) => {
-                const surCeDossier = dossierUid === e.dossier.uid;
+                // Un recours d'avant 2017 n'a pas de dossier : il n'apparaît que sur celui de son texte.
+                const surCeDossier = e.dossier === null || dossierUid === e.dossier.uid;
                 return (
-                  <li key={e.dossier.uid} className={classes.texte}>
+                  <li key={e.dossier?.uid ?? e.date} className={classes.texte}>
                     <p className={classes.texte}>
                       <span className={classes.fort}>{dateLongue(e.date)}</span> :{" "}
                       {nomPersonne(e.premierMinistre)} engage la responsabilité du{" "}
@@ -171,25 +196,42 @@ export const ContexteGouvernementalBandeau = ({
                       {surCeDossier && e.texte ? (
                         <>
                           sur{" "}
-                          <Link href={`/dossiers/${encodeURIComponent(e.texte.uid)}`}>
-                            {e.texte.titre}
-                          </Link>
+                          {e.texte.uid ? (
+                            <Lien
+                              ton="action"
+                              href={`/dossiers/${encodeURIComponent(e.texte.uid)}`}
+                            >
+                              {e.texte.titre}
+                            </Lien>
+                          ) : (
+                            e.texte.titre
+                          )}
                         </>
-                      ) : (
+                      ) : e.dossier ? (
                         <>
                           (
-                          <Link href={`/dossiers/${encodeURIComponent(e.dossier.uid)}`}>
+                          <Lien
+                            ton="neutre"
+                            href={`/dossiers/${encodeURIComponent(e.dossier.uid)}`}
+                          >
                             {e.dossier.titre.replace(SANS_PREFIXE, "")}
-                          </Link>
+                          </Lien>
                           )
                         </>
-                      )}
+                      ) : null}
                       .
                     </p>
                     {e.motions.length > 0 ? (
                       <ul className={classes.motions}>
                         {e.motions.map((m) => (
-                          <Motion key={`${m.scrutin.session}-${m.scrutin.numero}`} m={m} />
+                          <Motion
+                            key={
+                              m.scrutin
+                                ? `${m.scrutin.session}-${m.scrutin.numero}`
+                                : `${m.date}-${m.premierSignataire}`
+                            }
+                            m={m}
+                          />
                         ))}
                       </ul>
                     ) : (
@@ -243,9 +285,12 @@ export const MotionCensureBandeau = ({
                   <>
                     {" "}
                     sur{" "}
-                    <Link href={`/dossiers/${encodeURIComponent(motion.engagement.texte.uid)}`}>
+                    <Lien
+                      ton="action"
+                      href={`/dossiers/${encodeURIComponent(motion.engagement.texte.uid)}`}
+                    >
                       {motion.engagement.texte.titre}
-                    </Link>
+                    </Lien>
                   </>
                 ) : null}
               </>
@@ -266,7 +311,7 @@ export const MotionCensureBandeau = ({
             ) : null}{" "}
             :{" "}
             {adoptee ? (
-              <strong>adoptée, le gouvernement est renversé</strong>
+              <strong className={classes.adoptee}>adoptée, le gouvernement est renversé</strong>
             ) : (
               "rejetée, le gouvernement reste en place"
             )}

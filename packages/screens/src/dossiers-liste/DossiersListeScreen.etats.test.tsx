@@ -53,7 +53,7 @@ describe("DossiersListeScreen : états", () => {
       routes: routes(),
       pathname: "/dossiers",
     });
-    expect(await findByText("1 dossier correspondant aux filtres")).toBeInTheDocument();
+    expect(await findByText(/^1 dossier avec des scrutins associés$/)).toBeInTheDocument();
   });
 
   it("aucun dossier sans filtre : message général, pas de bouton", async () => {
@@ -86,5 +86,23 @@ describe("DossiersListeScreen : états", () => {
       "/dossiers?gouvernement=projets",
       "/dossiers?etat=adopte",
     ]);
+  });
+
+  it("filtre par période dans l'URL, puis l'efface", async () => {
+    const annee = new Date().getFullYear() - 1;
+    const choix = renderScreen(<DossiersListeScreen />, {
+      routes: routes(),
+      pathname: "/dossiers",
+    });
+    fireEvent.click(choix.getByRole("button", { name: "Date de dépôt" }));
+    fireEvent.click(await choix.findByRole("button", { name: `Année ${annee}`, hidden: true }));
+    expect(choix.visited).toEqual([`/dossiers?dateFrom=${annee}-01-01&dateTo=${annee}-12-31`]);
+    choix.unmount();
+    const effacement = renderScreen(
+      <DossiersListeScreen params={{ dateFrom: "2026-01-01", dateTo: "2026-02-01" }} />,
+      { routes: routes(), pathname: "/dossiers" },
+    );
+    fireEvent.click(effacement.getByRole("button", { name: "Effacer la période" }));
+    expect(effacement.visited).toEqual(["/dossiers"]);
   });
 });

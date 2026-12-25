@@ -4,12 +4,18 @@ import type { Block, Inline, RichText as RichTextValue } from "./rich-text.ts";
 
 const InlinePart = ({ part }: { part: Inline }) => {
   if (typeof part === "string") return <>{part}</>;
-  if ("strong" in part) return <strong className={classes.strong}>{part.strong}</strong>;
+  if ("strong" in part) {
+    return (
+      <strong className={classes.strong} data-discret={part.discret}>
+        {part.strong}
+      </strong>
+    );
+  }
   if ("em" in part) return <em>{part.em}</em>;
   if ("code" in part) return <code className={classes.code}>{part.code}</code>;
   if ("br" in part) return <br />;
   return (
-    <Link href={part.link.href} external={part.link.external}>
+    <Link href={part.link.href} external={part.link.external} className={classes.lien}>
       {part.link.text}
     </Link>
   );
@@ -38,18 +44,16 @@ const BlockView = ({ block }: { block: Block }) => {
           <RichText text={block.text} />
         </p>
       );
-    case "list": {
-      const List = block.ordered ? "ol" : "ul";
+    case "list":
       return (
-        <List className={classes.list}>
+        <ul className={classes.list}>
           {block.items.map((item, index) => (
             <li key={index}>
               <RichText text={item} />
             </li>
           ))}
-        </List>
+        </ul>
       );
-    }
     case "labelled":
       return (
         <div className={classes.labelled}>

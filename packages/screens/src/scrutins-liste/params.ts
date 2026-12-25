@@ -1,3 +1,4 @@
+import type { ChambreScrutin } from "@clair/data";
 import { asString, type QueryParams } from "@clair/ui";
 
 export const TYPES_FILTRABLES = ["solennel", "ordinaire", "motion"] as const;
@@ -31,7 +32,7 @@ export const CENSURE_LIBELLES: Record<CensureFiltrable, string> = {
 /** État de la liste des scrutins, tel qu'il s'écrit dans l'URL (mêmes clés que apps/web). */
 export type ScrutinsListeParams = {
   search: string;
-  chambre: "assemblee" | "senat" | "";
+  chambre: ChambreScrutin | "";
   type: TypeFiltrable | "";
   nature: NatureFiltrable | "";
   tag: string;
@@ -44,6 +45,9 @@ export type ScrutinsListeParams = {
 
 /** Scrutins par page (comme apps/web). */
 export const SCRUTINS_PAR_PAGE = 20;
+
+/** Chambres filtrables ; le Congrès réunit les deux (révisions de la Constitution). */
+export const CHAMBRES_SCRUTIN = ["assemblee", "senat", "congres"] as const;
 
 const JOUR = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -60,12 +64,11 @@ export const parsePage = (value: string | string[] | undefined) => {
 
 /** Lit l'URL ; une valeur inconnue ou mal formée est ignorée. */
 export const parseScrutinsListeParams = (params: QueryParams = {}): ScrutinsListeParams => {
-  const chambre = asString(params.chambre);
   const dateFrom = asString(params.dateFrom);
   const dateTo = asString(params.dateTo);
   return {
     search: asString(params.search).trim(),
-    chambre: chambre === "assemblee" || chambre === "senat" ? chambre : "",
+    chambre: parmi(CHAMBRES_SCRUTIN, asString(params.chambre)),
     type: parmi(TYPES_FILTRABLES, asString(params.type)),
     nature: parmi(NATURES_FILTRABLES, asString(params.nature)),
     tag: asString(params.tag),

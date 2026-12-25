@@ -59,12 +59,12 @@ describe("DebatsOnglet", () => {
 
   it("dit qu'il n'y a aucune prise de parole", async () => {
     const { findByText } = rendre(reponse({ total: 0, parType: {} }, []));
-    expect(await findByText("Aucune prise de parole")).toBeInTheDocument();
+    expect(await findByText("Aucune intervention")).toBeInTheDocument();
   });
 
   it("avertit que les débats sont ceux de la journée", async () => {
     const { findByText } = rendre(reponse({ rattachement: "journee" }));
-    expect(await findByText("Débats de la journée")).toBeInTheDocument();
+    expect(await findByText(/voici les débats de la journée/)).toBeInTheDocument();
   });
 
   it("dit la précision du rattachement (fenêtre, budget)", async () => {
@@ -96,7 +96,9 @@ describe("DebatsOnglet", () => {
       "href",
       "/reunions/SEANCE1?vote=scrutin-exemple-1&rang=2",
     );
-    expect(getByRole("link", { name: "Lire ce passage dans toute la séance" })).toBeInTheDocument();
+    expect(
+      await findByRole("link", { name: "Lire ce passage dans toute la séance" }),
+    ).toBeInTheDocument();
     expect(getByRole("link", { name: /Compte rendu officiel sur senat\.fr/ })).toHaveAttribute(
       "href",
       "https://www.senat.fr/cr/s1.html",
@@ -111,6 +113,20 @@ describe("DebatsOnglet", () => {
       await findByRole("link", { name: /Compte rendu officiel sur assemblee-nationale\.fr/ }),
     ).toBeInTheDocument();
     expect(queryByRole("link", { name: "Lire ce passage dans toute la séance" })).toBeNull();
+  });
+
+  it("ouvre la recherche et change l'ordre dans l'URL", async () => {
+    const { findByRole, getByRole, queryByRole, update } = rendre(interventionsExemple);
+    const loupe = await findByRole("button", { name: "Chercher dans les débats" });
+    expect(loupe).toHaveAttribute("aria-expanded", "false");
+    expect(queryByRole("searchbox")).toBeNull();
+    fireEvent.click(loupe);
+    fireEvent.change(getByRole("searchbox"), { target: { value: "arrosage" } });
+    await waitFor(() => expect(update).toHaveBeenCalledWith({ q: "arrosage", page: 1 }), {
+      timeout: 5000,
+    });
+    fireEvent.click(getByRole("button", { name: "Plus anciens d'abord" }));
+    expect(update).toHaveBeenCalledWith({ ordre: "desc", page: 1 });
   });
 
   it("met les explications de vote devant et filtre par nature dans l'URL", async () => {
@@ -147,5 +163,53 @@ describe("DebatsOnglet", () => {
     expect(await findByRole("combobox", { name: "Nature des prises de parole" })).toHaveValue(
       "question",
     );
+  });
+
+  it("propose de revenir à l'ordre chronologique", async () => {
+    const { findByRole, update } = rendre(interventionsExemple, { params: { ordre: "desc" } });
+    fireEvent.click(await findByRole("button", { name: "Plus récents d'abord" }));
+    expect(update).toHaveBeenCalledWith({ ordre: "asc", page: 1 });
+  });
+
+  it("ne relance que la liste quand le décompte par nature a répondu", async () => {
+    const types: unknown[] = [];
+    const { findByRole } = rendre(
+      (query: Query) => {
+        types.push(query.type);
+        return query.type === "question"
+          ? Promise.reject(new ApiError(500, PATH))
+          : reponse({ parType: { question: 1 } });
+      },
+      { params: { nature: "question" } },
+    );
+    const reessayer = await findByRole("button", { name: "Réessayer" });
+    const avant = types.length;
+    fireEvent.click(reessayer);
+    await waitFor(() => expect(types.slice(avant)).toEqual(["question"]));
+  });
+
+  it("lie la séance sans compte rendu officiel, et un passage sans sujet connu", async () => {
+    const { findByRole, queryByRole } = rendre(
+      reponse({}, [{ ...interventionExemple, amendementsVises: [] }]),
+      { scrutin: scrutinDetailExemple({ seance: { uid: "SEANCE1", rang: 2 } }) },
+    );
+    expect(
+      await findByRole("link", { name: "Lire ce passage dans toute la séance" }),
+    ).toBeInTheDocument();
+    expect(queryByRole("link", { name: /Compte rendu officiel/ })).toBeNull();
+    expect(queryByRole("heading", { level: 3 })).toBeNull();
+  });
+
+  it("annonce la fin d'une longue liste, sans défense d'amendement connue", async () => {
+    const dix = Array.from({ length: 10 }, (_, i) => ({ ...interventionExemple, id: `i${i}` }));
+    const scrutin = scrutinDetailExemple();
+    const { findByText, queryByText } = rendre(reponse({ total: 10 }, dix), {
+      scrutin: {
+        ...scrutin,
+        amendements: scrutin.amendements.map((a) => ({ ...a, defense: null })),
+      },
+    });
+    expect(await findByText("Toutes les interventions ont été chargées")).toBeInTheDocument();
+    expect(queryByText(/^Défense de l'amendement/)).toBeNull();
   });
 });

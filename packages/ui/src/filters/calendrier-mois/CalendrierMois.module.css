@@ -3,16 +3,23 @@
 }
 
 .entete {
+  align-items: center;
+  justify-content: space-between;
   max-width: none;
-  margin-bottom: var(--clair-espacement-2v);
+  margin-bottom: var(--clair-espacement-4v);
 }
 
 .niveau {
-  font-size: var(--clair-texte-h4-taille);
-  line-height: var(--clair-texte-h4-interligne);
-  font-weight: var(--clair-texte-h4-graisse);
+  flex: 0 1 auto;
+  height: auto;
+  font-size: var(--clair-texte-md-taille);
+  line-height: var(--clair-texte-md-interligne);
+  font-weight: 600;
   color: var(--clair-texte-titre);
-  text-transform: capitalize;
+}
+
+.niveau::first-letter {
+  text-transform: uppercase;
 }
 
 .niveau:disabled {
@@ -21,49 +28,75 @@
 }
 
 .controle {
-  border: var(--clair-trait-fort);
-  border-radius: var(--clair-rayon-md);
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--clair-rayon-lg);
+  color: var(--clair-texte-mention);
+}
+
+.controle:hover {
+  background: var(--clair-fond-neutre);
   color: var(--clair-texte-defaut);
 }
 
+.entete .controle svg {
+  width: 20px;
+  height: 20px;
+}
+
 .jourSemaine {
+  padding: 0 0 var(--clair-espacement-1v);
   font-size: var(--clair-texte-xs-taille);
-  font-weight: var(--clair-texte-sm-graisse);
+  line-height: 24px;
+  font-weight: 500;
   color: var(--clair-texte-mention);
   text-transform: capitalize;
+}
+
+.cellule {
+  padding: 0 1px 1px 0;
 }
 
 .contenu {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--clair-espacement-1v);
 }
 
 .numero {
   font-size: var(--clair-texte-sm-taille);
-  line-height: var(--clair-texte-sm-interligne);
+  line-height: 24px;
+  font-variant-numeric: tabular-nums;
 }
 
 .marques {
   display: flex;
   align-items: center;
-  gap: var(--clair-trait-epaisseur);
-  min-height: var(--clair-espacement-2v);
+  gap: 2px;
+  height: 6px;
+  margin-top: 2px;
 }
 
 .jour {
   position: relative;
+  display: flex;
+  align-items: flex-start;
   width: 100%;
   height: auto;
-  min-height: calc(var(--clair-espacement-8v) + var(--clair-espacement-4v));
+  min-height: 0;
+  aspect-ratio: auto;
   padding: var(--clair-espacement-1v) 0 var(--clair-espacement-2v);
   border-radius: var(--clair-rayon-md);
   color: var(--clair-texte-defaut);
 }
 
-.jour:hover {
+.jour:hover:not(:disabled) {
   background: var(--clair-fond-neutre);
+}
+
+.jour:disabled {
+  opacity: 0.3;
 }
 
 .jour:focus-visible {
@@ -71,27 +104,29 @@
   outline-offset: var(--clair-focus-decalage);
 }
 
-.jour[data-weekend] {
+.jour[data-weekend]:not(:disabled) {
   color: var(--clair-texte-mention);
 }
 
-.jour[aria-current="date"] .numero {
-  font-weight: var(--clair-texte-h6-graisse);
-  text-decoration: underline;
-  text-underline-offset: var(--clair-espacement-1v);
+.jour[aria-current="date"] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--clair-fond-action) 40%, transparent);
+  color: var(--clair-texte-action);
+  font-weight: 600;
 }
 
 .jour[data-selected],
 .jour[data-selected]:hover {
+  box-shadow: none;
   background: var(--clair-fond-action);
   color: var(--clair-texte-sur-action);
 }
 
+/* Trait de période : il se raccorde d'un jour au suivant et dessine la durée. */
 .jour[data-periode]::after {
   position: absolute;
   inset-inline: 0;
   bottom: 0;
-  height: var(--clair-trait-epaisseur);
-  background: var(--clair-bordure-forte);
+  height: 1px;
+  background: color-mix(in srgb, var(--clair-texte-mention) 30%, transparent);
   content: "";
 }

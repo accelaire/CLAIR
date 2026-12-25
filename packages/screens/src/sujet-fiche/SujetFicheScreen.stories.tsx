@@ -8,7 +8,7 @@ import { SujetFicheScreen } from "./SujetFicheScreen.tsx";
 const PATH = `/sujets/${SLUG_EXEMPLE}`;
 const navigate = fn();
 
-/** Huit groupes fictifs, pour le bouton qui montre les groupes au-delà des six premiers. */
+/** Huit groupes fictifs, tous visibles dans le cadre défilant. */
 const huitGroupes = Array.from({ length: 8 }, (_, i) => ({
   nom: `EX${i}`,
   slug: `ex${i}`,
@@ -28,7 +28,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Route `/sujets/[slug]`. Un grand texte suivi de bout en bout : statut, résumé généré par IA (signalé), parcours législatif, scrutins filtrables, positions des groupes calculées par CLAIR (signalées) et dossiers liés. Filtres dans l'URL. Données fictives.",
+          "Route `/sujets/[slug]`. Un grand texte suivi de bout en bout : statut, résumé généré par IA (signalé), parcours parlementaire, scrutins filtrables, amendements et positions des groupes et dossiers liés. Filtres dans l'URL. Données fictives.",
       },
     },
   },
@@ -43,32 +43,29 @@ export const Defaut: Story = {
     await expect(await ecran.findByRole("heading", { level: 1 })).toHaveTextContent(
       sujetExemple.label,
     );
-    await expect(await ecran.findByText(/Calculée par CLAIR/)).toBeInTheDocument();
+    await expect(await ecran.findByText(/positions générées par IA/)).toBeInTheDocument();
     await expect(
       await ecran.findByRole("link", { name: /l'ensemble de la proposition de loi/ }),
     ).toHaveAttribute("href", "/scrutins/42?chambre=senat&session=2025");
-    const chambre = await ecran.findByRole("group", { name: "Chambre" });
-    await userEvent.click(within(chambre).getByRole("radio", { name: "Sénat" }));
+    await userEvent.selectOptions(
+      await ecran.findByRole("combobox", { name: "Filtrer par chambre" }),
+      "senat",
+    );
     await waitFor(() => expect(navigate).toHaveBeenCalledWith(`${PATH}?chambre=senat`));
   },
 };
 
-/** Plus de six groupes : les autres se déplient d'un clic. */
-export const GroupesDeplies: Story = {
+/** Tous les groupes, dans un cadre défilant. */
+export const Groupes: Story = {
   parameters: parametresEcran(PATH, {
     ...routesSujetExemple,
     [`${PATH}/stats`]: { data: huitGroupes, groupeAmendementDescriptions: {} },
   }),
   play: async ({ canvasElement }) => {
     const ecran = within(canvasElement);
-    const bouton = await ecran.findByRole("button", { name: "Afficher les 2 autres groupes" });
-    await expect(bouton).toHaveAttribute("aria-expanded", "false");
-    await expect(ecran.queryByText("EX7")).toBeNull();
-    await userEvent.click(bouton);
-    await expect(bouton).toHaveAttribute("aria-expanded", "true");
-    await expect(ecran.getByRole("region", { name: "Groupes politiques" })).toHaveTextContent(
-      "EX7",
-    );
+    const panneau = await ecran.findByRole("region", { name: "Stats par groupe politique" });
+    await waitFor(() => expect(panneau).toHaveTextContent("EX7"));
+    await expect(panneau).toHaveTextContent("EX0");
   },
 };
 

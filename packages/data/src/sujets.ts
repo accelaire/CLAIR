@@ -1,5 +1,7 @@
+import type { ApplicationDuDossier } from "./application-lois.ts";
 import type { Chambre } from "./common.ts";
 import type { ContexteGouvernemental } from "./gouvernements.ts";
+import type { PetitionVisant } from "./petitions.ts";
 
 /**
  * Sujets (grands textes suivis de bout en bout), tels que les renvoie l'API (apps/api, module
@@ -51,6 +53,10 @@ export type SujetDetail = SujetListItem & {
   liens?: { construction: SujetLien[]; contexte: SujetLien[] };
   /** Projets de loi du Gouvernement, recours au 49.3 et motions sur ses dossiers (null sinon). */
   gouvernement?: ContexteGouvernemental | null;
+  /** Loi issue de ses dossiers et où en sont ses mesures ; absente d'une réponse ancienne. */
+  application?: ApplicationDuDossier | null;
+  /** Pétitions suivies qui citent ou désignent l'un de ses textes. */
+  petitionsVisant?: PetitionVisant[];
 };
 
 /** Étape officielle du parcours d'un dossier (actes législatifs). */

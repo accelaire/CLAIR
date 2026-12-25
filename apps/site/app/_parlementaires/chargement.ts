@@ -1,14 +1,19 @@
 import "server-only";
 import type {
   ApiData,
+  ApplicationDuMembre,
+  AuditionsDuMembre,
   Chambre,
   GroupeOption,
   LegislatureDisponible,
   PageMeta,
   PageVotes,
+  PageVotesParDossier,
   ParlementaireCompare,
   ParlementaireDetail,
   ParlementaireListItem,
+  QuestionsDuMembre,
+  ReponseDeclarations,
   SessionDisponible,
 } from "@clair/data";
 import {
@@ -17,6 +22,7 @@ import {
   groupesQueryOf,
   listePaths,
   listeQueryOf,
+  membreAvecQuestions,
   metaFiche,
   type ParlementaireFicheInitialData,
   type ParlementairesListeInitialData,
@@ -80,6 +86,39 @@ export const chargerFiche = cache(async (chambre: Chambre, slug: string) => {
 });
 
 /**
+ * Les blocs qui ne concernent qu'une partie des fiches : questions reçues, application des lois et
+ * auditions d'un membre du Gouvernement, déclarations HATVP avec le contenu de la plus récente.
+ */
+const chargerBlocs = async (
+  chambre: Chambre,
+  { slug, declarations, fonctionsGouvernementales }: ParlementaireDetail,
+): Promise<Partial<ParlementaireFicheInitialData>> => {
+  const adresse = (membre: string, bloc: string) =>
+    `/gouvernements/membres/${encodeURIComponent(membre)}/${bloc}`;
+  const interroge = membreAvecQuestions(fonctionsGouvernementales);
+  // Les auditions, quelle que soit la date des postes : la liste dit depuis quand l'agenda est connu.
+  const membre = fonctionsGouvernementales?.find((f) => f.membreSlug)?.membreSlug;
+  const [questionsRecues, applicationLois, auditions, declarationsHatvp] = await Promise.all([
+    interroge
+      ? facultatif(fetchResource<QuestionsDuMembre>(adresse(interroge, "questions")))
+      : undefined,
+    interroge
+      ? facultatif(fetchResource<ApplicationDuMembre>(adresse(interroge, "application-lois")))
+      : undefined,
+    membre ? facultatif(fetchResource<AuditionsDuMembre>(adresse(membre, "auditions"))) : undefined,
+    declarations.length > 0
+      ? facultatif(
+          fetchResource<ReponseDeclarations>(
+            `${CHEMINS[chambre]}/${encodeURIComponent(slug)}/declarations`,
+            { contenu: "dernier" },
+          ),
+        )
+      : undefined,
+  ]);
+  return { questionsRecues, applicationLois, auditions, declarationsHatvp };
+};
+
+/**
  * Données de la fiche ; slug inconnu : redirection permanente si l'élu a changé de chambre
  * (même slug), 404 sinon.
  */
@@ -89,14 +128,16 @@ export const chargerFicheOu404 = async (
   params: SearchParams,
 ): Promise<ParlementaireFicheInitialData> => {
   const filtres = parseParlementaireFicheParams(params);
-  const [fiche, votes] = await Promise.all([
+  const adresseVotes = `${CHEMINS[chambre]}/${encodeURIComponent(slug)}/votes`;
+  const surVotes = filtres.onglet === "votes";
+  const [fiche, votes, votesParDossier] = await Promise.all([
     chargerFiche(chambre, slug),
-    filtres.onglet === "votes"
+    surVotes && filtres.vue === "chrono"
+      ? facultatif(fetchResource<PageVotes>(adresseVotes, votesQueryOf(filtres)))
+      : undefined,
+    surVotes && filtres.vue === "dossier"
       ? facultatif(
-          fetchResource<PageVotes>(
-            `${CHEMINS[chambre]}/${encodeURIComponent(slug)}/votes`,
-            votesQueryOf(filtres),
-          ),
+          fetchResource<PageVotesParDossier>(`${adresseVotes}/dossiers`, votesQueryOf(filtres)),
         )
       : undefined,
   ]);
@@ -111,7 +152,7 @@ export const chargerFicheOu404 = async (
     }
     notFound();
   }
-  return { fiche, votes };
+  return { fiche, votes, votesParDossier, ...(await chargerBlocs(chambre, fiche.data)) };
 };
 
 /** Titre et description d'une fiche, à partir de ses données. */

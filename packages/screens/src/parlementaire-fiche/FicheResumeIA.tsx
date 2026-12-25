@@ -1,16 +1,21 @@
 import type { ParlementaireDetail } from "@clair/data";
-import { Card, ProvenanceLabel, SectionHeader } from "@clair/ui";
-import { formatDate } from "../shared/parlementaires/chambre.ts";
+import { useNavigation } from "@clair/ui";
+import { Info, Sparkles } from "lucide-react";
 import classes from "./ParlementaireFicheScreen.module.css";
 
 type FicheResumeIAProps = Pick<
   ParlementaireDetail,
   "resumeIA" | "parcoursIA" | "positionsClesIA" | "faitsNotablesIA" | "iaGeneratedAt"
->;
+> & {
+  /** « Portrait » pour un membre du Gouvernement, « Fiche parlementaire » sinon. */
+  titre?: string;
+};
+
+const jour = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris" });
 
 /**
  * Synthèse générée par IA (Mistral) à partir des données publiques : toujours signalée comme
- * telle, « à vérifier », avec sa date et un lien vers la méthode. Rien n'est affiché sans résumé.
+ * telle, avec sa date et un lien vers la méthode. Rien n'est affiché sans résumé.
  */
 export const FicheResumeIA = ({
   resumeIA,
@@ -18,7 +23,9 @@ export const FicheResumeIA = ({
   positionsClesIA,
   faitsNotablesIA,
   iaGeneratedAt,
+  titre = "Fiche parlementaire",
 }: FicheResumeIAProps) => {
+  const { Link } = useNavigation();
   if (!resumeIA) return null;
   const blocs = [
     { titre: "En bref", texte: resumeIA },
@@ -28,22 +35,26 @@ export const FicheResumeIA = ({
   ].filter((bloc) => bloc.texte);
 
   return (
-    <section className={classes.section} aria-labelledby="resume-ia">
-      <SectionHeader
-        id="resume-ia"
-        title="Synthèse"
-        description={
-          <span className={classes.provenance}>
-            <ProvenanceLabel provenance="ia" methodologyHref="/methodologie#enrichissement-ia" />
-            {iaGeneratedAt ? <span>Mise à jour le {formatDate(iaGeneratedAt)}</span> : null}
-          </span>
-        }
-      />
+    <section className={classes.resume} aria-labelledby="resume-ia">
+      <div className={classes.titreIcone}>
+        <Sparkles className={classes.iconeIA} aria-hidden="true" />
+        <h2 id="resume-ia" className={classes.titreSection}>
+          {titre}
+        </h2>
+        <p className={classes.mentionIA}>
+          {iaGeneratedAt ? `Mise à jour le ${jour.format(new Date(iaGeneratedAt))} - ` : null}
+          <Link href="/methodologie#enrichissement-ia" className={classes.lienIA}>
+            <Info aria-hidden="true" />
+            Généré par IA
+          </Link>
+        </p>
+      </div>
       <ul className={classes.grilleDeux}>
         {blocs.map((bloc) => (
-          <Card key={bloc.titre} as="li" title={bloc.titre}>
+          <li key={bloc.titre} className={classes.blocIA}>
+            <h3 className={classes.surtitre}>{bloc.titre}</h3>
             <p className={classes.texte}>{bloc.texte}</p>
-          </Card>
+          </li>
         ))}
       </ul>
     </section>

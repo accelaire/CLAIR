@@ -1,6 +1,10 @@
 import type { DataTableColumn } from "./data-table/DataTable.tsx";
 import type { LegislativeStep } from "./legislative-timeline/LegislativeTimeline.tsx";
-import type { Mandat, PosteGouvernemental } from "./mandats-timeline/MandatsTimeline.tsx";
+import type {
+  Mandat,
+  MandatLocalFrise,
+  PosteGouvernemental,
+} from "./mandats-timeline/MandatsTimeline.tsx";
 import type { TopFlopItem } from "./top-flop/TopFlop.tsx";
 
 /*
@@ -198,7 +202,7 @@ export const postesExemple: PosteGouvernemental[] = [
     libelle: "Ministre déléguée · Exemples numériques",
     dateDebut: "2020-07-26",
     dateFin: "2022-05-20",
-    gouvernement: { nom: "Exemple II", href: "#gouvernement" },
+    gouvernements: [{ nom: "Exemple II", href: "#gouvernement" }],
     details: "2 textes portés, dont 1 promulgué · 14 réponses en séance",
   },
   {
@@ -206,8 +210,14 @@ export const postesExemple: PosteGouvernemental[] = [
     libelle: "Secrétaire d'État · Modèles",
     dateDebut: "2019-03-31",
     dateFin: "2020-07-06",
-    gouvernement: { nom: "Exemple I" },
+    gouvernements: [{ nom: "Exemple I" }],
   },
+];
+
+/** Mandats locaux en cours de la même personne fictive. Collectivités inventées. */
+export const locauxExemple: MandatLocalFrise[] = [
+  { id: "local-1", fonction: "Maire d'Exemple-sur-Mer", dateDebut: "2026-03-27" },
+  { id: "local-2", fonction: "Conseillère régionale", lieu: "Région Exemple", dateDebut: null },
 ];
 
 /** Ligne d'un classement (statistiques calculées par CLAIR). */

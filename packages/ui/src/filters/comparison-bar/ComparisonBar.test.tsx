@@ -56,7 +56,7 @@ describe("ComparisonBar", () => {
       getByRole("button", { name: "Retirer Camille Exemple de la comparaison" }),
     );
     expect(onRemove).toHaveBeenCalledWith("camille-exemple");
-    await userEvent.click(getByRole("button", { name: "Tout retirer" }));
+    await userEvent.click(getByRole("button", { name: "Effacer" }));
     expect(onClear).toHaveBeenCalled();
   });
 });

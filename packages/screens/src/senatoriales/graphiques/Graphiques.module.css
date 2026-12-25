@@ -7,6 +7,10 @@
   min-width: 0;
 }
 
+.pile[data-serre] {
+  gap: var(--clair-espacement-3v);
+}
+
 .pileSerree {
   display: flex;
   flex-direction: column;
@@ -188,7 +192,7 @@
   width: var(--clair-espacement-8v);
   flex-shrink: 0;
   text-align: right;
-  font-weight: var(--clair-texte-h6-graisse);
+  font-weight: 500;
 }
 
 .extremes {
@@ -218,12 +222,13 @@
 
 .listeExtremes .mention {
   font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
 }
 
 .valeurExtreme {
   margin-left: auto;
   flex-shrink: 0;
-  font-weight: var(--clair-texte-h6-graisse);
+  font-weight: 500;
 }
 
 /* Nuage de points */
@@ -324,6 +329,14 @@
   color: var(--clair-texte-mention);
 }
 
+.legende[data-large] {
+  gap: var(--clair-espacement-1v) var(--clair-espacement-4v);
+}
+
+.legende[data-large] .legendeEntree {
+  color: inherit;
+}
+
 .legendeEntree {
   display: inline-flex;
   align-items: center;
@@ -343,7 +356,7 @@
 }
 
 .carre[data-hors-serie] {
-  background: var(--clair-bordure-defaut);
+  background: var(--clair-teinte-ardoise-200);
 }
 
 /* Carte */
@@ -364,7 +377,7 @@
 }
 
 .departement {
-  fill: var(--clair-bordure-defaut);
+  fill: var(--clair-teinte-ardoise-200);
   stroke: var(--clair-fond-page);
 }
 
@@ -447,22 +460,17 @@ button.vignette:focus-visible {
   opacity: 0.6;
 }
 
-/* Nom d'une vignette hors métropole : deux lignes au plus (« Français établis hors de France »). */
 .vignetteNom {
-  display: -webkit-box;
   min-width: 0;
   overflow: hidden;
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .vignetteSieges {
   margin-left: auto;
   flex-shrink: 0;
-  font-weight: var(--clair-texte-h6-graisse);
+  font-weight: 500;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -470,4 +478,39 @@ button.vignette:focus-visible {
   .departement[data-actif] {
     transition: none;
   }
+}
+
+.nomGroupe {
+  font-weight: 500;
+}
+
+/* Lien dans une note ou une liste : couleur du texte, comme l'actuel. */
+.lienNote {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.lienNom {
+  color: inherit;
+  text-decoration: none;
+}
+
+.lienNom:hover {
+  text-decoration: underline;
+}
+
+.lienNote:hover {
+  color: var(--clair-texte-defaut);
+}
+
+.lienNote:focus-visible,
+.lienNom:focus-visible {
+  outline: var(--clair-focus-contour);
+  outline-offset: var(--clair-focus-decalage);
+}
+
+:global([data-mantine-color-scheme="dark"]) .departement,
+:global([data-mantine-color-scheme="dark"]) .carre[data-hors-serie] {
+  fill: var(--clair-teinte-ardoise-800);
+  background: var(--clair-teinte-ardoise-800);
 }

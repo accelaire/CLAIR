@@ -31,14 +31,14 @@ describe("VotesDeLEtape", () => {
     expect(screen.queryByRole("link")).toBeNull();
     fireEvent.click(bouton);
     expect(bouton).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("link", { name: "Scrutin n° 1 : article fictif 1" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Scrutin n° 1 : article fictif 1/ })).toHaveAttribute(
       "href",
       "/scrutins/1?chambre=senat&session=2025",
     );
-    expect(screen.getByText("200 pour, 100 contre")).toBeInTheDocument();
+    expect(screen.getByRole("link")).toHaveTextContent("200 pour / 100 contre");
   });
 
-  it("écrit le sort brut d'un vote au sort inconnu, au pluriel", () => {
+  it("compte les votes au pluriel", () => {
     renderScreen(<VotesDeLEtape scrutins={[vote(1, "rejeté"), vote(2, "")]} date="3 mars 2026" />);
     fireEvent.click(screen.getByRole("button", { name: /2 votes/ }));
     expect(screen.getAllByRole("listitem")).toHaveLength(2);

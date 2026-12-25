@@ -1,208 +1,227 @@
 "use client";
 
 import type { DossierDetail } from "@clair/data";
-import {
-  Badge,
-  Card,
-  ChambreBadge,
-  DossierCard,
-  ExpandableText,
-  Link,
-  ProvenanceLabel,
-  SectionHeader,
-  StatCard,
-} from "@clair/ui";
-import { Progress } from "@mantine/core";
-import { CircleCheck, CircleX } from "lucide-react";
+import { useNavigation } from "@clair/ui";
+import { ArrowRight, BookOpen, Scale, Users } from "lucide-react";
 import { ContexteGouvernementalBandeau } from "../shared/contexte-gouvernemental/ContexteGouvernemental.tsx";
-import classes from "./DossierFicheScreen.module.css";
+import { EnClair } from "../shared/fiche/EnClair.tsx";
+import { LoiPromulguee } from "../shared/loi-promulguee/LoiPromulguee.tsx";
+import { Panneau } from "../shared/panneau/Panneau.tsx";
+import { PastilleChambre } from "../shared/pastille/Pastille.tsx";
+import { PetitionsVisant } from "../shared/petitions/PetitionsVisant.tsx";
+import { cheminPetition, signaturesEnClair } from "../shared/petitions/petitions.ts";
+import classes from "./DossierContexte.module.css";
+import { TextesRepris } from "./TextesRepris.tsx";
 
-const pluriel = (n: number, mot: string) => `${mot}${n > 1 ? "s" : ""}`;
+const s = (n: number) => (n > 1 ? "s" : "");
 
 /** Commissions saisies, la saisine au fond avant les saisines pour avis (ordre de l'API). */
-const Commissions = ({ commissions }: { commissions: DossierDetail["commissions"] }) => (
-  <section className={classes.section} aria-labelledby="commissions">
-    <SectionHeader id="commissions" title="Commissions saisies" />
-    <ul className={classes.commissions}>
-      {commissions.map((commission) => (
-        <li key={`${commission.slug}-${commission.role}`} className={classes.commission}>
-          <Badge tone={commission.role === "fond" ? "info" : "neutre"} size="sm">
-            {commission.role === "fond" ? "Au fond" : "Pour avis"}
-          </Badge>
-          <span className={classes.commissionNom}>
-            <Link href={`/commissions/${commission.slug}`}>{commission.nom}</Link>{" "}
-            <span className={classes.commissionChambre}>
-              <ChambreBadge chambre={commission.chambre} short size="sm" />
-            </span>
-          </span>
-        </li>
-      ))}
-    </ul>
-  </section>
-);
-
-/** Résumé généré par IA, toujours signalé comme tel. */
-const ResumeIA = ({ resume }: { resume: string }) => (
-  <section className={`${classes.section} ${classes.resume}`} aria-labelledby="en-clair">
-    <div className={classes.resumeEnTete}>
-      <h2 id="en-clair" className={classes.resumeTitre}>
-        En clair
+const Commissions = ({ commissions }: { commissions: DossierDetail["commissions"] }) => {
+  const { Link } = useNavigation();
+  return (
+    <section className={classes.carte} aria-labelledby="commissions">
+      <h2 id="commissions" className={classes.titre}>
+        <Users aria-hidden="true" />
+        Commissions saisies
       </h2>
-      <ProvenanceLabel provenance="ia" methodologyHref="/methodologie#enrichissement-ia" />
-    </div>
-    <ExpandableText maxLength={600}>{resume}</ExpandableText>
-  </section>
-);
+      <ul className={classes.commissions}>
+        {commissions.map((commission) => (
+          <li key={`${commission.slug}-${commission.role}`} className={classes.commission}>
+            <span className={classes.role} data-role={commission.role}>
+              {commission.role === "fond" ? "Fond" : "Avis"}
+            </span>
+            <span className={classes.commissionNom}>
+              <Link href={`/commissions/${commission.slug}`} className={classes.commissionLien}>
+                {commission.nom}
+              </Link>
+              <span className={classes.commissionChambre}>
+                {commission.chambre === "senat" ? "Sénat" : "Assemblée nationale"}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+};
 
-/**
- * Barre adoptés / rejetés sous les chiffres, comme dans apps/web. Décorative : les chiffres au-dessus
- * portent l'information, et la légende écrit « adoptés » et « rejetés » en toutes lettres.
- */
+/** Pétitions dont ce dossier est le rapport : le lien inverse de leur fiche. */
+const PetitionsExaminees = ({
+  petitions,
+}: {
+  petitions: NonNullable<DossierDetail["petitions"]>;
+}) => {
+  const { Link } = useNavigation();
+  return (
+    <section className={classes.carte} aria-labelledby="petitions-examinees">
+      <h2 id="petitions-examinees" className={classes.titre}>
+        {petitions.length > 1 ? "Pétitions examinées" : "Pétition examinée"}
+      </h2>
+      <ul className={classes.petitions}>
+        {petitions.map((petition) => (
+          <li key={`${petition.chambre}-${petition.numero}`}>
+            <Link href={cheminPetition(petition)}>
+              Pétition n° {petition.numero} : {petition.titre}
+            </Link>
+            <span className={classes.commissionChambre}>
+              {signaturesEnClair(petition.signatures)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+};
+
+/** Chiffres du dossier : scrutins (dont adoptés et rejetés) et amendements. */
+const Chiffres = ({ dossier }: { dossier: DossierDetail }) => {
+  const { totalAdopte, totalRejete } = dossier.stats;
+  const chiffres = [
+    { cle: "scrutins", valeur: dossier.scrutinsCount, mot: "Scrutin" },
+    { cle: "adoptes", valeur: totalAdopte, mot: "Adopté" },
+    { cle: "rejetes", valeur: totalRejete, mot: "Rejeté" },
+    { cle: "amendements", valeur: dossier.amendementsCount, mot: "Amendement" },
+  ];
+  return (
+    <section aria-labelledby="chiffres">
+      <h2 id="chiffres" className="clair-visually-hidden">
+        Chiffres du dossier
+      </h2>
+      <ul className={classes.chiffres}>
+        {chiffres.map(({ cle, valeur, mot }) => (
+          <li key={cle} data-chiffre={cle}>
+            <strong>{valeur}</strong>
+            <span>
+              {mot}
+              {s(valeur)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+};
+
+/** Barre adoptés / rejetés sous les chiffres. Décorative : les chiffres portent l'information. */
 const RepartitionScrutins = ({ adoptes, rejetes }: { adoptes: number; rejetes: number }) => {
   const total = adoptes + rejetes;
   if (total === 0) return null;
   return (
     <div className={classes.repartition} aria-hidden="true">
-      <p className={classes.repartitionLegende}>
+      <p className={classes.legende}>
         <span className={classes.adopte}>
-          {adoptes.toLocaleString("fr-FR")} adopté{adoptes > 1 ? "s" : ""}
+          {adoptes} adopté{s(adoptes)}
         </span>
         <span className={classes.rejete}>
-          {rejetes.toLocaleString("fr-FR")} rejeté{rejetes > 1 ? "s" : ""}
+          {rejetes} rejeté{s(rejetes)}
         </span>
       </p>
-      <Progress.Root size="sm" radius="xl">
-        <Progress.Section
-          value={(adoptes / total) * 100}
-          color="var(--clair-statut-succes)"
-          withAria={false}
-        />
-        <Progress.Section
-          value={(rejetes / total) * 100}
-          color="var(--clair-statut-erreur)"
-          withAria={false}
-        />
-      </Progress.Root>
+      <div className={classes.barre}>
+        <span className={classes.partAdopte} style={{ width: `${(adoptes / total) * 100}%` }} />
+        <span className={classes.partRejete} style={{ width: `${(rejetes / total) * 100}%` }} />
+      </div>
     </div>
   );
 };
 
-/** Chiffres du dossier : scrutins (dont adoptés et rejetés, marqués d'une icône) et amendements. */
-const Chiffres = ({ dossier }: { dossier: DossierDetail }) => (
-  <section className={classes.section} aria-labelledby="chiffres">
-    <h2 id="chiffres" className="clair-visually-hidden">
-      Chiffres du dossier
-    </h2>
-    <ul className={classes.chiffres}>
-      <StatCard
-        as="li"
-        label={pluriel(dossier.scrutinsCount, "Scrutin")}
-        value={dossier.scrutinsCount}
-      />
-      <StatCard
-        as="li"
-        label={`Scrutin${dossier.stats.totalAdopte > 1 ? "s" : ""} adopté${dossier.stats.totalAdopte > 1 ? "s" : ""}`}
-        value={dossier.stats.totalAdopte}
-        icon={<CircleCheck className={classes.adopte} />}
-      />
-      <StatCard
-        as="li"
-        label={`Scrutin${dossier.stats.totalRejete > 1 ? "s" : ""} rejeté${dossier.stats.totalRejete > 1 ? "s" : ""}`}
-        value={dossier.stats.totalRejete}
-        icon={<CircleX className={classes.rejete} />}
-      />
-      <StatCard
-        as="li"
-        label={pluriel(dossier.amendementsCount, "Amendement")}
-        value={dossier.amendementsCount}
-      />
-    </ul>
-    <RepartitionScrutins adoptes={dossier.stats.totalAdopte} rejetes={dossier.stats.totalRejete} />
-  </section>
-);
-
-/** Loi promulguée : numéro, publication au Journal officiel et liens officiels. */
-const LoiPromulguee = ({ dossier }: { dossier: DossierDetail }) =>
-  dossier.loiNumero ? (
-    <section className={classes.section} aria-labelledby="loi">
-      <h2 id="loi" className="clair-visually-hidden">
-        Loi promulguée
-      </h2>
-      <DossierCard
-        titleAs="h3"
-        dossier={{
-          titre: dossier.loiTitre ? `Loi ${dossier.loiTitre}` : `Loi n° ${dossier.loiNumero}`,
-          etat: "promulgue",
-          loiNumero: dossier.loiNumero,
-          loiDateJO: dossier.loiDateJO,
-          urlLegifrance: dossier.urlLegifrance,
-          urlJournalOfficiel: dossier.urlJournalOfficiel,
-        }}
-      />
-    </section>
-  ) : null;
-
 /** Sur un rapport ou une mission : la loi dont il examine l'application. */
-const LoiAppliquee = ({ loi }: { loi: NonNullable<DossierDetail["loiAppliquee"]> }) => (
-  <section className={classes.section} aria-labelledby="loi-appliquee">
-    <h2 id="loi-appliquee" className="clair-visually-hidden">
-      Loi concernée
-    </h2>
-    <Card
-      href={`/dossiers/${encodeURIComponent(loi.uid)}`}
-      title={loi.titre}
-      eyebrow={
-        <Badge tone="neutre">Porte sur la loi{loi.loiNumero ? ` n° ${loi.loiNumero}` : ""}</Badge>
-      }
-    />
-  </section>
-);
+const LoiAppliquee = ({ loi }: { loi: NonNullable<DossierDetail["loiAppliquee"]> }) => {
+  const { Link } = useNavigation();
+  return (
+    <Link href={`/dossiers/${encodeURIComponent(loi.uid)}`} className={classes.loiAppliquee}>
+      <Scale className={classes.balance} aria-hidden="true" />
+      <span className={classes.loiTexte}>
+        <span className={classes.loiSurtitre}>
+          Porte sur la loi{loi.loiNumero ? ` n°${loi.loiNumero}` : ""}
+        </span>
+        <span className={classes.loiTitre}>{loi.titre}</span>
+        {loi.sujetSlug ? (
+          <span className={classes.loiSujet}>Voir aussi l'analyse complète du sujet</span>
+        ) : null}
+      </span>
+      <ArrowRight aria-hidden="true" />
+    </Link>
+  );
+};
 
 /** Rapports et missions d'application de la loi, sans vote propre. */
-const TravauxApplication = ({ travaux }: { travaux: DossierDetail["travauxApplication"] }) => (
-  <section className={classes.section} aria-labelledby="travaux-application">
-    <SectionHeader
-      id="travaux-application"
-      title={`Travaux d'application (${travaux.length})`}
-      description="Rapports et missions portant sur cette loi, sans vote propre."
-    />
-    <ul className={classes.liste}>
-      {travaux.map((travail) => (
-        <Card
-          key={travail.uid}
-          as="li"
-          href={`/dossiers/${encodeURIComponent(travail.uid)}`}
-          title={travail.titre}
-          eyebrow={
-            <>
-              <ChambreBadge chambre={travail.chambre} short size="sm" />
-              {travail.procedureLibelle ? (
-                <Badge tone="neutre" size="sm">
+const TravauxApplication = ({ travaux }: { travaux: DossierDetail["travauxApplication"] }) => {
+  const { Link } = useNavigation();
+  return (
+    <Panneau
+      titre="Travaux d'application"
+      icone={BookOpen}
+      compte={travaux.length}
+      mention="Rapports et missions portant sur cette loi, sans vote propre"
+    >
+      <ul className={classes.travaux}>
+        {travaux.map((travail) => (
+          <li key={travail.uid}>
+            <Link href={`/dossiers/${encodeURIComponent(travail.uid)}`} className={classes.travail}>
+              <span className={classes.travailTexte}>
+                <span className={classes.travailReperes}>
+                  <PastilleChambre chambre={travail.chambre} />
                   {travail.procedureLibelle}
-                </Badge>
-              ) : null}
-            </>
-          }
-        />
-      ))}
-    </ul>
-  </section>
-);
+                </span>
+                <span className={classes.travailTitre}>{travail.titre}</span>
+              </span>
+              <ArrowRight aria-hidden="true" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Panneau>
+  );
+};
 
 /**
- * Contexte d'un dossier, entre l'en-tête et les onglets : commissions saisies, « Le Gouvernement
- * et ce texte » (projet de loi, 49.3, motions), résumé IA (signalé), chiffres, loi promulguée, loi appliquée et travaux d'application.
+ * Contexte d'un dossier, entre l'en-tête et les onglets : commissions saisies, pétitions, « Le
+ * Gouvernement et ce texte » (projet de loi, 49.3, motions), résumé IA (signalé), chiffres, loi
+ * promulguée et son application, loi appliquée, travaux d'application et textes repris.
  */
-export const DossierContexte = ({ dossier }: { dossier: DossierDetail }) => (
+export const DossierContexte = ({
+  dossier,
+  mesuresHref,
+}: {
+  dossier: DossierDetail;
+  /** Adresse de l'onglet « Application », quand la loi attend des mesures. */
+  mesuresHref?: string;
+}) => (
   <>
     {dossier.commissions.length > 0 ? <Commissions commissions={dossier.commissions} /> : null}
+    {dossier.petitions && dossier.petitions.length > 0 ? (
+      <PetitionsExaminees petitions={dossier.petitions} />
+    ) : null}
+    <PetitionsVisant petitions={dossier.petitionsVisant} />
     <ContexteGouvernementalBandeau contexte={dossier.gouvernement} dossierUid={dossier.uid} />
-    {dossier.resumeIA ? <ResumeIA resume={dossier.resumeIA} /> : null}
+    {dossier.resumeIA ? (
+      <EnClair
+        resume={dossier.resumeIA}
+        renvois={dossier.renvoisResume}
+        version="à la date du résumé"
+      />
+    ) : null}
     <Chiffres dossier={dossier} />
-    <LoiPromulguee dossier={dossier} />
+    <RepartitionScrutins adoptes={dossier.stats.totalAdopte} rejetes={dossier.stats.totalRejete} />
+    {dossier.loiNumero || dossier.application?.numero ? (
+      <div className={classes.bloc}>
+        <LoiPromulguee
+          loiNumero={dossier.loiNumero}
+          loiTitre={dossier.loiTitre}
+          loiDateJO={dossier.loiDateJO}
+          urlLegifrance={dossier.urlLegifrance}
+          urlJournalOfficiel={dossier.urlJournalOfficiel}
+          application={dossier.application}
+          mesuresHref={mesuresHref}
+        />
+      </div>
+    ) : null}
     {dossier.loiAppliquee ? <LoiAppliquee loi={dossier.loiAppliquee} /> : null}
     {dossier.travauxApplication.length > 0 ? (
-      <TravauxApplication travaux={dossier.travauxApplication} />
+      <div className={classes.bloc}>
+        <TravauxApplication travaux={dossier.travauxApplication} />
+      </div>
     ) : null}
+    <TextesRepris reprend={dossier.reprend} reprisPar={dossier.reprisPar} />
   </>
 );

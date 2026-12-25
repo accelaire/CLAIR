@@ -75,7 +75,9 @@ export const imageParlementaire = async (chambre: Chambre, slug: string) => {
                   backgroundColor: fiche.groupe.couleur || OG_COULEURS.neutre,
                 }}
               />
-              <span style={{ fontSize: "28px", color: OG_COULEURS.texte }}>{fiche.groupe.nom}</span>
+              <span style={{ fontSize: "28px", color: OG_COULEURS.texteDoux }}>
+                {fiche.groupe.nom}
+              </span>
             </div>
           ) : null}
           {fiche.circonscription ? (

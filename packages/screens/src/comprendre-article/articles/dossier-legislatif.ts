@@ -1,166 +1,170 @@
 /** Fiche « Le dossier législatif » (reprise de apps/web/app/comprendre/dossier-legislatif/page.tsx). */
 import { FileText } from "lucide-react";
 import { paragraph, strong } from "../../shared/rich-text/rich-text.ts";
-import type { ArticleCard, ComprendreArticle } from "../types.ts";
+import type { ArticleBadge, ArticleCard, ComprendreArticle } from "../types.ts";
 
-type SortTone = "succes" | "erreur" | "avertissement" | "neutre";
+type SortTone = ArticleBadge["tone"];
 
 /** Sorts possibles d'un amendement (repris de apps/web/components/SORTSList.tsx). */
 const SORTS: readonly [label: string, tone: SortTone, description: string][] = [
-  ["Adopté", "succes", "L'amendement est intégré au texte de loi."],
+  ["Adopté", "sort-adopte", "L'amendement est intégré au texte de loi."],
   [
     "Adopté modifié",
-    "succes",
+    "sort-adopte",
     "L'amendement est adopté avec des modifications apportées par le gouvernement ou la commission.",
   ],
-  ["Rejeté", "erreur", "L'amendement est refusé par la majorité des votants."],
-  ["Retiré", "avertissement", "L'auteur retire son amendement avant le vote."],
+  ["Rejeté", "sort-rejete", "L'amendement est refusé par la majorité des votants."],
+  ["Retiré", "sort-retire", "L'auteur retire son amendement avant le vote."],
   [
     "Retiré avant publication",
-    "avertissement",
+    "sort-retire",
     "L'auteur retire son amendement avant la publication du texte définitif.",
   ],
   [
     "Retiré après publication",
-    "avertissement",
+    "sort-retire",
     "L'auteur retire son amendement après la publication du texte, le rendant sans effet.",
   ],
   [
     "Tombé",
-    "avertissement",
+    "sort-tombe",
     "L'amendement devient sans objet car l'article visé a été supprimé ou modifié par un autre amendement adopté.",
   ],
   [
     "Effacé",
-    "avertissement",
+    "sort-tombe",
     "L'amendement a été effacé du débat par décision du président de séance.",
   ],
   [
     "Entonnoir (45)",
-    "avertissement",
+    "sort-tombe",
     "Amendement devenu sans objet car l'article ou le texte qu'il visait a été adopté ou modifié.",
   ],
   [
     "Irrecevable",
-    "neutre",
+    "sort-irrecevable",
     "Déclaré irrecevable par le président de séance (vice de forme, cavalier législatif, etc.).",
   ],
   [
     "Cavalier (45)",
-    "neutre",
+    "sort-irrecevable",
     "Amendement sans lien direct avec le texte en discussion (article 45 de la Constitution).",
   ],
   [
     "Cavalier budgétaire",
-    "neutre",
+    "sort-irrecevable",
     "Variante du cavalier : amendement budgétairement irrecevable car créant une charge nouvelle sans compensation.",
   ],
   [
     "Cavalier social",
-    "neutre",
+    "sort-irrecevable",
     "Amendement cavalier portant sur un sujet sociaux et économiques sans lien direct avec le texte.",
   ],
-  ["Irr en première partie", "neutre", "Irrecevable en première lecture du texte."],
-  ["Irr en seconde partie", "neutre", "Irrecevable en seconde lecture du texte."],
+  ["Irr en première partie", "sort-irrecevable", "Irrecevable en première lecture du texte."],
+  ["Irr en seconde partie", "sort-irrecevable", "Irrecevable en seconde lecture du texte."],
   [
     "Autres irr LOLF",
-    "neutre",
+    "sort-irrecevable",
     "Irrecevable au regard de la loi organique relative aux lois de finances (LOLF).",
   ],
   [
     "Autres irr LOLFSS",
-    "neutre",
+    "sort-irrecevable",
     "Irrecevable au regard de la loi organique relative aux lois de financement de la sécurité sociale (LOLFSS).",
   ],
   [
     "Autre irrecevabilité",
-    "neutre",
+    "sort-irrecevable",
     "Motif d'irrecevabilité non spécifiquement catégorisé (domaine réglementaire, procédure, etc.).",
   ],
   [
     "Autre irrecevabilité 40",
-    "neutre",
+    "sort-irrecevable",
     "Irrecevable pour un motif économique/financier spécifique (art. 40 Const.).",
   ],
   [
     "Champ de l'habilitation (38)",
-    "neutre",
+    "sort-irrecevable",
     "Irrecevable car sort du périmètre de l'habilitation législative accordée au gouvernement (art. 38 Const.).",
   ],
   [
     "Disposition réglementaire (37)",
-    "neutre",
+    "sort-irrecevable",
     "Irrecevable : la matière est de nature réglementaire et non législative (art. 37 Const.).",
   ],
   [
     "Domaine de la loi (41)",
-    "neutre",
+    "sort-irrecevable",
     "Irrecevable : l'objet relève d'une loi organique ou empiète sur le domaine réservé aux lois organiques (art. 41 Const.).",
   ],
   [
     "Domaine loi organique (127)",
-    "neutre",
+    "sort-irrecevable",
     "Irrecevable : l'objet relève du domaine des lois organiques (art. 127 Règl. AN).",
   ],
   [
     "Gage",
-    "neutre",
+    "sort-irrecevable",
     "Irrecevable budgétairement : l'amendement créerait une charge nouvelle sans indiquer son financement (art. 40).",
   ],
   [
     "Crédits",
-    "neutre",
+    "sort-irrecevable",
     "Irrecevable : l'amendement réduirait les recettes ou créerait une dépense sans compenser (art. 40 Const.).",
   ],
   [
     "Hors champ",
-    "neutre",
+    "sort-irrecevable",
     "Irrecevable car l'objet de l'amendement sort du périmètre du texte en discussion.",
   ],
   [
     "Hors-délais",
-    "neutre",
+    "sort-irrecevable",
     "Irrecevable car déposé après la deadline prévue par le règlement de l'assemblée.",
   ],
   [
     "Injonction (20)",
-    "neutre",
+    "sort-irrecevable",
     "Irrecevable : l'amendement porte sur une demande d'information ou d'injonction au gouvernement (art. 20 Const.).",
   ],
   [
     "Ordre du jour (48)",
-    "neutre",
+    "sort-irrecevable",
     "Irrecevable : l'amendement porte sur un sujet non inscrit à l'ordre du jour de la séance (art. 48 Const.).",
   ],
   [
     "Ratification traité (53)",
-    "neutre",
+    "sort-irrecevable",
     "Irrecevable : l'amendement modifierait un traité de ratification (art. 53 Const.).",
   ],
   [
     "Non soutenu",
-    "neutre",
+    "sort-attente",
     "L'auteur ne défend pas son amendement lors de la discussion. Il est considéré comme abandonné.",
   ],
   [
     "Satisfait ou inopérant (42)",
-    "neutre",
+    "sort-attente",
     "L'amendement est sans objet car le texte visé a déjà été adopté dans une version équivalente (art. 42 Règl. AN).",
   ],
-  ["Doublon", "neutre", "Amendement identique à un autre déjà déposé ou déjà adopté."],
+  ["Doublon", "sort-attente", "Amendement identique à un autre déjà déposé ou déjà adopté."],
   [
     "Sous-amendement",
-    "neutre",
+    "sort-attente",
     "Proposition de modification d'un amendement déjà déposé (art. 98 Règl. AN).",
   ],
-  ["A discuter", "neutre", "Amendement en attente de discussion par le président de séance."],
-  ["En traitement", "neutre", "Amendement en cours de traitement par les services de l'assemblée."],
+  ["A discuter", "sort-attente", "Amendement en attente de discussion par le président de séance."],
+  [
+    "En traitement",
+    "sort-attente",
+    "Amendement en cours de traitement par les services de l'assemblée.",
+  ],
 ];
 
 const SORTS_VISIBLE = 8;
 
 const sortCards: readonly ArticleCard[] = SORTS.map(([label, tone, description]) => ({
-  badge: { kind: "libelle", label, tone },
+  badge: { label, tone },
   blocks: [paragraph(description)],
 }));
 
@@ -217,6 +221,7 @@ export const dossierLegislatif: ComprendreArticle = {
     {
       id: "amendements-sort",
       title: "Les amendements",
+      rythme: "suivi",
       blocks: [
         paragraph([
           "Un amendement est une ",
@@ -226,20 +231,26 @@ export const dossierLegislatif: ComprendreArticle = {
         {
           type: "cards",
           columns: 2,
+          ecart: "serre",
           cards: sortCards,
           collapsible: {
             visible: SORTS_VISIBLE,
             moreLabel: `Voir ${SORTS.length - SORTS_VISIBLE} autres sorts`,
           },
         },
-        paragraph([
-          strong("Rectification"),
-          " : l'auteur d'un amendement peut le modifier avant le vote. L'amendement modifié est alors marqué comme \"Rect\" dans la numérotation.",
-        ]),
+        {
+          type: "paragraph",
+          tone: "fort",
+          text: [
+            strong("Rectification"),
+            " : l'auteur d'un amendement peut le modifier avant le vote. L'amendement modifié est alors marqué comme \"Rect\" dans la numérotation.",
+          ],
+        },
       ],
     },
     {
       title: "Les états sur CLAIR",
+      rythme: "moyen",
       blocks: [
         paragraph(
           "Sur CLAIR, chaque dossier législatif affiche un état reflétant l'avancement du texte.",
@@ -247,21 +258,22 @@ export const dossierLegislatif: ComprendreArticle = {
         {
           type: "cards",
           columns: 2,
+          ecart: "serre",
           cards: [
             {
-              badge: { kind: "statut", statut: "en_cours" },
+              badge: { label: "En cours", tone: "avertissement", fin: true },
               blocks: [paragraph("Le texte est en cours d'examen parlementaire.")],
             },
             {
-              badge: { kind: "statut", statut: "adopte" },
+              badge: { label: "Adopté", tone: "info", fin: true },
               blocks: [paragraph("Le texte a été adopté par les deux chambres.")],
             },
             {
-              badge: { kind: "statut", statut: "rejete" },
+              badge: { label: "Rejeté", tone: "erreur", fin: true },
               blocks: [paragraph("Le texte a été rejeté par l'une des chambres.")],
             },
             {
-              badge: { kind: "statut", statut: "promulgue" },
+              badge: { label: "Promulgué", tone: "succes", fin: true },
               blocks: [
                 paragraph(
                   "La loi a été promulguée par le Président et publiée au Journal Officiel.",

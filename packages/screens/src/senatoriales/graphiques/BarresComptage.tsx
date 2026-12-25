@@ -104,7 +104,7 @@ export const BarresComptage = ({
                 <span className={classes.ligneTexte}>
                   <span className={classes.libelleTronque}>{entree.label}</span>{" "}
                   <span className="clair-chiffres">
-                    <strong>{entree.valeur}</strong>
+                    <strong className={classes.fort}>{entree.valeur}</strong>
                     <span className={classes.mention}> · {pct(entree.valeur)} %</span>
                   </span>
                 </span>

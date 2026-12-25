@@ -52,6 +52,30 @@ describe("ContexteGouvernementalBandeau, variantes", () => {
     expect(screen.queryByText(/Recours à l’article 49/)).toBeNull();
   });
 
+  it("présente un recours d'avant 2017 : ni dossier, ni voix, ni scrutin", () => {
+    const ancien = {
+      ...engagement,
+      date: "2006-02-09",
+      dossier: null,
+      texte: { uid: null, titre: "Projet de loi fictif ancien" },
+      motions: [
+        { ...motion, date: "2006-02-21", pour: null, majoriteRequise: null, scrutin: null },
+      ],
+    };
+    const contexte = {
+      projets: [],
+      engagements: [ancien, { ...ancien, date: "2006-05-09", texte: null }],
+    };
+    renderScreen(<ContexteGouvernementalBandeau contexte={contexte} />);
+    const [connu, sansTexte] = screen.getAllByText(/engage la responsabilité/);
+    expect(connu).toHaveTextContent("sur Projet de loi fictif ancien.");
+    expect(sansTexte).toHaveTextContent(/gouvernement Exemple \.$/);
+    expect(screen.queryByRole("link", { name: "Projet de loi fictif ancien" })).toBeNull();
+    expect(screen.getAllByText(/Motion de/)[0]?.closest("li")).toHaveTextContent(
+      "voix non publiées, rejetée · vote du 21 février 2006",
+    );
+  });
+
   it("énumère les cosignataires sans Premier ministre, et se tait sans chef de file", () => {
     const contexte: ContexteGouvernemental = {
       projets: [

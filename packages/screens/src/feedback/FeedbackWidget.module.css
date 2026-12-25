@@ -3,10 +3,6 @@
   right: var(--clair-espacement-4v);
   bottom: var(--clair-espacement-4v);
   z-index: 150;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: var(--clair-espacement-2v);
 }
 
 @media (min-width: 640px) {
@@ -16,41 +12,145 @@
   }
 }
 
-.declencheur[data-variant] {
-  width: calc(var(--clair-espacement-8v) + var(--clair-espacement-2v));
-  height: calc(var(--clair-espacement-8v) + var(--clair-espacement-2v));
+.declencheur {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
   border: var(--clair-trait-defaut);
-  color: var(--clair-texte-mention);
   border-radius: var(--clair-rayon-pilule);
+  background: var(--clair-fond-page);
   box-shadow: var(--clair-ombre-sm);
-  background: var(--clair-fond-surface);
+  color: var(--clair-texte-mention);
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+
+.declencheur:hover {
+  color: var(--clair-texte-defaut);
+}
+
+.declencheur svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Rappel décoratif : la bulle le dit en toutes lettres. */
+.point {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--clair-rayon-pilule);
+  background: var(--clair-teinte-rouge-500);
 }
 
 .relance {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--clair-espacement-2v);
-  max-width: min(20rem, calc(100vw - 2 * var(--clair-espacement-4v)));
-  padding: var(--clair-espacement-2v) var(--clair-espacement-3v);
+  width: 256px;
+  margin-bottom: var(--clair-espacement-2v);
+  padding: var(--clair-espacement-3v);
   border: var(--clair-trait-defaut);
   border-radius: var(--clair-rayon-lg);
-  background: var(--clair-fond-surface);
+  background: var(--clair-fond-page);
+  box-shadow: var(--clair-ombre-lg);
+}
+
+.relanceTexte {
+  flex: 1;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--clair-texte-mention);
+  font: inherit;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  text-align: start;
+  cursor: pointer;
+}
+
+/* Toute la bulle ouvre le formulaire, sauf la croix, posée au-dessus. */
+.relanceTexte::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: "";
+}
+
+.croix {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  padding: var(--clair-espacement-1v);
+  border: 0;
+  border-radius: var(--clair-rayon-pilule);
+  background: none;
+  color: var(--clair-texte-mention);
+  cursor: pointer;
+}
+
+.croix:hover {
+  background: var(--clair-fond-neutre);
+  color: var(--clair-texte-defaut);
+}
+
+.croix svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Cible de 24 px (WCAG 2.5.8) sans agrandir la bulle, haute de 46 px comme dans apps/web. */
+.relance .croix {
+  margin: -2px;
+  padding: 5px;
+}
+
+.relance .croix svg {
+  width: 14px;
+  height: 14px;
+}
+
+.panneau {
+  width: 320px;
+  max-width: calc(100vw - 2 * var(--clair-espacement-4v));
+  max-height: calc(100dvh - 2 * var(--clair-espacement-4v));
+  padding: var(--clair-espacement-4v);
+  overflow-y: auto;
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-xl);
+  background: var(--clair-fond-page);
   box-shadow: var(--clair-ombre-lg);
   color: var(--clair-texte-defaut);
 }
 
-.relanceTexte {
-  margin: 0;
-  flex: 1;
-  font-size: var(--clair-texte-sm-taille);
-  line-height: var(--clair-texte-sm-interligne);
+@media (min-width: 640px) {
+  .panneau {
+    width: 384px;
+  }
 }
 
-.titre {
-  font-size: var(--clair-texte-h5-taille);
-  font-weight: var(--clair-texte-h5-graisse);
-  line-height: var(--clair-texte-h5-interligne);
+.entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--clair-espacement-4v);
+}
+
+.entete h2 {
+  margin: 0;
   color: var(--clair-texte-titre);
+  font-size: var(--clair-texte-lg-taille);
+  line-height: var(--clair-texte-lg-interligne);
+  font-weight: 500;
 }
 
 .formulaire {
@@ -59,23 +159,140 @@
   gap: var(--clair-espacement-4v);
 }
 
-.aide {
+.choix {
+  min-width: 0;
   margin: 0;
-  color: var(--clair-texte-mention);
+  padding: 0;
+  border: 0;
+}
+
+.choix legend {
+  margin-bottom: var(--clair-espacement-2v);
+  padding: 0;
   font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  font-weight: 500;
 }
 
 .options {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--clair-espacement-4v);
-  margin-top: var(--clair-espacement-2v);
+  gap: var(--clair-espacement-2v);
+}
+
+.option {
+  position: relative;
+  flex: 1;
+  padding: 6px var(--clair-espacement-3v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-md);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  text-align: center;
+  cursor: pointer;
+}
+
+.humeur {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--clair-espacement-1v);
+  padding: var(--clair-espacement-2v);
+  border-radius: var(--clair-rayon-lg);
+  color: var(--clair-texte-mention);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+}
+
+.emoji {
+  color: var(--clair-texte-defaut);
+  font-size: 20px;
+  line-height: 28px;
+}
+
+.option:hover {
+  background: color-mix(in srgb, var(--clair-fond-neutre) 50%, transparent);
+}
+
+/* Bordure au ton du texte d'aide : le choix se voit à 3:1, au-delà du gris d'apps/web. */
+.option:has(input:checked) {
+  border-color: var(--clair-texte-mention);
+  background: var(--clair-fond-neutre);
+}
+
+.option:has(input:focus-visible),
+.declencheur:focus-visible,
+.croix:focus-visible,
+.relanceTexte:focus-visible,
+.envoyer:focus-visible,
+.champ:focus-visible {
+  outline: var(--clair-focus-contour);
+  outline-offset: var(--clair-focus-decalage);
+}
+
+.champ {
+  display: block;
+  width: 100%;
+  padding: var(--clair-espacement-2v) var(--clair-espacement-3v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: transparent;
+  color: var(--clair-texte-defaut);
+  font: inherit;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  resize: none;
+}
+
+textarea.champ {
+  margin-bottom: 6px;
+}
+
+.champ::placeholder {
+  color: var(--clair-texte-mention);
+  opacity: 1;
+}
+
+.champ[aria-invalid="true"] {
+  border-color: var(--clair-statut-erreur);
 }
 
 .erreur {
-  margin: 0;
+  margin: var(--clair-espacement-1v) 0 0;
   color: var(--clair-statut-erreur);
   font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+.envoyer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--clair-espacement-2v);
+  width: 100%;
+  padding: var(--clair-espacement-2v) var(--clair-espacement-4v);
+  border: 0;
+  border-radius: var(--clair-rayon-lg);
+  background: var(--clair-fond-action);
+  color: var(--clair-texte-sur-action);
+  font: inherit;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.envoyer:hover {
+  background: var(--clair-fond-action-survol);
+}
+
+.envoyer[data-vide],
+.envoyer:disabled {
+  background: color-mix(in srgb, var(--clair-fond-action) 50%, var(--clair-fond-page));
+}
+
+.envoyer svg {
+  width: 16px;
+  height: 16px;
 }
 
 .succes {
@@ -83,19 +300,20 @@
   flex-direction: column;
   align-items: center;
   gap: var(--clair-espacement-3v);
-  padding-block: var(--clair-espacement-4v);
-  text-align: center;
+  padding-block: var(--clair-espacement-6v);
+}
+
+.succes svg {
+  width: 32px;
+  height: 32px;
+  color: var(--clair-teinte-emeraude-500);
 }
 
 .succes p {
   margin: 0;
-  font-weight: 600;
-}
-
-.succesIcone {
-  width: var(--clair-espacement-8v);
-  height: var(--clair-espacement-8v);
-  color: var(--clair-statut-succes);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  font-weight: 500;
 }
 
 .piege {
@@ -105,4 +323,41 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .declencheur:hover {
+    transform: scale(1.05);
+  }
+
+  .point {
+    animation: pulser 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+
+  .relance {
+    animation: paraitre 0.3s ease-out;
+  }
+
+  .envoyer svg {
+    animation: tourner 1s linear infinite;
+  }
+}
+
+@keyframes pulser {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@keyframes paraitre {
+  from {
+    transform: translateY(8px) scale(0.95);
+    opacity: 0;
+  }
+}
+
+@keyframes tourner {
+  to {
+    transform: rotate(360deg);
+  }
 }

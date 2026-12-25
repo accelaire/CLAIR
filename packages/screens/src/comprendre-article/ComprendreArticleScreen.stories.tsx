@@ -31,21 +31,15 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Une story par fiche : titre, fil d'Ariane et intertitres de ses sections. */
+/** Une story par fiche : titre et intertitres de ses sections. */
 const fiche = (slug: ComprendreSlug): Story => ({
   args: { slug },
   play: async ({ canvasElement }) => {
     const ecran = within(canvasElement);
     const article = COMPRENDRE_ARTICLES[slug];
     await expect(ecran.getByRole("heading", { level: 1 })).toHaveTextContent(article.title);
-    await expect(ecran.getByRole("navigation", { name: "Fil d'Ariane" })).toHaveTextContent(
-      "Comprendre",
-    );
     const intertitres = ecran.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
     for (const section of article.sections) await expect(intertitres).toContain(section.title);
-    await expect(
-      ecran.getByRole("navigation", { name: "Autres fiches Comprendre" }),
-    ).toBeInTheDocument();
   },
 });
 
@@ -54,13 +48,9 @@ export const Defaut: Story = {
   play: async ({ canvasElement }) => {
     const ecran = within(canvasElement);
     await expect(ecran.getByRole("heading", { level: 1 })).toHaveTextContent("Le parlementaire");
-    // Les fiches voisines : le Parlement avant, le scrutin après.
-    const voisines = ecran.getByRole("navigation", { name: "Autres fiches Comprendre" });
-    await expect(voisines.querySelector('a[href="/comprendre/parlement"]')).not.toBeNull();
-    await expect(voisines.querySelector('a[href="/comprendre/scrutin"]')).not.toBeNull();
-    // Au clavier, le premier arrêt est le fil d'Ariane.
+    // Au clavier, les liens d'exploration de fin de fiche.
     await userEvent.tab();
-    await expect(ecran.getByRole("link", { name: "Accueil" })).toHaveFocus();
+    await expect(ecran.getByRole("link", { name: "Explorer les députés" })).toHaveFocus();
   },
 };
 

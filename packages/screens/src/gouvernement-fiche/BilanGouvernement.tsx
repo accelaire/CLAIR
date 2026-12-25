@@ -1,11 +1,20 @@
-import type { BilanGouvernement, DomaineMinisteriel, MotionCensure } from "@clair/data";
-import { Link } from "@clair/ui";
-import { MotionLigne, ProjetLigne } from "../shared/gouvernements/ElementsGouvernement.tsx";
+import type {
+  BilanGouvernement,
+  CouvertureChiffres,
+  DomaineMinisteriel,
+  EngagementDuBilan,
+  MotionDuBilan,
+} from "@clair/data";
+import { useNavigation } from "@clair/ui";
 import { dateLongue, nombre } from "../shared/gouvernements/gouvernements.ts";
+import { ChiffresPartiels, LigneMotion, LigneProjet } from "./Elements.tsx";
 import classes from "./GouvernementFicheScreen.module.css";
 
-const cleMotion = (m: MotionCensure) =>
-  `${m.scrutin.chambre}-${m.scrutin.session}-${m.scrutin.numero}`;
+/** Clé d'une motion : son scrutin, sinon (avant juin 2017) son jour et son premier signataire. */
+const cleMotion = (m: MotionDuBilan) =>
+  m.scrutin
+    ? `${m.scrutin.chambre}-${m.scrutin.session}-${m.scrutin.numero}`
+    : `${m.date}-${m.premierSignataire}`;
 
 const aPart = (nature: string) => nature === "ratification_ordonnance" || nature === "convention";
 
@@ -15,29 +24,50 @@ const aPart = (nature: string) => nature === "ratification_ordonnance" || nature
  * comptées à part.
  */
 export const BilanTextes = ({
-  bilan,
+  textes,
   domaines,
+  couverture,
 }: {
-  bilan: BilanGouvernement;
+  textes: NonNullable<BilanGouvernement["textes"]>;
   domaines: readonly DomaineMinisteriel[];
+  /** Partielle avant juin 2012 : dite en tête. */
+  couverture?: CouvertureChiffres | null;
 }) => {
-  const { textes } = bilan;
+  const { Link } = useNavigation();
+  const partiels =
+    couverture?.etat === "partielle" ? (
+      <div>
+        <ChiffresPartiels couverture={couverture} />
+      </div>
+    ) : null;
   if (textes.total === 0) {
-    return <p className={classes.mention}>Aucun projet de loi déposé pendant ce gouvernement.</p>;
+    return (
+      <div className={classes.pile}>
+        {partiels}
+        <p className={classes.mention}>
+          Aucun projet de loi {partiels ? "connu" : "déposé"} pendant ce gouvernement.
+        </p>
+      </div>
+    );
   }
   const portes = textes.liste.filter((p) => !aPart(p.nature));
   const ratifications = textes.liste.filter((p) => aPart(p.nature));
   const s = textes.parStadePortes;
 
   // Rangés par domaine du ministre chef de file, dans l'ordre de présentation d'un
-  // gouvernement ; « Premier ministre seul » à la fin.
+  // gouvernement ; « Premier ministre seul » à la fin, puis les projets dont la source ne nomme
+  // aucun ministre (avant 1997).
   const libelleDomaine = new Map(domaines.map((d) => [d.cle, d.libelle]));
   const groupes = new Map<string, typeof portes>();
   for (const p of portes) {
-    const cle = p.chefDeFile ? (p.chefDeFile.domaine ?? "autres") : "premier-ministre-seul";
+    const cle = p.chefDeFile
+      ? (p.chefDeFile.domaine ?? "autres")
+      : p.signatairesConnus === false
+        ? "sans-ministre"
+        : "premier-ministre-seul";
     groupes.set(cle, [...(groupes.get(cle) ?? []), p]);
   }
-  const ordre = [...domaines.map((d) => d.cle), "autres", "premier-ministre-seul"];
+  const ordre = [...domaines.map((d) => d.cle), "autres", "premier-ministre-seul", "sans-ministre"];
   const connues = new Set(ordre);
   // Un domaine que la liste ne connaît pas encore passe avec les autres portefeuilles.
   for (const [cle, projets] of groupes) {
@@ -52,14 +82,17 @@ export const BilanTextes = ({
     const titre =
       cle === "premier-ministre-seul"
         ? "Signés du Premier ministre seul"
-        : cle === "autres"
-          ? "Autres portefeuilles"
-          : (libelleDomaine.get(cle) ?? cle);
+        : cle === "sans-ministre"
+          ? "Ministre non nommé par la source"
+          : cle === "autres"
+            ? "Autres portefeuilles"
+            : (libelleDomaine.get(cle) ?? cle);
     return [{ cle, titre, projets }];
   });
 
   return (
     <div className={classes.pile}>
+      {partiels}
       {textes.portes > 0 ? (
         <p className={classes.mention}>
           Sur {nombre(textes.portes, "texte porté", "textes portés")} :{" "}
@@ -72,12 +105,24 @@ export const BilanTextes = ({
 
       {sections.map((sec) => (
         <section key={sec.cle} aria-labelledby={`textes-${sec.cle}`}>
-          <h2 id={`textes-${sec.cle}`} className={classes.sousTitre}>
-            {sec.titre} <span className={classes.mentionEnLigne}>({sec.projets.length})</span>
-          </h2>
+          <div className={classes.enteteDomaine}>
+            <h2 id={`textes-${sec.cle}`} className={classes.sousTitre}>
+              {sec.titre} <span className={classes.mentionEnLigne}>({sec.projets.length})</span>
+            </h2>
+            {libelleDomaine.has(sec.cle) ? (
+              // Les titulaires de ce portefeuille dans tous les gouvernements.
+              <Link
+                href={`/gouvernements/membres?portefeuille=${sec.cle}`}
+                className={classes.titulaires}
+              >
+                Tous ses titulaires
+                <span className="clair-visually-hidden"> : {sec.titre}</span>
+              </Link>
+            ) : null}
+          </div>
           <ul className={classes.listeSimple}>
             {sec.projets.map((p) => (
-              <ProjetLigne key={p.dossier.uid} projet={p} porteur={p.chefDeFile?.membre} />
+              <LigneProjet key={p.dossier.uid} projet={p} porteur={p.chefDeFile?.membre} />
             ))}
           </ul>
         </section>
@@ -85,9 +130,7 @@ export const BilanTextes = ({
 
       {ratifications.length > 0 ? (
         <details className={classes.details}>
-          <summary className={classes.fort}>
-            Ratifications d’ordonnances et conventions ({ratifications.length})
-          </summary>
+          <summary>Ratifications d’ordonnances et conventions ({ratifications.length})</summary>
           <p className={classes.mention}>
             Comptées à part. Déposer le projet de ratification d’une ordonnance est une obligation
             de l’article 38 de la Constitution, sous peine de caducité de l’ordonnance : la plupart
@@ -96,7 +139,7 @@ export const BilanTextes = ({
           </p>
           <ul className={classes.listeSimple}>
             {ratifications.map((p) => (
-              <ProjetLigne key={p.dossier.uid} projet={p} porteur={p.chefDeFile?.membre} />
+              <LigneProjet key={p.dossier.uid} projet={p} porteur={p.chefDeFile?.membre} />
             ))}
           </ul>
         </details>
@@ -112,11 +155,32 @@ const dixJoursApres = (jour: string) => {
   return fin.toISOString().slice(0, 10);
 };
 
+/** Le texte visé par un recours : lié à son dossier, ou son titre seul avant 2012. */
+const TexteEngagement = ({ engagement }: { engagement: EngagementDuBilan }) => {
+  const { Link } = useNavigation();
+  const texte = engagement.texte ?? engagement.dossier;
+  if (!texte) return null;
+  return texte.uid ? (
+    <Link href={`/dossiers/${texte.uid}`} className={classes.lienTexte}>
+      {texte.titre}
+    </Link>
+  ) : (
+    <span>{texte.titre}</span>
+  );
+};
+
 /** Recours au 49.3 et motions de censure (reprise de `BilanCensure`, apps/web), en frise. */
-export const BilanCensure = ({ bilan }: { bilan: BilanGouvernement }) => {
-  const { engagements, motions } = bilan;
+export const BilanCensure = ({
+  engagements,
+  motions,
+}: {
+  engagements: NonNullable<BilanGouvernement["engagements"]>;
+  motions: NonNullable<BilanGouvernement["motions"]>;
+}) => {
   const spontanees = motions.liste.filter((m) => m.alinea === 2);
-  const sansEngagement = motions.liste.filter((m) => m.alinea === 3 && !m.engagementDossierUid);
+  const sansEngagement = motions.liste.filter(
+    (m) => m.alinea === 3 && !(m.engagementIdentifie ?? m.engagementDossierUid !== null),
+  );
   // Les motions sans engagement identifié votées dans les 10 jours d'un 49.3.
   const sansEngagementApres = (jour: string) => {
     const borne = dixJoursApres(jour);
@@ -135,23 +199,25 @@ export const BilanCensure = ({ bilan }: { bilan: BilanGouvernement }) => {
     <div className={classes.pile}>
       {engagements.length > 0 ? (
         <section aria-labelledby="titre-engagements">
-          <h2 id="titre-engagements" className={classes.sousTitre}>
+          <h2 id="titre-engagements" className={classes.sousTitre} data-rail="">
             Recours à l’article 49, alinéa 3 ({engagements.length})
           </h2>
           <ol className={classes.rail}>
             {engagements.map((e) => {
-              const texte = e.texte ?? e.dossier;
               const voisines = sansEngagementApres(e.date);
               return (
-                <li key={`${e.date}-${e.dossier.uid}`} className={classes.railEntree}>
+                <li
+                  key={`${e.date}-${e.dossier?.uid ?? e.texte?.titre}`}
+                  className={classes.railEntree}
+                >
                   <p className={classes.ligne}>
                     <span className={classes.fort}>{dateLongue(e.date)}</span> · 49.3 sur{" "}
-                    <Link href={`/dossiers/${texte.uid}`}>{texte.titre}</Link>
+                    <TexteEngagement engagement={e} />
                   </p>
                   {e.motions.length > 0 ? (
-                    <ul className={classes.listeSimple}>
+                    <ul className={classes.listeMotions}>
                       {e.motions.map((m) => (
-                        <MotionLigne key={cleMotion(m)} motion={m} />
+                        <LigneMotion key={cleMotion(m)} motion={m} />
                       ))}
                     </ul>
                   ) : (
@@ -176,9 +242,9 @@ export const BilanCensure = ({ bilan }: { bilan: BilanGouvernement }) => {
           <p className={classes.mention}>
             Deux engagements votés le même jour : la source ne dit pas auquel chaque motion répond.
           </p>
-          <ul className={classes.listeSimple}>
+          <ul className={classes.listeMotions}>
             {sansEngagement.map((m) => (
-              <MotionLigne key={cleMotion(m)} motion={m} />
+              <LigneMotion key={cleMotion(m)} motion={m} />
             ))}
           </ul>
         </section>
@@ -189,9 +255,9 @@ export const BilanCensure = ({ bilan }: { bilan: BilanGouvernement }) => {
           <h2 id="titre-spontanees" className={classes.sousTitre}>
             Motions de censure spontanées (article 49, alinéa 2) ({spontanees.length})
           </h2>
-          <ul className={classes.listeSimple}>
+          <ul className={classes.listeMotions}>
             {spontanees.map((m) => (
-              <MotionLigne key={cleMotion(m)} motion={m} />
+              <LigneMotion key={cleMotion(m)} motion={m} />
             ))}
           </ul>
         </section>

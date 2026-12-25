@@ -1,0 +1,240 @@
+/* Marques du calendrier : pastille ronde par chambre, carré par repère ou acte du Gouvernement. */
+.pastille,
+.carre {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+}
+
+.pastille {
+  border-radius: var(--clair-rayon-pilule);
+}
+
+.pastille[data-chambre="assemblee"] {
+  background: var(--clair-teinte-pourpre-500);
+}
+
+.pastille[data-chambre="senat"] {
+  background: var(--clair-teinte-azur-500);
+}
+
+:global([data-mantine-color-scheme="dark"]) .pastille[data-chambre="assemblee"] {
+  background: var(--clair-teinte-pourpre-400);
+}
+
+:global([data-mantine-color-scheme="dark"]) .pastille[data-chambre="senat"] {
+  background: var(--clair-teinte-azur-400);
+}
+
+.carre {
+  border-radius: 1px;
+  background: var(--ton-marque);
+}
+
+:global([data-selected]) .pastille[data-chambre],
+:global([data-selected]) .carre,
+.jourBande[aria-pressed="true"] .pastille[data-chambre] {
+  background: var(--clair-texte-sur-action);
+}
+
+.periodes,
+.legende {
+  display: flex;
+  margin: var(--clair-espacement-4v) 0 0;
+  padding: 0;
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  list-style: none;
+}
+
+.periodes {
+  flex-direction: column;
+  gap: 6px;
+}
+
+.periode {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--clair-espacement-2v);
+  padding: 6px 10px;
+  border: 1px solid var(--ton-bordure);
+  border-radius: var(--clair-rayon-md);
+  background: var(--ton-fond);
+  color: var(--ton-texte);
+}
+
+.periode svg {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+}
+
+.periodeTexte {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.periodeTitre {
+  font-weight: 500;
+  line-height: 1.375;
+}
+
+.legende {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px var(--clair-espacement-4v);
+  color: var(--clair-texte-mention);
+}
+
+.legende li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legende .pastille,
+.legende .carre {
+  width: 8px;
+  height: 8px;
+}
+
+/* Bande de semaine du téléphone */
+
+.bande {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--clair-espacement-2v);
+  max-width: 28rem;
+  margin-inline: auto;
+}
+
+.semaine {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-1v);
+  width: 100%;
+}
+
+.jours {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--clair-espacement-1v);
+}
+
+.fleche,
+.jourBande,
+.bascule {
+  border: 0;
+  background: none;
+  color: var(--clair-texte-defaut);
+  font: inherit;
+  cursor: pointer;
+}
+
+.fleche {
+  display: inline-flex;
+  padding: 6px;
+  border-radius: var(--clair-rayon-lg);
+  color: var(--clair-texte-mention);
+}
+
+.fleche svg {
+  width: 16px;
+  height: 16px;
+}
+
+.fleche:hover,
+.bascule:hover {
+  background: var(--clair-fond-neutre);
+  color: var(--clair-texte-defaut);
+}
+
+.jourBande {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 0;
+  border-radius: var(--clair-rayon-lg);
+}
+
+.jourBande:hover {
+  background: var(--clair-fond-neutre);
+}
+
+.fleche:focus-visible,
+.jourBande:focus-visible,
+.bascule:focus-visible {
+  outline: var(--clair-focus-contour);
+  outline-offset: var(--clair-focus-decalage);
+}
+
+.jourBande[data-weekend] {
+  color: var(--clair-texte-mention);
+}
+
+.jourBande[aria-current="date"] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--clair-fond-action) 40%, transparent);
+  color: var(--clair-texte-action);
+}
+
+.lettre {
+  font-size: 11px;
+  line-height: 16.5px;
+  color: var(--clair-texte-mention);
+}
+
+/* Lettre du jour en décor : le nom du bouton dit le jour en entier. */
+.lettre::before {
+  content: attr(data-lettre);
+}
+
+.numero {
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.marquesBande {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 6px;
+  margin-top: 2px;
+}
+
+.jourBande[aria-pressed="true"] {
+  box-shadow: none;
+  background: var(--clair-fond-action);
+  color: var(--clair-texte-sur-action);
+}
+
+.jourBande[aria-pressed="true"] .lettre {
+  color: inherit;
+}
+
+.bascule {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: var(--clair-espacement-1v) var(--clair-espacement-2v);
+  border-radius: var(--clair-rayon-md);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  font-weight: 500;
+  color: var(--clair-texte-mention);
+}
+
+.bascule svg {
+  width: 14px;
+  height: 14px;
+}
+
+.bascule[aria-expanded="true"] .chevron {
+  transform: rotate(180deg);
+}

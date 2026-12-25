@@ -1,6 +1,7 @@
 import type { ScrutinDetail } from "@clair/data";
 import { fireEvent, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { motionAdopteeExemple } from "../shared/contexte-gouvernemental/fixtures.ts";
 import { renderScreen } from "../test-utils.tsx";
 import { interventionsExemple, scrutinDetailExemple } from "./fixtures.ts";
 import { ScrutinFicheScreen } from "./ScrutinFicheScreen.tsx";
@@ -68,5 +69,40 @@ describe("ScrutinFicheScreen, cas limites", () => {
       "true",
     );
     expect(queryByRole("link", { name: "Lire le débat de ce vote" })).toBeNull();
+  });
+
+  it("mène aux votes sans onglet dans l'URL quand c'est l'onglet par défaut", async () => {
+    const { findByRole, visited } = rendre(scrutinDetailExemple({ amendements: [] }), {
+      chambre: "assemblee",
+      session: "17",
+    });
+    fireEvent.click(await findByRole("button", { name: "Voir qui a voté" }));
+    expect(visited).toEqual([`${PATH}?chambre=assemblee&session=17`]);
+  });
+
+  it("prend le titre du dossier dans le fil d'Ariane quand le titre court est un code", async () => {
+    const scrutin = scrutinDetailExemple({ nombreAbstention: 1 });
+    const { findByRole, getByText } = rendre({
+      ...scrutin,
+      dossier: scrutin.dossier ? { ...scrutin.dossier, titreCourt: "ppl_exemple" } : null,
+    });
+    const fil = await findByRole("navigation", { name: /fil d'Ariane/i });
+    expect(within(fil).getByRole("link", { name: /Proposition de loi d'exemple/ })).toHaveAttribute(
+      "href",
+      "/dossiers/DOSSIER-EXEMPLE",
+    );
+    expect(getByText(/pour ·/)).toHaveTextContent("2 pour · 1 contre · 1 abstention");
+  });
+
+  it("accorde les abstentions, et n'écrit que le seuil d'une motion de censure", async () => {
+    const vote = rendre(scrutinDetailExemple({ nombreAbstention: 3 }));
+    expect(await vote.findByText(/pour ·/)).toHaveTextContent("1 contre · 3 abstentions");
+    vote.unmount();
+    const motion = rendre(
+      scrutinDetailExemple({ motionCensure: { ...motionAdopteeExemple, majoriteRequise: 289 } }),
+    );
+    // Une fois dans le résultat, une fois dans le bandeau de la motion.
+    const [resultat] = await motion.findAllByText(/voix pour, 289 requises/);
+    expect(resultat).toHaveTextContent(/^2 voix pour, 289 requises$/);
   });
 });

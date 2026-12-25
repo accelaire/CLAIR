@@ -6,14 +6,12 @@ import { ComprendreArticleScreen } from "./ComprendreArticleScreen.tsx";
 
 describe("ComprendreArticleScreen", () => {
   it.each(Object.keys(COMPRENDRE_ARTICLES) as ComprendreSlug[])(
-    "affiche la fiche %s avec fil d'Ariane et intertitres",
+    "affiche la fiche %s et ses intertitres",
     (slug) => {
       const article = COMPRENDRE_ARTICLES[slug];
       expect(article.slug).toBe(slug);
       const { getByRole, getAllByRole } = renderScreen(<ComprendreArticleScreen slug={slug} />);
       expect(getByRole("heading", { level: 1 })).toHaveTextContent(article.title);
-      const breadcrumb = getByRole("navigation", { name: "Fil d'Ariane" });
-      expect(breadcrumb).toHaveTextContent("Comprendre");
       const h2 = getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
       for (const section of article.sections) expect(h2).toContain(section.title);
       const [primary] = article.actions;
@@ -22,14 +20,6 @@ describe("ComprendreArticleScreen", () => {
       }
     },
   );
-
-  it("relie les fiches voisines", () => {
-    const { getByRole } = renderScreen(<ComprendreArticleScreen slug="parlementaire" />);
-    const nav = getByRole("navigation", { name: "Autres fiches Comprendre" });
-    expect(nav.querySelector('a[href="/comprendre/parlement"]')).not.toBeNull();
-    expect(nav.querySelector('a[href="/comprendre/scrutin"]')).not.toBeNull();
-    expect(nav.querySelector('a[href="/comprendre"]')).not.toBeNull();
-  });
 
   it("garde les ancres citées ailleurs et déplie la liste des sorts", async () => {
     const { getByRole, getByText, queryByText } = renderScreen(
@@ -52,5 +42,13 @@ describe("ComprendreArticleScreen", () => {
       "/commissions",
     );
     expect(getByRole("link", { name: "Consulter l'agenda" })).toHaveAttribute("href", "/agenda");
+  });
+
+  it("explique les articles de la Constitution, chacun avec son ancre", () => {
+    const { getByRole, getByText } = renderScreen(<ComprendreArticleScreen slug="scrutin" />);
+    expect(document.getElementById("constitution")).not.toBeNull();
+    expect(document.getElementById("constitution-49-alinea-3")).toHaveTextContent("Le « 49.3 »");
+    expect(getByText("Article 1er")).toBeInTheDocument();
+    expect(getByRole("heading", { level: 3, name: "Le référendum" })).toBeInTheDocument();
   });
 });

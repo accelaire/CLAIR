@@ -1,15 +1,18 @@
 "use client";
 
-import { Burger, Drawer } from "@mantine/core";
-import { useClickOutside, useDisclosure, useWindowEvent } from "@mantine/hooks";
-import { ChevronDown, Search } from "lucide-react";
+import { useClickOutside, useWindowEvent } from "@mantine/hooks";
+import { ChevronDown, Menu, Search, X } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { Link } from "../../core/link/Link.tsx";
 import { ThemeToggle } from "../../core/theme-toggle/ThemeToggle.tsx";
 import { useNavigation } from "../../lib/navigation.tsx";
 import classes from "./Header.module.css";
 
-export type NavLinkItem = { label: string; href: string };
+export type NavLinkItem = {
+  label: string;
+  href: string;
+  /** Page récente : badge « nouveau » sur le lien, point sur sa rubrique et sur le bouton du menu. */
+  nouveau?: boolean;
+};
 export type NavItem = NavLinkItem | { label: string; items: NavLinkItem[] };
 
 export type HeaderProps = {
@@ -26,6 +29,10 @@ export type HeaderProps = {
 };
 
 const isGroup = (item: NavItem): item is { label: string; items: NavLinkItem[] } => "items" in item;
+
+const aDuNouveau = (item: NavItem) => isGroup(item) && item.items.some((sub) => sub.nouveau);
+
+const BadgeNouveau = () => <span className={classes.nouveau}>nouveau</span>;
 
 /** Page courante ou l'une de ses sous-pages. */
 const isActive = (pathname: string, href: string) =>
@@ -79,6 +86,8 @@ const NavGroup = ({
         onClick={() => setOpen((value) => !value)}
       >
         {group.label}
+        {/* Appoint visuel : le badge « nouveau » du lien porte l'information. */}
+        {aDuNouveau(group) ? <span className={classes.point} aria-hidden="true" /> : null}
         <ChevronDown className={classes.chevron} aria-hidden="true" />
       </button>
       <ul id={id} className={classes.dropdown} hidden={!open}>
@@ -91,6 +100,7 @@ const NavGroup = ({
               onClick={() => setOpen(false)}
             >
               {sub.label}
+              {sub.nouveau ? <BadgeNouveau /> : null}
             </RouterLink>
           </li>
         ))}
@@ -99,9 +109,48 @@ const NavGroup = ({
   );
 };
 
+/** Largeur à partir de laquelle les rubriques sont dans la barre (voir `.desktopNav`). */
+const ORDINATEUR = "(min-width: 768px)";
+
+/**
+ * Menu mobile : ouvert, la page derrière ne défile plus. Il se referme par Échap (le focus revient
+ * au bouton) et quand l'écran passe en largeur d'ordinateur, où il est masqué.
+ */
+const useMenuMobile = () => {
+  const [ouvert, setOuvert] = useState(false);
+  const bouton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!ouvert) return;
+    const avant = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const ordinateur = window.matchMedia(ORDINATEUR);
+    const surLargeur = () => {
+      if (ordinateur.matches) setOuvert(false);
+    };
+    ordinateur.addEventListener("change", surLargeur);
+    return () => {
+      document.body.style.overflow = avant;
+      ordinateur.removeEventListener("change", surLargeur);
+    };
+  }, [ouvert]);
+  useWindowEvent("keydown", (event) => {
+    if (ouvert && event.key === "Escape") {
+      setOuvert(false);
+      bouton.current?.focus();
+    }
+  });
+  return {
+    ouvert,
+    bouton,
+    basculer: () => setOuvert((valeur) => !valeur),
+    fermer: () => setOuvert(false),
+  };
+};
+
 /**
  * En-tête du site : marque, rubriques (menus déroulants accessibles au clavier), recherche,
- * thème, appel à l'action ; sur mobile, la navigation passe dans un tiroir.
+ * thème, appel à l'action ; sur mobile, le menu se déroule sous
+ * l'en-tête.
  */
 export const Header = ({
   navigation,
@@ -111,7 +160,8 @@ export const Header = ({
   brandLabel = "CLAIR, accueil",
 }: HeaderProps) => {
   const { pathname, Link: RouterLink } = useNavigation();
-  const [opened, { toggle, close }] = useDisclosure(false);
+  const menu = useMenuMobile();
+  const menuId = `menu-${useId().replace(/:/g, "")}`;
 
   return (
     <header className={classes.header}>
@@ -152,65 +202,65 @@ export const Header = ({
               {cta.label}
             </RouterLink>
           ) : null}
-          <Burger
+          <button
+            ref={menu.bouton}
+            type="button"
             className={classes.burger}
-            opened={opened}
-            onClick={toggle}
-            size={20}
-            lineSize={2}
-            color="var(--clair-texte-mention)"
-            aria-label={opened ? "Fermer le menu" : "Ouvrir le menu"}
-            aria-expanded={opened}
-          />
+            aria-label={menu.ouvert ? "Fermer le menu" : "Ouvrir le menu"}
+            aria-expanded={menu.ouvert}
+            aria-controls={menuId}
+            onClick={menu.basculer}
+          >
+            {!menu.ouvert && navigation.some(aDuNouveau) ? (
+              <span className={classes.pointMenu} aria-hidden="true" />
+            ) : null}
+            {menu.ouvert ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
+          </button>
         </div>
       </div>
 
-      <Drawer
-        opened={opened}
-        onClose={close}
-        title="Menu"
-        position="right"
-        size="xs"
-        closeButtonProps={{ "aria-label": "Fermer le menu" }}
-        // Le `<header>` du tiroir, rendu hors de l'en-tête du site, serait un second « banner ».
-        attributes={{ header: { role: "none" } }}
-      >
-        <nav aria-label="Navigation principale (mobile)">
+      <div id={menuId} className={classes.menu} hidden={!menu.ouvert}>
+        <nav className={classes.menuContenu} aria-label="Navigation principale (mobile)">
           {navigation.map((item) =>
             isGroup(item) ? (
-              <div key={item.label} className={classes.drawerGroup}>
-                <p className={classes.drawerTitle}>{item.label}</p>
+              <div key={item.label}>
+                <p className={classes.menuTitre}>{item.label}</p>
                 {item.items.map((sub) => (
-                  <Link
+                  <RouterLink
                     key={sub.href}
                     href={sub.href}
-                    className={classes.drawerLink}
+                    className={`${classes.menuLien} ${classes.menuSousLien}`}
                     aria-current={isActive(pathname, sub.href) ? "page" : undefined}
-                    onClick={close}
+                    onClick={menu.fermer}
                   >
                     {sub.label}
-                  </Link>
+                    {sub.nouveau ? <BadgeNouveau /> : null}
+                  </RouterLink>
                 ))}
               </div>
             ) : (
-              <Link
+              <RouterLink
                 key={item.href}
                 href={item.href}
-                className={classes.drawerLink}
+                className={classes.menuLien}
                 aria-current={isActive(pathname, item.href) ? "page" : undefined}
-                onClick={close}
+                onClick={menu.fermer}
               >
                 {item.label}
-              </Link>
+              </RouterLink>
             ),
           )}
           {cta ? (
-            <Link href={cta.href} className={classes.drawerLink} onClick={close}>
+            <RouterLink
+              href={cta.href}
+              className={`${classes.menuLien} ${classes.menuCta}`}
+              onClick={menu.fermer}
+            >
               {cta.label}
-            </Link>
+            </RouterLink>
           ) : null}
         </nav>
-      </Drawer>
+      </div>
     </header>
   );
 };

@@ -1,17 +1,7 @@
-import {
-  Badge,
-  Button,
-  Card,
-  Container,
-  Link,
-  PageHeader,
-  SectionHeader,
-  StatCard,
-} from "@clair/ui";
-import { Code, Database, FileText } from "lucide-react";
+import { Button, Link } from "@clair/ui";
+import { Code, Database, ExternalLink, FileText } from "lucide-react";
 import editorial from "../shared/editorial/Editorial.module.css";
 import classes from "./ApiPresentationScreen.module.css";
-import { CopierCode } from "./CopierCode.tsx";
 import {
   curlExample,
   DATAGOUV_URL,
@@ -28,41 +18,55 @@ import {
  * exemples en direct), exemple `curl`, conditions d'utilisation et sources.
  */
 export const ApiPresentationScreen = () => (
-  <Container className={editorial.page}>
-    <PageHeader
-      title={
-        <>
-          L'API ouverte <span className={classes.accent}>CLAIR</span>
-        </>
-      }
-      badges={
-        <Badge tone="info" icon={<Database />}>
+  <>
+    <header className={classes.hero}>
+      <div className={classes.colonne}>
+        <p className={classes.ouvertes}>
+          <Database aria-hidden="true" />
           Données ouvertes &amp; gratuites
-        </Badge>
-      }
-      description="Accédez librement aux données politiques françaises. Députés, sénateurs, scrutins, lobbying, dossiers législatifs. Tout est documenté, structuré et gratuit."
-      actions={
-        <>
-          <Button href={`${DOCS_URL}/api`} external icon={<FileText />}>
-            Documentation de l'API
+        </p>
+        <h1 className={classes.heroTitre}>
+          L'API ouverte <span className={classes.accent}>CLAIR</span>
+        </h1>
+        <p className={classes.heroTexte}>
+          Accédez librement aux données politiques françaises. Députés, sénateurs, scrutins,
+          lobbying, dossiers législatifs. Tout est documenté, structuré et gratuit.
+        </p>
+        <div className={classes.actions}>
+          <Button
+            href={`${DOCS_URL}/api`}
+            external
+            size="lg"
+            icon={<FileText />}
+            className={classes.bouton}
+          >
+            <span className={classes.libelleBouton}>
+              Documentation de l'API
+              <ExternalLink className={classes.iconeFin} aria-hidden="true" />
+            </span>
           </Button>
           <Button
             href={DATAGOUV_URL}
             external
+            size="lg"
             variant="secondaire"
             icon={<img src="/images/datagouv.svg" alt="" className={classes.logo} />}
+            className={classes.bouton}
           >
-            Voir sur data.gouv.fr
+            <span className={classes.libelleBouton}>
+              Voir sur data.gouv.fr
+              <ExternalLink className={classes.iconeFin} aria-hidden="true" />
+            </span>
           </Button>
-        </>
-      }
-    />
+        </div>
+      </div>
+    </header>
 
-    <section className={editorial.section} aria-labelledby="pourquoi">
-      <div className={classes.why}>
-        <div className={classes.whyText}>
-          <SectionHeader id="pourquoi" title="Pourquoi une API ouverte ?" />
-          <div className={editorial.prose}>
+    <section className={classes.section} aria-labelledby="pourquoi">
+      <div className={classes.colonne}>
+        <div className={classes.pourquoi}>
+          <div className={classes.pourquoiTexte}>
+            <h2 id="pourquoi">Pourquoi une API ouverte ?</h2>
             <p>
               Les données politiques sont publiques par nature. Elles proviennent de l'Assemblée
               nationale, du Sénat, de la HATVP et de la DILA. CLAIR les agrège, les structure et les
@@ -78,127 +82,147 @@ export const ApiPresentationScreen = () => (
               des données publiques françaises.
             </p>
           </div>
+          <ul className={classes.chiffres} aria-label="L'API en chiffres">
+            <li>
+              <span className={classes.chiffre}>{endpoints.length}</span> endpoints principaux
+            </li>
+            <li>
+              <span className={classes.chiffre}>{dataSources.length}</span> sources officielles
+            </li>
+            <li>
+              <span className={classes.chiffre}>0{"\u2009"}€</span> gratuit, sans clé API
+            </li>
+          </ul>
         </div>
-        <ul className={classes.figures} aria-label="L'API en chiffres">
-          <StatCard as="li" label="endpoints principaux" value={endpoints.length} />
-          <StatCard as="li" label="sources officielles" value={dataSources.length} />
-          <StatCard as="li" label="gratuit, sans clé API" value="0" unit="€" />
+      </div>
+    </section>
+
+    <section className={classes.section} aria-labelledby="ressources">
+      <div className={classes.colonne} data-largeur="5xl">
+        <div className={classes.tete}>
+          <h2 id="ressources">Ce que vous pouvez récupérer</h2>
+          <p>
+            Chaque ressource est paginée, filtrable et documentée. Cliquez pour voir l'exemple en
+            direct.
+          </p>
+        </div>
+        <ul className={classes.ressources}>
+          {endpoints.map((endpoint) => {
+            const Icon = endpoint.icon;
+            return (
+              <li key={endpoint.path} className={classes.ressource}>
+                <span className={`${editorial.pastille} ${classes.pastille}`} aria-hidden="true">
+                  <Icon />
+                </span>
+                <div className={classes.ressourceTexte}>
+                  <h3>
+                    <a
+                      href={`${PUBLIC_API_URL}${endpoint.example}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {endpoint.title}
+                      <span className="clair-visually-hidden"> (nouvelle fenêtre)</span>
+                    </a>
+                  </h3>
+                  <p>{endpoint.description}</p>
+                  <code>{endpoint.path}</code>
+                </div>
+              </li>
+            );
+          })}
         </ul>
       </div>
     </section>
 
-    <section className={editorial.section} aria-labelledby="ressources">
-      <SectionHeader
-        id="ressources"
-        title="Ce que vous pouvez récupérer"
-        description="Chaque ressource est paginée, filtrable et documentée. Cliquez pour voir l'exemple en direct."
-      />
-      <ul className={editorial.grid} data-columns="3">
-        {endpoints.map((endpoint) => {
-          const Icon = endpoint.icon;
-          return (
-            <Card
-              key={endpoint.path}
-              as="li"
-              title={endpoint.title}
-              href={`${PUBLIC_API_URL}${endpoint.example}`}
-              external
-              eyebrow={
-                <span className={editorial.cardIcon} aria-hidden="true">
-                  <Icon />
-                </span>
-              }
-            >
-              <p className={editorial.cardText}>{endpoint.description}</p>
-              <code className={classes.path}>{endpoint.path}</code>
-            </Card>
-          );
-        })}
-      </ul>
+    <section className={classes.section} data-fond="neutre" aria-labelledby="exemple">
+      <div className={classes.colonne}>
+        <div className={classes.tete} data-ecart="serre">
+          <h2 id="exemple">Prêt en une ligne</h2>
+          <p>
+            Pas de clé API, pas d'inscription. Un simple <code>curl</code> suffit.
+          </p>
+        </div>
+        <figure className={classes.terminal}>
+          <figcaption>
+            <Code aria-hidden="true" />
+            Terminal
+          </figcaption>
+          {/* biome-ignore lint/a11y/noNoninteractiveTabindex: zone à défilement horizontal, atteignable au clavier. */}
+          <pre tabIndex={0}>{curlExample}</pre>
+        </figure>
+        <p className={classes.note}>
+          Les réponses sont en JSON. Pagination via <code>page</code> et <code>limit</code>.
+          Consultez la{" "}
+          <Link href={`${DOCS_URL}/api`} external className={classes.lien}>
+            documentation de l'API
+          </Link>{" "}
+          pour le détail de chaque endpoint, ou testez-les dans le{" "}
+          <Link href={`${PUBLIC_API_URL}/docs`} external className={classes.lien}>
+            Swagger
+          </Link>
+          .
+        </p>
+      </div>
     </section>
 
-    <section className={editorial.section} aria-labelledby="exemple">
-      <SectionHeader
-        id="exemple"
-        title="Prêt en une ligne"
-        description={
-          <>
-            Pas de clé API, pas d'inscription. Un simple{" "}
-            <code className={classes.inline}>curl</code> suffit.
-          </>
-        }
-      />
-      <figure className={classes.terminal}>
-        <figcaption className={classes.terminalCaption}>
-          <Code aria-hidden="true" className={classes.terminalIcon} />
-          Terminal
-          <CopierCode code={curlExample} />
-        </figcaption>
-        <pre className={classes.code}>
-          <code>{curlExample}</code>
-        </pre>
-      </figure>
-      <p className={editorial.note}>
-        Les réponses sont en JSON. Pagination via <code className={classes.inline}>page</code> et{" "}
-        <code className={classes.inline}>limit</code>. Consultez la{" "}
-        <Link href={`${DOCS_URL}/api`} external>
-          documentation de l'API
-        </Link>{" "}
-        pour le détail de chaque endpoint, ou testez-les dans le{" "}
-        <Link href={`${PUBLIC_API_URL}/docs`} external>
-          Swagger
-        </Link>
-        .
-      </p>
-    </section>
-
-    <div className={`${editorial.section} ${editorial.grid}`} data-columns="2">
-      <Card as="section" title="Conditions d'utilisation" titleAs="h2" padding="lg">
-        <ul className={classes.list}>
-          {usageTerms.map((term) => (
-            <li key={term}>{term}</li>
-          ))}
-          <li>
-            <Link href={GITHUB_URL} external>
-              Code source ouvert sur GitHub
-            </Link>
-          </li>
-        </ul>
-      </Card>
-      <Card as="section" title="Sources des données" titleAs="h2" padding="lg">
-        <ul className={classes.list}>
-          {dataSources.map((source) => (
-            <li key={source.name}>
-              <strong>{source.name}</strong> : {source.text}
+    <div className={classes.section}>
+      <div className={`${classes.colonne} ${classes.conditions}`}>
+        <section className={classes.condition} aria-labelledby="conditions">
+          <h2 id="conditions">Conditions d'utilisation</h2>
+          <ul>
+            {usageTerms.map((term) => (
+              <li key={term}>{term}</li>
+            ))}
+            <li>
+              <Link href={GITHUB_URL} external className={classes.lien}>
+                Code source ouvert sur GitHub
+              </Link>
             </li>
-          ))}
-        </ul>
-      </Card>
+          </ul>
+        </section>
+        <section className={classes.condition} aria-labelledby="donnees">
+          <h2 id="donnees">Sources des données</h2>
+          <ul>
+            {dataSources.map((source) => (
+              <li key={source.name}>
+                <strong>{source.name}</strong> : {source.text}
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
     </div>
 
-    <section
-      className={`${editorial.section} ${editorial.panel} ${editorial.center}`}
-      aria-labelledby="contribuer"
-    >
-      <h2 id="contribuer" className={classes.ctaTitle}>
-        Construisons ensemble la transparence
-      </h2>
-      <p className={classes.ctaText}>
-        Vous avez un projet qui utilise nos données ? Une idée d'amélioration ? Contribuez au code
-        ou contactez-nous.
-      </p>
-      <ul className={editorial.actions}>
-        <li>
-          <Button href={DOCS_URL} external icon={<FileText />}>
-            Explorer la documentation
-          </Button>
-        </li>
-        <li>
-          <Button href="/soutenir" variant="secondaire">
-            Soutenir CLAIR
-          </Button>
-        </li>
-      </ul>
+    <section className={classes.section} data-espace="large" aria-labelledby="contribuer">
+      <div className={classes.colonne}>
+        <div className={classes.appel}>
+          <h2 id="contribuer">Construisons ensemble la transparence</h2>
+          <p>
+            Vous avez un projet qui utilise nos données ? Une idée d'amélioration ? Contribuez au
+            code ou contactez-nous.
+          </p>
+          <div className={classes.actions}>
+            <Button
+              href={DOCS_URL}
+              external
+              size="lg"
+              icon={<FileText />}
+              className={`${classes.bouton} ${classes.appelPlein}`}
+            >
+              Explorer la documentation
+            </Button>
+            <Button
+              href="/soutenir"
+              size="lg"
+              variant="secondaire"
+              className={`${classes.bouton} ${classes.appelVide}`}
+            >
+              Soutenir CLAIR
+            </Button>
+          </div>
+        </div>
+      </div>
     </section>
-  </Container>
+  </>
 );

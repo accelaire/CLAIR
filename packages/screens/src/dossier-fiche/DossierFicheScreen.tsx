@@ -3,23 +3,30 @@
 import { ApiError, useApiQuery } from "@clair/api-client";
 import type { DossierDetail, EtapeParcoursDossier } from "@clair/data";
 import {
-  Badge,
-  Button,
   buildHref,
-  ChambreBadge,
   Container,
   EmptyState,
   ErrorState,
   Link,
   LoadingState,
-  PageHeader,
-  parseStatut,
-  StatutBadge,
   type TabItem,
   Tabs,
   useNavigation,
 } from "@clair/ui";
-import { ArrowRight, CalendarClock, FileText, Vote } from "lucide-react";
+import {
+  ArrowRight,
+  Calendar,
+  CalendarClock,
+  ExternalLink,
+  FileText,
+  Layers,
+  Scale,
+  Vote,
+} from "lucide-react";
+import { useEffect, useRef } from "react";
+import { MesuresApplication } from "../shared/application-lois/MesuresApplication.tsx";
+import { EtatDossier } from "../shared/fiche/EtatDossier.tsx";
+import { FilFiche } from "../shared/fiche/FilFiche.tsx";
 import { useOngletAncre } from "../shared/onglet-ancre.ts";
 import type { ScreenProps } from "../shared/types.ts";
 import { AmendementsDossier } from "./AmendementsDossier.tsx";
@@ -29,12 +36,13 @@ import { ParcoursDossier } from "./ParcoursDossier.tsx";
 import {
   type DossierFicheParams,
   dossierFicheParamsOf,
+  estOngletDossier,
   ONGLETS_DOSSIER,
   type OngletDossier,
   parseDossierFicheParams,
 } from "./params.ts";
 import { ScrutinsDossier } from "./ScrutinsDossier.tsx";
-import { titreCourtLisible, titreDossier } from "./titres.ts";
+import { titreDossier } from "./titres.ts";
 
 /** Données chargées par la route : le dossier et son parcours (qui décide de l'onglet par défaut). */
 export type DossierFicheInitial = {
@@ -61,78 +69,73 @@ const formatDate = (iso: string) =>
  */
 export const ongletEffectif = (
   demande: OngletDossier | null,
-  { parcours, amendements }: { parcours: boolean; amendements: boolean },
+  {
+    parcours,
+    amendements,
+    application = false,
+  }: { parcours: boolean; amendements: boolean; application?: boolean },
 ): OngletDossier => {
   const parDefaut: OngletDossier = parcours ? "parcours" : amendements ? "amendements" : "scrutins";
   if (demande === "parcours" && !parcours) return parDefaut;
   if (demande === "amendements" && !amendements) return parDefaut;
+  if (demande === "application" && !application) return parDefaut;
   return demande ?? parDefaut;
 };
 
 const EnTete = ({ dossier }: { dossier: DossierDetail }) => {
-  const statut = parseStatut(dossier.etat);
-  const sources = [
-    { label: "Assemblée nationale", href: dossier.urlAN },
-    { label: "Sénat", href: dossier.urlSenat },
-  ].filter((source): source is { label: string; href: string } => Boolean(source.href));
+  const { Link: NavLink } = useNavigation();
+  const senat = dossier.chambre === "senat";
+  // La page officielle de la chambre du dossier, comme dans apps/web.
+  const source = senat ? dossier.urlSenat : dossier.urlAN;
+  const chambre = senat ? "Sénat" : "Assemblée nationale";
   return (
-    <PageHeader
-      breadcrumb={[
-        { label: "Accueil", href: "/" },
-        { label: "Dossiers législatifs", href: "/dossiers" },
-        { label: titreCourtLisible(dossier) ?? "Dossier" },
-      ]}
-      title={titreDossier(dossier)}
-      badges={
-        <>
-          <ChambreBadge chambre={dossier.chambre} />
-          {statut ? (
-            <StatutBadge statut={statut} />
-          ) : dossier.etat ? (
-            <Badge tone="neutre">{dossier.etat}</Badge>
-          ) : null}
-          {dossier.procedureLibelle ? (
-            <Badge tone="neutre">{dossier.procedureLibelle}</Badge>
-          ) : null}
-        </>
-      }
-      description={
-        <p className={classes.meta}>
-          {dossier.dateDepot ? (
+    <header className={classes.entete}>
+      <div className={classes.badges}>
+        <span className={classes.chambre} data-chambre={dossier.chambre}>
+          {chambre}
+        </span>
+        {dossier.etat ? <EtatDossier etat={dossier.etat} size="md" /> : null}
+        {dossier.procedureLibelle ? (
+          <span className={classes.procedure}>{dossier.procedureLibelle}</span>
+        ) : null}
+      </div>
+      <h1 className={classes.titre}>{titreDossier(dossier)}</h1>
+      <div className={classes.meta}>
+        {dossier.dateDepot ? (
+          <span className={classes.depot}>
+            <Calendar aria-hidden="true" />
             <span>
               Déposé le <time dateTime={dossier.dateDepot}>{formatDate(dossier.dateDepot)}</time>
             </span>
-          ) : null}
-          {sources.length > 0 ? (
+          </span>
+        ) : null}
+        {source ? (
+          <a href={source} target="_blank" rel="noopener noreferrer" className={classes.source}>
+            <ExternalLink aria-hidden="true" />
             <span>
-              Sources officielles :{" "}
-              {sources.map((source, index) => (
-                <span key={source.label}>
-                  {index > 0 ? ", " : null}
-                  <Link href={source.href} external>
-                    {source.label}
-                  </Link>
-                </span>
-              ))}
+              <span className="clair-visually-hidden">Source officielle : </span>
+              {chambre}
+              <span className="clair-visually-hidden"> (nouvelle fenêtre)</span>
             </span>
-          ) : null}
-        </p>
-      }
-      actions={
-        dossier.sujet ? (
-          <Button href={`/sujets/${dossier.sujet.slug}`} icon={<ArrowRight />} iconPosition="end">
+          </a>
+        ) : null}
+        {dossier.sujet ? (
+          <NavLink href={`/sujets/${dossier.sujet.slug}`} className={classes.sujet}>
+            <Layers aria-hidden="true" />
             Voir l'analyse complète du sujet
-          </Button>
-        ) : undefined
-      }
-    />
+            <ArrowRight aria-hidden="true" />
+          </NavLink>
+        ) : null}
+      </div>
+    </header>
   );
 };
 
 /**
  * Fiche d'un dossier législatif : en-tête (chambre, état, procédure, sources), commissions
  * saisies, résumé IA signalé, chiffres, loi promulguée, puis onglets dans l'URL (`?tab=`) :
- * parcours du texte (frise), amendements (filtrables) et scrutins (filtrables par objet du vote).
+ * parcours du texte (frise), amendements (filtrables), scrutins (filtrables par objet du vote) et mesures
+ * d'application de la loi.
  */
 export const DossierFicheScreen = ({
   uid,
@@ -148,10 +151,19 @@ export const DossierFicheScreen = ({
     {},
     { initialData: initialData?.parcours ? { data: initialData.parcours } : undefined },
   );
-  // Anciens liens d'apps/web : `#parcours`, `#amendements`, `#scrutins`.
+  // Anciens liens d'apps/web : `#parcours`, `#amendements`, `#scrutins`, `#application`.
   const barreOnglets = useOngletAncre(ONGLETS_DOSSIER, (tab) =>
     buildHref(pathname, dossierFicheParamsOf({ ...params, tab, amendement: "", page: 1 })),
   );
+
+  // Un lien `?tab=` mène à la barre d'onglets ; un amendement visé fait défiler jusqu'à lui.
+  const aDefiler = useRef(params.tab !== null && params.amendement === "");
+  const charge = query.isSuccess;
+  useEffect(() => {
+    if (!charge || !aDefiler.current) return;
+    aDefiler.current = false;
+    barreOnglets.current?.scrollIntoView?.({ block: "start" });
+  }, [charge, barreOnglets]);
 
   if (query.isPending) {
     return (
@@ -180,9 +192,13 @@ export const DossierFicheScreen = ({
   const parcours = parcoursQuery.data?.data ?? [];
   const aUnParcours = parcours.length > 0 || parcoursQuery.isPending;
   const aDesAmendements = dossier.amendementsCount > 0;
+  // Les mesures d'application : un onglet seulement quand la loi en attend.
+  const mesures =
+    dossier.application?.statut === "mesures" ? dossier.application.mesuresAttendues : null;
   const onglet = ongletEffectif(params.amendement ? "amendements" : params.tab, {
     parcours: aUnParcours,
     amendements: aDesAmendements || params.amendement !== "",
+    application: mesures !== null,
   });
 
   const hrefOf = (patch: Partial<DossierFicheParams>) =>
@@ -200,7 +216,7 @@ export const DossierFicheScreen = ({
             count: parcoursQuery.isPending ? undefined : parcours.length,
             icon: <CalendarClock />,
             content: parcoursQuery.isPending ? (
-              <LoadingState label="Chargement du parcours…" />
+              <LoadingState label="Chargement du parcours…" variant="skeleton" lines={3} />
             ) : (
               <ParcoursDossier etapes={parcours} />
             ),
@@ -240,14 +256,30 @@ export const DossierFicheScreen = ({
         />
       ),
     },
+    ...(mesures !== null
+      ? [
+          {
+            value: "application",
+            label: "Application",
+            count: mesures,
+            icon: <Scale />,
+            content: <MesuresApplication uid={dossier.uid} />,
+          },
+        ]
+      : []),
   ];
 
   return (
     <Container className={classes.page}>
+      <FilFiche parents={[{ label: "Dossiers", href: "/dossiers" }]} courant={dossier.uid} />
       <EnTete dossier={dossier} />
-      <DossierContexte dossier={dossier} />
-      <section ref={barreOnglets} className={classes.section} aria-label="Détail du dossier">
+      <DossierContexte
+        dossier={dossier}
+        mesuresHref={mesures !== null ? `${chemin}#application` : undefined}
+      />
+      <section ref={barreOnglets} className={classes.onglets} aria-label="Détail du dossier">
         <Tabs
+          variant="compact"
           label="Détail du dossier"
           items={items}
           value={onglet}
@@ -257,8 +289,7 @@ export const DossierFicheScreen = ({
                 pathname,
                 dossierFicheParamsOf({
                   ...params,
-                  tab:
-                    tab === "parcours" || tab === "amendements" || tab === "scrutins" ? tab : null,
+                  tab: estOngletDossier(tab) ? tab : null,
                   amendement: "",
                   page: 1,
                 }),

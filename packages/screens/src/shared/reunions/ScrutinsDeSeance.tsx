@@ -1,12 +1,13 @@
 "use client";
 
 import type { ScrutinDeReunion } from "@clair/data";
-import { Button, formatDossierTitre, Link, parseStatut, StatutBadge } from "@clair/ui";
+import { formatDossierTitre, parseStatut, STATUTS, useNavigation } from "@clair/ui";
+import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { scrutinHref } from "../scrutins.ts";
 import classes from "./ScrutinsDeSeance.module.css";
 
-/** Scrutins affichés par texte avant « Voir les n autres ». */
+/** Scrutins affichés par texte avant « Voir n scrutins de plus ». */
 const VISIBLES = 3;
 
 type Groupe = { cle: string; dossier: ScrutinDeReunion["dossier"]; scrutins: ScrutinDeReunion[] };
@@ -23,7 +24,7 @@ export const grouperParDossier = (scrutins: ScrutinDeReunion[]): Groupe[] => {
   return [...groupes.values()];
 };
 
-/** Une ligne : verdict en texte, objet du vote (lien) et voix pour / contre. */
+/** Une ligne, cliquable en entier : verdict écrit, objet du vote et voix pour / contre. */
 export const LigneDeScrutin = ({
   scrutin,
 }: {
@@ -32,45 +33,61 @@ export const LigneDeScrutin = ({
     nombreContre: number;
   };
 }) => {
+  const { Link } = useNavigation();
   const statut = parseStatut(scrutin.sort);
   return (
-    <li className={classes.ligne}>
-      {statut ? <StatutBadge statut={statut} size="sm" /> : null}
-      <Link href={scrutinHref(scrutin)} className={classes.titre}>
-        Scrutin n° {scrutin.numero} : {scrutin.titre}
+    <li>
+      <Link href={scrutinHref(scrutin)} className={classes.ligne}>
+        {statut ? (
+          <span className={classes.verdict} data-statut={statut}>
+            {STATUTS[statut].label}
+          </span>
+        ) : null}
+        <span className={classes.titre}>
+          <span className="clair-visually-hidden">Scrutin n° {scrutin.numero} : </span>
+          {scrutin.titre}
+        </span>
+        <span className={classes.voix}>
+          <span aria-hidden="true">
+            {scrutin.nombrePour} / {scrutin.nombreContre}
+          </span>
+          <span className="clair-visually-hidden">
+            {scrutin.nombrePour.toLocaleString("fr-FR")} pour,{" "}
+            {scrutin.nombreContre.toLocaleString("fr-FR")} contre
+          </span>
+        </span>
       </Link>
-      <span className={`${classes.voix} clair-chiffres`}>
-        {scrutin.nombrePour.toLocaleString("fr-FR")} pour,{" "}
-        {scrutin.nombreContre.toLocaleString("fr-FR")} contre
-      </span>
     </li>
   );
 };
 
 const GroupeDeScrutins = ({ groupe }: { groupe: Groupe }) => {
+  const { Link } = useNavigation();
   const [tout, setTout] = useState(false);
   const visibles = tout ? groupe.scrutins : groupe.scrutins.slice(0, VISIBLES);
   const restants = groupe.scrutins.length - visibles.length;
   return (
     <li className={classes.groupe}>
-      <p className={classes.dossier}>
-        {groupe.dossier ? (
-          <Link href={`/dossiers/${encodeURIComponent(groupe.dossier.uid)}`}>
-            {formatDossierTitre(groupe.dossier.titre, groupe.dossier.procedureLibelle)}
-          </Link>
-        ) : (
-          "Hors dossier législatif"
-        )}
-      </p>
+      {groupe.dossier ? (
+        <Link
+          href={`/dossiers/${encodeURIComponent(groupe.dossier.uid)}`}
+          className={classes.dossier}
+        >
+          {formatDossierTitre(groupe.dossier.titre, groupe.dossier.procedureLibelle)}
+        </Link>
+      ) : (
+        <p className="clair-visually-hidden">Hors dossier législatif</p>
+      )}
       <ul className={classes.liste}>
         {visibles.map((scrutin) => (
           <LigneDeScrutin key={scrutin.id} scrutin={scrutin} />
         ))}
       </ul>
       {restants > 0 ? (
-        <Button variant="tertiaire" size="sm" onClick={() => setTout(true)}>
-          Voir {restants === 1 ? "l'autre scrutin" : `les ${restants} autres scrutins`}
-        </Button>
+        <button type="button" className={classes.suite} onClick={() => setTout(true)}>
+          <ChevronDown aria-hidden="true" />
+          Voir {restants} scrutin{restants > 1 ? "s" : ""} de plus
+        </button>
       ) : null}
     </li>
   );
@@ -78,7 +95,7 @@ const GroupeDeScrutins = ({ groupe }: { groupe: Groupe }) => {
 
 /**
  * Scrutins d'une séance, regroupés par texte (reprise de `ScrutinsByDossier` de apps/web). Le
- * verdict est écrit (badge texte), jamais porté par la seule couleur.
+ * verdict est écrit (étiquette), jamais porté par la seule couleur.
  */
 export const ScrutinsDeSeance = ({
   scrutins,

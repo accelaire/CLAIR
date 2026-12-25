@@ -1,42 +1,211 @@
 .root {
+  position: relative;
   min-width: 0;
 }
 
-/* Le gris de Mantine pour l'invite (« Tous les secteurs ») n'atteint pas le contraste 4,5:1. */
-.input {
-  --input-placeholder-color: var(--clair-texte-mention);
+@media (min-width: 768px) {
+  .root {
+    width: 200px;
+  }
 }
 
-.label {
-  display: inline-flex;
+/* Aspect d'une liste déroulante native, comme dans apps/web. */
+.trigger {
+  display: flex;
   align-items: center;
-  gap: var(--clair-espacement-2v);
+  gap: 6px;
+  width: 100%;
+  min-height: 42px;
+  padding: var(--clair-espacement-2v) var(--clair-espacement-10v) var(--clair-espacement-2v)
+    var(--clair-espacement-4v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: var(--clair-fond-page);
+  color: var(--clair-texte-defaut);
+  font: inherit;
+  font-size: var(--clair-texte-md-taille);
+  line-height: var(--clair-texte-md-interligne);
+  text-align: left;
+  cursor: pointer;
+}
+
+.trigger:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.trigger:focus-visible,
+.clear:focus-visible {
+  outline: var(--clair-focus-contour);
+  outline-offset: var(--clair-focus-decalage);
+}
+
+.texte {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .count {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  min-width: var(--clair-espacement-6v);
-  padding: 0 var(--clair-espacement-2v);
+  padding: 2px 6px;
   border-radius: var(--clair-rayon-pilule);
   background: var(--clair-fond-action);
   color: var(--clair-texte-sur-action);
   font-size: var(--clair-texte-xs-taille);
   line-height: var(--clair-texte-xs-interligne);
-  font-weight: var(--clair-texte-h6-graisse);
+  font-weight: 500;
+}
+
+.chevron {
+  position: absolute;
+  top: 13px;
+  right: var(--clair-espacement-3v);
+  width: 16px;
+  height: 16px;
+  color: var(--clair-texte-mention);
+  pointer-events: none;
+}
+
+.clear {
+  position: absolute;
+  top: 9px;
+  right: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--clair-rayon-pilule);
+  background: none;
+  color: var(--clair-texte-mention);
+  cursor: pointer;
+}
+
+.clear:hover {
+  background: var(--clair-fond-neutre);
+}
+
+.clear svg {
+  width: 14px;
+  height: 14px;
+}
+
+.dropdown {
+  position: absolute;
+  z-index: 50;
+  min-width: 280px;
+  margin: var(--clair-espacement-1v) 0 0;
+  padding: 0;
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: var(--clair-fond-surface);
+  box-shadow: var(--clair-ombre-lg);
+}
+
+/* Dans le tiroir de filtres mobile, la liste se déroule dans la page du tiroir, qui défile. */
+:global([role="dialog"]) .dropdown {
+  position: static;
+  margin-top: var(--clair-espacement-2v);
+  border: 0;
+  box-shadow: none;
+}
+
+.search {
+  padding: var(--clair-espacement-2v) var(--clair-espacement-3v);
+  border-bottom: var(--clair-trait-defaut);
+}
+
+.search input {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--clair-texte-defaut);
+  font: inherit;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+.search input::placeholder {
+  color: var(--clair-texte-mention);
+}
+
+.options {
+  max-height: 240px;
+  overflow-y: auto;
+  padding-block: var(--clair-espacement-1v);
 }
 
 .option {
+  position: relative;
   display: flex;
-  flex: 1;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--clair-espacement-3v);
-  min-width: 0;
+  gap: var(--clair-espacement-2v);
+  padding: 6px var(--clair-espacement-3v);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  cursor: pointer;
+}
+
+.option:hover {
+  background: color-mix(in srgb, var(--clair-fond-neutre) 50%, transparent);
+}
+
+.option:has(:focus-visible) {
+  outline: var(--clair-focus-contour);
+  outline-offset: calc(var(--clair-focus-epaisseur) * -1);
+}
+
+.option:has(:disabled) {
+  color: var(--clair-texte-mention);
+  cursor: not-allowed;
+}
+
+/* La case native garde le clavier et l'annonce ; `.box` la dessine. */
+.checkbox {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.box {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: var(--clair-trait-fort);
+  border-radius: var(--clair-rayon-sm);
+}
+
+.box svg {
+  display: none;
+  width: 12px;
+  height: 12px;
+}
+
+.checkbox:checked + .box {
+  border-color: var(--clair-fond-action);
+  background: var(--clair-fond-action);
+  color: var(--clair-texte-sur-action);
+}
+
+.checkbox:checked + .box svg {
+  display: block;
 }
 
 .optionLabel {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -48,8 +217,10 @@
   color: var(--clair-texte-mention);
 }
 
-.limite {
-  margin: var(--clair-espacement-1v) 0 0;
-  font-size: var(--clair-texte-xs-taille);
+.limite,
+.empty {
+  margin: 0;
+  padding: var(--clair-espacement-2v) var(--clair-espacement-3v);
+  font-size: var(--clair-texte-sm-taille);
   color: var(--clair-texte-mention);
 }

@@ -31,27 +31,15 @@ describe("CommissionsListeScreen", () => {
     expect(getByRole("heading", { level: 2, name: /Groupes d'études/ })).toBeInTheDocument();
   });
 
-  it("ouvre les permanentes, replie les autres types et les liste dans un sommaire", async () => {
-    const { findByRole, getByRole, queryByRole } = renderScreen(<CommissionsListeScreen />, {
+  it("montre toutes les sections ouvertes, avec leur compte", async () => {
+    const { findByRole, getByRole } = renderScreen(<CommissionsListeScreen />, {
       routes: routes(),
       pathname: "/commissions",
     });
-    const sommaire = await findByRole("navigation", { name: "Types d'organes" });
-    const lien = within(sommaire).getByRole("link", { name: "Groupes d'études" });
-    expect(lien).toHaveAttribute("href", "#type-groupe_etudes");
-    expect(getByRole("button", { name: /Commissions permanentes/ })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
-    expect(getByRole("button", { name: /Groupes d'études/ })).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    );
-    expect(queryByRole("link", { name: /bibliothèques/ })).not.toBeInTheDocument();
-    fireEvent.click(lien);
-    expect(getByRole("link", { name: /bibliothèques/ })).toBeInTheDocument();
-    fireEvent.click(getByRole("button", { name: /Groupes d'études/ }));
-    expect(queryByRole("link", { name: /bibliothèques/ })).not.toBeInTheDocument();
+    const permanentes = await findByRole("region", { name: "Commissions permanentes" });
+    expect(within(permanentes).getByText("(1)")).toBeInTheDocument();
+    const etudes = getByRole("region", { name: "Groupes d'études" });
+    expect(within(etudes).getByRole("link", { name: /bibliothèques/ })).toBeInTheDocument();
   });
 
   it("affiche le nom court de la commission, comme apps/web", async () => {
@@ -81,7 +69,7 @@ describe("CommissionsListeScreen", () => {
       { routes: routes(), pathname: "/commissions" },
     );
     fireEvent.change(await findByLabelText("Type d'organe"), { target: { value: "enquete" } });
-    fireEvent.click(getByRole("checkbox", { name: "Inclure les organes passés" }));
+    fireEvent.click(getByRole("checkbox", { name: "Inclure les passées" }));
     expect(visited).toEqual([
       "/commissions?chambre=senat&type=enquete",
       "/commissions?chambre=senat&historique=1",
@@ -99,13 +87,13 @@ describe("CommissionsListeScreen", () => {
     await waitFor(() => expect(visited).toEqual(["/commissions?search=jardins"]));
   });
 
-  it("propose d'effacer les filtres quand rien ne correspond", async () => {
+  it("dit que rien ne correspond, et efface les filtres depuis la barre", async () => {
     const { findByText, getByRole, visited } = renderScreen(
       <CommissionsListeScreen params={{ type: "office" }} />,
       { routes: routes([]), pathname: "/commissions" },
     );
-    expect(await findByText("Aucune commission trouvée")).toBeInTheDocument();
-    fireEvent.click(getByRole("button", { name: "Effacer les filtres" }));
+    expect(await findByText("Aucune commission ne correspond à vos filtres.")).toBeInTheDocument();
+    fireEvent.click(getByRole("button", { name: "Effacer" }));
     expect(visited).toEqual(["/commissions"]);
   });
 

@@ -12,6 +12,9 @@ export const vitestFront = defineConfig({
     // dans `.pathname`, et sous Windows il commence par `/C:/`.
     setupFiles: [fileURLToPath(new URL("./vitest.setup.ts", import.meta.url))],
     css: true,
+    // Un écran entier et ses clics, sur une machine chargée : plusieurs attentes de 4 s
+    // (`asyncUtilTimeout`) doivent tenir dans un test.
+    testTimeout: 15_000,
     // `pnpm test:coverage` : couverture du code source, hors stories, tests et fixtures fictives.
     // Les stories ont leur propre mesure, dans le navigateur (apps/storybook).
     coverage: {

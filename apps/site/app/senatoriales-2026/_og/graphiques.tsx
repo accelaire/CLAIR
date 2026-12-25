@@ -19,7 +19,7 @@ import {
 import type { ImageResponse } from "next/og";
 import type { ReactElement } from "react";
 import { serverApi } from "@/lib/api-server.ts";
-import { imageOg, OgLayout } from "./og.tsx";
+import { imageOg, OG_COULEURS, OgLayout } from "@/lib/og.tsx";
 import { carteSvg, nuageSvg, siegesHorsCarte, versDataUri } from "./svg.ts";
 
 /**
@@ -30,10 +30,10 @@ import { carteSvg, nuageSvg, siegesHorsCarte, versDataUri } from "./svg.ts";
  */
 
 const BADGE = "Sénatoriales 2026";
-const BADGE_COULEUR = "#f43f5e";
+const BADGE_COULEUR = OG_COULEURS.elections;
 
-const TEXTE_CLAIR = "#f8fafc";
-const TEXTE_DOUX = "#94a3b8";
+const TEXTE_CLAIR = OG_COULEURS.titre;
+const TEXTE_DOUX = OG_COULEURS.mention;
 const FOND_BARRE = "rgba(255,255,255,0.10)";
 
 /** Hauteur utile pour le corps du graphique, une fois le titre et le bandeau posés. */
@@ -217,7 +217,7 @@ function CorpsDistribution({ sortants }: { sortants: Sortant[] }) {
               style={{
                 display: "flex",
                 width: `${(bande.effectif / max) * 100}%`,
-                backgroundColor: "#3b82f6",
+                backgroundColor: OG_COULEURS.marque,
               }}
             />
           </div>
@@ -290,7 +290,7 @@ function CorpsPyramide({ sortants }: { sortants: Sortant[] }) {
                 display: "flex",
                 width: `${(tranche.hommes / maxCote) * 100}%`,
                 height: "20px",
-                backgroundColor: "#3b82f6",
+                backgroundColor: OG_COULEURS.marque,
               }}
             />
           </div>
@@ -314,7 +314,7 @@ function CorpsPyramide({ sortants }: { sortants: Sortant[] }) {
                 display: "flex",
                 width: `${(tranche.femmes / maxCote) * 100}%`,
                 height: "20px",
-                backgroundColor: "#f43f5e",
+                backgroundColor: OG_COULEURS.elections,
               }}
             />
             {tranche.autres > 0 && (
@@ -323,7 +323,7 @@ function CorpsPyramide({ sortants }: { sortants: Sortant[] }) {
                   display: "flex",
                   width: `${(tranche.autres / maxCote) * 100}%`,
                   height: "20px",
-                  backgroundColor: "#64748b",
+                  backgroundColor: OG_COULEURS.mentionDouce,
                 }}
               />
             )}
@@ -339,10 +339,10 @@ function CorpsPyramide({ sortants }: { sortants: Sortant[] }) {
           marginTop: "6px",
         }}
       >
-        <span style={{ color: "#3b82f6" }}>{totaux.hommes} hommes</span>
+        <span style={{ color: OG_COULEURS.marque }}>{totaux.hommes} hommes</span>
         <span>Âge au 27 septembre 2026</span>
         <span style={{ display: "flex", gap: "12px" }}>
-          <span style={{ color: "#f43f5e" }}>{totaux.femmes} femmes</span>
+          <span style={{ color: OG_COULEURS.elections }}>{totaux.femmes} femmes</span>
           {totaux.autres > 0 && <span>· {totaux.autres} non renseigné</span>}
         </span>
       </div>
@@ -387,7 +387,7 @@ function CorpsBarres({ donnees, total }: { donnees: Comptage[]; total: number })
                 display: "flex",
                 width: `${(entree.valeur / max) * 100}%`,
                 borderRadius: "13px",
-                backgroundColor: "#3b82f6",
+                backgroundColor: OG_COULEURS.marque,
               }}
             />
           </div>

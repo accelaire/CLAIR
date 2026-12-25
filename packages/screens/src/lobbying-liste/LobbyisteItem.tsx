@@ -1,46 +1,60 @@
 import type { LobbyisteListItem } from "@clair/data";
-import { Badge, Card, LobbyisteLogo } from "@clair/ui";
-import { formatBudget, secteursLibelle, typeLibelle } from "./format.ts";
-import classes from "./LobbyingListeScreen.module.css";
+import { Badge, Link, LobbyisteLogo } from "@clair/ui";
+import carte from "../shared/CarteLien.module.css";
+import {
+  categorieEnLettres,
+  exerciceEnLettres,
+  secteursDe,
+  trancheEnLettres,
+} from "../shared/lobbying/lobbying.ts";
+import classes from "./CarteLobbying.module.css";
 
 /**
- * Représentant d'intérêts dans la liste : nom (lien vers la fiche), type, secteurs et chiffres
- * déclarés (budget, actions, personnes). Élément de liste (`li`).
+ * Représentant d'intérêts dans la liste : logo, nom (lien vers la fiche, sur toute la carte), nom
+ * d'usage, catégorie, secteurs et ce qu'il a déclaré (tranche de dépenses, activités, effectif).
+ * Élément de liste (`li`).
  */
-export const LobbyisteItem = ({ lobbyiste }: { lobbyiste: LobbyisteListItem }) => {
-  const type = typeLibelle(lobbyiste.type);
-  const secteurs = secteursLibelle(lobbyiste.secteursList, lobbyiste.secteur);
-  const budget = formatBudget(lobbyiste.budgetAnnuel);
+export const LobbyisteItem = ({ lobbyiste: o }: { lobbyiste: LobbyisteListItem }) => {
+  const categorie = categorieEnLettres(o);
+  const tranche = trancheEnLettres(o.budgetLibelle);
+  const exercice = exerciceEnLettres(o.exerciceDebut, o.exerciceFin);
+  const effectif = o.effectifDeclare ?? null;
   return (
-    <Card
-      as="li"
-      titleAs="h3"
-      href={`/lobbying/${lobbyiste.id}`}
-      title={lobbyiste.nom}
-      eyebrow={
-        <>
-          <LobbyisteLogo nom={lobbyiste.nom} size="sm" decorative />
-          {type ? <Badge size="sm">{type}</Badge> : null}
-        </>
-      }
-    >
-      {secteurs ? <p className={classes.secteurs}>{secteurs}</p> : null}
+    <li className={`${carte.carte} ${classes.carte} ${classes.lobbyiste}`}>
+      <LobbyisteLogo nom={o.nom} size="md" decorative />
+      <div className={classes.identite}>
+        <h3 className={classes.nom}>
+          <Link href={`/lobbying/${o.id}`} className={carte.lien}>
+            {o.nom}
+          </Link>
+        </h3>
+        {o.nomUsage ? <p className={classes.nomUsage}>{o.nomUsage}</p> : null}
+        <div className={classes.type}>
+          {categorie ? <Badge size="sm">{categorie}</Badge> : null}
+          <span className={classes.tronque}>{secteursDe(o).join(", ")}</span>
+        </div>
+      </div>
       <dl className={classes.chiffres}>
-        <div>
-          <dt>Budget déclaré</dt>
-          <dd className="clair-chiffres">{budget ?? "Non déclaré"}</dd>
-        </div>
-        <div>
-          <dt>Actions</dt>
-          <dd className="clair-chiffres">{lobbyiste.actionsCount.toLocaleString("fr-FR")}</dd>
-        </div>
-        {lobbyiste.nbLobbyistes ? (
+        {tranche || o.defautDeclaration ? (
           <div>
-            <dt>Personnes déclarées</dt>
-            <dd className="clair-chiffres">{lobbyiste.nbLobbyistes.toLocaleString("fr-FR")}</dd>
+            <dt>
+              Dépenses
+              {tranche && exercice ? `, ${exercice}` : null}
+            </dt>
+            <dd>{tranche ?? "non déclaré"}</dd>
+          </div>
+        ) : null}
+        <div>
+          <dt>Activité{o.actionsCount > 1 ? "s" : ""}</dt>
+          <dd>{o.actionsCount.toLocaleString("fr-FR")}</dd>
+        </div>
+        {effectif !== null ? (
+          <div className={classes.surOrdinateur}>
+            <dt>Effectif</dt>
+            <dd>{effectif.toLocaleString("fr-FR")}</dd>
           </div>
         ) : null}
       </dl>
-    </Card>
+    </li>
   );
 };

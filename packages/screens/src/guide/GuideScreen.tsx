@@ -1,38 +1,30 @@
-import { Card, Container, Link, PageHeader } from "@clair/ui";
+import { Container, Link } from "@clair/ui";
 import { GUIDE_ORDER } from "../guide-article/articles/index.ts";
 import editorial from "../shared/editorial/Editorial.module.css";
-import classes from "./GuideScreen.module.css";
+import { Rubriques } from "../shared/editorial/Rubriques.tsx";
+
+const rubriques = GUIDE_ORDER.map((article) => {
+  const Icon = article.cardIcon ?? article.icon;
+  return {
+    titre: article.title,
+    resume: article.summary,
+    href: `/guide/${article.slug}`,
+    icon: <Icon />,
+  };
+});
 
 /** Accueil du guide pratique : une carte par parcours, lien vers les fiches « Comprendre ». */
 export const GuideScreen = () => (
-  <Container size="etroit" className={editorial.page}>
-    <PageHeader
-      title="Guide pratique"
-      description="Parcours guidés pour tirer le maximum de CLAIR. Choisissez un parcours et laissez-vous guider étape par étape."
-    />
-    <ul className={`${editorial.grid} ${classes.tracks}`} data-columns="3">
-      {GUIDE_ORDER.map((article) => {
-        const Icon = article.cardIcon ?? article.icon;
-        return (
-          <Card
-            key={article.slug}
-            as="li"
-            title={article.title}
-            titleAs="h2"
-            href={`/guide/${article.slug}`}
-            padding="lg"
-            eyebrow={
-              <span className={editorial.cardIcon} aria-hidden="true">
-                <Icon />
-              </span>
-            }
-          >
-            <p className={editorial.cardText}>{article.summary}</p>
-          </Card>
-        );
-      })}
-    </ul>
-    <p className={`${editorial.center} ${classes.more}`}>
+  <Container className={editorial.page}>
+    <header className={editorial.accroche} data-taille="grande">
+      <h1>Guide pratique</h1>
+      <p>
+        Parcours guidés pour tirer le maximum de CLAIR. Choisissez un parcours et laissez-vous
+        guider étape par étape.
+      </p>
+    </header>
+    <Rubriques rubriques={rubriques} />
+    <p className={editorial.renvoi}>
       Vous souhaitez comprendre les institutions ?{" "}
       <Link href="/comprendre">Consultez nos pages pédagogiques</Link>
     </p>

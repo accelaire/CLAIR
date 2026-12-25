@@ -1,4 +1,5 @@
 import type { AgendaEvenement, HomepageResponse, HomepageReunion } from "@clair/data";
+import { petitionExemple } from "../shared/petitions/fixtures.ts";
 
 /**
  * Données FICTIVES de l'accueil pour les tests et les stories : intitulés inventés, présentés
@@ -76,6 +77,8 @@ export const homepageExemple: HomepageResponse = {
     actionsLobby: 50000,
     interventions: 1_234_567,
     amendements: 90000,
+    petitions: 5000,
+    gouvernements: 47,
   },
   trendingDossiers: [
     {
@@ -91,6 +94,17 @@ export const homepageExemple: HomepageResponse = {
       lastScrutinDate: "2026-02-20T00:00:00.000Z",
       voteStats: { adopte: 3, rejete: 1 },
     },
+  ],
+  petitionsAuParlement: [
+    petitionExemple(),
+    petitionExemple({
+      chambre: "senat",
+      numero: 902,
+      titre: "Des jardins ouverts le soir (exemple)",
+      etape: null,
+      etapeDate: null,
+      collecte: "close",
+    }),
   ],
   lastUpdate: "2026-03-02T05:12:00.000Z",
   upcoming: {

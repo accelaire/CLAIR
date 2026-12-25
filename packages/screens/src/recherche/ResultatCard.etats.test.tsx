@@ -1,14 +1,20 @@
 import type { SearchResult } from "@clair/data";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { renderScreen } from "../test-utils.tsx";
-import { commissionDissoute, deputeExemple, scrutinExemple } from "./fixtures.ts";
+import {
+  commissionDissoute,
+  gouvernementExemple,
+  ministreExemple,
+  petitionTrouvee,
+  scrutinExemple,
+} from "./fixtures.ts";
 import { ResultatCard } from "./ResultatCard.tsx";
 
 /** Rend une carte dans sa liste, comme sur la page. */
 const carte = (resultat: SearchResult) =>
   renderScreen(
     <ul>
-      <ResultatCard resultat={resultat} />
+      <ResultatCard resultat={resultat} onOuvrir={vi.fn()} />
     </ul>,
   );
 
@@ -17,7 +23,7 @@ const lobbyiste: SearchResult = {
   _type: "lobbyiste",
   id: "lob-exemple",
   nom: "Association d'exemple",
-  type: "Association",
+  type: "association",
   secteur: "Jardinage",
 };
 const dossier: SearchResult = {
@@ -54,26 +60,17 @@ const sujet: SearchResult = {
 };
 
 describe("ResultatCard", () => {
-  it("décrit un sénateur sans groupe ni circonscription, par son prénom et son nom", () => {
-    const { getByRole, getByText, queryByText } = carte({
-      ...deputeExemple,
-      _type: "senateur",
-      chambre: "senat",
-      nomComplet: "",
-      groupe: null,
-      circonscription: null,
-    });
-    expect(getByRole("link", { name: "Camille Exemple" })).toHaveAttribute(
-      "href",
-      "/senateurs/camille-exemple",
-    );
-    expect(getByText("Sénateur")).toBeInTheDocument();
-    expect(queryByText("1re circonscription")).toBeNull();
+  it("décrit un membre du Gouvernement par son poste", () => {
+    const { getByRole, getByText } = carte(ministreExemple);
+    expect(getByRole("link", { name: "Andrea Exemple" })).toBeInTheDocument();
+    expect(getByText("Ministre · Jardins partagés · Gouvernement Exemple II")).toBeInTheDocument();
   });
 
-  it("donne la circonscription sans département quand il manque", () => {
-    const { getByText } = carte({ ...deputeExemple, departement: null });
-    expect(getByText("1re circonscription")).toBeInTheDocument();
+  it("décrit un gouvernement en cours", () => {
+    const { getByText } = carte(gouvernementExemple);
+    expect(getByText("En cours")).toBeInTheDocument();
+    expect(getByText("Premier ministre : Sacha Exemple")).toBeInTheDocument();
+    expect(getByText("oct. 2025 → en cours")).toBeInTheDocument();
   });
 
   it("écrit un sort de scrutin inconnu tel quel", () => {
@@ -83,12 +80,40 @@ describe("ResultatCard", () => {
   });
 
   it("décrit un lobbyiste par son type et son secteur", () => {
-    expect(carte(lobbyiste).getByText("Association · Jardinage")).toBeInTheDocument();
+    const { getByText } = carte(lobbyiste);
+    expect(getByText("Association")).toBeInTheDocument();
+    expect(getByText("Jardinage")).toBeInTheDocument();
   });
 
   it("ne décrit pas un lobbyiste sans type ni secteur", () => {
     const { getByRole } = carte({ ...lobbyiste, type: null, secteur: null });
-    expect(getByRole("listitem")).toHaveTextContent(/^Association d'exempleLobbyiste$/);
+    expect(getByRole("listitem")).toHaveTextContent(/^Association d'exemple$/);
+  });
+
+  it("reprend l'intitulé de la HATVP quand elle en donne un", () => {
+    const { getByText } = carte({ ...lobbyiste, categorieLibelle: "Fédération d'exemple" });
+    expect(getByText("Fédération d'exemple")).toBeInTheDocument();
+  });
+
+  it("décrit une pétition par son étape, ses signatures et sa chambre", () => {
+    const { getByRole, getByText } = carte(petitionTrouvee);
+    expect(getByRole("link", { name: petitionTrouvee.titre })).toHaveAttribute(
+      "href",
+      "/petitions/assemblee/9001",
+    );
+    expect(getByText("Examen en commission · 5 novembre 2025")).toBeInTheDocument();
+    expect(getByText(/^12\s345 signatures · signatures ouvertes$/)).toBeInTheDocument();
+    expect(getByText("Pétition n° 9001 · Assemblée nationale")).toBeInTheDocument();
+  });
+
+  it("ne montre pas d'étape, ou une étape sans date, quand la source n'en donne pas", () => {
+    const close = { ...petitionTrouvee, collecte: "close" as const, signatures: null };
+    const sansEtape = carte({ ...close, etape: null, etapeDate: null });
+    expect(sansEtape.getByText("compteur non publié · collecte close")).toBeInTheDocument();
+    expect(sansEtape.queryByText(/commission/)).toBeNull();
+    sansEtape.unmount();
+    const { getByText } = carte({ ...close, etape: "seuil_atteint", etapeDate: null });
+    expect(getByText("Seuil de 100 000 signatures atteint")).toBeInTheDocument();
   });
 
   it("décrit un dossier par son état et sa loi", () => {
@@ -108,7 +133,7 @@ describe("ResultatCard", () => {
 
   it("décrit un groupe par son nom complet, sa chambre et ses membres", () => {
     const { getByText } = carte(groupe);
-    expect(getByText("Groupe d'exemple · Sénat · 12 membres")).toBeInTheDocument();
+    expect(getByText("Sénat · 12 membres")).toBeInTheDocument();
     const autre = carte({
       ...groupe,
       nomComplet: "GEX",
@@ -136,11 +161,34 @@ describe("ResultatCard", () => {
   });
 
   it("compte les scrutins et dossiers d'un sujet", () => {
-    expect(carte(sujet).getByText("Environnement · 3 scrutins · 1 dossier")).toBeInTheDocument();
+    const { getByText } = carte(sujet);
+    expect(getByText("Environnement")).toBeInTheDocument();
+    expect(getByText("3 scrutins · 1 dossier")).toBeInTheDocument();
   });
 
   it("ne décrit pas un sujet sans catégorie ni contenu", () => {
     const { getByRole } = carte({ ...sujet, category: null, scrutinCount: 0, dossierCount: 0 });
-    expect(getByRole("listitem")).toHaveTextContent(/^Sujet d'exempleSujet$/);
+    expect(getByRole("listitem")).toHaveTextContent(/^Sujet d'exemple$/);
+  });
+
+  it("montre la photo d'une personne et son crédit en texte", () => {
+    const { container, getByText } = carte({
+      ...ministreExemple,
+      photoUrl: "https://photo.exemple.invalid/1.jpg",
+      photoCredit: { auteur: "Auteur d'exemple", licence: "CC BY-SA 4.0" },
+    });
+    expect(container.querySelector("img")).not.toBeNull();
+    expect(
+      getByText("Photo : Auteur d'exemple, CC BY-SA 4.0, Wikimedia Commons"),
+    ).toBeInTheDocument();
+  });
+
+  it("n'écrit pas de crédit pour une photo officielle", () => {
+    const { container, queryByText } = carte({
+      ...ministreExemple,
+      photoUrl: "https://photo.exemple.invalid/1.jpg",
+    });
+    expect(container.querySelector("img")).not.toBeNull();
+    expect(queryByText(/^Photo :/)).toBeNull();
   });
 });

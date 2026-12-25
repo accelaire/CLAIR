@@ -2,7 +2,6 @@
 
 import type { ResumeCirconscription } from "@clair/data";
 import { useNavigation } from "@clair/ui";
-import { NativeSelect } from "@mantine/core";
 import { useState } from "react";
 import { slugDepuisCode } from "../lib/departements.ts";
 import { FAMILLES, ORDRE_FAMILLES } from "../lib/familles.ts";
@@ -69,7 +68,7 @@ export const GrilleCirconscriptions = ({
   ];
 
   return (
-    <section className={classes.pile} aria-labelledby="resultats-circonscriptions">
+    <section className={classes.grille} aria-labelledby="resultats-circonscriptions">
       <div className={classes.grilleEntete}>
         <div>
           <h2 id="resultats-circonscriptions" className={classes.titreBloc}>
@@ -94,17 +93,24 @@ export const GrilleCirconscriptions = ({
               </button>
             ))}
           </div>
-          <NativeSelect
-            label="Trier"
-            classNames={{ label: "clair-visually-hidden" }}
-            size="sm"
-            data={TRIS}
+          <label className="clair-visually-hidden" htmlFor="tri-circonscriptions">
+            Trier
+          </label>
+          <select
+            id="tri-circonscriptions"
+            className={classes.tri}
             value={tri}
             onChange={(event) => {
               const valeur = event.currentTarget.value;
               if (estTri(valeur)) setTri(valeur);
             }}
-          />
+          >
+            {TRIS.map((t) => (
+              <option key={t.value} value={t.value}>
+                {t.label}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 

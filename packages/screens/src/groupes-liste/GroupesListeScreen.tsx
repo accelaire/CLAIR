@@ -9,19 +9,19 @@ import type {
   PeriodeScrutins,
 } from "@clair/data";
 import {
-  Button,
   buildHref,
   Container,
   EmptyState,
   ErrorState,
-  FilterBar,
   Link,
   LoadingState,
   PageHeader,
   SearchInput,
   useNavigation,
 } from "@clair/ui";
+import { Users } from "lucide-react";
 import { ChambreSelect } from "../shared/filtres/ChambreSelect.tsx";
+import cadre from "../shared/liste-continue/PageDeListe.module.css";
 import { libelleLegislature } from "../shared/parlementaires/chambre.ts";
 import type { ScreenProps } from "../shared/types.ts";
 import { cheminParlementaires, libelleSession } from "./format.ts";
@@ -145,56 +145,41 @@ export const GroupesListeScreen = ({ params: rawParams, initialData }: GroupesLi
         : "";
 
   return (
-    <Container className={classes.page}>
+    <Container className={cadre.page}>
       <PageHeader
         breadcrumb={[{ label: "Accueil", href: "/" }, { label: "Groupes politiques" }]}
         title="Groupes parlementaires"
         description={
           <>
-            <p className={classes.lead}>
-              Les groupes politiques de l'Assemblée nationale et du Sénat, leurs effectifs et leur
-              place dans l'hémicycle.
+            <p className={cadre.chapo}>
+              Explorez les groupes politiques de l'Assemblée nationale et du Sénat
             </p>
-            <p className={classes.sources}>
+            <p className={cadre.sources}>
               <Link href="/comprendre/groupes-politiques">Comprendre les groupes politiques</Link>
             </p>
           </>
         }
       />
 
-      <FilterBar
-        label="Filtrer les groupes"
-        search={
+      <search className={classes.filtres} aria-label="Filtrer les groupes">
+        <div className={classes.recherche}>
           <SearchInput
             aria-label="Rechercher un groupe"
-            placeholder="Rechercher un groupe…"
+            placeholder="Rechercher un groupe..."
             value={params.search}
             debounceMs={300}
             onChange={(search) => update({ search })}
           />
-        }
-        activeFilters={
-          params.chambre
-            ? [
-                {
-                  id: `chambre=${params.chambre}`,
-                  label: `Chambre : ${params.chambre === "assemblee" ? "Assemblée nationale" : "Sénat"}`,
-                  onRemove: () => update({ chambre: "" }),
-                },
-              ]
-            : []
-        }
-        onReset={() => update({ chambre: "" })}
-      >
+        </div>
         <ChambreSelect value={params.chambre} onChange={(chambre) => update({ chambre })} />
-      </FilterBar>
+      </search>
 
       <div className={classes.results}>
         {query.isPending ? (
-          <LoadingState label="Chargement des groupes…" variant="skeleton" lines={6} />
+          <LoadingState label="Chargement des groupes…" />
         ) : query.isError ? (
           <ErrorState
-            message="Les groupes n'ont pas pu être chargés. Vérifiez votre connexion puis réessayez."
+            message="Une erreur est survenue lors du chargement des groupes."
             onRetry={() => query.refetch()}
           />
         ) : sections.length > 0 ? (
@@ -211,21 +196,7 @@ export const GroupesListeScreen = ({ params: rawParams, initialData }: GroupesLi
             />
           ))
         ) : (
-          <EmptyState
-            title="Aucun groupe trouvé"
-            description={
-              params.search
-                ? "Aucun groupe ne correspond à cette recherche."
-                : "Aucun groupe politique n'est disponible pour cette période."
-            }
-            action={
-              params.search ? (
-                <Button variant="secondaire" onClick={() => update({ search: "" })}>
-                  Voir tous les groupes
-                </Button>
-              ) : undefined
-            }
-          />
+          <EmptyState icon={<Users />} title="Aucun groupe trouvé pour cette recherche." />
         )}
       </div>
     </Container>

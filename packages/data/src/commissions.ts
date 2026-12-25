@@ -110,6 +110,8 @@ export type ScrutinDeReunion = {
 export type CommissionDetail = Omit<CommissionListItem, "nbReunions"> & {
   nbReunions: number;
   nbDossiers: number;
+  /** Absent d'une réponse ancienne en cache. */
+  nbPetitions?: number;
   membres: CommissionMembre[];
   anciensMembres?: CommissionAncienMembre[];
   /** Les cinq prochaines réunions non annulées. */

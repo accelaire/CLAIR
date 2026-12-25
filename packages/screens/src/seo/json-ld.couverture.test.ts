@@ -97,10 +97,8 @@ describe("autres types, cas limites", () => {
       nom: "Org",
       secteur: "Agriculture",
       ville: null,
-      nbLobbyistes: null,
     });
     expect(data.description).toBe("Org — Agriculture");
-    expect(data.numberOfEmployees).toBeUndefined();
     expect(data.address).toBeUndefined();
   });
 

@@ -2,30 +2,59 @@
   padding-block: var(--clair-espacement-8v);
 }
 
-.chapo,
-.source {
-  margin: 0;
+/* La barre du comparateur est fixée en bas de l'écran : elle ne doit pas masquer la fin de liste. */
+.page[data-selection] {
+  padding-bottom: calc(var(--clair-espacement-16v) * 2);
 }
 
-.source {
-  margin-top: var(--clair-espacement-2v);
-  font-size: var(--clair-texte-sm-taille);
-  line-height: var(--clair-texte-sm-interligne);
-  color: var(--clair-texte-mention);
+.entete {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-4v);
+  margin-bottom: var(--clair-espacement-8v);
+}
+
+.entete > header > div + div {
+  margin-top: var(--clair-espacement-3v);
+}
+
+@media (min-width: 640px) {
+  .entete {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+}
+
+.page > .entete + p {
+  margin-bottom: var(--clair-espacement-6v);
 }
 
 .sections {
   display: flex;
   flex-direction: column;
   gap: var(--clair-espacement-10v);
-  margin-top: var(--clair-espacement-8v);
+}
+
+.section {
+  scroll-margin-top: calc(var(--clair-espacement-12v) * 2);
+}
+
+.presidence a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.presidence a:hover {
+  color: var(--clair-texte-action);
+  text-decoration: underline;
 }
 
 .presidence {
   margin: 0;
-  font-size: var(--clair-texte-h3-taille);
-  line-height: var(--clair-texte-h3-interligne);
-  font-weight: var(--clair-texte-h3-graisse);
+  font-size: var(--clair-texte-h4-taille);
+  line-height: var(--clair-texte-h4-interligne);
+  font-weight: 600;
   color: var(--clair-texte-titre);
 }
 
@@ -42,9 +71,9 @@
 .legendeBarre {
   flex-shrink: 0;
   inline-size: var(--clair-espacement-10v);
-  block-size: var(--clair-espacement-1v);
+  block-size: 6px;
   border-radius: var(--clair-rayon-pilule);
-  background: var(--clair-fond-action);
+  background: color-mix(in srgb, var(--clair-fond-action) 60%, transparent);
 }
 
 .grille {
@@ -74,20 +103,39 @@
 }
 
 .carte[data-en-cours] {
-  border-color: var(--clair-statut-info);
-  background: var(--clair-statut-info-fond);
+  border-color: color-mix(in srgb, var(--clair-fond-action) 40%, transparent);
+  background: color-mix(in srgb, var(--clair-fond-action) 5%, transparent);
 }
 
-.carte:hover,
-.carte:focus-within {
-  border-color: var(--clair-bordure-forte);
+.carte:hover {
+  border-color: var(--clair-fond-action);
+  box-shadow: var(--clair-ombre-md);
+}
+
+/* Carte à cocher : même contenu, la place du cercle à droite du titre. */
+.aCocher > button {
+  gap: var(--clair-espacement-3v);
+  align-items: flex-start;
+}
+
+.aCocher .titreLigne {
+  padding-inline-end: var(--clair-espacement-8v);
+}
+
+.enFonction {
+  padding: 2px var(--clair-espacement-2v);
+  border-radius: var(--clair-rayon-pilule);
+  background: color-mix(in srgb, var(--clair-fond-action) 10%, transparent);
+  color: var(--clair-texte-action);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  font-weight: 500;
 }
 
 .corps {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: var(--clair-espacement-1v);
   min-inline-size: 0;
 }
 
@@ -106,6 +154,15 @@
   font-weight: var(--clair-texte-h5-graisse);
 }
 
+.carte .lienCarte {
+  color: inherit;
+  text-decoration: none;
+}
+
+.carte .lienCarte:hover {
+  color: var(--clair-texte-action);
+}
+
 /* Le lien du titre recouvre toute la carte. */
 .lienCarte::after {
   content: "";
@@ -117,6 +174,15 @@
 .auDessus {
   position: relative;
   z-index: 1;
+  font-weight: 500;
+}
+
+.auDessus a {
+  color: inherit;
+}
+
+.auDessus a:not(:hover) {
+  text-decoration: none;
 }
 
 .ligne,
@@ -128,21 +194,26 @@
 
 .mention {
   display: flex;
-  flex-wrap: wrap;
   gap: var(--clair-espacement-1v);
   align-items: center;
+  margin-top: var(--clair-espacement-1v);
   color: var(--clair-texte-mention);
+}
+
+.duree + .mention {
+  margin-block: var(--clair-espacement-2v) 3px;
 }
 
 .duree {
   display: flex;
   gap: var(--clair-espacement-2v);
   align-items: center;
+  margin-top: var(--clair-espacement-2v);
 }
 
 .barre {
   flex: 1;
-  block-size: var(--clair-espacement-1v);
+  block-size: 6px;
   overflow: hidden;
   border-radius: var(--clair-rayon-pilule);
   background: var(--clair-fond-neutre);
@@ -151,13 +222,12 @@
 .barreRemplie {
   block-size: 100%;
   border-radius: var(--clair-rayon-pilule);
-  background: var(--clair-fond-action);
+  background: color-mix(in srgb, var(--clair-fond-action) 60%, transparent);
 }
 
-/* Durée lisible à côté de sa barre, au corps des autres mentions de la carte. */
 .dureeTexte {
   flex-shrink: 0;
-  font-size: var(--clair-texte-sm-taille);
-  line-height: var(--clair-texte-sm-interligne);
-  font-weight: var(--clair-texte-h6-graisse);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  font-weight: 500;
 }

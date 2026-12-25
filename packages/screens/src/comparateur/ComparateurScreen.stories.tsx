@@ -43,9 +43,7 @@ export const Defaut: Story = {
         .getAllByRole("columnheader")
         .map((th) => th.textContent),
     ).toEqual(["Indicateur", "Camille Exemple", "Dominique Test"]);
-    await userEvent.click(
-      await ecran.findByLabelText("Uniquement les scrutins où les positions diffèrent"),
-    );
+    await userEvent.click(await ecran.findByRole("button", { name: "Divergents seulement" }));
     await expect(navigate).toHaveBeenCalledWith(
       `${PATH}?slugs=camille-exemple%2Cdominique-test&divergents=1`,
     );
@@ -56,14 +54,12 @@ export const Amendements: Story = {
   play: async ({ canvasElement }) => {
     const ecran = within(canvasElement);
     const bouton = await ecran.findByRole("button", {
-      name: "Voir les derniers amendements de Camille Exemple",
+      name: "Amendements de Camille Exemple",
     });
     await userEvent.click(bouton);
     const liste = await ecran.findByRole("list", { name: "Amendements de Camille Exemple" });
-    await expect(await within(liste).findAllByRole("heading", { level: 4 })).toHaveLength(10);
-    await expect(
-      ecran.getByRole("button", { name: "Masquer les amendements de Camille Exemple" }),
-    ).toHaveAttribute("aria-expanded", "true");
+    await expect(await within(liste).findAllByRole("listitem")).toHaveLength(10);
+    await expect(bouton).toHaveAttribute("aria-expanded", "true");
   },
 };
 
@@ -72,7 +68,7 @@ export const SelectionInsuffisante: Story = {
   play: async ({ canvasElement }) => {
     const ecran = within(canvasElement);
     await expect(ecran.getByText("Sélection insuffisante")).toBeInTheDocument();
-    await expect(ecran.getByRole("link", { name: /Choisir des députés/ })).toHaveAttribute(
+    await expect(ecran.getByRole("link", { name: /Retour à la liste/ })).toHaveAttribute(
       "href",
       "/deputes?compare=camille-exemple",
     );

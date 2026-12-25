@@ -189,6 +189,8 @@ export const COULEUR_HORS_SERIE_SOMBRE = "#1e293b";
 
 /** Repli quand un groupe n'a pas de couleur en base. */
 export const COULEUR_GROUPE_DEFAUT = "#94a3b8";
+/** Le même repli dans la barre des sièges sortants : apps/web y prend un gris plus soutenu. */
+export const COULEUR_GROUPE_DEFAUT_BARRE = "#888888";
 
 // --- Carte -------------------------------------------------------------------
 
@@ -243,9 +245,8 @@ export function classeCarte(sieges: number, maxSieges: number): number {
 }
 
 export function couleurCarte(sieges: number, maxSieges: number, sombre = false): string {
-  const classe = classeCarte(sieges, maxSieges);
-  if (classe < 0) return sombre ? COULEUR_HORS_SERIE_SOMBRE : COULEUR_HORS_SERIE;
-  return RAMPE_CARTE[classe] ?? RAMPE_CARTE[4];
+  const horsSerie = sombre ? COULEUR_HORS_SERIE_SOMBRE : COULEUR_HORS_SERIE;
+  return RAMPE_CARTE[classeCarte(sieges, maxSieges)] ?? horsSerie;
 }
 
 // --- Groupes : part remise en jeu --------------------------------------------
@@ -355,10 +356,11 @@ export function pointsDistribution(
 
 /** Médiane d'une série déjà triée. */
 export function mediane(valeursTriees: number[]): number | null {
-  if (valeursTriees.length === 0) return null;
-  const milieu = Math.floor(valeursTriees.length / 2);
-  const haut = valeursTriees[milieu] ?? 0;
-  return valeursTriees.length % 2 === 1 ? haut : ((valeursTriees[milieu - 1] ?? haut) + haut) / 2;
+  const nombre = valeursTriees.length;
+  if (nombre === 0) return null;
+  // La valeur du milieu, ou les deux qui l'encadrent.
+  const centre = valeursTriees.slice(Math.ceil(nombre / 2) - 1, Math.floor(nombre / 2) + 1);
+  return centre.reduce((somme, valeur) => somme + valeur, 0) / centre.length;
 }
 
 export interface BandeBilan {
@@ -582,9 +584,7 @@ export function parCommission(sortants: Sortant[]): Comptage[] {
  */
 export function familleProfession(profession: string | null): string | null {
   const valeur = profession?.trim();
-  if (!valeur) return null;
-  const [famille] = valeur.split(" (");
-  return famille ? famille.trim() : valeur;
+  return valeur ? valeur.replace(/ \(.*$/s, "").trim() : null;
 }
 
 /** Sortants par famille professionnelle. */

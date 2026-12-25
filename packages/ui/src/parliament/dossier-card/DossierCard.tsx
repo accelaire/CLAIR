@@ -1,6 +1,6 @@
 "use client";
 
-import { Calendar, FileText, Scale, Vote } from "lucide-react";
+import { ArrowRight, Calendar, FileText, Vote } from "lucide-react";
 import type { ReactNode } from "react";
 import { Badge } from "../../core/badge/Badge.tsx";
 import { Card, type CardHeading } from "../../core/card/Card.tsx";
@@ -60,8 +60,8 @@ export const formatDossierTitre = (titre: string, procedureLibelle?: string | nu
 };
 
 /**
- * Carte d'un dossier législatif : titre, état en badge texte, chambre, dates, nombre de scrutins
- * et d'amendements, loi promulguée. Fusionne `dossiers/DossierCard.tsx` et `LoiPromulgueeCard.tsx`.
+ * Carte d'un dossier législatif : chambre, état et procédure en badges, titre, dates, nombre de
+ * scrutins et d'amendements, loi promulguée. Fusionne `dossiers/DossierCard.tsx` et `LoiPromulgueeCard.tsx`.
  */
 export const DossierCard = ({
   dossier,
@@ -93,7 +93,7 @@ export const DossierCard = ({
       {contexte}
       {dossier.chambre ? <ChambreBadge chambre={dossier.chambre} short size="sm" /> : null}
       {statut ? (
-        <StatutBadge statut={statut} size="sm" />
+        <StatutBadge statut={statut} size="sm" objet="dossier" />
       ) : dossier.etat ? (
         <Badge tone="neutre" size="sm">
           {dossier.etat}
@@ -113,12 +113,16 @@ export const DossierCard = ({
         {dossier.lastScrutinDate ? (
           <span className={classes.item}>
             <Calendar className={classes.icon} aria-hidden="true" />
-            Dernier vote le <Quand iso={dossier.lastScrutinDate} />
+            <span>
+              Dernier vote : <Quand iso={dossier.lastScrutinDate} />
+            </span>
           </span>
         ) : dossier.dateDepot ? (
           <span className={classes.item}>
             <Calendar className={classes.icon} aria-hidden="true" />
-            Déposé le <Quand iso={dossier.dateDepot} />
+            <span>
+              Déposé le <Quand iso={dossier.dateDepot} />
+            </span>
           </span>
         ) : null}
         {dossier.nbScrutins ? (
@@ -133,20 +137,18 @@ export const DossierCard = ({
             {pluriel(dossier.nbAmendements, "amendement")}
           </span>
         ) : null}
-      </p>
-      {dossier.loiNumero ? (
-        <p className={classes.loi}>
-          <Scale className={classes.icon} aria-hidden="true" />
-          <span>
-            Loi n° {dossier.loiNumero}
+        {dossier.loiNumero ? (
+          <span className={classes.loi}>
+            Loi n°{dossier.loiNumero}
             {dossier.loiDateJO ? (
               <>
                 , publiée au Journal officiel le <Quand iso={dossier.loiDateJO} />
               </>
             ) : null}
           </span>
-        </p>
-      ) : null}
+        ) : null}
+      </p>
+      {href === undefined ? null : <ArrowRight className={classes.fleche} aria-hidden="true" />}
     </div>
   );
 
@@ -155,7 +157,14 @@ export const DossierCard = ({
       {contenu}
     </Card>
   ) : (
-    <Card as={as} titleAs={titleAs} href={href} title={titre} eyebrow={eyebrow}>
+    <Card
+      as={as}
+      titleAs={titleAs}
+      href={href}
+      className={classes.carte}
+      title={<span className={classes.titre}>{titre}</span>}
+      eyebrow={eyebrow}
+    >
       {contenu}
     </Card>
   );

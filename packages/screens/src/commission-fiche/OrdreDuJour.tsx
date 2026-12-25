@@ -1,6 +1,5 @@
 "use client";
 
-import { Button } from "@clair/ui";
 import { useId, useState } from "react";
 import { pointsDeLOrdreDuJour } from "../shared/reunions/reunions.ts";
 import classes from "./CommissionFicheScreen.module.css";
@@ -27,23 +26,30 @@ export const OrdreDuJour = ({
   const masques = points.length - VISIBLES;
   return (
     <div className={classes.odj}>
-      <ul id={id} className={classes.odjListe} aria-label="Ordre du jour">
+      <ul id={id} className={classes.points} aria-label="Ordre du jour">
         {visibles.map((point, index) => (
-          <li key={index}>{point}</li>
+          <li key={index} className={classes.point}>
+            {points.length > 1 ? (
+              <span className={classes.puce} aria-hidden="true">
+                •
+              </span>
+            ) : null}
+            <span>{point}</span>
+          </li>
         ))}
       </ul>
       {masques > 0 ? (
-        <Button
-          variant="tertiaire"
-          size="sm"
+        <button
+          type="button"
+          className={classes.deplier}
           aria-expanded={deplie}
           aria-controls={id}
           onClick={() => setDeplie((etat) => !etat)}
         >
           {deplie
-            ? "Réduire l'ordre du jour"
-            : `Voir ${masques === 1 ? "l'autre point" : `les ${masques} autres points`} de l'ordre du jour`}
-        </Button>
+            ? "Réduire"
+            : `+ ${masques} autre${masques > 1 ? "s" : ""} point${masques > 1 ? "s" : ""} à l'ordre du jour`}
+        </button>
       ) : null}
     </div>
   );

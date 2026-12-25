@@ -1,7 +1,7 @@
 import { ApiError } from "@clair/api-client";
 import type { ApercuSenatoriales, TriSortants } from "@clair/data";
-import { fireEvent, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, waitFor, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { renderScreen } from "../test-utils.tsx";
 import {
   apercuAvecCandidatures,
@@ -10,6 +10,7 @@ import {
   resultatsNationauxExemple,
   sortantsExemple,
 } from "./fixtures.ts";
+import { SANS_COMMISSION, SANS_PROFESSION } from "./lib/graphiques.ts";
 import { SenatorialesScreen } from "./SenatorialesScreen.tsx";
 
 /* Données FICTIVES dérivées des fixtures de la rubrique. */
@@ -123,7 +124,7 @@ describe("SenatorialesScreen, états et lectures", () => {
     expect(visited).toContain("/senatoriales-2026?departement=33&groupe=groupe-exemple-a");
     fireEvent.change(groupe, { target: { value: "" } });
     expect(visited).toContain("/senatoriales-2026");
-    const [reinitialiser] = getAllByRole("button", { name: "Réinitialiser" });
+    const [reinitialiser] = getAllByRole("button", { name: "Effacer" });
     if (!reinitialiser) throw new Error("bouton introuvable");
     fireEvent.click(reinitialiser);
     expect(visited.at(-1)).toBe("/senatoriales-2026");
@@ -174,6 +175,70 @@ describe("SenatorialesScreen, états et lectures", () => {
       { routes },
     );
     expect(queryByRole("heading", { name: "Suivi du scrutin" })).toBeNull();
+  });
+
+  it("les sortants sans commission ni profession ont leur barre, qui les surligne", async () => {
+    const sortants = sortantsExemple.map((sortant) => ({
+      ...sortant,
+      commissionPermanente: null,
+      personne: { ...sortant.personne, profession: null },
+    }));
+    const donnees = { apercu: apercuExemple, sortants: listeSortants(sortants) };
+    for (const [tri, libelle] of [
+      ["commission", SANS_COMMISSION],
+      ["profession", SANS_PROFESSION],
+    ] as const) {
+      const { getByRole, findByRole, unmount } = renderScreen(
+        <SenatorialesScreen params={{ tri }} initialData={donnees} />,
+        { routes },
+      );
+      fireEvent.click(getByRole("button", { name: new RegExp(`^${libelle}|: ${libelle}`) }));
+      expect(await findByRole("status")).toHaveTextContent(
+        `${libelle} — ${sortants.length} sortants surlignés dans la liste`,
+      );
+      unmount();
+    }
+  });
+
+  it("une tranche vide ne surligne rien et laisse la page en place", () => {
+    const defile = vi.spyOn(Element.prototype, "scrollIntoView");
+    const { getAllByRole, queryByRole } = renderScreen(
+      <SenatorialesScreen params={{ tri: "presence" }} initialData={initialData} />,
+      { routes },
+    );
+    const [vide] = getAllByRole("button", { name: /Surligner les sortants : .*, 0$/ });
+    if (!vide) throw new Error("aucune tranche vide dans la fixture");
+    fireEvent.click(vide);
+    expect(queryByRole("button", { name: "Retirer la surbrillance" })).toBeNull();
+    expect(defile).not.toHaveBeenCalled();
+    defile.mockRestore();
+  });
+
+  it("choisir un département sur la carte amène à la liste ; l'effacer n'y ramène pas", async () => {
+    const defile = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {});
+    const { container, visited, unmount } = renderScreen(
+      <SenatorialesScreen initialData={initialData} />,
+      { pathname: "/senatoriales-2026", routes },
+    );
+    const actif = container.querySelector('path[cursor="pointer"]');
+    if (!actif) throw new Error("aucun département actif sur la carte");
+    fireEvent.click(actif);
+    const adresse = visited.at(-1) ?? "";
+    expect(adresse).toMatch(/^\/senatoriales-2026\?departement=\w+$/);
+    await waitFor(() => expect(defile).toHaveBeenCalledOnce());
+    unmount();
+
+    const departement = adresse.split("=")[1] ?? "";
+    const choisi = renderScreen(
+      <SenatorialesScreen params={{ departement }} initialData={initialData} />,
+      { pathname: "/senatoriales-2026", routes },
+    );
+    // Le tracé choisi se dessine en dernier, par-dessus ses voisins, ou reste à sa place.
+    for (const trace of choisi.container.querySelectorAll('path[cursor="pointer"]')) {
+      fireEvent.click(trace);
+    }
+    expect(choisi.visited).toContain("/senatoriales-2026");
+    defile.mockRestore();
   });
 
   it("la surbrillance née d'un graphique se retire", async () => {

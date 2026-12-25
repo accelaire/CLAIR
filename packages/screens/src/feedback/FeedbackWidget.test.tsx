@@ -24,9 +24,9 @@ describe("FeedbackWidget", () => {
     const { user } = await ouvrir();
     await user.click(screen.getByRole("radio", { name: /Bien/ }));
     await user.click(screen.getByRole("radio", { name: "Idée" }));
-    await user.type(screen.getByRole("textbox", { name: /Message/ }), "Très clair");
+    await user.type(screen.getByRole("textbox", { name: /Un mot de plus/ }), "Très clair");
     await user.click(screen.getByRole("button", { name: "Envoyer" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Merci pour votre retour.");
+    expect(await screen.findByRole("status")).toHaveTextContent("Merci pour votre retour");
     expect(envoyer).toHaveBeenCalledWith({
       sentiment: "positif",
       type: "idee",
@@ -45,21 +45,15 @@ describe("FeedbackWidget", () => {
     const { user } = await ouvrir();
     await user.click(screen.getByRole("button", { name: "Envoyer" }));
     expect(screen.getByRole("alert")).toHaveTextContent(/appréciation ou écrivez un message/);
-    const champ = screen.getByRole("textbox", { name: /Message/ });
+    const champ = screen.getByRole("textbox", { name: /Un mot de plus/ });
     expect(champ).toHaveAttribute("aria-invalid", "true");
     expect(champ).toHaveAccessibleDescription(/appréciation ou écrivez un message/);
     await user.type(champ, "Un mot");
     // L'erreur corrigée disparaît.
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    await user.type(
-      screen.getByRole("textbox", { name: /Adresse électronique/ }),
-      "pas-une-adresse",
-    );
+    await user.type(screen.getByRole("textbox", { name: /^Email/ }), "pas-une-adresse");
     await user.click(screen.getByRole("button", { name: "Envoyer" }));
-    expect(screen.getByRole("textbox", { name: /Adresse électronique/ })).toHaveAttribute(
-      "aria-invalid",
-      "true",
-    );
+    expect(screen.getByRole("textbox", { name: /^Email/ })).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByRole("alert")).toHaveTextContent(/Adresse électronique invalide/);
     expect(envoyer).not.toHaveBeenCalled();
   });
@@ -67,10 +61,10 @@ describe("FeedbackWidget", () => {
   it("annonce l'échec de l'envoi et garde la saisie", async () => {
     renderScreen(<FeedbackWidget envoyer={vi.fn().mockRejectedValue(new Error("502"))} />);
     const { user } = await ouvrir();
-    await user.type(screen.getByRole("textbox", { name: /Message/ }), "Bonjour");
+    await user.type(screen.getByRole("textbox", { name: /Un mot de plus/ }), "Bonjour");
     await user.click(screen.getByRole("button", { name: "Envoyer" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/L'envoi a échoué/);
-    expect(screen.getByRole("textbox", { name: /Message/ })).toHaveValue("Bonjour");
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Une erreur est survenue/);
+    expect(screen.getByRole("textbox", { name: /Un mot de plus/ })).toHaveValue("Bonjour");
   });
 
   it("se ferme avec Échap et rend le focus au bouton", async () => {
@@ -83,10 +77,28 @@ describe("FeedbackWidget", () => {
     );
   });
 
+  it("se referme seul après l'envoi et rend le focus au bouton", async () => {
+    renderScreen(<FeedbackWidget envoyer={vi.fn().mockResolvedValue(undefined)} />);
+    const { user } = await ouvrir();
+    expect(screen.getByRole("radio", { name: /Pas top/ })).toHaveFocus();
+    await user.click(screen.getByRole("radio", { name: /Moyen/ }));
+    await user.click(screen.getByRole("button", { name: "Envoyer" }));
+    await screen.findByRole("status");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), { timeout: 4000 });
+    expect(screen.getByRole("button", { name: "Donner mon avis sur CLAIR" })).toHaveFocus();
+  });
+
   it("propose de donner son avis après deux fiches visitées, et se tait si on l'ignore", async () => {
+    const plausible = vi.fn();
+    window.plausible = plausible;
     compterAction(window.sessionStorage, Date.now());
     renderScreen(<FeedbackWidget envoyer={vi.fn()} />, { pathname: "/scrutins/12" });
     expect(await screen.findByText("Un retour à nous faire ?")).toBeInTheDocument();
+    // L'invitation affichée est comptée, une fois, sans rien d'autre.
+    expect(plausible.mock.calls).toEqual([
+      ["Invitation à donner son avis", { props: {}, interactive: false }],
+    ]);
+    window.plausible = undefined;
     await userEvent.click(
       screen.getByRole("button", { name: "Ignorer la proposition de donner mon avis" }),
     );

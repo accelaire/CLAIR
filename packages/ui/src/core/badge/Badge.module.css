@@ -3,22 +3,28 @@
   align-items: center;
   gap: var(--clair-espacement-1v);
   border-radius: var(--clair-rayon-pilule);
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
   background: var(--clair-statut-neutre-fond);
   color: var(--clair-statut-neutre);
 }
 
 .badge[data-size="md"] {
-  padding: 2px var(--clair-espacement-3v);
+  padding: var(--clair-espacement-1v) var(--clair-espacement-3v);
   font-size: var(--clair-texte-sm-taille);
   line-height: var(--clair-texte-sm-interligne);
 }
 
 .badge[data-size="sm"] {
-  padding: 0 var(--clair-espacement-2v);
+  padding: 2px var(--clair-espacement-2v);
+  border-radius: var(--clair-rayon-sm);
   font-size: var(--clair-texte-xs-taille);
   line-height: var(--clair-texte-xs-interligne);
+}
+
+/* Petite étiquette neutre : texte gris, comme `bg-muted text-muted-foreground` de apps/web. */
+.badge[data-size="sm"][data-tone="neutre"] {
+  color: var(--clair-texte-mention);
 }
 
 .badge[data-tone="info"] {
@@ -39,6 +45,11 @@
 .badge[data-tone="avertissement"] {
   background: var(--clair-statut-avertissement-fond);
   color: var(--clair-statut-avertissement);
+}
+
+.badge[data-tone="violet"] {
+  background: var(--clair-chambre-assemblee-fond);
+  color: var(--clair-chambre-assemblee);
 }
 
 .icon {

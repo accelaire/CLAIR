@@ -4,7 +4,7 @@ import type { GroupeRepartition, Sortant } from "@clair/data";
 import { couleurGroupe } from "@clair/ui";
 import { useInfobulle } from "../composants/Infobulle.tsx";
 import { TableauDonnees } from "../composants/TableauDonnees.tsx";
-import { partsRemisesEnJeu } from "../lib/graphiques.ts";
+import { COULEUR_GROUPE_DEFAUT, partsRemisesEnJeu } from "../lib/graphiques.ts";
 import { EntreeGraphique, type Selection } from "./BarresComptage.tsx";
 import classes from "./Graphiques.module.css";
 
@@ -31,7 +31,7 @@ export const PartRemiseEnJeu = ({
     <>
       <ul className={classes.barres} data-espace="large">
         {parts.map((groupe) => {
-          const couleur = couleurGroupe(groupe.nom, groupe.couleur);
+          const couleur = couleurGroupe(groupe.nom, groupe.couleur ?? COULEUR_GROUPE_DEFAUT);
           const mandatIds = (sortants ?? [])
             .filter((s) => (s.groupe?.slug ?? "sans-groupe") === groupe.slug)
             .map((s) => s.mandatId);
@@ -60,7 +60,9 @@ export const PartRemiseEnJeu = ({
                       style={{ backgroundColor: couleur }}
                       aria-hidden="true"
                     />
-                    <strong className={classes.libelleTronque}>{groupe.nom}</strong>
+                    <span className={`${classes.libelleTronque} ${classes.nomGroupe}`}>
+                      {groupe.nom}
+                    </span>
                   </span>{" "}
                   <span className={`${classes.mention} clair-chiffres`}>
                     {groupe.sieges}/{groupe.siegesSenat} siège{groupe.siegesSenat > 1 ? "s" : ""} ·{" "}

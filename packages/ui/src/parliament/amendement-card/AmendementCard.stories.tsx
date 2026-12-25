@@ -27,6 +27,17 @@ const meta = {
       description: "Adresse de l'amendement parent d'un sous-amendement.",
       table: { category: "Contenu" },
     },
+    origine: {
+      description: "Bloc « D'où vient ce texte ? », entre le texte et les liens.",
+      control: false,
+      table: { category: "Contenu" },
+    },
+    seance: {
+      description:
+        "Bas de carte : sous-amendements, discussion commune et amendements identiques, que l'écran compose.",
+      control: false,
+      table: { category: "Contenu" },
+    },
     scrutins: { description: "Scrutins publics de l'amendement.", table: { category: "Contenu" } },
     dossier: { description: "Dossier législatif.", table: { category: "Contenu" } },
     highlighted: {
@@ -50,12 +61,11 @@ type Story = StoryObj<typeof meta>;
 
 export const Defaut: Story = {};
 
-/** L'exposé se déplie avec « Lire la suite » et se replie avec « Réduire ». */
+/** L'exposé se déplie avec « Lire en entier » et se replie avec « Réduire ». */
 export const Deplie: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const [bouton] = canvas.getAllByRole("button", { name: /Lire la suite/ });
-    if (!bouton) throw new Error("Bouton « Lire la suite » absent");
+    const bouton = canvas.getByRole("button", { name: "Lire en entier" });
     await userEvent.click(bouton);
     await expect(bouton).toHaveAttribute("aria-expanded", "true");
     await expect(bouton).toHaveAccessibleName(/Réduire/);
@@ -85,6 +95,22 @@ export const SousAmendement: Story = {
 
 export const SansSort: Story = {
   args: { amendement: { ...amendementAdopte, sort: null }, scrutins: [] },
+};
+
+/** L'écran place ici le bloc « D'où vient ce texte ? » (données fictives). */
+export const AvecOrigine: Story = {
+  args: { origine: <p>L'auteur cite Fédération Exemple comme source de cet amendement.</p> },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText(/cite Fédération Exemple/)).toBeVisible();
+  },
+};
+
+/** L'écran place ici les pastilles de séance, en bas de carte. */
+export const AvecSeance: Story = {
+  args: { seance: <p>2 sous-amendements d'exemple</p> },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText(/2 sous-amendements/)).toBeVisible();
+  },
 };
 
 export const MisEnEvidence: Story = { args: { highlighted: true } };

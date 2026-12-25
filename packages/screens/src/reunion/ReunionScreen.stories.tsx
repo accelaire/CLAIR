@@ -64,7 +64,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Route `/reunions/[uid]`. Réunion de commission ou séance publique : ordre du jour, sommaire, débat page par page avec les votes à leur place, avis sur les amendements et participants. Données fictives.",
+          "Route `/reunions/[uid]`. Réunion de commission ou séance publique : les faits à gauche, puis le sommaire (ordre du jour, votes d'un élu, avis, participants) et le débat à défilement continu, en onglets. Données fictives.",
       },
     },
   },
@@ -80,32 +80,44 @@ export const Defaut: Story = {
       "Commission des jardins partagés",
     );
     await expect(ecran.getByRole("table", { name: /Avis de la commission/ })).toBeInTheDocument();
-    await expect(
-      await ecran.findByRole("heading", { name: /Débat : 2 prises de parole/ }),
-    ).toBeInTheDocument();
+    await expect(ecran.getByRole("tab", { name: /Débat/ })).toHaveTextContent("2");
   },
 };
 
+const parametresSeance = parametresEcran(`/reunions/${SEANCE}`, routesSeance);
+
 export const Seance: Story = {
-  args: { uid: SEANCE, params: { vote: "scrutin-exemple-1", rang: "1" } },
-  parameters: parametresEcran(`/reunions/${SEANCE}`, routesSeance),
+  args: { uid: SEANCE },
+  parameters: parametresSeance,
   play: async ({ canvasElement }) => {
     const ecran = within(canvasElement);
     await expect(await ecran.findByRole("heading", { level: 1 })).toHaveTextContent(
       "Séance publique",
     );
-    await expect(ecran.getByRole("complementary", { name: "Vote suivi" })).toHaveTextContent(
-      "Vous suivez le scrutin n° 42",
-    );
+    await expect(
+      ecran.getByRole("searchbox", { name: "Chercher un député par son nom" }),
+    ).toBeInTheDocument();
     const bouton = ecran.getByRole("button", { name: /Suite de la discussion/ });
     await userEvent.click(bouton);
     await expect(bouton).toHaveAttribute("aria-expanded", "true");
-    await userEvent.click(await ecran.findByRole("button", { name: "Lire la suite" }));
+  },
+};
+
+/** Arrivée depuis un scrutin : le débat s'ouvre et le vote y est mis en évidence. */
+export const DepuisUnVote: Story = {
+  args: { uid: SEANCE, params: { vote: "scrutin-exemple-1", rang: "1" } },
+  parameters: parametresSeance,
+  play: async ({ canvasElement }) => {
+    const ecran = within(canvasElement);
+    await expect(await ecran.findByRole("complementary", { name: "Vote suivi" })).toHaveTextContent(
+      "Vous suivez le vote n°42",
+    );
+    await userEvent.click(await ecran.findByRole("button", { name: "Voir plus" }));
     await expect(await ecran.findByText(/et sa suite complète/)).toBeInTheDocument();
   },
 };
 
-export const DebatPagine: Story = {
+export const DebatEnCours: Story = {
   args: { params: { debat: "2" } },
   parameters: parametresEcran(PATH, {
     [API]: detail({ ...reunionDetailExemple, nbInterventions: TOTAL_LONG }),
@@ -114,18 +126,12 @@ export const DebatPagine: Story = {
   play: async ({ canvasElement }) => {
     const ecran = within(canvasElement);
     await expect(
-      await ecran.findByRole("heading", { name: /Débat : 120 prises de parole/ }),
+      await ecran.findByRole("heading", { name: /Débat — 120 prises de parole/ }),
     ).toBeInTheDocument();
     await expect(await ecran.findByText("Propos d'exemple n° 51.")).toBeInTheDocument();
-    const pages = ecran.getByRole("navigation", { name: "Pages du débat" });
-    await expect(within(pages).getByRole("link", { name: /Suivant/ })).toHaveAttribute(
-      "href",
-      `${PATH}?debat=3`,
-    );
-    await expect(within(pages).getByRole("link", { name: /Précédent/ })).toHaveAttribute(
-      "href",
-      PATH,
-    );
+    await expect(
+      ecran.getByRole("link", { name: "Reprendre le débat depuis le début" }),
+    ).toHaveAttribute("href", `${PATH}?onglet=debat`);
   },
 };
 

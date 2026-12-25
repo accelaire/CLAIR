@@ -10,10 +10,10 @@
   display: inline-flex;
   align-items: center;
   gap: var(--clair-espacement-2v);
-  padding: var(--clair-espacement-2v) var(--clair-espacement-3v);
+  padding: calc(var(--clair-espacement-3v) / 2) var(--clair-espacement-3v);
   border: var(--clair-trait-defaut);
   border-radius: var(--clair-rayon-lg);
-  background: var(--clair-fond-surface);
+  background: transparent;
   color: var(--clair-texte-mention);
   font: inherit;
   font-size: var(--clair-texte-sm-taille);
@@ -33,6 +33,12 @@
 
 .button[data-icon-only] {
   padding: var(--clair-espacement-2v);
+}
+
+.button[data-bare] {
+  padding: calc(var(--clair-espacement-3v) / 2);
+  border: 0;
+  border-radius: var(--clair-rayon-md);
 }
 
 .button[data-copied] {

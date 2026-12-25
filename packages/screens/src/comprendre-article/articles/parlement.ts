@@ -1,6 +1,6 @@
 /** Fiche « Le Parlement français » (reprise de apps/web/app/comprendre/parlement/page.tsx). */
 import { Landmark } from "lucide-react";
-import { paragraph, strong } from "../../shared/rich-text/rich-text.ts";
+import { paragraph, strong, strongDiscret } from "../../shared/rich-text/rich-text.ts";
 import type { ComprendreArticle } from "../types.ts";
 import { textCard } from "./helpers.ts";
 
@@ -16,7 +16,7 @@ export const parlement: ComprendreArticle = {
       blocks: [
         paragraph([
           "Le Parlement français est ",
-          strong("bicaméral"),
+          strongDiscret("bicaméral"),
           " : il est composé de deux chambres qui participent toutes les deux à l'élaboration de la loi.",
         ]),
         {

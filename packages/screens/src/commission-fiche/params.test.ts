@@ -17,6 +17,8 @@ describe("paramètres de la fiche d'une commission", () => {
         dateFrom: "2025-01-01",
         dateTo: "hier",
         page: "2",
+        sort: "etape",
+        suivies: "true",
       }),
     ).toEqual({
       tab: "dossiers",
@@ -24,6 +26,8 @@ describe("paramètres de la fiche d'une commission", () => {
       etat: "promulgue",
       dateFrom: "2025-01-01",
       dateTo: "",
+      sort: "etape",
+      suivies: true,
       page: 2,
     });
     expect(parseCommissionFicheParams({ tab: "x", role: "y", etat: "z", page: "-1" })).toEqual({
@@ -32,6 +36,8 @@ describe("paramètres de la fiche d'une commission", () => {
       etat: "",
       dateFrom: "",
       dateTo: "",
+      sort: "",
+      suivies: false,
       page: 1,
     });
   });
@@ -40,6 +46,10 @@ describe("paramètres de la fiche d'une commission", () => {
     const params = parseCommissionFicheParams({ tab: "historique" });
     expect(buildHref("/commissions/x", commissionFicheParamsOf({ ...params, page: 3 }))).toBe(
       "/commissions/x?tab=historique&page=3",
+    );
+    const petitions = parseCommissionFicheParams({ tab: "petitions", suivies: "true" });
+    expect(buildHref("/commissions/x", commissionFicheParamsOf(petitions))).toBe(
+      "/commissions/x?tab=petitions&suivies=true",
     );
   });
 
@@ -51,5 +61,8 @@ describe("paramètres de la fiche d'une commission", () => {
     expect(permanente).toEqual(["membres", "agenda", "historique"]);
     expect(ongletEffectif(null, permanente)).toBe("membres");
     expect(ongletEffectif("historique", permanente)).toBe("historique");
+    expect(ongletsDisponibles({ type: "permanente", nbDossiers: 0, nbPetitions: 2 })).toContain(
+      "petitions",
+    );
   });
 });

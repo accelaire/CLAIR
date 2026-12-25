@@ -2,9 +2,12 @@ import type {
   SearchAllResponse,
   SearchCategorie,
   SearchCounts,
+  SearchGouvernement,
   SearchPageResponse,
-  SearchParlementaire,
+  SearchPersonne,
+  SearchPetition,
   SearchResult,
+  SearchRole,
 } from "@clair/data";
 
 /**
@@ -12,40 +15,79 @@ import type {
  * exemples.
  */
 
-export const deputeExemple: SearchParlementaire = {
-  _type: "depute",
-  id: "parl-exemple-1",
-  slug: "camille-exemple",
-  chambre: "assemblee",
-  nom: "Exemple",
+export const deputeExemple: SearchPersonne = {
+  _type: "personne",
+  cle: "parl-exemple-1",
   prenom: "Camille",
-  nomComplet: "Camille Exemple",
-  photoUrl: null,
-  groupe: "EX",
-  groupeCouleur: "#336699",
-  circonscription: "1re circonscription",
-  departement: "Exempleland",
-  actif: true,
-  ancien: false,
+  nom: "Exemple",
   sexe: "F",
-  dernierMandat: null,
+  photoUrl: null,
+  enFonction: true,
+  parlementaire: {
+    slug: "camille-exemple",
+    chambre: "assemblee",
+    actif: true,
+    groupe: { nom: "EX", couleur: "#336699" },
+    circonscription: { nom: "1re circonscription", departement: "Exempleland" },
+    dernierMandat: null,
+  },
+  gouvernement: null,
+  roles: ["deputes"],
 };
 
-export const ancienneDeputee: SearchParlementaire = {
+export const ancienneDeputee: SearchPersonne = {
   ...deputeExemple,
-  id: "parl-exemple-2",
-  slug: "dominique-exemple",
+  cle: "parl-exemple-2",
   prenom: "Dominique",
-  nomComplet: "Dominique Exemple",
-  actif: false,
-  ancien: true,
-  dernierMandat: {
+  enFonction: false,
+  parlementaire: {
+    slug: "dominique-exemple",
     chambre: "assemblee",
-    legislature: 16,
-    mandature: null,
-    dateDebut: "2022-06-22T00:00:00.000Z",
-    dateFin: "2024-06-09T00:00:00.000Z",
+    actif: false,
+    groupe: null,
+    circonscription: null,
+    dernierMandat: {
+      chambre: "assemblee",
+      legislature: 16,
+      mandature: null,
+      dateFin: "2024-06-09T00:00:00.000Z",
+    },
   },
+};
+
+/** Membre du Gouvernement sans fiche de parlementaire. */
+export const ministreExemple: SearchPersonne = {
+  _type: "personne",
+  cle: "gouv-exemple-1",
+  prenom: "Andrea",
+  nom: "Exemple",
+  sexe: null,
+  photoUrl: null,
+  enFonction: true,
+  parlementaire: null,
+  gouvernement: {
+    membreSlug: "andrea-exemple",
+    civilite: null,
+    dernierPoste: {
+      qualite: "Ministre",
+      intitule: "Ministère des jardins partagés",
+      intituleCourt: "Jardins partagés",
+      dateDebut: "2025-10-12",
+      dateFin: null,
+      gouvernement: { slug: "exemple-ii", nom: "Exemple II" },
+    },
+  },
+  roles: ["gouvernement"],
+};
+
+export const gouvernementExemple: SearchGouvernement = {
+  _type: "gouvernement",
+  slug: "exemple-ii",
+  nom: "Exemple II",
+  dateDebut: "2025-10-12",
+  dateFin: null,
+  enCours: true,
+  premierMinistre: { prenom: "Sacha", nom: "Exemple", parlementaire: null },
 };
 
 export const scrutinExemple: SearchResult = {
@@ -74,58 +116,85 @@ export const commissionDissoute: SearchResult = {
   actif: false,
 };
 
+export const petitionTrouvee: SearchPetition = {
+  _type: "petition",
+  id: "petition-exemple-1",
+  chambre: "assemblee",
+  numero: 9001,
+  titre: "Exemple : des bancs dans tous les jardins publics",
+  signatures: 12_345,
+  collecte: "ouverte",
+  etape: "examen",
+  etapeDate: "2025-11-05T00:00:00.000Z",
+};
+
 const vides = (): Record<SearchCategorie, SearchResult[]> => ({
-  deputes: [],
-  senateurs: [],
+  personnes: [],
+  gouvernements: [],
   groupes: [],
   commissions: [],
   scrutins: [],
   sujets: [],
   lobbyistes: [],
   dossiers: [],
+  petitions: [],
 });
 
 export const countsDe = (partiel: Partial<Record<SearchCategorie, number>>): SearchCounts => {
   const counts = {
-    deputes: 0,
-    senateurs: 0,
+    personnes: 0,
+    gouvernements: 0,
     groupes: 0,
     commissions: 0,
     scrutins: 0,
     sujets: 0,
     lobbyistes: 0,
     dossiers: 0,
+    petitions: 0,
     ...partiel,
   };
   return { ...counts, total: Object.values(counts).reduce((somme, n) => somme + n, 0) };
 };
 
 export const apercuExemple = (q = "exemple"): SearchAllResponse => ({
-  sections: { ...vides(), deputes: [deputeExemple], scrutins: [scrutinExemple] },
+  sections: { ...vides(), personnes: [deputeExemple], scrutins: [scrutinExemple] },
   meta: {
     query: q,
-    counts: countsDe({ deputes: 12, scrutins: 1 }),
-    inclureAnciens: false,
-    anciensDisponibles: 3,
+    counts: countsDe({ personnes: 12, scrutins: 1 }),
   },
 });
 
+/** Aperçu où une pétition répond aussi. */
+export const apercuPetitions = (q = "exemple"): SearchAllResponse => {
+  const apercu = apercuExemple(q);
+  return {
+    sections: { ...apercu.sections, petitions: [petitionTrouvee] },
+    meta: { query: q, counts: countsDe({ personnes: 12, scrutins: 1, petitions: 1 }) },
+  };
+};
+
 export const apercuVide = (q = "zzz"): SearchAllResponse => ({
   sections: vides(),
-  meta: { query: q, counts: countsDe({}), inclureAnciens: false, anciensDisponibles: 0 },
+  meta: { query: q, counts: countsDe({}) },
 });
 
-export const pageDeputes = (
+type OptionsPage = {
+  page?: number;
+  total?: number;
+  hasNext?: boolean;
+  role?: SearchRole | null;
+};
+
+export const pagePersonnes = (
   data: SearchResult[],
-  { page = 1, total = data.length, hasNext = false, inclureAnciens = false } = {},
+  { page = 1, total = data.length, hasNext = false, role = null }: OptionsPage = {},
 ): SearchPageResponse => ({
   data,
   meta: {
     query: "exemple",
-    counts: countsDe({ deputes: total }),
-    inclureAnciens,
-    anciensDisponibles: 0,
-    type: "deputes",
+    counts: countsDe({ personnes: total }),
+    type: "personnes",
+    role,
     page,
     limit: 30,
     total,

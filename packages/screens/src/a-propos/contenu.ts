@@ -4,7 +4,7 @@ export const offres = [
     icone: "parlementaires",
     titre: "Fiches parlementaires et groupes",
     texte:
-      "Profils détaillés des 575 députés et 348 sénateurs de la 17e législature ainsi que de leurs groupes : votes, interventions, amendements, présence, et relations avec les lobbyistes.",
+      "Profils détaillés des 575 députés et 348 sénateurs de la 17ème législature ainsi que leurs groupes: votes, interventions, amendements, présence, et relations avec les lobbyistes.",
   },
   {
     icone: "scrutins",
@@ -16,7 +16,7 @@ export const offres = [
     icone: "lobbying",
     titre: "Activités de lobbying",
     texte:
-      "Données du répertoire des représentants d'intérêts (HATVP) : qui sont les lobbyistes, quelles actions mènent-ils, auprès de qui.",
+      "Données du répertoire des représentants d'intérêts (HATVP): qui sont les lobbyistes, quelles actions mènent-ils, auprès de qui.",
   },
   {
     icone: "donnees",

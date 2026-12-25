@@ -1,58 +1,59 @@
 import { fireEvent, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import {
-  actionExemple,
-  actionExemple2,
+  activitesListees,
   lobbyisteExemple,
-  pageActions,
+  pageDe,
   secteursExemple,
 } from "../lobbying-liste/fixtures.ts";
 import { renderScreen } from "../test-utils.tsx";
 import { LobbyingActionsScreen } from "./LobbyingActionsScreen.tsx";
 
-const routes = (actions = [actionExemple, actionExemple2], totalPages = 2) => ({
-  "/lobbying/actions": pageActions(actions, { totalPages }),
+const routes = (actions = activitesListees, totalPages = 2) => ({
+  "/lobbying/activites": pageDe(actions, { totalPages }),
   "/lobbying/secteurs": secteursExemple,
 });
 
 describe("LobbyingActionsScreen", () => {
   it("annonce le chargement", () => {
     const { getByRole } = renderScreen(<LobbyingActionsScreen />, {
-      routes: { "/lobbying/actions": () => new Promise(() => {}) },
+      routes: { "/lobbying/activites": () => new Promise(() => {}) },
       pathname: "/lobbying/actions",
     });
-    expect(getByRole("status")).toHaveTextContent("Chargement des actions");
+    expect(getByRole("status")).toHaveTextContent("Chargement des activités");
   });
 
-  it("liste les actions avec leur auteur et une pagination en liens", async () => {
+  it("liste les activités avec leur organisation et un lien vers la suite", async () => {
     const { findByRole, getAllByRole, getByRole } = renderScreen(<LobbyingActionsScreen />, {
       routes: routes(),
       pathname: "/lobbying/actions",
     });
-    expect(getByRole("heading", { level: 1 })).toHaveTextContent("Actions de lobbying");
+    expect(getByRole("heading", { level: 1 })).toHaveTextContent("Activités de lobbying");
     expect(
       await findByRole("heading", {
         level: 2,
         name: "Présenter nos propositions sur les jardins partagés",
       }),
     ).toBeInTheDocument();
-    expect(getAllByRole("link", { name: lobbyisteExemple.nom })[0]).toHaveAttribute(
+    expect(getAllByRole("link", { name: /JARDINS PARTAGES/ })[0]).toHaveAttribute(
       "href",
       `/lobbying/${lobbyisteExemple.id}`,
     );
-    expect(getByRole("link", { name: /Suivant/ })).toHaveAttribute(
+    expect(getByRole("link", { name: "Page suivante" })).toHaveAttribute(
       "href",
       "/lobbying/actions?page=2",
     );
   });
 
-  it("garde la cible, le texte visé et le tri dans l'URL", async () => {
+  it("garde les responsables, la décision visée et le tri dans l'URL", async () => {
     const { getByLabelText, visited } = renderScreen(
       <LobbyingActionsScreen params={{ dateFrom: "2026-01-01", page: "3" }} />,
       { routes: routes(), pathname: "/lobbying/actions" },
     );
-    fireEvent.change(getByLabelText("Cible"), { target: { value: "ministre" } });
-    fireEvent.change(getByLabelText("Texte visé"), { target: { value: "Actes réglementaires" } });
+    fireEvent.change(getByLabelText("Responsables visés"), { target: { value: "ministre" } });
+    fireEvent.change(getByLabelText("Décision visée"), {
+      target: { value: "Actes réglementaires" },
+    });
     fireEvent.change(getByLabelText("Trier par"), { target: { value: "lobbyiste-asc" } });
     expect(visited).toEqual([
       "/lobbying/actions?cible=ministre&dateFrom=2026-01-01",
@@ -66,9 +67,12 @@ describe("LobbyingActionsScreen", () => {
       routes: routes(),
       pathname: "/lobbying/actions",
     });
-    fireEvent.change(getByRole("searchbox", { name: "Rechercher une action ou un représentant" }), {
-      target: { value: "eau" },
-    });
+    fireEvent.change(
+      getByRole("searchbox", { name: "Rechercher une activité ou une organisation" }),
+      {
+        target: { value: "eau" },
+      },
+    );
     await waitFor(() => expect(visited).toEqual(["/lobbying/actions?search=eau"]));
   });
 
@@ -77,14 +81,14 @@ describe("LobbyingActionsScreen", () => {
       <LobbyingActionsScreen params={{ cible: "presidence", search: "x" }} />,
       { routes: routes([], 0), pathname: "/lobbying/actions" },
     );
-    expect(await findByText("Aucune action trouvée")).toBeInTheDocument();
+    expect(await findByText("Aucune activité trouvée")).toBeInTheDocument();
     fireEvent.click(getByRole("button", { name: "Effacer les filtres" }));
     expect(visited).toEqual(["/lobbying/actions"]);
   });
 
   it("signale une erreur et permet de réessayer", async () => {
     const { findByRole } = renderScreen(<LobbyingActionsScreen />, {
-      routes: { "/lobbying/actions": () => Promise.reject(new Error("panne")) },
+      routes: { "/lobbying/activites": () => Promise.reject(new Error("panne")) },
       pathname: "/lobbying/actions",
     });
     expect(await findByRole("alert")).toBeInTheDocument();

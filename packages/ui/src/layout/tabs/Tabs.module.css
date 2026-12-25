@@ -1,17 +1,23 @@
-.root {
-  --tab-border-color: var(--clair-bordure-defaut);
-}
-
 /* Un onglet ne passe pas à la ligne : sur un écran étroit, la barre défile. */
 .list {
   flex-wrap: nowrap;
+  gap: 0;
   overflow-x: auto;
   scrollbar-width: thin;
+  border-bottom: var(--clair-trait-defaut);
+}
+
+/* La ligne de Mantine (2 px) laisse place à la bordure de la liste. */
+.list::before {
+  content: none;
 }
 
 .tab {
   flex-shrink: 0;
+  margin-bottom: 0;
   padding: var(--clair-espacement-3v) var(--clair-espacement-4v);
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
   font-size: var(--clair-texte-sm-taille);
   line-height: var(--clair-texte-sm-interligne);
   font-weight: 500;
@@ -21,16 +27,40 @@
 
 .tab:hover {
   color: var(--clair-texte-defaut);
-  background: var(--clair-fond-neutre);
+  background: none;
+  border-bottom-color: var(--clair-bordure-defaut);
 }
 
-.tab[data-active] {
+.tab[data-active],
+.tab[data-active]:hover {
   color: var(--clair-texte-action);
+  border-bottom-color: var(--clair-fond-action);
 }
 
 .tab:focus-visible {
   outline: var(--clair-focus-contour);
   outline-offset: calc(-1 * var(--clair-focus-epaisseur));
+}
+
+.label {
+  line-height: inherit;
+}
+
+.section {
+  display: inline-flex;
+  align-items: center;
+}
+
+.section[data-position="left"] {
+  margin-inline-end: var(--clair-espacement-2v);
+}
+
+.section[data-position="right"] {
+  margin-inline-start: var(--clair-espacement-2v);
+}
+
+.section > span:first-child {
+  display: inline-flex;
 }
 
 .section svg {
@@ -39,21 +69,67 @@
 }
 
 .count {
-  padding: 0 var(--clair-espacement-2v);
-  border-radius: var(--clair-rayon-pilule);
+  padding: calc(var(--clair-espacement-1v) / 2) calc(var(--clair-espacement-1v) * 1.5);
+  border-radius: var(--clair-rayon-sm);
   font-size: var(--clair-texte-xs-taille);
   line-height: var(--clair-texte-xs-interligne);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+  font-weight: 500;
   background: var(--clair-fond-neutre);
   color: var(--clair-texte-mention);
 }
 
 .tab[data-active] .count {
-  background: var(--clair-statut-info-fond);
+  background: color-mix(in srgb, var(--clair-fond-action) 10%, transparent);
   color: var(--clair-texte-action);
 }
 
 .panel {
   padding-top: var(--clair-espacement-6v);
+}
+
+/* Fiche d'un parlementaire : libellés espacés, sans icône. */
+.root[data-variante="souligne"] .list {
+  gap: var(--clair-espacement-8v);
+  scrollbar-width: none;
+}
+
+.root[data-variante="souligne"] .tab {
+  padding: 0 0 var(--clair-espacement-4v);
+  font-size: var(--clair-texte-md-taille);
+  line-height: var(--clair-texte-md-interligne);
+  font-weight: 400;
+}
+
+.root[data-variante="souligne"] .tab[data-active] {
+  font-weight: 500;
+}
+
+.root[data-variante="souligne"] .panel {
+  padding-top: var(--clair-espacement-8v);
+}
+
+/* Dossier : onglets bas, compteur entre parenthèses. */
+.root[data-variante="compact"] .list {
+  gap: var(--clair-espacement-1v);
+}
+
+.root[data-variante="compact"] .tab {
+  padding-block: var(--clair-espacement-2v);
+}
+
+.root[data-variante="compact"] .section[data-position="left"] {
+  margin-inline-end: calc(var(--clair-espacement-1v) * 1.5);
+}
+
+.root[data-variante="compact"] .section[data-position="right"] {
+  margin-inline-start: var(--clair-espacement-1v);
+}
+
+.root[data-variante="compact"] .count,
+.root[data-variante="compact"] .tab[data-active] .count {
+  padding: 0;
+  font-size: inherit;
+  line-height: inherit;
+  background: none;
+  color: inherit;
 }

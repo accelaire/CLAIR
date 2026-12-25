@@ -8,7 +8,8 @@ import type {
   ResultatsCirconscription,
   TourResultat,
 } from "@clair/data";
-import { Link } from "@clair/ui";
+import { useNavigation } from "@clair/ui";
+import type { ReactNode } from "react";
 import { couleurFamille, libelleFamille } from "../lib/familles.ts";
 import {
   accorder,
@@ -20,6 +21,25 @@ import {
 } from "../lib/format.ts";
 import { libelleParcours, lienElu, OUTRE_MER } from "../lib/resultats.ts";
 import classes from "./Resultats.module.css";
+
+/** Lien vers une fiche : bleu, souligné au survol. */
+const LienFiche = ({
+  href,
+  phrase = false,
+  children,
+}: {
+  href: string;
+  /** Le lien est pris dans une phrase : il garde un trait discret. */
+  phrase?: boolean;
+  children: ReactNode;
+}) => {
+  const { Link } = useNavigation();
+  return (
+    <Link href={href} className={classes.lien} data-phrase={phrase || undefined}>
+      {children}
+    </Link>
+  );
+};
 
 /**
  * Blocs de la page de résultats d'une circonscription (repris de apps/web). Les listes non élues
@@ -71,7 +91,7 @@ export const ListeEnTete = ({
   return (
     <section className={classes.carte}>
       <p className={classes.surtitre}>Liste arrivée en tête</p>
-      <div className={classes.ligneFamille} data-marge>
+      <div className={`${classes.ligneFamille} ${classes.marge3}`}>
         <Pastille famille={ligne.famille} />
         <div>
           <h2 className={classes.titreListe}>{ligne.libelle}</h2>
@@ -81,9 +101,9 @@ export const ListeEnTete = ({
               <>
                 {" · menée par "}
                 {tete.personne ? (
-                  <Link href={lienPersonne(tete.personne)}>
+                  <LienFiche href={lienPersonne(tete.personne)} phrase>
                     {tete.prenom} {tete.nom}
-                  </Link>
+                  </LienFiche>
                 ) : (
                   `${tete.prenom} ${tete.nom}`
                 )}
@@ -92,7 +112,7 @@ export const ListeEnTete = ({
           </p>
         </div>
       </div>
-      <div className={classes.chiffresTete}>
+      <div className={`${classes.chiffresTete} ${classes.marge4}`}>
         <div>
           <p className={`${classes.grandChiffre} clair-chiffres`}>
             {pourcentage(ligne.pctExprimes)}
@@ -109,11 +129,11 @@ export const ListeEnTete = ({
         ) : null}
       </div>
       {autres.length > 0 ? (
-        <p className={classes.texteMention} data-marge>
+        <p className={`${classes.texteMention} ${classes.marge4}`}>
           {autres.map((a, i) => (
             <span key={a.sourceUid}>
               {i > 0 ? ", " : null}
-              <strong className={classes.fort}>{a.libelle}</strong> {a.sieges ?? 0}{" "}
+              <strong className={classes.moyen}>{a.libelle}</strong> {a.sieges ?? 0}{" "}
               {pluriel(a.sieges ?? 0, "siège")}
             </span>
           ))}
@@ -151,7 +171,7 @@ export const CarteElus = ({
       <p className={classes.petit}>Prise de fonction le 1er octobre</p>
     </div>
     {elus.some((e) => !e.personne && e.slug) ? (
-      <p className={classes.petit}>
+      <p className={`${classes.petit} ${classes.marge1}`}>
         Chaque nom mène à sa fiche : le bilan parlementaire des sortants et des anciens
         parlementaires, les mandats locaux des nouveaux élus.
       </p>
@@ -166,9 +186,9 @@ export const CarteElus = ({
             <div className={classes.eluTexte}>
               <p className={classes.eluNom}>
                 {lien ? (
-                  <Link href={lien}>
+                  <LienFiche href={lien}>
                     {e.prenom} {e.nom}
-                  </Link>
+                  </LienFiche>
                 ) : (
                   <span>
                     {e.prenom} {e.nom}
@@ -217,8 +237,8 @@ export const ResultatsParListe = ({ tour, nbSieges }: { tour: TourResultat; nbSi
           Scrutin proportionnel, un tour · {nbSieges} {pluriel(nbSieges, "siège")}
         </p>
       </div>
-      <div className={classes.defilement}>
-        <table className={classes.tableau}>
+      <div className={`${classes.defilement} ${classes.marge3}`}>
+        <table className={classes.tableau} data-listes>
           <caption className="clair-visually-hidden">
             Voix et sièges par liste, scrutin proportionnel
           </caption>
@@ -234,10 +254,10 @@ export const ResultatsParListe = ({ tour, nbSieges }: { tour: TourResultat; nbSi
               <th scope="col" data-numerique>
                 % des exprimés
               </th>
-              <th scope="col" data-numerique>
+              <th scope="col" data-numerique data-retrait>
                 Voix
               </th>
-              <th scope="col" data-numerique>
+              <th scope="col" data-numerique data-retrait>
                 Sièges
               </th>
             </tr>
@@ -249,7 +269,7 @@ export const ResultatsParListe = ({ tour, nbSieges }: { tour: TourResultat; nbSi
                 <tr key={l.sourceUid}>
                   <td className={`${classes.mention} clair-chiffres`}>{i + 1}</td>
                   <td>
-                    <span className={classes.ligneFamille}>
+                    <span className={classes.ligneFamille} data-serre>
                       <Pastille famille={l.famille} />
                       <span>
                         <span className={classes.nomListe}>{l.libelle}</span>
@@ -274,10 +294,10 @@ export const ResultatsParListe = ({ tour, nbSieges }: { tour: TourResultat; nbSi
                   <td data-numerique className={`${classes.fort} clair-chiffres`}>
                     {pourcentage(l.pctExprimes)}
                   </td>
-                  <td data-numerique className={`${classes.mention} clair-chiffres`}>
+                  <td data-numerique data-retrait className={`${classes.mention} clair-chiffres`}>
                     {nombre(l.voix)}
                   </td>
-                  <td data-numerique>
+                  <td data-numerique data-retrait>
                     {sieges > 0 ? (
                       <>
                         <Points n={sieges} famille={l.famille} />
@@ -313,7 +333,7 @@ export const TourMajoritaire = ({ tour, rappel }: { tour: TourResultat; rappel: 
       </h2>
       <p className={classes.petit}>Publiés à {heureDeParis(tour.publieA)}, heure de Paris</p>
     </div>
-    <div className={classes.defilement}>
+    <div className={`${classes.defilement} ${classes.marge3}`}>
       <table className={classes.tableau}>
         <caption className="clair-visually-hidden">
           Voix par candidat, {tour.tour === 1 ? "1er" : "2nd"} tour
@@ -339,12 +359,12 @@ export const TourMajoritaire = ({ tour, rappel }: { tour: TourResultat; rappel: 
             return (
               <tr key={l.sourceUid}>
                 <td>
-                  <span className={classes.ligneFamille}>
+                  <span className={classes.ligneFamille} data-serre>
                     <Pastille famille={l.famille} />
                     <span>
                       <span className={classes.nomListe}>
                         {titulaire?.personne ? (
-                          <Link href={lienPersonne(titulaire.personne)}>{l.libelle}</Link>
+                          <LienFiche href={lienPersonne(titulaire.personne)}>{l.libelle}</LienFiche>
                         ) : (
                           l.libelle
                         )}
@@ -385,7 +405,7 @@ export const TourMajoritaire = ({ tour, rappel }: { tour: TourResultat; rappel: 
       </table>
     </div>
     {tour.tour === 1 && !rappel && tour.lignes.some((l) => l.candidats.length > 0) ? (
-      <p className={classes.petit}>
+      <p className={`${classes.petit} ${classes.marge3}`}>
         Est élu au 1er tour le candidat qui réunit la majorité absolue des suffrages exprimés et le
         quart des inscrits. Chaque grand électeur vote pour autant de noms que de sièges : la somme
         des voix peut dépasser le nombre d'exprimés.
@@ -425,7 +445,7 @@ export const RepartitionSieges = ({
         Comment{" "}
         {nbSieges > 1 ? `les ${nbSieges} sièges ont été répartis` : "le siège a été attribué"}
       </h2>
-      <p className={classes.texteMention} data-marge>
+      <p className={`${classes.texteMention} ${classes.marge2}`}>
         Règle de la plus forte moyenne : on divise les voix de chaque liste par 1, 2, 3… et on
         attribue les sièges aux plus grands résultats.
         {premiereSansSiege && dernier ? (
@@ -436,7 +456,7 @@ export const RepartitionSieges = ({
           </>
         ) : null}
       </p>
-      <div className={classes.defilement}>
+      <div className={`${classes.defilement} ${classes.marge4}`}>
         <table className={classes.tableau} data-largeur-min>
           <caption className="clair-visually-hidden">
             Moyennes de chaque liste par diviseur, et rang des sièges attribués
@@ -445,7 +465,7 @@ export const RepartitionSieges = ({
             <tr>
               <th scope="col">Liste</th>
               {Array.from({ length: colonnes }).map((_, k) => (
-                <th key={k} scope="col" data-numerique>
+                <th key={k} scope="col" data-numerique data-insecable>
                   ÷ {k + 1}
                 </th>
               ))}
@@ -455,7 +475,7 @@ export const RepartitionSieges = ({
             {lignes.map((l) => (
               <tr key={l.sourceUid}>
                 <th scope="row">
-                  <span className={classes.ligneFamille}>
+                  <span className={classes.ligneFamille} data-serre>
                     <Pastille famille={l.famille} />
                     <span>{l.libelle}</span>
                   </span>
@@ -494,7 +514,7 @@ export const RepartitionSieges = ({
         </table>
       </div>
       {restantes > 0 ? (
-        <p className={classes.petit}>
+        <p className={`${classes.petit} ${classes.marge3}`}>
           {restantes === 1 ? "L'autre liste" : `Les ${restantes} autres listes`}, qui{" "}
           {restantes === 1 ? "a" : "ont"} moins de voix,{" "}
           {restantes === 1 ? "n'est pas détaillée" : "ne sont pas détaillées"} : aucune de leurs
@@ -529,11 +549,11 @@ export const BlocParticipation = ({
   return (
     <section className={classes.carte}>
       <h2 className={classes.titreBloc}>{titre}</h2>
-      <p className={classes.texteMention} data-marge>
+      <p className={`${classes.texteMention} ${classes.marge2}`}>
         Le vote est obligatoire pour les grands électeurs : une abstention sans motif légitime est
         passible d'une amende de 100 €. D'où des taux proches de 100 %.
       </p>
-      <dl className={classes.participation} data-large={large || undefined}>
+      <dl className={`${classes.participation} ${classes.marge4}`} data-large={large || undefined}>
         {cases.map((c) => (
           <div key={c.libelle}>
             <dt className={classes.participationLibelle}>{c.libelle}</dt>
@@ -553,11 +573,11 @@ const CandidatLigne = ({ c }: { c: CandidatResultat }) => (
     <span className={classes.candidatTexte}>
       <span className={classes.candidatNom}>
         {c.personne ? (
-          <Link href={lienPersonne(c.personne)}>
+          <LienFiche href={lienPersonne(c.personne)}>
             {c.prenom} {c.nom}
-          </Link>
+          </LienFiche>
         ) : (
-          <span className={c.elu ? classes.fort : undefined}>
+          <span className={c.elu ? classes.moyen : undefined}>
             {c.prenom} {c.nom}
           </span>
         )}
@@ -645,7 +665,7 @@ export const ListesEtCandidats = ({ tour }: { tour: TourResultat }) => {
                 <span className={classes.ligneFamille}>
                   <Pastille famille={l.famille} />
                   <span>
-                    <span className={classes.nomListe}>{l.libelle}</span>
+                    <span className={classes.nomRepli}>{l.libelle}</span>
                     <span className={classes.texteMention}>
                       {l.nuanceLibelle ?? libelleFamille(l.famille)} · {pourcentage(l.pctExprimes)}{" "}
                       · aucun élu
@@ -738,12 +758,12 @@ export const AttenteResultats = ({
     <div className={classes.attente}>
       <section className={classes.carte} data-colonnes="3">
         <h2 className={classes.titreBloc}>{titre}</h2>
-        <p className={classes.texteMention} data-marge>
+        <p className={`${classes.texteMention} ${classes.marge2}`}>
           {proportionnel
             ? "Les résultats seront publiés d'un bloc, pour toutes les listes, dans la soirée. Ils s'afficheront ici dès leur publication par le ministère de l'Intérieur."
             : "Les résultats du 1er tour sont attendus vers midi. Si tous les sièges ne sont pas pourvus, un 2nd tour a lieu l'après-midi. Ils s'afficheront ici dès leur publication par le ministère de l'Intérieur."}
         </p>
-        <ol className={classes.jalons}>
+        <ol className={`${classes.jalons} ${classes.marge5}`}>
           {jalons.map((j) => (
             <li key={j.libelle} className={classes.etape} data-etat={j.fait ? "fait" : "a_venir"}>
               <span className={classes.etapeRepere} aria-hidden="true">
@@ -759,14 +779,14 @@ export const AttenteResultats = ({
           ))}
         </ol>
         {outreMer ? (
-          <p className={classes.petit}>
+          <p className={`${classes.petit} ${classes.marge4}`}>
             Horaires convertis en heure de Paris : les bureaux ouvrent et ferment à l'heure locale.
           </p>
         ) : null}
       </section>
       <section className={classes.carte} data-colonnes="2">
         <h2 className={classes.titreBloc}>Ce qui se joue</h2>
-        <dl className={classes.enjeux}>
+        <dl className={`${classes.enjeux} ${classes.marge3}`}>
           <div>
             <dt className={classes.petit}>{pluriel(c.nbSieges, "siège")} à pourvoir</dt>
             <dd className={`${classes.chiffreMoyen} clair-chiffres`}>{c.nbSieges}</dd>
@@ -794,7 +814,7 @@ export const AttenteResultats = ({
             </dd>
           </div>
         </dl>
-        <p className={classes.petit}>
+        <p className={`${classes.petit} ${classes.marge4}`}>
           {proportionnel
             ? "Scrutin proportionnel à un tour : pas de résultat intermédiaire à la mi-journée, contrairement aux départements au scrutin majoritaire."
             : "Scrutin majoritaire à deux tours, le même jour."}

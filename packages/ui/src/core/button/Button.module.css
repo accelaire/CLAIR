@@ -60,10 +60,9 @@
 }
 
 .button[data-variant="secondaire"] {
-  border: var(--clair-trait-fort);
-  border-color: var(--clair-texte-action);
-  background: var(--clair-fond-surface);
-  color: var(--clair-texte-action);
+  border: var(--clair-trait-defaut);
+  background: var(--clair-fond-page);
+  color: var(--clair-texte-defaut);
 }
 
 .button[data-variant="tertiaire"] {
@@ -98,11 +97,6 @@
 .icon svg {
   width: 1.25em;
   height: 1.25em;
-}
-
-.externalIcon {
-  width: 1em;
-  height: 1em;
 }
 
 .spinner {

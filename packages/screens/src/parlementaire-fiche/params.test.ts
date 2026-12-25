@@ -3,6 +3,7 @@ import {
   interventionsQueryOf,
   parlementaireFicheParamsOf,
   parseParlementaireFicheParams,
+  roleParDefaut,
   votesQueryOf,
 } from "./params.ts";
 
@@ -10,6 +11,8 @@ describe("parseParlementaireFicheParams", () => {
   it("ouvre l'onglet des votes par défaut", () => {
     expect(parseParlementaireFicheParams({})).toEqual({
       onglet: "votes",
+      vue: "dossier",
+      role: "",
       page: 1,
       dateFrom: "",
       dateTo: "",
@@ -32,6 +35,8 @@ describe("parlementaireFicheParamsOf", () => {
   it("écrit l'URL sans les valeurs par défaut, et relit la même chose", () => {
     const filtres = {
       onglet: "amendements" as const,
+      vue: "chrono" as const,
+      role: "cosigne" as const,
       page: 3,
       dateFrom: "2025-01-01",
       dateTo: "2025-12-31",
@@ -43,6 +48,8 @@ describe("parlementaireFicheParamsOf", () => {
     const params = parlementaireFicheParamsOf(filtres);
     expect(params).toEqual({
       onglet: "amendements",
+      vue: "chrono",
+      role: "cosigne",
       page: "3",
       dateFrom: "2025-01-01",
       dateTo: "2025-12-31",
@@ -51,6 +58,16 @@ describe("parlementaireFicheParamsOf", () => {
     });
     expect(parseParlementaireFicheParams(params)).toEqual(filtres);
     expect(parlementaireFicheParamsOf(parseParlementaireFicheParams({}))).toEqual({});
+  });
+});
+
+describe("roleParDefaut", () => {
+  it("ouvre les cosignés pour qui n'a rien déposé, les déposés sinon", () => {
+    const listes = { votes: 1, interventions: 0, amendements: 4, amendementsDeposes: 0 };
+    expect(roleParDefaut(listes)).toBe("cosigne");
+    expect(roleParDefaut({ ...listes, amendementsDeposes: 1 })).toBe("depose");
+    expect(roleParDefaut({ ...listes, amendements: 0 })).toBe("depose");
+    expect(roleParDefaut(undefined)).toBe("depose");
   });
 });
 

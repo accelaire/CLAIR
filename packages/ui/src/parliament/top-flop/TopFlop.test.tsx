@@ -10,8 +10,8 @@ describe("TopFlop", () => {
     const { getByRole } = renderWithProviders(
       <TopFlop criterion="Présence" top={topExemple} flop={flopExemple} formatValue={pourcent} />,
     );
-    const haut = getByRole("list", { name: "Les plus élevés — Présence" });
-    const bas = getByRole("list", { name: "Les moins élevés — Présence" });
+    const haut = getByRole("list", { name: "Top 5 — Présence" });
+    const bas = getByRole("list", { name: "Flop 5 — Présence" });
     const premier = haut.querySelector("li");
     expect(premier).toHaveTextContent("Rang 1");
     expect(premier).toHaveTextContent("Présence : 99 %");
@@ -20,6 +20,31 @@ describe("TopFlop", () => {
       "href",
       "#parlementaire",
     );
+  });
+
+  it("affiche la photo, la couleur du groupe et un partage par liste", () => {
+    const { container, getByRole } = renderWithProviders(
+      <TopFlop
+        criterion="Présence"
+        top={[
+          {
+            id: "a",
+            name: "Camille Exemple",
+            value: 9,
+            detail: "GEX",
+            couleur: "#123456",
+            photoUrl: "/photo-exemple.png",
+          },
+        ]}
+        flop={[]}
+      />,
+    );
+    expect(container.querySelector("img")).toHaveAttribute("src", "/photo-exemple.png");
+    expect(container.querySelector('[style*="--groupe-couleur"]')).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+    expect(getByRole("button", { name: "Partager : Top 5 — Présence" })).toBeInTheDocument();
   });
 
   it("indique la nature calculée de la donnée et une valeur manquante", () => {
@@ -32,6 +57,7 @@ describe("TopFlop", () => {
     );
     expect(getByText("Calculée par CLAIR")).toBeInTheDocument();
     expect(getByText(/non disponible/)).toBeInTheDocument();
+    expect(getByText("—")).toHaveAttribute("aria-hidden", "true");
     expect(getByText("Aucun résultat")).toBeInTheDocument();
   });
 });

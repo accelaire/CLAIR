@@ -8,11 +8,12 @@ if (!scrutin) throw new Error("fixture sans scrutin");
 
 describe("ResultatDuVote", () => {
   it("écrit le décompte sans marquer un vote non suivi au sort inconnu", () => {
-    const { getByRole, getByText, queryByText } = renderScreen(
+    const { getByRole, getByTitle, queryByText } = renderScreen(
       <ResultatDuVote scrutin={{ ...scrutin, sort: "sort d'exemple", nombreAbstention: 1 }} />,
     );
-    expect(getByRole("link", { name: "Scrutin n° 42" })).not.toHaveAttribute("aria-current");
-    expect(getByText(/79 pour · 84 contre · 1 abstention$/)).toBeInTheDocument();
+    expect(getByRole("link", { name: /Vote n°42/ })).not.toHaveAttribute("aria-current");
+    expect(getByRole("link")).toHaveTextContent("79 pour · 84 contre · 1 abst.");
+    expect(getByTitle("abstention")).toBeInTheDocument();
     expect(queryByText("Le vote que vous consultiez")).toBeNull();
   });
 });

@@ -1,10 +1,12 @@
-import type { ParlementaireDetail } from "@clair/data";
+import type { FonctionGouvernementale, ParlementaireDetail } from "@clair/data";
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { applicationMembreExemple } from "../shared/application-lois/fixtures.ts";
+import { questionsDuMembre } from "../shared/questions/fixtures.ts";
 import { renderScreen } from "../test-utils.tsx";
 import { FicheEnTete } from "./FicheEnTete.tsx";
 import { FicheResumeIA } from "./FicheResumeIA.tsx";
-import { ficheExemple } from "./fixtures.ts";
+import { ficheExemple, mandatsLocauxExemple } from "./fixtures.ts";
 import { TitresFiche } from "./TitresFiche.tsx";
 
 // Variantes FICTIVES de la fiche d'exemple.
@@ -30,19 +32,32 @@ const senateur: ParlementaireDetail = {
   siteWeb: "https://alex.example",
 };
 
+/** Poste FICTIF en cours. */
+const posteExemple: FonctionGouvernementale = {
+  type: "poste_ministeriel",
+  uid: "PM-FICTIF",
+  qualite: "Ministre",
+  intitule: "Ministère des exemples",
+  intituleCourt: "Exemples",
+  dateDebut: "2025-10-05",
+  dateFin: null,
+  gouvernement: { uid: "PO-G", slug: "fictif-ii", nom: "Fictif II" },
+  membreSlug: "camille-exemple",
+  bilan: null,
+};
+
 describe("FicheEnTete", () => {
   it("présente un ancien sénateur, son dernier groupe, sa série et ses contacts", () => {
     renderScreen(<FicheEnTete fiche={senateur} chambre="senat" />);
     expect(screen.getByRole("heading", { level: 1, name: "Camille Exemple" })).toBeVisible();
-    expect(screen.getByText("Mandat terminé")).toBeInTheDocument();
-    expect(screen.getByText("Dernier groupe :")).toBeInTheDocument();
+    expect(screen.getByText("Mandat terminé · dernier groupe :")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Groupe Exemple" })).toHaveAttribute(
       "href",
       "/groupes/senat/exemple",
     );
-    expect(screen.getByText("Exemple-sur-Mer (99)")).toBeInTheDocument();
+    expect(screen.getByText("Exemple-sur-Mer")).toBeInTheDocument();
     expect(screen.getByText("Série 2")).toBeInTheDocument();
-    expect(screen.getByText("Né le 1 janvier 1980")).toBeInTheDocument();
+    expect(screen.getByText("1 janvier 1980")).toHaveTextContent("Né le 1 janvier 1980");
     expect(screen.getByText("Commission des exemples")).toBeInTheDocument();
     const contacts = within(screen.getByRole("list", { name: "Contacts" }));
     expect(contacts.queryByRole("link", { name: /Courriel/ })).toBeNull();
@@ -52,19 +67,18 @@ describe("FicheEnTete", () => {
     );
     expect(contacts.getByRole("link", { name: /Facebook/ })).toBeInTheDocument();
     expect(contacts.getByRole("link", { name: /Site web/ })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Comparer avec d'autres sénateurs/ })).toHaveAttribute(
-      "href",
-      "/senateurs?compare=camille-exemple",
+    expect(screen.getByRole("navigation", { name: "Fil d'Ariane" })).toHaveTextContent(
+      "Sénateurs/Camille Exemple",
     );
   });
 
-  it("dit « 1re circonscription » et omet détails, contacts et groupe absents", () => {
+  it("écrit la circonscription et omet détails, contacts et groupe absents", () => {
     renderScreen(
       <FicheEnTete
         fiche={{
           ...ficheExemple,
           circonscription: ficheExemple.circonscription
-            ? { ...ficheExemple.circonscription, numero: 1 }
+            ? { ...ficheExemple.circonscription, nom: "Exemple-Nord" }
             : null,
           groupe: null,
           profession: null,
@@ -74,9 +88,30 @@ describe("FicheEnTete", () => {
         chambre="assemblee"
       />,
     );
-    expect(screen.getByText("1re circonscription (99)")).toBeInTheDocument();
+    expect(screen.getByText("Exemple-Nord (99)")).toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Contacts" })).toBeNull();
-    expect(screen.queryByText("Mandat terminé")).toBeNull();
+    expect(screen.queryByText(/Mandat terminé/)).toBeNull();
+  });
+
+  it("présente un membre du Gouvernement qui ne siège plus, sans groupe, avec sa photo", () => {
+    const { container } = renderScreen(
+      <FicheEnTete
+        fiche={{
+          ...ficheExemple,
+          actif: false,
+          groupe: null,
+          photoUrl: "https://photos.example/camille.jpg",
+          fonctionsGouvernementales: [posteExemple],
+        }}
+        chambre="assemblee"
+      />,
+    );
+    expect(screen.getByText("Ancienne députée")).toBeInTheDocument();
+    expect(screen.queryByText(/dernier groupe/)).toBeNull();
+    // Photo décorative : le nom est le titre de la page.
+    const photo = container.querySelector("header img");
+    expect(photo).toHaveAttribute("src", "https://photos.example/camille.jpg");
+    expect(photo).toHaveAttribute("alt", "");
   });
 
   it("n'a ni détail ni circonscription pour une fiche dépouillée", () => {
@@ -95,6 +130,66 @@ describe("FicheEnTete", () => {
     );
     expect(screen.queryByText(/circonscription/)).toBeNull();
     expect(screen.queryByText(/Née le/)).toBeNull();
+  });
+});
+
+describe("FicheEnTete, mandats locaux et sources", () => {
+  it("nomme la mairie d'un ancien député et dit de quel mandat il est l'ancien", () => {
+    renderScreen(
+      <FicheEnTete
+        fiche={{
+          ...ficheExemple,
+          actif: false,
+          facebook: "camille.exemple",
+          mandatsLocaux: mandatsLocauxExemple,
+        }}
+        chambre="assemblee"
+      />,
+    );
+    expect(screen.getByRole("list", { name: "Fonctions en cours" })).toHaveTextContent(
+      /^Maire d'Exemple-sur-Mer$/,
+    );
+    expect(screen.getByText("Ancienne députée · dernier groupe :")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Facebook/ })).toHaveAttribute(
+      "href",
+      "https://facebook.com/camille.exemple",
+    );
+    expect(screen.getByText(/^Sources/)).toHaveTextContent(
+      "data.assemblee-nationale.fr (nouvelle fenêtre), Répertoire national des élus au 20 novembre 2026",
+    );
+    expect(screen.queryByRole("link", { name: "Méthodologie" })).toBeNull();
+  });
+
+  it("cite chaque source d'un membre du Gouvernement une fois", () => {
+    renderScreen(
+      <FicheEnTete
+        fiche={{ ...ficheExemple, fonctionsGouvernementales: [posteExemple] }}
+        chambre="assemblee"
+        questionsRecues={questionsDuMembre}
+        applicationLois={applicationMembreExemple}
+      />,
+    );
+    const sources = screen.getByText(/^Sources/);
+    expect(
+      within(sources)
+        .getAllByRole("link")
+        .map((lien) => lien.textContent?.replace(" (nouvelle fenêtre)", "")),
+    ).toEqual(["data.assemblee-nationale.fr", "data.senat.fr", "LexImpact", "Méthodologie"]);
+  });
+
+  it("ne cite pas LexImpact sans loi", () => {
+    const { data } = applicationMembreExemple;
+    renderScreen(
+      <FicheEnTete
+        fiche={{ ...ficheExemple, fonctionsGouvernementales: [posteExemple] }}
+        chambre="assemblee"
+        applicationLois={{
+          ...applicationMembreExemple,
+          data: { ...data, chefDeFile: null, cosignataire: null },
+        }}
+      />,
+    );
+    expect(screen.queryByRole("link", { name: /LexImpact/ })).toBeNull();
   });
 });
 
@@ -131,7 +226,15 @@ describe("FicheResumeIA", () => {
 describe("TitresFiche", () => {
   it("ne rend rien sans fonction en cours, même sans liste de fonctions", () => {
     const { container } = renderScreen(
-      <TitresFiche fiche={{ fonctionsGouvernementales: [], sexe: "F", mandats: [] }} />,
+      <TitresFiche
+        fiche={{
+          fonctionsGouvernementales: [],
+          sexe: "F",
+          mandats: [],
+          chambre: "assemblee",
+          actif: true,
+        }}
+      />,
     );
     expect(container.querySelector("ul")).toBeNull();
   });
@@ -141,6 +244,8 @@ describe("TitresFiche", () => {
       <TitresFiche
         fiche={{
           sexe: "F",
+          chambre: "assemblee",
+          actif: true,
           mandats: [
             {
               id: "f",

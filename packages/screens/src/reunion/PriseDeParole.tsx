@@ -1,84 +1,136 @@
 "use client";
 
-import { useApiQuery } from "@clair/api-client";
-import type { InterventionComplete, PriseDeParoleReunion } from "@clair/data";
-import { Button, Link } from "@clair/ui";
-import { useId, useState } from "react";
+import type { PriseDeParoleReunion } from "@clair/data";
+import { useNavigation } from "@clair/ui";
+import { Gavel, Users } from "lucide-react";
+import { fondDeGroupe } from "../scrutin-fiche/pastille-groupe.ts";
+import { TextePrise } from "../shared/fiche/TextePrise.tsx";
 import { lienSur } from "../shared/reunions/reunions.ts";
 import { parlementaireHref } from "../shared/scrutins.ts";
+import classes from "./PriseDeParole.module.css";
 import { ancreDuRang } from "./params.ts";
-import classes from "./ReunionScreen.module.css";
+
+/** Natures nommées dans le fil : une « intervention », le cas courant, ne se signale pas. */
+const NATURE_SIGNALEE: Record<string, string> = {
+  question: "Question",
+  reponse_gouvernement: "Réponse du Gouvernement",
+  explication_vote: "Explication de vote",
+};
 
 const nomDe = (prise: PriseDeParoleReunion) =>
   prise.parlementaire
     ? `${prise.parlementaire.prenom} ${prise.parlementaire.nom}`
     : [prise.orateurPrenom, prise.orateurNom].filter(Boolean).join(" ") || "Orateur non identifié";
 
-/**
- * Une prise de parole : orateur (lien vers sa fiche quand il est identifié), groupe, qualité et
- * texte. Un texte tronqué par l'API se déplie en chargeant sa suite (`aria-expanded`).
- */
-export const PriseDeParole = ({ prise }: { prise: PriseDeParoleReunion }) => {
-  const [deplie, setDeplie] = useState(false);
-  const id = useId();
-  const suite = useApiQuery<InterventionComplete>(
-    `/scrutins/interventions/${encodeURIComponent(prise.id)}`,
-    {},
-    { enabled: deplie && prise.hasMore },
+const Nom = ({ prise }: { prise: PriseDeParoleReunion }) => {
+  const { Link } = useNavigation();
+  const p = prise.parlementaire;
+  return p ? (
+    <Link href={parlementaireHref(p.chambre, p.slug)} className={classes.nom}>
+      {nomDe(prise)}
+    </Link>
+  ) : (
+    <span className={classes.nom}>{nomDe(prise)}</span>
   );
-  const groupe = prise.parlementaire?.groupe?.nom ?? prise.orateurGroupe;
-  const source = lienSur(prise.sourceUrl);
-  const texte = deplie && suite.data ? suite.data.data.contenu : prise.contenu;
+};
+
+const Portrait = ({ prise }: { prise: PriseDeParoleReunion }) => (
+  <span className={classes.portrait} aria-hidden="true">
+    {prise.parlementaire?.photoUrl ? (
+      <img src={prise.parlementaire.photoUrl} alt="" loading="lazy" />
+    ) : (
+      <Users />
+    )}
+  </span>
+);
+
+/** Groupe de la fiche, dans sa couleur ; à défaut, le sigle que donne le compte rendu. */
+const Groupe = ({ prise }: { prise: PriseDeParoleReunion }) => {
+  const groupe = prise.parlementaire?.groupe;
+  if (groupe) {
+    return (
+      <span className={classes.pastille} style={fondDeGroupe(groupe.couleur)}>
+        {groupe.nom}
+      </span>
+    );
+  }
+  return prise.orateurGroupe ? (
+    <span className={classes.pastille}>{prise.orateurGroupe}</span>
+  ) : null;
+};
+
+/**
+ * Une prise de parole, à son poids dans le fil (`PriseDeParole` de apps/web) : le fond a portrait,
+ * groupe et bulle ; une interruption est une réplique en retrait ; la présidence, une ligne sans
+ * bulle, qui ne nomme la personne au fauteuil qu'à son arrivée (`nommer`).
+ */
+export const PriseDeParole = ({
+  prise,
+  nommer = true,
+}: {
+  prise: PriseDeParoleReunion;
+  nommer?: boolean;
+}) => {
+  const texte = { ...prise, sourceUrl: lienSur(prise.sourceUrl) };
+  const commun = {
+    id: prise.ordre !== null ? ancreDuRang(prise.ordre) : undefined,
+    "aria-label": `Prise de parole de ${nomDe(prise)}`,
+  };
+
+  if (prise.estPresidence) {
+    return (
+      <article {...commun} className={classes.presidence}>
+        <span className={classes.marteau} aria-hidden="true">
+          <Gavel />
+        </span>
+        <div className={classes.corps}>
+          {nommer ? (
+            <p className={classes.fauteuil}>
+              <span className={classes.mot}>Présidence</span>
+              <span aria-hidden="true"> · </span>
+              <Nom prise={prise} />
+            </p>
+          ) : (
+            <span className="clair-visually-hidden">Présidence :</span>
+          )}
+          <TextePrise prise={texte} lignes={3} />
+        </div>
+      </article>
+    );
+  }
+
+  if (prise.type === "interruption") {
+    return (
+      <article {...commun} className={classes.interruption}>
+        <Portrait prise={prise} />
+        <div className={classes.corps}>
+          <p className={classes.orateur}>
+            <Nom prise={prise} />
+            <Groupe prise={prise} />
+          </p>
+          <TextePrise prise={texte} lignes={3} />
+        </div>
+      </article>
+    );
+  }
+
+  const nature = NATURE_SIGNALEE[prise.type];
   return (
-    <article
-      className={classes.prise}
-      id={prise.ordre !== null ? ancreDuRang(prise.ordre) : undefined}
-      aria-label={`Prise de parole de ${nomDe(prise)}`}
-    >
-      <p className={classes.orateur}>
-        {prise.parlementaire ? (
-          <Link
-            href={parlementaireHref(prise.parlementaire.chambre, prise.parlementaire.slug)}
-            className={classes.nomOrateur}
-          >
-            {nomDe(prise)}
-          </Link>
-        ) : (
-          <span className={classes.nomOrateur}>{nomDe(prise)}</span>
-        )}
-        {groupe ? <span className={classes.mention}>{groupe}</span> : null}
-        {prise.orateurQualite ? (
-          <span className={classes.qualite}>{prise.orateurQualite}</span>
-        ) : null}
-      </p>
-      <div id={id} className={classes.texte}>
-        {texte}
-        {prise.hasMore && !(deplie && suite.data) ? "…" : null}
-      </div>
-      {prise.hasMore || source ? (
-        <p className={classes.actionsPrise}>
-          {prise.hasMore ? (
-            <Button
-              variant="tertiaire"
-              size="sm"
-              aria-expanded={deplie && Boolean(suite.data)}
-              aria-controls={id}
-              loading={deplie && suite.isFetching}
-              onClick={() => setDeplie((etat) => !etat)}
-            >
-              {deplie && suite.data ? "Réduire" : "Lire la suite"}
-            </Button>
-          ) : null}
-          {deplie && suite.isError ? (
-            <span className={classes.mention}>La suite n'a pas pu être chargée.</span>
-          ) : null}
-          {source ? (
-            <Link href={source} external>
-              Compte rendu officiel
-            </Link>
+    <article {...commun} className={classes.fond}>
+      <Portrait prise={prise} />
+      <div className={classes.corps}>
+        <p className={classes.orateur}>
+          <Nom prise={prise} />
+          <Groupe prise={prise} />
+          {nature ? <span className={classes.pastille}>{nature}</span> : null}
+          {prise.orateurQualite ? (
+            <span className={classes.qualite}>{prise.orateurQualite}</span>
           ) : null}
         </p>
-      ) : null}
+        <div className={classes.bulle}>
+          <TextePrise prise={texte} lignes={6} />
+        </div>
+      </div>
     </article>
   );
 };

@@ -1,11 +1,21 @@
 import type { SujetEtapeParcours } from "@clair/data";
-import { fireEvent } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { renderScreen } from "../test-utils.tsx";
 import { dossiersExemple, SLUG_EXEMPLE, sujetExemple } from "./fixtures.ts";
 import { ParcoursSujet } from "./ParcoursSujet.tsx";
 
 const chronologie = `/sujets/${SLUG_EXEMPLE}/chronologie`;
+
+/**
+ * Bouton des séances une fois la chronologie chargée. L'attente se fait par le texte : une
+ * recherche par rôle calcule les styles de tout l'écran, et une seule peut dépasser le délai
+ * d'attente (1 s) quand la machine est chargée.
+ */
+const boutonDesSeances = async () => {
+  await screen.findByText(/Séances et réunions/);
+  return screen.getByRole("button", { name: /Séances et réunions/ });
+};
 
 // Étapes fictives : deux réunions de commission (l'une nommée), deux séances.
 const etapes: SujetEtapeParcours[] = [
@@ -79,21 +89,21 @@ describe("ParcoursSujet : états", () => {
   });
 
   it("résume séances et réunions, puis les déplie", async () => {
-    const { findByRole, getByRole, getByText, queryByRole } = renderScreen(
+    const { getByRole, getByText, queryByRole } = renderScreen(
       <ParcoursSujet slug={SLUG_EXEMPLE} sujet={sujetExemple} dossiers={dossiersExemple.data} />,
       { routes: { [chronologie]: { data: etapes } } },
     );
-    const bouton = await findByRole("button", { name: /Séances et réunions/ });
+    const bouton = await boutonDesSeances();
     expect(bouton).toHaveTextContent("2 séances publiques · 2 réunions de commission");
     expect(bouton).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(bouton);
     expect(bouton).toHaveAttribute("aria-expanded", "true");
     expect(getByText("Réunion de commission")).toBeInTheDocument();
     expect(getByText("Commission d'exemple")).toBeInTheDocument();
-    expect(queryByRole("link", { name: "Commission d'exemple" })).toBeNull();
+    expect(queryByRole("link", { name: /Commission d'exemple/ })).toBeNull();
     expect(getByText("3 avis")).toBeInTheDocument();
-    expect(getByText("1 prise de parole")).toBeInTheDocument();
-    expect(getByRole("link", { name: "Séance publique" })).toHaveAttribute(
+    expect(getByText("1 prise", { exact: false, selector: "span" })).toBeInTheDocument();
+    expect(getByRole("link", { name: /Séance publique/ })).toHaveAttribute(
       "href",
       "/reunions/SEANCE-EXEMPLE-1",
     );
@@ -101,20 +111,20 @@ describe("ParcoursSujet : états", () => {
   });
 
   it("une seule séance, sans réunion de commission", async () => {
-    const { findByRole } = renderScreen(
+    renderScreen(
       <ParcoursSujet slug={SLUG_EXEMPLE} sujet={sujetExemple} dossiers={dossiersExemple.data} />,
       { routes: { [chronologie]: { data: etapes.slice(3) } } },
     );
-    const bouton = await findByRole("button", { name: /Séances et réunions/ });
+    const bouton = await boutonDesSeances();
     expect(bouton).toHaveTextContent(/1 séance publique$/);
   });
 
   it("des réunions de commission seules", async () => {
-    const { findByRole } = renderScreen(
+    renderScreen(
       <ParcoursSujet slug={SLUG_EXEMPLE} sujet={sujetExemple} dossiers={dossiersExemple.data} />,
       { routes: { [chronologie]: { data: etapes.slice(0, 1) } } },
     );
-    const bouton = await findByRole("button", { name: /Séances et réunions/ });
+    const bouton = await boutonDesSeances();
     expect(bouton).toHaveTextContent(/1 réunion de commission$/);
   });
 });

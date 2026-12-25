@@ -1,8 +1,14 @@
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { type ApiClient, ApiError, createFixtureClient } from "./client.ts";
-import { ApiProvider, createQueryClient, useApiClient, useApiQuery } from "./provider.tsx";
+import {
+  ApiProvider,
+  createQueryClient,
+  useApiClient,
+  useApiPages,
+  useApiQuery,
+} from "./provider.tsx";
 
 const avec =
   (client: ApiClient, queryClient = createQueryClient()) =>
@@ -87,5 +93,65 @@ describe("useApiQuery", () => {
     );
     await waitFor(() => expect(get.mock.calls.length).toBeGreaterThanOrEqual(3));
     expect(result.current.data?.n ?? 0).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe("useApiPages", () => {
+  type Page = { page: number; fin: boolean };
+  const suivante = (derniere: Page) => (derniere.fin ? null : derniere.page + 1);
+
+  it("part de la page du serveur et enchaîne jusqu'à la dernière", async () => {
+    const client = createFixtureClient({
+      "/scrutins": ({ page }: { page?: unknown }) => ({ page, fin: page === 4 }),
+    });
+    const get = vi.spyOn(client, "get");
+    const { result } = renderHook(
+      () =>
+        useApiPages<Page>(
+          "/scrutins",
+          { chambre: "senat" },
+          { page: 3, suivante, initialData: { page: 3, fin: false } },
+        ),
+      { wrapper: avec(client) },
+    );
+    expect(result.current.data?.pages).toEqual([{ page: 3, fin: false }]);
+    expect(get).not.toHaveBeenCalled();
+    expect(result.current.hasNextPage).toBe(true);
+
+    await act(() => result.current.fetchNextPage());
+    await waitFor(() => expect(result.current.data?.pages).toHaveLength(2));
+    expect(get).toHaveBeenCalledWith("/scrutins", { chambre: "senat", page: 4 });
+    expect(result.current.hasNextPage).toBe(false);
+  });
+
+  it("charge la première page quand le serveur n'a rien donné", async () => {
+    const client = createFixtureClient({ "/dossiers": { page: 1, fin: true } });
+    const { result } = renderHook(() => useApiPages<Page>("/dossiers", {}, { suivante }), {
+      wrapper: avec(client),
+    });
+    expect(result.current.isPending).toBe(true);
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data?.pages).toEqual([{ page: 1, fin: true }]);
+  });
+
+  it("garde les pages déjà lues quand la suivante échoue", async () => {
+    const { result } = renderHook(
+      () => {
+        const { data, isFetchNextPageError, fetchNextPage } = useApiPages<Page>(
+          "/dossiers",
+          {},
+          { suivante, initialData: { page: 1, fin: false } },
+        );
+        return { pages: data?.pages, echec: isFetchNextPageError, fetchNextPage };
+      },
+      {
+        wrapper: avec({
+          get: () => Promise.reject(new ApiError(404, "/dossiers")),
+        }),
+      },
+    );
+    await act(() => result.current.fetchNextPage());
+    await waitFor(() => expect(result.current.echec).toBe(true));
+    expect(result.current.pages).toEqual([{ page: 1, fin: false }]);
   });
 });

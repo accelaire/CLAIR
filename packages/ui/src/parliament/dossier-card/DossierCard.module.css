@@ -1,14 +1,34 @@
+/* Carte de liste : contenu à gauche, flèche à droite (dessous sur mobile), comme dans apps/web. */
+.carte {
+  gap: 0;
+}
+
+/* Titre coupé à deux lignes à l'écran ; le lien garde le titre entier. */
+.titre {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  font-size: var(--clair-texte-lg-taille);
+  line-height: 1.25;
+}
+
 .content {
   display: flex;
   flex-direction: column;
   gap: var(--clair-espacement-2v);
 }
 
+.carte .content {
+  margin-top: var(--clair-espacement-2v);
+}
+
 .meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--clair-espacement-1v) var(--clair-espacement-4v);
+  gap: var(--clair-espacement-3v);
   margin: 0;
   color: var(--clair-texte-mention);
 }
@@ -21,17 +41,35 @@
 
 .icon {
   flex-shrink: 0;
-  width: 1em;
-  height: 1em;
+  width: var(--clair-espacement-4v);
+  height: var(--clair-espacement-4v);
 }
 
 .loi {
-  display: flex;
-  align-items: center;
-  gap: var(--clair-espacement-2v);
-  margin: 0;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--clair-statut-succes);
+}
+
+.fleche {
+  display: block;
+  width: 20px;
+  height: 20px;
+  margin-top: var(--clair-espacement-1v);
+  color: var(--clair-texte-mention);
+}
+
+@media (min-width: 640px) {
+  /* Place de la flèche ; l'attribut l'emporte sur la marge intérieure de `Card`. */
+  .carte[data-padding] {
+    padding-right: calc(var(--clair-espacement-12v) + var(--clair-espacement-1v));
+  }
+
+  .fleche {
+    position: absolute;
+    top: var(--clair-espacement-4v);
+    right: var(--clair-espacement-4v);
+    margin-top: 0;
+  }
 }
 
 .links {

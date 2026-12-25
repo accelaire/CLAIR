@@ -6,6 +6,6 @@ describe("ErrorScreen : sans nouvelle tentative", () => {
   it("propose seulement le retour à l'accueil", () => {
     const { getByRole, queryByRole } = renderScreen(<ErrorScreen />);
     expect(queryByRole("button", { name: "Réessayer" })).toBeNull();
-    expect(getByRole("link", { name: "Revenir à l'accueil" })).toHaveAttribute("href", "/");
+    expect(getByRole("link", { name: "Retour à l'accueil" })).toHaveAttribute("href", "/");
   });
 });

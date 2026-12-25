@@ -21,11 +21,12 @@ export const nettoyerTexteAmendement = (texte: string) =>
 /**
  * Découpe le texte en passages, liés ou non (apps/web, `segmenterTexteAmendement`). Le découpage
  * se fait sur le texte brut, puisque les positions des renvois y renvoient ; chaque passage est
- * nettoyé ensuite. Un renvoi qui ne tombe pas dans le texte, ou en chevauche un autre, est ignoré.
+ * nettoyé ensuite, sauf `brut` (résumé IA, déjà propre). Un renvoi qui ne tombe pas dans le texte, ou en chevauche un autre, est ignoré.
  */
 export const segmenterTexteAmendement = (
   texte: string,
   renvois: readonly RenvoiDispositif[] = [],
+  { brut = false }: { brut?: boolean } = {},
 ): SegmentTexte[] => {
   const bruts: SegmentTexte[] = [];
   let curseur = 0;
@@ -41,7 +42,7 @@ export const segmenterTexteAmendement = (
 
   const segments = bruts.map((segment) => ({
     ...segment,
-    texte: nettoyerTexteAmendement(segment.texte),
+    texte: brut ? segment.texte : nettoyerTexteAmendement(segment.texte),
   }));
   const dernier = segments.length - 1;
   return segments

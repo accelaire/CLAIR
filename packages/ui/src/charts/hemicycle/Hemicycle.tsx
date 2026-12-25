@@ -40,9 +40,9 @@ export type HemicycleProps = {
 type CustomProperties = CSSProperties & Record<`--${string}`, string>;
 
 const VIEW_WIDTH = 500;
-const VIEW_HEIGHT = 270;
+const VIEW_HEIGHT = 280;
 const CENTER_X = VIEW_WIDTH / 2;
-const CENTER_Y = VIEW_HEIGHT - 10;
+const CENTER_Y = VIEW_HEIGHT - 20;
 const INNER_RADIUS = 80;
 const OUTER_RADIUS = 240;
 const SEAT_RADIUS = 5;
@@ -129,7 +129,7 @@ export const Hemicycle = ({
             style={group ? colorStyle(group.color) : undefined}
           />
         ))}
-        <text className={classes.total} x={CENTER_X} y={CENTER_Y - 12} textAnchor="middle">
+        <text className={classes.total} x={CENTER_X} y={CENTER_Y - 10} textAnchor="middle">
           {siegesLabel(total)}
         </text>
       </svg>
@@ -145,7 +145,12 @@ export const Hemicycle = ({
               <abbr className={classes.sigle} title={group.nom}>
                 {group.sigle}
               </abbr>
-              <span className={classes.count}>{siegesLabel(group.sieges)}</span>
+              <span className={classes.count}>
+                {numberFormat.format(group.sieges)}
+                <span className="clair-visually-hidden">
+                  {group.sieges > 1 ? " sièges" : " siège"}
+                </span>
+              </span>
               <span className="clair-visually-hidden"> ({group.nom})</span>
             </>
           );

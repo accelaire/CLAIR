@@ -7,4 +7,10 @@ export {
   type Query,
   withQuery,
 } from "./client.ts";
-export { ApiProvider, createQueryClient, useApiClient, useApiQuery } from "./provider.tsx";
+export {
+  ApiProvider,
+  createQueryClient,
+  useApiClient,
+  useApiPages,
+  useApiQuery,
+} from "./provider.tsx";

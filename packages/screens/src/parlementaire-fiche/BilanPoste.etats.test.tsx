@@ -5,10 +5,13 @@ import type {
   FonctionGouvernementale,
   MembreGouvernementReponse,
 } from "@clair/data";
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { resumeBilanPoste } from "../shared/gouvernements/BilanEntree.tsx";
+import { regrouperPostes } from "../shared/gouvernements/gouvernements.ts";
+import { statsQuestions } from "../shared/questions/fixtures.ts";
 import { renderScreen } from "../test-utils.tsx";
-import { aUnBilan, BilanPosteLigne, resumeBilanPoste } from "./BilanPoste.tsx";
+import { aUnBilan, BilanPosteLigne } from "./BilanPoste.tsx";
 
 // Données FICTIVES : postes, textes et motions inventés.
 const comptes = (partiel: Partial<ComptesProjets> = {}): ComptesProjets => ({
@@ -51,6 +54,13 @@ const poste = (partiel: Partial<FonctionGouvernementale> = {}): FonctionGouverne
   bilan: bilanPM,
   ...partiel,
 });
+
+/** L'entrée de la frise qui porte ces postes. */
+const entree = (...postes: FonctionGouvernementale[]) => {
+  const [premiere] = regrouperPostes(postes);
+  if (!premiere) throw new Error("aucun poste");
+  return premiere;
+};
 
 const membre = (bilan: BilanPoste | null, uid = "PM-FICTIF"): MembreGouvernementReponse => ({
   data: { slug: "alex-fictif", postes: [{ uid, bilan }] },
@@ -97,9 +107,10 @@ describe("resumeBilanPoste", () => {
 
 describe("aUnBilan", () => {
   it("demande un bilan qui a quelque chose à dire", () => {
-    expect(aUnBilan(poste({ bilan: null }))).toBe(false);
-    expect(aUnBilan(poste({ bilan: bilanVide }))).toBe(false);
-    expect(aUnBilan(poste())).toBe(true);
+    expect(aUnBilan(entree(poste({ bilan: null })))).toBe(false);
+    expect(aUnBilan(entree(poste({ bilan: bilanVide })))).toBe(false);
+    expect(aUnBilan(entree(poste()))).toBe(true);
+    expect(aUnBilan(entree(poste({ bilan: null, questions: statsQuestions() })))).toBe(true);
   });
 });
 
@@ -107,15 +118,15 @@ describe("BilanPosteLigne", () => {
   it("ne rend rien sans bilan ou avec un bilan vide", () => {
     const { container } = renderScreen(
       <>
-        <BilanPosteLigne f={poste({ bilan: null })} />
-        <BilanPosteLigne f={poste({ bilan: bilanVide })} />
+        <BilanPosteLigne entree={entree(poste({ bilan: null }))} />
+        <BilanPosteLigne entree={entree(poste({ bilan: bilanVide }))} />
       </>,
     );
     expect(container.querySelector("p")).toBeNull();
   });
 
   it("donne le résumé sans bouton quand le membre n'a pas de page", () => {
-    renderScreen(<BilanPosteLigne f={poste({ membreSlug: null })} />);
+    renderScreen(<BilanPosteLigne entree={entree(poste({ membreSlug: null }))} />);
     expect(
       screen.getByText("1 réponse en séance · 1 recours au 49.3 · 2 motions de censure"),
     ).toBeInTheDocument();
@@ -123,7 +134,7 @@ describe("BilanPosteLigne", () => {
   });
 
   it("annonce le chargement du détail", async () => {
-    renderScreen(<BilanPosteLigne f={poste()} />, {
+    renderScreen(<BilanPosteLigne entree={entree(poste())} />, {
       routes: { [route]: () => new Promise(() => undefined) },
     });
     fireEvent.click(screen.getByRole("button", { name: "Voir le détail" }));
@@ -131,7 +142,7 @@ describe("BilanPosteLigne", () => {
   });
 
   it("dit que le détail n'a pas pu être chargé", async () => {
-    renderScreen(<BilanPosteLigne f={poste()} />, {
+    renderScreen(<BilanPosteLigne entree={entree(poste())} />, {
       routes: {
         [route]: () => {
           throw new ApiError(500, route);
@@ -176,7 +187,9 @@ describe("BilanPosteLigne", () => {
         ],
       },
     };
-    renderScreen(<BilanPosteLigne f={poste()} />, { routes: { [route]: membre(detail) } });
+    renderScreen(<BilanPosteLigne entree={entree(poste())} />, {
+      routes: { [route]: membre(detail) },
+    });
     const bouton = screen.getByRole("button", { name: "Voir le détail" });
     fireEvent.click(bouton);
     expect(await screen.findByText("Recours au 49.3")).toBeInTheDocument();
@@ -198,11 +211,39 @@ describe("BilanPosteLigne", () => {
     expect(screen.queryByText("Recours au 49.3")).toBeNull();
   });
 
-  it("dit qu'aucun projet n'est signé quand le poste n'est pas dans la réponse", async () => {
-    renderScreen(<BilanPosteLigne f={poste()} />, {
+  it("cumule bilans et questions d'un poste reconduit, et le détail de ses seuls postes", async () => {
+    const reconduit = { domaine: "exemples", rangProtocolaire: 20, questions: statsQuestions() };
+    const ligne = entree(
+      poste(reconduit),
+      poste({ ...reconduit, uid: "PM-AVANT", dateDebut: "2024-01-01", dateFin: "2025-09-20" }),
+    );
+    expect(ligne.postes).toHaveLength(2);
+    const { container } = renderScreen(<BilanPosteLigne entree={ligne} />, {
+      routes: {
+        [route]: {
+          data: {
+            slug: "alex-fictif",
+            postes: [
+              { uid: "PM-FICTIF", bilan: bilanPM },
+              { uid: "PM-AVANT", bilan: null },
+              { uid: "AUTRE", bilan: null },
+            ],
+          },
+        },
+      },
+    });
+    expect(container).toHaveTextContent("2 réponses en séance · 2 recours au 49.3");
+    expect(container).toHaveTextContent(/2\s400 questions écrites reçues/);
+    fireEvent.click(screen.getByRole("button", { name: "Voir le détail" }));
+    expect(await screen.findByText("Aucun projet de loi signé.")).toBeInTheDocument();
+  });
+
+  it("ne liste rien quand le poste n'est pas dans la réponse", async () => {
+    renderScreen(<BilanPosteLigne entree={entree(poste())} />, {
       routes: { [route]: membre(null, "AUTRE-POSTE") },
     });
     fireEvent.click(screen.getByRole("button", { name: "Voir le détail" }));
-    expect(await screen.findByText("Aucun projet de loi signé.")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+    expect(screen.queryByRole("list")).toBeNull();
   });
 });

@@ -22,7 +22,7 @@ describe("MembresCommission : états", () => {
 
   it("aucun membre ni ancien membre", () => {
     const { getByText } = renderScreen(<MembresCommission membres={[]} anciens={[]} />);
-    expect(getByText("Aucun membre enregistré pour cet organe")).toBeInTheDocument();
+    expect(getByText("Aucun membre enregistré pour cette commission.")).toBeInTheDocument();
   });
 
   it("seulement d'anciens membres, dont un sans date de fin ; repli et dépli", () => {
@@ -37,11 +37,11 @@ describe("MembresCommission : états", () => {
       <MembresCommission membres={[]} anciens={[ancien, sansFin]} />,
     );
     expect(getByText("Aucun membre actuel enregistré.")).toBeInTheDocument();
-    const bouton = getByRole("button", { name: "Afficher les anciens membres (2)" });
+    const bouton = getByRole("button", { name: "Anciens membres (2)" });
     expect(queryByRole("heading", { name: /Alex Ancien/ })).toBeNull();
     fireEvent.click(bouton);
-    expect(bouton).toHaveTextContent("Masquer les anciens membres (2)");
-    expect(getByText(/ au /)).toBeInTheDocument();
+    expect(bouton).toHaveAttribute("aria-expanded", "true");
+    expect(getByText(/ → /)).toBeInTheDocument();
   });
 
   it("membre au groupe connu, sans ancien membre", () => {
@@ -51,6 +51,6 @@ describe("MembresCommission : états", () => {
       <MembresCommission membres={[sansQualite]} anciens={[]} />,
     );
     expect(getByText("GRP")).toBeInTheDocument();
-    expect(queryByRole("button", { name: /anciens membres/ })).toBeNull();
+    expect(queryByRole("button", { name: /anciens membres/i })).toBeNull();
   });
 });

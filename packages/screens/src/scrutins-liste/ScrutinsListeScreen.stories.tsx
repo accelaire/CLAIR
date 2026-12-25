@@ -37,7 +37,7 @@ export const Defaut: Story = {
     const ecran = within(canvasElement);
     await expect(await ecran.findByRole("heading", { level: 1 })).toHaveTextContent("Scrutins");
     await expect(
-      await ecran.findByRole("link", { name: /L'amendement d'exemple n° 3/ }),
+      await ecran.findByRole("link", { name: /l'amendement d'exemple n° 3/ }),
     ).toHaveAttribute("href", "/scrutins/12?chambre=senat&session=2025");
     await expect(ecran.getByRole("link", { name: "Page 2" })).toHaveAttribute(
       "href",

@@ -1,5 +1,9 @@
-import type { LobbyingActionsPage } from "@clair/data";
-import { actionsQueryOf, LobbyingActionsScreen, parseLobbyingActionsParams } from "@clair/screens";
+import type { ActivitesListeesPage } from "@clair/data";
+import {
+  activitesQueryOf,
+  LobbyingActionsScreen,
+  parseLobbyingActionsParams,
+} from "@clair/screens";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { fetchListe } from "@/lib/api-server.ts";
@@ -12,9 +16,9 @@ export const generateMetadata = async ({ searchParams }: Props): Promise<Metadat
   const { page } = parseLobbyingActionsParams(await searchParams);
   const suffixe = page > 1 ? ` — page ${page}` : "";
   return {
-    title: `Actions de lobbying${suffixe}`,
+    title: `Activités de lobbying${suffixe}`,
     description:
-      "Toutes les actions de représentation d'intérêts déclarées auprès de la HATVP : responsables visés, textes, secteurs et périodes, sur CLAIR.vote.",
+      "Toutes les activités de lobbying déclarées auprès de la HATVP : responsables et décisions visés, domaines et dates de publication, sur CLAIR.vote.",
     alternates: {
       canonical: page > 1 ? `/lobbying/actions?page=${page}` : "/lobbying/actions",
     },
@@ -32,9 +36,9 @@ const enChaines = (query: Record<string, string | number | null>) =>
 const Page = async ({ searchParams }: Props) => {
   const raw = await searchParams;
   const params = parseLobbyingActionsParams(raw);
-  const initialData = await fetchListe<LobbyingActionsPage>(
-    "/lobbying/actions",
-    enChaines(actionsQueryOf(params)),
+  const initialData = await fetchListe<ActivitesListeesPage>(
+    "/lobbying/activites",
+    enChaines(activitesQueryOf(params)),
   );
   if (params.page > 1 && initialData?.data.length === 0) notFound();
   return <LobbyingActionsScreen params={raw} initialData={initialData ?? undefined} />;

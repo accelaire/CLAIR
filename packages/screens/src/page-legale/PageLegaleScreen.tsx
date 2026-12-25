@@ -1,4 +1,4 @@
-import { Container, Link, PageHeader } from "@clair/ui";
+import { Container } from "@clair/ui";
 import editorial from "../shared/editorial/Editorial.module.css";
 import { Blocks } from "../shared/rich-text/RichText.tsx";
 import { cgu } from "./cgu.ts";
@@ -20,43 +20,25 @@ export type PageLegaleScreenProps = {
   page: LegalPageSlug;
 };
 
-/**
- * Page légale (CGU, confidentialité, mentions légales) : titre, date de mise à jour, sommaire
- * des sections (ancres) puis sections titrées en colonne de lecture.
- */
+/** Page légale (CGU, confidentialité, mentions légales) : titre, date de mise à jour et sections. */
 export const PageLegaleScreen = ({ page }: PageLegaleScreenProps) => {
   const content = LEGAL_PAGES[page];
   return (
     <Container size="etroit" className={editorial.page}>
-      <PageHeader
-        title={content.title}
-        description={<p className={classes.updated}>Dernière mise à jour : {content.updatedAt}</p>}
-      />
-
-      <nav aria-labelledby="sommaire" className={classes.toc}>
-        <h2 id="sommaire" className={classes.tocTitle}>
-          Sommaire
-        </h2>
-        <ol className={classes.tocList}>
-          {content.sections.map((section) => (
-            <li key={section.id}>
-              <Link href={`#${section.id}`}>{section.title}</Link>
-            </li>
-          ))}
-        </ol>
-      </nav>
+      <h1 className={editorial.titreTexte}>{content.title}</h1>
+      <p className={editorial.chapeau}>Dernière mise à jour : {content.updatedAt}</p>
 
       {content.sections.map((section) => (
         <section
           key={section.id}
           id={section.id}
-          className={`${editorial.section} ${classes.section}`}
+          className={classes.section}
           aria-labelledby={`${section.id}-titre`}
         >
-          <h2 id={`${section.id}-titre`} className={classes.title}>
+          <h2 id={`${section.id}-titre`} className={editorial.titreSection}>
             {section.title}
           </h2>
-          <div className={classes.body}>
+          <div className={classes.body} data-ecart={section.ecart}>
             <Blocks blocks={section.blocks} />
           </div>
         </section>

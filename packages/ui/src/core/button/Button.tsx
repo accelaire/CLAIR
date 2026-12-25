@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, LoaderCircle } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "react";
 import { useNavigation } from "../../lib/navigation.tsx";
 import classes from "./Button.module.css";
@@ -125,10 +125,7 @@ export const Button = (props: ButtonProps) => {
         >
           {content}
           {children !== undefined ? (
-            <>
-              <ExternalLink className={classes.externalIcon} aria-hidden="true" />
-              <span className="clair-visually-hidden"> (nouvelle fenêtre)</span>
-            </>
+            <span className="clair-visually-hidden"> (nouvelle fenêtre)</span>
           ) : null}
         </a>
       );

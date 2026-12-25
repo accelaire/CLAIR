@@ -38,6 +38,8 @@ describe("ClassementsScreen", () => {
       "/deputes/personne-exemple-1",
     );
     expect(getAllByText("Calculée par CLAIR").length).toBeGreaterThan(0);
+    expect(getByRole("list", { name: "Top 5 — Présence" })).toBeInTheDocument();
+    expect(getByRole("list", { name: "Flop 5 — Présence" })).toBeInTheDocument();
     expect(getByRole("link", { name: /Suivant/ })).toHaveAttribute("href", "/classements?page=2");
   });
 
@@ -73,31 +75,15 @@ describe("ClassementsScreen", () => {
       routes: routes(),
       pathname: "/classements",
     });
-    const tableau = await findByRole("table", { name: /groupes politiques par présence/ });
-    const lignes = within(tableau).getAllByRole("row");
-    expect(lignes[1]).toHaveTextContent("Groupe d'exemple numéro 2");
-  });
-
-  it("masque la colonne « Chambre » des groupes quand une seule chambre est choisie", async () => {
-    const { findByRole } = renderScreen(
-      <ClassementsScreen params={{ tab: "groupes", chambre: "assemblee" }} />,
-      { routes: routes(), pathname: "/classements" },
-    );
-    const tableau = await findByRole("table", { name: /groupes politiques par présence/ });
-    expect(within(tableau).queryByRole("columnheader", { name: "Chambre" })).toBeNull();
-  });
-
-  it("rappelle le critère choisi à côté du bouton des filtres (mobile)", async () => {
-    const { findByText } = renderScreen(<ClassementsScreen params={{ sort: "loyaute" }} />, {
-      routes: routes(),
-      pathname: "/classements",
-    });
-    expect(await findByText("Critère : Loyauté")).toBeInTheDocument();
+    const liste = await findByRole("list", { name: /groupes politiques par présence/ });
+    const premier = within(liste).getAllByRole("listitem")[0];
+    expect(premier).toHaveTextContent("Groupe d'exemple numéro 2");
+    expect(within(liste).getAllByRole("link")[0]).toHaveAttribute("href", "/groupes/assemblee/g2");
   });
 
   it("retrouve la page d'un parlementaire mis en avant grâce à son rang", async () => {
     const pages: unknown[] = [];
-    const { findByText } = renderScreen(
+    const { findAllByText } = renderScreen(
       <ClassementsScreen params={{ highlight: "personne-exemple-2" }} />,
       {
         routes: {
@@ -111,7 +97,7 @@ describe("ClassementsScreen", () => {
         pathname: "/classements",
       },
     );
-    expect(await findByText("Mis en avant")).toBeInTheDocument();
+    expect((await findAllByText("Mis en avant")).length).toBeGreaterThan(0);
     expect(pages).toEqual([3]);
   });
 
@@ -151,8 +137,8 @@ describe("ClassementsScreen", () => {
     );
     const tableau = await findByRole("table", { name: /Classement des parlementaires/ });
     const ligne = within(tableau).getByRole("row", { name: /Camille Exemple1/ });
-    expect(ligne).toHaveTextContent(/73\s%/);
-    expect(ligne).not.toHaveTextContent(/100\s%/);
+    expect(ligne).toHaveTextContent(/73\s?%/);
+    expect(ligne).not.toHaveTextContent(/100\s?%/);
     // La présence d'un sénateur n'a pas de seuil : il garde son rang.
     expect(ligne).not.toHaveTextContent("n.c.");
     expect(

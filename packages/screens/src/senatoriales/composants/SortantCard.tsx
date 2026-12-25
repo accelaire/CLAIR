@@ -61,7 +61,18 @@ export const SortantCard = ({
       data-surbrillance={surbrillance || undefined}
     >
       <span className={classes.sortantTete}>
-        <ParlementaireAvatar nom={nom} photoUrl={sortant.personne.photoUrl} size="lg" decorative />
+        {sortant.personne.photoUrl ? (
+          <ParlementaireAvatar
+            nom={nom}
+            photoUrl={sortant.personne.photoUrl}
+            size="lg"
+            decorative
+          />
+        ) : (
+          <span className={classes.initiales} aria-hidden="true">
+            {`${sortant.personne.prenom.charAt(0)}${sortant.personne.nom.charAt(0)}`.toUpperCase()}
+          </span>
+        )}
         <span className={classes.sortantIdentite}>
           <span className={classes.sortantNom}>
             {nom}

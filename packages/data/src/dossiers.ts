@@ -1,6 +1,8 @@
-import type { RenvoiDispositif } from "./amendements.ts";
+import type { RenvoiDispositif, SeanceAmendement } from "./amendements.ts";
+import type { ApplicationDuDossier } from "./application-lois.ts";
 import type { Chambre } from "./common.ts";
 import type { ContexteGouvernemental } from "./gouvernements.ts";
+import type { PetitionVisant } from "./petitions.ts";
 
 /**
  * Dossiers législatifs, tels que les renvoie l'API (apps/api, module dossiers) : liste
@@ -72,15 +74,13 @@ export type ScrutinDuDossier = {
 };
 
 /** Amendement d'un dossier (détail et `/dossiers/:uid/amendements`). */
-export type AmendementDuDossier = {
+export type AmendementDuDossier = SeanceAmendement & {
   id: string;
   uid: string;
   numero: string;
   chambre?: string | null;
   auteurLibelle: string | null;
   articleVise: string | null;
-  alinea?: string | null;
-  alineaNumero?: number | null;
   dispositif: string | null;
   /** Liens Légifrance du dispositif (absents d'une réponse ancienne en cache). */
   renvois?: RenvoiDispositif[];
@@ -88,14 +88,6 @@ export type AmendementDuDossier = {
   texteRef: string | null;
   sort: string | null;
   dateDepot: string | null;
-  amendementParentId?: string | null;
-  amendementParent?: {
-    id: string;
-    uid: string;
-    numero: string;
-    auteurLibelle: string | null;
-  } | null;
-  sousAmendementsCount?: number;
   /** Scrutins publics où l'amendement a été mis aux voix. */
   scrutins: Array<{
     id: string;
@@ -114,6 +106,30 @@ export type CommissionSaisie = {
   chambre: Chambre;
   type: string;
   role: "fond" | "avis" | string;
+};
+
+/**
+ * Texte repris par un autre, ou qui le reprend. Rapprochement automatique de CLAIR : les textes
+ * déposés à l'Assemblée sont comparés mot pour mot, sans IA.
+ */
+export type TexteRepris = {
+  uid: string;
+  titre: string;
+  legislature: number;
+  /** Jour `YYYY-MM-DD`. */
+  dateDepot: string | null;
+  etat: EtatDossier | null;
+  relation: "reprend" | "en_partie";
+  /** Part du texte ancien retrouvée dans le récent (0 à 1). */
+  partRetrouvee: number;
+  /** Part du texte récent venue de l'ancien (0 à 1). */
+  partReprise: number;
+  /** Premier signataire, avec son groupe au jour du dépôt. */
+  auteur: {
+    slug: string;
+    nom: string;
+    groupe: { slug: string; nom: string; couleur: string | null } | null;
+  } | null;
 };
 
 /** Dossier détaillé (`/dossiers/:uid`). Les 20 premiers scrutins et amendements sont inclus. */
@@ -138,6 +154,8 @@ export type DossierDetail = {
   urlJournalOfficiel: string | null;
   /** Résumé généré par IA : à signaler comme tel. */
   resumeIA: string | null;
+  /** Articles et textes de loi cités par le résumé que le dossier cite aussi (positions dedans). */
+  renvoisResume?: RenvoiDispositif[];
   sujet: { slug: string; label: string; status: string } | null;
   commissions: CommissionSaisie[];
   scrutins: ScrutinDuDossier[];
@@ -150,6 +168,20 @@ export type DossierDetail = {
   stats: { totalAdopte: number; totalRejete: number };
   /** Projet de loi du Gouvernement, recours au 49.3 et motions (null s'il n'y en a pas). */
   gouvernement?: ContexteGouvernemental | null;
+  /** Pétitions dont ce dossier porte le rapport (procédure « Pétitions »). */
+  petitions?: Array<{
+    chambre: Chambre;
+    numero: number;
+    titre: string;
+    signatures: number | null;
+  }>;
+  /** Pétitions suivies qui citent ou désignent ce texte. */
+  petitionsVisant?: PetitionVisant[];
+  /** La loi issue du dossier et ses mesures d'application ; `null` sans loi suivie. */
+  application?: ApplicationDuDossier | null;
+  /** Textes déposés avant lui qu'il reprend, et après lui qui le reprennent. */
+  reprend?: TexteRepris[];
+  reprisPar?: TexteRepris[];
   /** Nombre de scrutins par objet du vote, sur tout le dossier. */
   naturesCount?: Record<string, number>;
   /** Rapports et missions d'application citant la loi de ce dossier. */

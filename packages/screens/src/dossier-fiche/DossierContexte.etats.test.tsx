@@ -1,8 +1,9 @@
 import type { DossierDetail } from "@clair/data";
+import { within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { renderScreen } from "../test-utils.tsx";
 import { DossierContexte } from "./DossierContexte.tsx";
-import { dossierDetailExemple } from "./fixtures.ts";
+import { dossierDetailExemple, dossierLoiExemple } from "./fixtures.ts";
 
 const rapport: DossierDetail = {
   ...dossierDetailExemple,
@@ -52,20 +53,57 @@ describe("DossierContexte : états", () => {
     const { getByText, getByRole, queryByRole } = renderScreen(
       <DossierContexte dossier={rapport} />,
     );
-    expect(getByText("Pour avis")).toBeInTheDocument();
+    expect(getByText("Avis")).toBeInTheDocument();
     expect(queryByRole("heading", { name: "En clair" })).toBeNull();
     expect(getByText("Scrutins")).toBeInTheDocument();
-    expect(getByText("Scrutins adoptés")).toBeInTheDocument();
-    expect(getByText("Scrutins rejetés")).toBeInTheDocument();
+    expect(getByText("Adoptés")).toBeInTheDocument();
+    expect(getByText("Rejetés")).toBeInTheDocument();
     expect(getByText("Amendements")).toBeInTheDocument();
-    expect(getByRole("heading", { name: "Loi n° 2026-12" })).toBeInTheDocument();
-    expect(getByText("Porte sur la loi n° 2025-1")).toBeInTheDocument();
+    expect(getByText("Loi n°2026-12")).toBeInTheDocument();
+    expect(getByText("Porte sur la loi n°2025-1")).toBeInTheDocument();
     expect(getByRole("link", { name: /Loi d'exemple appliquée/ })).toHaveAttribute(
       "href",
       "/dossiers/DLLOI1",
     );
     expect(getByRole("heading", { name: "Travaux d'application (2)" })).toBeInTheDocument();
     expect(getByText("Rapport")).toBeInTheDocument();
+  });
+
+  it("pétitions, application de la loi et textes repris", () => {
+    const { getByRole, getByText } = renderScreen(
+      <DossierContexte
+        dossier={dossierLoiExemple}
+        mesuresHref="/dossiers/DLEXEMPLE1#application"
+      />,
+    );
+    expect(getByRole("heading", { name: "Pétition examinée" })).toBeInTheDocument();
+    const examinees = getByRole("region", { name: "Pétition examinée" });
+    expect(within(examinees).getByRole("link", { name: /^Pétition n° 9001 :/ })).toHaveAttribute(
+      "href",
+      "/petitions/assemblee/9001",
+    );
+    expect(getByRole("link", { name: /Des jardins ouverts le soir/ })).toBeInTheDocument();
+    expect(getByText(/Publiée au Journal officiel le/)).toBeInTheDocument();
+    const mesures = document.querySelector('a[href="/dossiers/DLEXEMPLE1#application"]');
+    expect(mesures).toBeInTheDocument();
+    expect(getByRole("heading", { name: /Textes déjà déposés ou redéposés/ })).toBeInTheDocument();
+  });
+
+  it("plusieurs pétitions, et la loi que le baromètre connaît avant le dossier", () => {
+    const { getByRole, getAllByText } = renderScreen(
+      <DossierContexte
+        dossier={{
+          ...dossierLoiExemple,
+          loiNumero: null,
+          petitions: [
+            { chambre: "assemblee", numero: 1, titre: "Première (exemple)", signatures: 10 },
+            { chambre: "senat", numero: 2, titre: "Seconde (exemple)", signatures: null },
+          ],
+        }}
+      />,
+    );
+    expect(getByRole("heading", { name: "Pétitions examinées" })).toBeInTheDocument();
+    expect(getAllByText(/Loi n°2026-9001/).length).toBeGreaterThan(0);
   });
 
   it("sans commission, loi au titre officiel, loi appliquée sans numéro", () => {
@@ -87,9 +125,9 @@ describe("DossierContexte : états", () => {
       />,
     );
     expect(queryByRole("heading", { name: "Commissions saisies" })).toBeNull();
-    expect(getByText("Loi relative aux jardins (exemple)")).toBeInTheDocument();
+    expect(getByText("relative aux jardins (exemple)")).toBeInTheDocument();
     expect(getByText("Porte sur la loi")).toBeInTheDocument();
-    expect(getByText("Scrutin adopté")).toBeInTheDocument();
+    expect(getByText("Adopté")).toBeInTheDocument();
     expect(queryByRole("heading", { name: /Travaux d'application/ })).toBeNull();
   });
 });

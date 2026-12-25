@@ -6,7 +6,12 @@
  * rend le résultat dans une balise `<script type="application/ld+json">` (`serialiserJsonLd`).
  * Elles ne décrivent que ce que la page affiche déjà : jamais de contenu réservé aux moteurs.
  */
-import { type Chambre, estAdopte, type ParlementaireDetail } from "@clair/data";
+import {
+  type Chambre,
+  type ChambreScrutin,
+  estAdopte,
+  type ParlementaireDetail,
+} from "@clair/data";
 import { fonctionDe } from "../shared/parlementaires/chambre.ts";
 
 export type JsonLd = Record<string, unknown>;
@@ -120,7 +125,24 @@ export const parlementaireJsonLd = (
   return data;
 };
 
-const NOM_CHAMBRE: Record<Chambre, string> = {
+/** Un membre du Gouvernement sans fiche d'élu ; `fonction` : celle qu'il exerce aujourd'hui. */
+export const ministreJsonLd = (
+  base: string,
+  m: { slug: string; prenom: string; nom: string; photo?: { url: string } | null },
+  fonction: string | null,
+): JsonLd => ({
+  "@context": CONTEXTE,
+  "@type": "Person",
+  name: `${m.prenom} ${m.nom}`,
+  givenName: m.prenom,
+  familyName: m.nom,
+  url: absolu(base, `/gouvernements/membres/${m.slug}`),
+  ...(fonction ? { jobTitle: fonction } : {}),
+  ...(m.photo ? { image: m.photo.url } : {}),
+});
+
+const NOM_CHAMBRE: Record<ChambreScrutin, string> = {
+  congres: "Congrès du Parlement",
   assemblee: "Assemblée nationale",
   senat: "Sénat",
 };
@@ -153,14 +175,17 @@ export const groupeJsonLd = (
   return data;
 };
 
-/** Siège de chaque chambre, lieu du vote. */
-const SIEGES: Record<Chambre, { rue: string; codePostal: string; site: string }> = {
+type Siege = { rue: string; codePostal: string; ville?: string; site?: string };
+
+/** Siège de chaque chambre, lieu du vote ; le Congrès réunit les deux à Versailles. */
+const SIEGES: Record<ChambreScrutin, Siege> = {
   assemblee: {
     rue: "126 Rue de l'Université",
     codePostal: "75007",
     site: "https://www.assemblee-nationale.fr",
   },
   senat: { rue: "15 Rue de Vaugirard", codePostal: "75006", site: "https://www.senat.fr" },
+  congres: { rue: "Place d'Armes", codePostal: "78000", ville: "Versailles" },
 };
 
 /** Un scrutin public (`Event`), avec son résultat et son décompte. */
@@ -168,7 +193,7 @@ export const scrutinJsonLd = (
   scrutin: {
     numero: number;
     titre: string;
-    chambre: Chambre;
+    chambre: ChambreScrutin;
     date: string;
     sort: string;
     nombrePour: number;
@@ -195,12 +220,16 @@ export const scrutinJsonLd = (
       address: {
         "@type": "PostalAddress",
         streetAddress: siege.rue,
-        addressLocality: "Paris",
+        addressLocality: siege.ville ?? "Paris",
         postalCode: siege.codePostal,
         addressCountry: "FR",
       },
     },
-    organizer: { "@type": "Organization", name: chambre, url: siege.site },
+    organizer: {
+      "@type": "Organization",
+      name: chambre,
+      ...(siege.site ? { url: siege.site } : {}),
+    },
     additionalProperty: [
       {
         "@type": "PropertyValue",
@@ -222,7 +251,6 @@ export const lobbyisteJsonLd = (
     nom: string;
     secteur: string | null;
     ville: string | null;
-    nbLobbyistes: number | null;
   },
 ): JsonLd => {
   const data: JsonLd = {
@@ -232,9 +260,6 @@ export const lobbyisteJsonLd = (
     url: absolu(base, `/lobbying/${lobbyiste.id}`),
     description: lobbyiste.secteur ? `${lobbyiste.nom} — ${lobbyiste.secteur}` : lobbyiste.nom,
   };
-  if (lobbyiste.nbLobbyistes) {
-    data.numberOfEmployees = { "@type": "QuantitativeValue", value: lobbyiste.nbLobbyistes };
-  }
   if (lobbyiste.ville) {
     data.address = {
       "@type": "PostalAddress",

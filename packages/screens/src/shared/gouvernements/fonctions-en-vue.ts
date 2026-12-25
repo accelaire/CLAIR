@@ -1,3 +1,6 @@
+import type { MandatLocal } from "@clair/data";
+import { enumererFonctions, fonctionsLocalesEnVue } from "../parlementaires/mandats-locaux.ts";
+
 /**
  * Fonctions à montrer sous le nom d'un parlementaire : celles qui disent qui dirige l'assemblée,
  * une commission ou un groupe (reprise de `apps/web/lib/fonctions-en-vue.ts`, master c89cfaf).
@@ -65,7 +68,7 @@ const RAPPORTEUR_GENERAL = /^rapporteure? générale?$/i;
  */
 const TYPES_COMMISSION = new Set(["COMMISSION", "COMPER", "CNPE", "CNPS"]);
 
-const minusculeInitiale = (s: string): string => (s ? s.charAt(0).toLowerCase() + s.slice(1) : s);
+const minusculeInitiale = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
 
 /** « Président » + « Commission des finances » → « Président de la commission des finances ». */
 const avecOrgane = (qualite: string, organe: string): string => {
@@ -127,7 +130,11 @@ export type TitreFiche = {
   lien?: { href: string; libelle: string } | null;
 };
 
-/** Le poste au Gouvernement d'abord, puis les fonctions parlementaires. */
+/**
+ * Le poste au Gouvernement d'abord, puis la mairie ou la présidence locale, puis les fonctions
+ * parlementaires. Un siège en cours est nommé avec elle, sur la même ligne (« Député et maire de
+ * Nice ») : la mairie seule laisserait croire qu'il l'a quitté.
+ */
 export const titresDeLaFiche = (
   gouvernement: {
     titre: string;
@@ -135,6 +142,8 @@ export const titresDeLaFiche = (
     gouvernement: { slug: string; nom: string } | null;
   } | null,
   fonctions: readonly FonctionEnVue[],
+  mandat?: { libelle: string; enCours: boolean },
+  mandatsLocaux?: readonly MandatLocal[],
 ): TitreFiche[] => {
   const titres: TitreFiche[] = [];
   if (gouvernement) {
@@ -147,6 +156,12 @@ export const titresDeLaFiche = (
             libelle: `Gouvernement ${gouvernement.gouvernement.nom}`,
           }
         : null,
+    });
+  }
+  const locales = fonctionsLocalesEnVue(mandatsLocaux).map((m) => m.libelle);
+  if (locales.length > 0) {
+    titres.push({
+      titre: enumererFonctions(mandat?.enCours ? [mandat.libelle, ...locales] : locales),
     });
   }
   for (const f of fonctions) titres.push({ titre: f.libelle, depuis: f.depuis });

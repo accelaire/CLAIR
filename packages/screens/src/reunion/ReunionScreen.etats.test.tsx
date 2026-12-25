@@ -1,9 +1,10 @@
 import type { AvisCommission, DebatDeReunionPage, ReunionDetail } from "@clair/data";
-import { within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { renderScreen } from "../test-utils.tsx";
 import { debatExemple, detail, reunionDetailExemple, seanceExemple } from "./fixtures.ts";
-import { ReunionScreen, titreDeReunion } from "./ReunionScreen.tsx";
+import { ReunionScreen } from "./ReunionScreen.tsx";
+import { titreDeReunion } from "./titre.ts";
 
 const [avisBase] = reunionDetailExemple.avisCommission;
 if (!avisBase) throw new Error("fixture sans avis");
@@ -54,14 +55,14 @@ describe("ReunionScreen, cas limites", () => {
         ? { ...reunionDetailExemple.commission, slug: "", chambre: "senat" }
         : null,
     });
-    expect(getByText("Annulée")).toBeInTheDocument();
+    expect(getByText(/Annulée/)).toBeInTheDocument();
     const fil = getByRole("navigation", { name: /fil d'Ariane/i });
     expect(within(fil).getByRole("link", { name: "Commissions" })).toBeInTheDocument();
     expect(within(fil).queryByRole("link", { name: "Commission des jardins partagés" })).toBeNull();
     expect(queryByRole("link", { name: /Voir la vidéo|Compte rendu intégral/ })).toBeNull();
     expect(queryByRole("heading", { name: "Ordre du jour" })).toBeNull();
-    expect(queryByRole("heading", { name: /Débat/ })).toBeNull();
-    expect(getByRole("link", { name: /data\.senat\.fr/ })).toBeInTheDocument();
+    expect(queryByRole("tab", { name: /Débat/ })).toBeNull();
+    expect(getByText("Sénat")).toBeInTheDocument();
     const table = getByRole("table", { name: /Avis de la commission/ });
     expect(within(table).getByText("Avis défavorable")).toBeInTheDocument();
     expect(within(table).getByText("Retiré")).toBeInTheDocument();
@@ -88,7 +89,70 @@ describe("ReunionScreen, cas limites", () => {
     const suivi = getByRole("complementary", { name: "Vote suivi" });
     expect(within(suivi).queryByRole("link", { name: "Aller à son débat" })).toBeNull();
     expect(within(suivi).getByRole("link", { name: "Revenir au vote" })).toBeInTheDocument();
-    expect(queryByRole("heading", { name: /Débat/ })).toBeNull();
+    expect(queryByRole("tab", { name: /Débat/ })).toBeNull();
+  });
+
+  it("présente une réunion sans vote, avec vidéo mais sans compte rendu, et la photo d'un participant", () => {
+    const [participant] = reunionDetailExemple.participants;
+    if (!participant) throw new Error("fixture sans participant");
+    const { getByRole, queryByRole, container } = rendre({
+      ...reunionDetailExemple,
+      compteRenduRef: null,
+      compteRenduUrl: null,
+      scrutins: undefined,
+      odjComplet: null,
+      avisCommission: [],
+      nbInterventions: 0,
+      participants: [
+        {
+          ...participant,
+          parlementaire: { ...participant.parlementaire, photoUrl: "https://photo.exemple.test/1" },
+        },
+      ],
+    });
+    // Les participants suffisent à remplir la page, sans onglets.
+    expect(queryByRole("tab")).toBeNull();
+    expect(getByRole("heading", { name: "Participants" })).toBeInTheDocument();
+    expect(container.querySelector("img")).toHaveAttribute("src", "https://photo.exemple.test/1");
+    expect(getByRole("link", { name: /Voir la vidéo/ })).toBeInTheDocument();
+    expect(queryByRole("link", { name: /Compte rendu intégral/ })).toBeNull();
+    expect(queryByRole("term", { name: /Votes/ })).toBeNull();
+  });
+
+  it("une séance sans vote propose de suivre un élu si elle a un débat, pas sinon", () => {
+    const sansVote = { ...seanceExemple, scrutins: [] };
+    const avecDebat = rendre(sansVote);
+    expect(
+      avecDebat.getByRole("heading", { name: "Votre député dans cette séance" }),
+    ).toBeInTheDocument();
+    avecDebat.unmount();
+    const sansDebat = rendre({ ...sansVote, nbInterventions: 0 });
+    expect(sansDebat.queryByRole("searchbox")).toBeNull();
+    expect(sansDebat.getByRole("heading", { name: "Ordre du jour" })).toBeInTheDocument();
+  });
+
+  it("dit que les votes sont ceux de la journée et revient du débat au sommaire", () => {
+    const { getByText, getByRole, visited } = rendre(
+      { ...seanceExemple, votesDuJour: true },
+      { onglet: "debat" },
+    );
+    expect(getByText("Votes de la journée")).toBeInTheDocument();
+    fireEvent.click(getByRole("tab", { name: /Sommaire/ }));
+    expect(visited).toEqual(["/reunions/X?onglet=sommaire"]);
+  });
+
+  it("surligne dans le débat les prises de l'élu retenu sur l'appareil", async () => {
+    const elu = { slug: "dominique-exemple", prenom: "Dominique", nom: "Exemple" };
+    vi.stubGlobal("localStorage", { getItem: () => JSON.stringify(elu) });
+    const { findByText, container } = rendre(seanceExemple, { onglet: "debat" });
+    expect(
+      await findByText("Les prises de parole de Dominique Exemple sont surlignées."),
+    ).toBeInTheDocument();
+    await findByText(/Article 1 · Amendement n° 7/);
+    const surlignees = container.querySelectorAll('[data-suivi="elu"]');
+    expect(surlignees).toHaveLength(1);
+    expect(surlignees[0]).toHaveTextContent("Dominique Exemple");
+    vi.unstubAllGlobals();
   });
 
   it("ignore un vote suivi inconnu de la séance", () => {
@@ -98,13 +162,21 @@ describe("ReunionScreen, cas limites", () => {
 
   it("annonce le chargement du débat et son échec", async () => {
     const enCours = renderScreen(
-      <ReunionScreen uid="R1" initialData={detail({ ...reunionDetailExemple, uid: "R1" })} />,
+      <ReunionScreen
+        uid="R1"
+        params={{ onglet: "debat" }}
+        initialData={detail({ ...reunionDetailExemple, uid: "R1" })}
+      />,
       { routes: { "/agenda/R1/debat": () => new Promise(() => undefined) }, pathname: "/r" },
     );
     expect(enCours.getByText("Chargement du débat…")).toBeInTheDocument();
     enCours.unmount();
     const echec = renderScreen(
-      <ReunionScreen uid="R2" initialData={detail({ ...reunionDetailExemple, uid: "R2" })} />,
+      <ReunionScreen
+        uid="R2"
+        params={{ onglet: "debat" }}
+        initialData={detail({ ...reunionDetailExemple, uid: "R2" })}
+      />,
       { routes: {}, pathname: "/r" },
     );
     expect(await echec.findByText("Le débat n'a pas pu être chargé.")).toBeInTheDocument();

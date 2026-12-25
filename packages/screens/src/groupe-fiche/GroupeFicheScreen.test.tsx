@@ -31,31 +31,25 @@ describe("GroupeFicheScreen", () => {
   });
 
   it("affiche le groupe, ses chiffres, ses votes et ses membres", async () => {
-    const { findByRole, getByRole, getAllByText } = renderScreen(fiche(), {
+    const { findByRole, getByRole } = renderScreen(fiche(), {
       routes,
       pathname: PATH,
     });
     expect(await findByRole("heading", { level: 1 })).toHaveTextContent("GEX");
-    expect(getAllByText("Calculée par CLAIR").length).toBeGreaterThan(0);
     expect(await findByRole("link", { name: /jardins partagés/ })).toHaveAttribute(
       "href",
       "/scrutins/42?chambre=assemblee&session=17",
     );
-    expect(await findByRole("link", { name: "Groupe bis" })).toHaveAttribute(
+    expect(await findByRole("link", { name: /GBIS.*80% d'accord/ })).toHaveAttribute(
       "href",
       "/groupes/assemblee/gbis",
     );
-    expect(
-      await findByRole("heading", { name: "Cohésion du groupe par thème" }),
-    ).toBeInTheDocument();
-    const membres = getByRole("table", { name: /Membres actifs/ });
-    expect(within(membres).getByRole("link", { name: "Camille Exemple" })).toHaveAttribute(
+    expect(await findByRole("heading", { name: "Radar de cohésion" })).toBeInTheDocument();
+    // Photo (ici les initiales, faute de photo) à côté du nom, décorative.
+    const membres = getByRole("region", { name: "Membres du groupe (2)" });
+    expect(within(membres).getByRole("link", { name: /^Camille Exemple/ })).toHaveAttribute(
       "href",
       "/deputes/camille-exemple",
-    );
-    // Photo (ici les initiales, faute de photo) à côté du nom, décorative.
-    expect(within(membres).getByRole("rowheader", { name: /Camille Exemple/ })).toHaveTextContent(
-      /^CECamille Exemple$/,
     );
   });
 
@@ -69,10 +63,10 @@ describe("GroupeFicheScreen", () => {
       />,
       { routes, pathname: PATH },
     );
-    fireEvent.click(
-      await findByRole("button", { name: "Seulement les scrutins demandés par le groupe" }),
-    );
-    fireEvent.click(getByRole("button", { name: /Présence/ }));
+    fireEvent.click(await findByRole("button", { name: "Initiés par le groupe" }));
+    fireEvent.change(getByRole("combobox", { name: "Trier les membres" }), {
+      target: { value: "presence" },
+    });
     expect(visited).toEqual([
       `${PATH}?legislature=17&initie=1`,
       `${PATH}?legislature=17&tri=presence`,
@@ -83,15 +77,15 @@ describe("GroupeFicheScreen", () => {
     const { findByText } = renderScreen(fiche(), {
       routes: {
         ...routes,
-        [`${PATH}/votes`]: { data: { ...votesExemple.data, totalVotes: 0, scrutinsRecents: [] } },
+        [`${PATH}/votes`]: { data: null },
         [`${PATH}/alliances`]: { data: { ...alliancesExemple.data, allies: [] } },
         [`${PATH}/thematiques`]: { data: { ...thematiquesExemple.data, thematiques: [] } },
       },
       pathname: PATH,
     });
-    expect(await findByText("Aucune donnée de vote disponible")).toBeInTheDocument();
-    expect(await findByText("Aucune donnée de proximité disponible")).toBeInTheDocument();
-    expect(await findByText("Aucune donnée thématique disponible")).toBeInTheDocument();
+    expect(await findByText("Aucune donnée de vote disponible.")).toBeInTheDocument();
+    expect(await findByText("Aucune donnée d'alliance disponible.")).toBeInTheDocument();
+    expect(await findByText("Aucune donnée thématique disponible.")).toBeInTheDocument();
   });
 
   it("affiche la page introuvable sur un 404", async () => {

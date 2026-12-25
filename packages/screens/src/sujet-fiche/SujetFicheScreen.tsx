@@ -2,18 +2,11 @@
 
 import { ApiError, useApiQuery } from "@clair/api-client";
 import type { PageMeta, SujetDetail, SujetDossier } from "@clair/data";
-import {
-  Badge,
-  buildHref,
-  Container,
-  ErrorState,
-  LoadingState,
-  PageHeader,
-  StatutBadge,
-  useNavigation,
-} from "@clair/ui";
+import { buildHref, Container, ErrorState, LoadingState, STATUTS, useNavigation } from "@clair/ui";
 import { NotFoundScreen } from "../not-found/NotFoundScreen.tsx";
 import { ContexteGouvernementalBandeau } from "../shared/contexte-gouvernemental/ContexteGouvernemental.tsx";
+import { FilFiche } from "../shared/fiche/FilFiche.tsx";
+import { PetitionsVisant } from "../shared/petitions/PetitionsVisant.tsx";
 import type { ScreenProps } from "../shared/types.ts";
 import { formatDate, statutSujet } from "../sujets-liste/format.ts";
 import { ContexteSujet } from "./ContexteSujet.tsx";
@@ -81,60 +74,67 @@ export const SujetFicheScreen = ({ slug, params, initialData }: SujetFicheScreen
 
   const statut = statutSujet(sujet.status);
   const dates = [
-    sujet.dateDebut ? `Déposé le ${formatDate(sujet.dateDebut)}` : null,
-    sujet.dateDernierVote ? `Dernier vote le ${formatDate(sujet.dateDernierVote)}` : null,
-    statut === "promulgue" && sujet.dateFin ? `Promulgué le ${formatDate(sujet.dateFin)}` : null,
-  ].filter(Boolean);
+    sujet.dateDebut ? { cle: "depot", texte: `Déposé le ${formatDate(sujet.dateDebut)}` } : null,
+    sujet.dateDernierVote
+      ? { cle: "vote", texte: `Dernier vote le ${formatDate(sujet.dateDernierVote)}` }
+      : null,
+    statut === "promulgue" && sujet.dateFin
+      ? { cle: "promulgation", texte: `Promulgué le ${formatDate(sujet.dateFin)}` }
+      : null,
+  ].filter((date) => date !== null);
 
   return (
     <Container className={classes.page}>
-      <PageHeader
-        title={sujet.label}
-        breadcrumb={[
-          { label: "Accueil", href: "/" },
-          { label: "Sujets", href: "/sujets" },
-          { label: sujet.label },
-        ]}
-        badges={
-          <>
-            <StatutBadge statut={statut} />
-            {sujet.category ? <Badge tone="neutre">{sujet.category}</Badge> : null}
-          </>
-        }
-        description={
-          <>
-            {sujet.description ? <p className={classes.lead}>{sujet.description}</p> : null}
-            {dates.length > 0 ? <p className={classes.dates}>{dates.join(" · ")}</p> : null}
-          </>
-        }
-      />
+      <FilFiche parents={[{ label: "Sujets", href: "/sujets" }]} courant={sujet.label} />
+      <header className={classes.entete}>
+        <div className={classes.pastilles}>
+          <span className={classes.statut} data-statut={statut}>
+            {STATUTS[statut].label}
+          </span>
+          {sujet.category ? <span className={classes.categorie}>{sujet.category}</span> : null}
+        </div>
+        <h1 className={classes.titre}>{sujet.label}</h1>
+        {sujet.description ? <p className={classes.description}>{sujet.description}</p> : null}
+        {dates.length > 0 ? (
+          <ul className={classes.dates}>
+            {dates.map(({ cle, texte }) => (
+              <li key={cle} data-date={cle}>
+                {texte}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </header>
 
-      <div className={classes.content}>
-        <ContexteGouvernementalBandeau contexte={sujet.gouvernement} />
-        <ParcoursSujet slug={slug} sujet={sujet} dossiers={dossiers} />
-        <ContexteSujet sujet={sujet} dossiers={dossiers} />
-        <RessourcesSujet slug={slug} liens={sujet.liens} />
+      <ContexteGouvernementalBandeau contexte={sujet.gouvernement} />
+      <PetitionsVisant petitions={sujet.petitionsVisant} />
+      <ParcoursSujet slug={slug} sujet={sujet} dossiers={dossiers} />
+      <ContexteSujet sujet={sujet} dossiers={dossiers} />
+      <RessourcesSujet slug={slug} liens={sujet.liens} />
 
-        <div className={classes.dashboard}>
-          <div className={classes.stack}>
-            <DossiersSujet dossiers={dossiers} />
-            <DocumentsLies slug={slug} />
-            <ScrutinsSujet
-              slug={slug}
-              totalSujet={sujet.scrutinCount}
-              chambre={etat.chambre}
-              nature={etat.nature}
-              page={etat.page}
-              hrefFor={(filtres) => hrefPour(filtres)}
-              navigate={navigate}
-            />
-          </div>
+      <div className={classes.tableau}>
+        <div className={classes.dossiers}>
+          <DossiersSujet dossiers={dossiers} />
+          <DocumentsLies slug={slug} />
+        </div>
+        <div className={classes.groupes}>
           <StatsGroupes
             slug={slug}
             dossiers={dossiers}
             chambre={etat.groupes}
             tri={etat.tri}
             onChange={(choix) => navigate(hrefPour(choix))}
+          />
+        </div>
+        <div className={classes.scrutins}>
+          <ScrutinsSujet
+            slug={slug}
+            totalSujet={sujet.scrutinCount}
+            chambre={etat.chambre}
+            nature={etat.nature}
+            page={etat.page}
+            hrefFor={(filtres) => hrefPour(filtres)}
+            navigate={navigate}
           />
         </div>
       </div>

@@ -31,7 +31,7 @@ type DemoState = { q: string; chambre: ChambreSwitchValue; groupes: string[]; tr
 
 /**
  * Écran d'exemple : l'état des filtres vivrait dans l'URL ; ici, un état local en tient lieu.
- * Les pastilles sont dérivées de cet état.
+ * Les filtres actifs sont dérivés de cet état.
  */
 const Demo = ({
   initial,
@@ -105,7 +105,7 @@ const meta = {
     children: { description: "Filtres de la liste.", table: { category: "Contenu" } },
     search: { description: "Recherche, toujours visible.", table: { category: "Contenu" } },
     activeFilters: {
-      description: "Filtres actifs en pastilles retirables.",
+      description: "Filtres actifs, retirables un par un au clavier et au lecteur d'écran.",
       table: { category: "Valeur" },
     },
     activeCount: { description: "Nombre de filtres actifs.", table: { category: "Valeur" } },
@@ -114,13 +114,13 @@ const meta = {
       description: "Résumé des choix en cours, à côté du bouton du tiroir sur mobile.",
       table: { category: "Contenu" },
     },
-    onReset: { description: "Réinitialise les filtres.", table: { category: "Événements" } },
+    onReset: { description: "Efface les filtres.", table: { category: "Événements" } },
   },
   parameters: {
     docs: {
       description: {
         component:
-          "Barre de filtres : recherche, filtres en ligne (tiroir sur mobile), pastilles retirables, compteur et réinitialisation. Remplace `components/FilterBar.tsx` de apps/web.",
+          "Barre de filtres : recherche, filtres en ligne (tiroir sur mobile), compteur et « Effacer ». Remplace `components/FilterBar.tsx` de apps/web.",
       },
     },
   },
@@ -131,7 +131,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Defaut: Story = {};
 
-/** Filtres actifs : pastilles retirables et réinitialisation. */
+/** Filtres actifs : « Effacer », et liste retirable affichée au focus clavier. */
 export const FiltresActifs: Story = {
   render: (args) => <Demo initial={actifs} onReset={args.onReset} />,
   play: async ({ args, canvasElement }) => {
@@ -140,7 +140,7 @@ export const FiltresActifs: Story = {
     await expect(
       canvas.queryByRole("button", { name: "Retirer le filtre Groupe : SOC" }),
     ).toBeNull();
-    await userEvent.click(canvas.getByRole("button", { name: "Réinitialiser" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Effacer" }));
     await expect(args.onReset).toHaveBeenCalled();
     await expect(canvas.queryByRole("list", { name: "Filtres actifs" })).toBeNull();
   },
@@ -156,7 +156,7 @@ export const Mobile: Story = {
     await userEvent.click(toggle);
     const body = within(canvasElement.ownerDocument.body);
     await waitFor(() => expect(body.getByRole("dialog", { name: "Filtres" })).toBeVisible());
-    await expect(body.getByRole("button", { name: "Afficher les résultats" })).toBeVisible();
+    await expect(body.getByRole("button", { name: "Appliquer" })).toBeVisible();
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(toggle).toHaveFocus());

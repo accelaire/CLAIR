@@ -25,16 +25,14 @@ const anonyme: PriseDeParoleReunion = {
 
 describe("PriseDeParole", () => {
   it("présente un orateur non identifié, son groupe, sa qualité et la source", () => {
-    const { getByRole, getByText } = renderScreen(<PriseDeParole prise={anonyme} />);
+    const { getByRole, getByText, queryByRole } = renderScreen(<PriseDeParole prise={anonyme} />);
     expect(
       getByRole("article", { name: "Prise de parole de Orateur non identifié" }),
     ).toBeInTheDocument();
     expect(getByText("GRP")).toBeInTheDocument();
     expect(getByText("Rapporteur")).toBeInTheDocument();
-    expect(getByRole("link", { name: /Compte rendu officiel/ })).toHaveAttribute(
-      "href",
-      "https://compte-rendu.exemple.test/1",
-    );
+    // Texte entier : rien à déplier.
+    expect(queryByRole("button")).toBeNull();
     expect(getByRole("article")).not.toHaveTextContent("…");
   });
 
@@ -45,16 +43,34 @@ describe("PriseDeParole", () => {
     expect(getByText("Alex Modèle")).toBeInTheDocument();
   });
 
-  it("dit que la suite n'a pas pu être chargée", async () => {
-    const { getByRole, findByText } = renderScreen(
-      <PriseDeParole prise={{ ...anonyme, hasMore: true, sourceUrl: null }} />,
+  it("garde l'extrait et mène au compte rendu quand la suite n'a pas pu être chargée", async () => {
+    const { getByRole, findByRole } = renderScreen(
+      <PriseDeParole prise={{ ...anonyme, contenu: "Début du propos", hasMore: true }} />,
       {
         routes: {
           "/scrutins/interventions/anonyme": () => Promise.reject(new ApiError(500, "x")),
         },
       },
     );
-    fireEvent.click(getByRole("button", { name: "Lire la suite" }));
-    expect(await findByText("La suite n'a pas pu être chargée.")).toBeInTheDocument();
+    fireEvent.click(getByRole("button", { name: "Voir plus" }));
+    expect(await findByRole("button", { name: "Voir moins" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    expect(getByRole("article")).toHaveTextContent("Début du propos…");
+    expect(getByRole("link", { name: /Voir sur/ })).toHaveAttribute(
+      "href",
+      "https://compte-rendu.exemple.test/1",
+    );
+  });
+
+  it("nomme la présidence à son arrivée, puis la dit seulement aux lecteurs d'écran", () => {
+    const presidence = { ...anonyme, estPresidence: true, orateurNom: "Modèle" };
+    const arrivee = renderScreen(<PriseDeParole prise={presidence} />);
+    expect(arrivee.getByText("Modèle")).toBeInTheDocument();
+    arrivee.unmount();
+    const suite = renderScreen(<PriseDeParole prise={presidence} nommer={false} />);
+    expect(suite.queryByText("Modèle")).toBeNull();
+    expect(suite.getByText("Présidence :")).toHaveClass("clair-visually-hidden");
   });
 });

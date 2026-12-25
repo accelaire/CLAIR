@@ -8,30 +8,36 @@ import {
 } from "./params.ts";
 
 describe("paramètres de la recherche", () => {
-  it("lit le terme, la catégorie et les anciens dans l'URL", () => {
-    expect(parseRechercheParams({ q: " Paris ", type: "deputes", anciens: "1" })).toEqual({
+  it("lit le terme, la catégorie et le rôle dans l'URL", () => {
+    expect(parseRechercheParams({ q: " Paris ", type: "personnes", role: "senateurs" })).toEqual({
       q: "Paris",
-      type: "deputes",
-      anciens: true,
+      type: "personnes",
+      role: "senateurs",
     });
-    expect(parseRechercheParams()).toEqual({ q: "", type: "all", anciens: false });
-    expect(parseRechercheParams({ type: "inconnu", anciens: "oui" })).toEqual({
-      q: "",
-      type: "all",
-      anciens: false,
+    const defaut = { q: "", type: "all", role: null };
+    expect(parseRechercheParams()).toEqual(defaut);
+    expect(parseRechercheParams({ type: "inconnu", role: "deputes" })).toEqual(defaut);
+    expect(parseRechercheParams({ type: "personnes", role: "inconnu" }).role).toBeNull();
+  });
+
+  it("lit encore les catégories d'avant", () => {
+    expect(parseRechercheParams({ q: "eau", type: "deputes" })).toEqual({
+      q: "eau",
+      type: "personnes",
+      role: "deputes",
     });
   });
 
   it("omet les valeurs par défaut", () => {
-    expect(rechercheParamsOf({ q: "", type: "all", anciens: false })).toEqual({
-      q: undefined,
-      type: undefined,
-      anciens: undefined,
-    });
-    expect(rechercheParamsOf({ q: "eau", type: "sujets", anciens: true })).toEqual({
+    expect(rechercheParamsOf({ q: "", type: "all", role: null })).toEqual({});
+    expect(rechercheParamsOf({ q: "eau", type: "sujets", role: "deputes" })).toEqual({
       q: "eau",
       type: "sujets",
-      anciens: "1",
+    });
+    expect(rechercheParamsOf({ q: "eau", type: "personnes", role: "deputes" })).toEqual({
+      q: "eau",
+      type: "personnes",
+      role: "deputes",
     });
   });
 
@@ -46,17 +52,15 @@ describe("paramètres de la recherche", () => {
   });
 
   it("interroge toutes les catégories, ou une seule paginée", () => {
-    expect(searchQueryOf({ q: "eau", type: "all", anciens: false })).toEqual({
-      q: "eau",
-      type: "all",
-      inclureAnciens: "false",
-    });
-    expect(searchQueryOf({ q: "eau", type: "dossiers", anciens: true }, 2)).toEqual({
+    expect(searchQueryOf({ q: "eau", type: "all", role: null })).toEqual({ q: "eau", type: "all" });
+    expect(searchQueryOf({ q: "eau", type: "dossiers", role: null }, 2)).toEqual({
       q: "eau",
       type: "dossiers",
       limit: 30,
       page: 2,
-      inclureAnciens: "true",
+    });
+    expect(searchQueryOf({ q: "eau", type: "personnes", role: "gouvernement" })).toMatchObject({
+      role: "gouvernement",
     });
   });
 });

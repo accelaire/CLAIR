@@ -44,7 +44,7 @@ export const NuageActivite = ({
   const y = (valeur: number) => hauteurUtile - (valeur / maxY) * hauteurUtile;
 
   return (
-    <div className={classes.pile}>
+    <div className={classes.pile} data-serre>
       <svg
         viewBox={`0 0 ${LARGEUR} ${HAUTEUR}`}
         className={classes.nuage}

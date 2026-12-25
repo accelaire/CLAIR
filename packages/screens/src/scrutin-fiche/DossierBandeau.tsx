@@ -1,14 +1,19 @@
+"use client";
+
 import type { DossierDuScrutin } from "@clair/data";
-import { Badge, Card, formatDossierTitre, Link, parseStatut, StatutBadge } from "@clair/ui";
+import { formatDossierTitre, useNavigation } from "@clair/ui";
+import { ArrowRight, ExternalLink, Layers } from "lucide-react";
+import { EtatDossier } from "../shared/fiche/EtatDossier.tsx";
 import { pluriel } from "../shared/scrutins.ts";
-import classes from "./ScrutinFicheScreen.module.css";
+import classes from "./DossierBandeau.module.css";
 
 /**
  * Dossier législatif du scrutin, annoncé avant tout le reste : un vote n'a de sens que replacé
- * dans le texte qu'il fait avancer. Les sources officielles sont proposées à côté.
+ * dans le texte qu'il fait avancer. Tout le bandeau mène au dossier ; les sources officielles sont
+ * proposées en dessous.
  */
 export const DossierBandeau = ({ dossier }: { dossier: DossierDuScrutin }) => {
-  const statut = parseStatut(dossier.etat);
+  const { Link } = useNavigation();
   const nbScrutins = dossier._count?.scrutins ?? 0;
   const nbAmendements = dossier._count?.amendements ?? 0;
   const sources = [
@@ -19,42 +24,48 @@ export const DossierBandeau = ({ dossier }: { dossier: DossierDuScrutin }) => {
 
   return (
     <section className={classes.bandeau} aria-labelledby="dossier-du-scrutin">
-      <p id="dossier-du-scrutin" className={classes.bandeauTitre}>
-        Étape d'un dossier législatif
-      </p>
-      <Card
-        as="div"
-        titleAs="h2"
-        href={`/dossiers/${encodeURIComponent(dossier.uid)}`}
-        title={formatDossierTitre(dossier.titre, dossier.procedureLibelle)}
-        eyebrow={
-          statut ? (
-            <StatutBadge statut={statut} size="sm" />
-          ) : dossier.etat ? (
-            <Badge tone="neutre" size="sm">
-              {dossier.etat}
-            </Badge>
-          ) : undefined
-        }
-      >
-        <p className={classes.bandeauMeta}>
-          {dossier.loiNumero ? <span>Loi n° {dossier.loiNumero}</span> : null}
-          {nbScrutins > 0 ? <span>{pluriel(nbScrutins, "scrutin")}</span> : null}
-          {nbAmendements > 0 ? <span>{pluriel(nbAmendements, "amendement")}</span> : null}
-        </p>
-      </Card>
+      <div className={classes.dossier}>
+        <Layers className={classes.icone} aria-hidden="true" />
+        <div className={classes.corps}>
+          <p id="dossier-du-scrutin" className={classes.surtitre}>
+            Étape d'un dossier législatif
+          </p>
+          <h2 className={classes.titre}>
+            <Link
+              href={`/dossiers/${encodeURIComponent(dossier.uid)}`}
+              className={classes.lienDossier}
+            >
+              {formatDossierTitre(dossier.titre, dossier.procedureLibelle)}
+            </Link>
+          </h2>
+          <div className={classes.bas}>
+            <p className={classes.meta}>
+              {dossier.etat ? <EtatDossier etat={dossier.etat} /> : null}
+              {dossier.loiNumero ? (
+                <span className={classes.loi}>Loi n°{dossier.loiNumero}</span>
+              ) : null}
+              {nbAmendements > 0 ? <span>{pluriel(nbAmendements, "amendement")}</span> : null}
+            </p>
+            <p className={classes.suite}>
+              {nbScrutins > 1
+                ? `Voir les ${nbScrutins.toLocaleString("fr-FR")} votes de ce dossier`
+                : "Voir le parcours de ce texte"}
+              <ArrowRight aria-hidden="true" />
+            </p>
+          </div>
+        </div>
+      </div>
       {sources.length > 0 ? (
-        <p className={classes.mention}>
-          Sources officielles :{" "}
-          {sources.map((source, index) => (
-            <span key={source.label}>
-              {index > 0 ? " · " : null}
-              <Link href={source.url} external>
-                {source.label}
-              </Link>
-            </span>
+        <div className={classes.sources}>
+          <span>Sources officielles</span>
+          {sources.map((source) => (
+            <a key={source.label} href={source.url} target="_blank" rel="noopener noreferrer">
+              <ExternalLink aria-hidden="true" />
+              {source.label}
+              <span className="clair-visually-hidden"> (nouvelle fenêtre)</span>
+            </a>
           ))}
-        </p>
+        </div>
       ) : null}
     </section>
   );

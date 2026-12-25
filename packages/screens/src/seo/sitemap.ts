@@ -44,6 +44,8 @@ export type DonneesPlan = {
   lobbyistes: { id: string; updatedAt?: string }[];
   dossiers: { uid: string; dateDepot?: string }[];
   sujets: { slug: string; updatedAt?: string }[];
+  /** Pétitions suivies seulement (les autres ne sont pas indexées) ; absentes d'une API antérieure. */
+  petitions?: { chambre: string; numero: number; updatedAt?: string }[];
 };
 
 export type GroupePlan = { slug: string; chambre: string; updatedAt?: string };
@@ -139,6 +141,8 @@ export type EntreesPlan = {
   elusProvisoires: string[];
   /** Slugs des gouvernements (`/gouvernements`) ; absents si la liste n'a pas pu être lue. */
   gouvernements?: string[];
+  /** Slugs des membres du Gouvernement sans fiche d'élu : les autres y sont redirigés. */
+  ministres?: string[];
   /** Horodatage de repli pour la dernière ingestion (maintenant). */
   maintenant: string;
 };
@@ -150,6 +154,7 @@ export const construirePlanDuSite = ({
   groupes,
   elusProvisoires,
   gouvernements = [],
+  ministres = [],
   maintenant,
 }: EntreesPlan): EntreePlan[] => {
   const url = (chemin: string) => `${base}${chemin}`;
@@ -178,6 +183,8 @@ export const construirePlanDuSite = ({
     liste("/lobbying/actions", "weekly", 0.7),
     liste("/groupes", "weekly", 0.8),
     liste("/gouvernements", "weekly", 0.8),
+    liste("/gouvernements/membres", "weekly", 0.7),
+    outil("/gouvernements/comparer", "weekly", 0.6),
     outil("/recherche", "weekly", 0.7),
     outil("/explorateur", "weekly", 0.7),
     liste("/senatoriales-2026", "daily", 0.9),
@@ -199,6 +206,7 @@ export const construirePlanDuSite = ({
     outil("/senateurs/comparer", "weekly", 0.6),
     liste("/dossiers", "daily", 0.9),
     liste("/sujets", "weekly", 0.8),
+    liste("/petitions", "weekly", 0.7),
     // Textes rédigés à la main : sans date, faute d'une date de mise à jour fiable.
     ...CHEMINS_EDITORIAUX.map((chemin) => outil(chemin, "monthly", 0.5)),
   ];
@@ -268,6 +276,14 @@ export const construirePlanDuSite = ({
         priority: 0.7,
       }),
     ),
+    // Sans date non plus, pour la même raison.
+    ...ministres.map(
+      (slug): EntreePlan => ({
+        url: url(`/gouvernements/membres/${slug}`),
+        changeFrequency: "monthly",
+        priority: 0.5,
+      }),
+    ),
     ...data.dossiers.map(
       (d): EntreePlan => ({
         url: url(`/dossiers/${d.uid}`),
@@ -282,6 +298,14 @@ export const construirePlanDuSite = ({
         ...(s.updatedAt ? { lastModified: s.updatedAt } : {}),
         changeFrequency: "weekly",
         priority: 0.7,
+      }),
+    ),
+    ...(data.petitions ?? []).map(
+      (p): EntreePlan => ({
+        url: url(`/petitions/${p.chambre}/${p.numero}`),
+        ...(p.updatedAt ? { lastModified: p.updatedAt } : {}),
+        changeFrequency: "weekly",
+        priority: 0.6,
       }),
     ),
   ].map((entree) => ({ ...entree, url: echapperUrlXml(entree.url) }));

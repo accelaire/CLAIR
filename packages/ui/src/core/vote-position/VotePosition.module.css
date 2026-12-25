@@ -3,7 +3,7 @@
   align-items: center;
   gap: var(--clair-espacement-1v);
   border-radius: var(--clair-rayon-pilule);
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
 }
 
@@ -14,7 +14,7 @@
 }
 
 .badge[data-size="sm"] {
-  padding: 0 var(--clair-espacement-2v);
+  padding: 2px calc(var(--clair-espacement-1v) * 2.5);
   font-size: var(--clair-texte-xs-taille);
   line-height: var(--clair-texte-xs-interligne);
 }

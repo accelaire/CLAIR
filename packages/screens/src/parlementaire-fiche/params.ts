@@ -1,11 +1,14 @@
-import type { Chambre } from "@clair/data";
+import type { Chambre, ListesFiche } from "@clair/data";
 import { asString, type QueryParams } from "@clair/ui";
 
 export const ONGLETS = [
   "votes",
-  "amendements",
   "interventions",
-  "mandats",
+  "amendements",
+  "questions",
+  "questions-recues",
+  "auditions",
+  "application",
   "declarations",
 ] as const;
 
@@ -14,10 +17,26 @@ export type OngletFiche = (typeof ONGLETS)[number];
 const estOnglet = (valeur: string): valeur is OngletFiche =>
   ONGLETS.some((onglet) => onglet === valeur);
 
+export type VueFiche = "dossier" | "chrono";
+
+/** Un élu cosigne parfois des milliers d'amendements de son groupe : ils se lisent à part. */
+export type RoleAmendement = "depose" | "cosigne";
+
+const roleDe = (valeur: string): RoleAmendement | "" =>
+  valeur === "depose" || valeur === "cosigne" ? valeur : "";
+
+/** Rôle ouvert par défaut : les déposés, sauf pour qui n'a fait que cosigner. */
+export const roleParDefaut = (listes: ListesFiche | undefined): RoleAmendement =>
+  listes?.amendementsDeposes === 0 && listes.amendements > 0 ? "cosigne" : "depose";
+
 /** État de la fiche, lu dans l'URL. */
 export type ParlementaireFicheFiltres = {
   /** `onglet` ; `votes` par défaut. */
   onglet: OngletFiche;
+  /** `vue` : votes et amendements rangés par dossier (par défaut) ou en liste chronologique. */
+  vue: VueFiche;
+  /** `role` : amendements déposés ou cosignés ; vide : le rôle par défaut de la fiche. */
+  role: RoleAmendement | "";
   /** `page` de la liste de l'onglet, à partir de 1. */
   page: number;
   /** `dateFrom` et `dateTo` (AAAA-MM-JJ), comme apps/web. */
@@ -68,6 +87,8 @@ export const parseParlementaireFicheParams = (params: QueryParams): Parlementair
   const onglet = asString(params.onglet);
   return {
     onglet: estOnglet(onglet) ? onglet : "votes",
+    vue: asString(params.vue) === "chrono" ? "chrono" : "dossier",
+    role: roleDe(asString(params.role)),
     page: pageDe(asString(params.page)),
     dateFrom: dateDe(asString(params.dateFrom)),
     dateTo: dateDe(asString(params.dateTo)),
@@ -84,6 +105,8 @@ export const parlementaireFicheParamsOf = (
 ): Record<string, string> => {
   const params: Record<string, string> = {};
   if (filtres.onglet !== "votes") params.onglet = filtres.onglet;
+  if (filtres.vue === "chrono") params.vue = "chrono";
+  if (filtres.role) params.role = filtres.role;
   if (filtres.page > 1) params.page = String(filtres.page);
   if (filtres.dateFrom) params.dateFrom = filtres.dateFrom;
   if (filtres.dateTo) params.dateTo = filtres.dateTo;
@@ -107,8 +130,8 @@ const periodeOf = (filtres: ParlementaireFicheFiltres) => {
 export const FICHE_QUERY = { include: "stats" } as const;
 
 /**
- * Requête des votes. Partagée par la route (chargement serveur de l'onglet par défaut) et
- * l'écran : même clé de cache.
+ * Requête des votes, par dossier ou en liste. Partagée par la route (chargement serveur de
+ * l'onglet par défaut) et l'écran : même clé de cache.
  */
 export const votesQueryOf = (filtres: ParlementaireFicheFiltres): Record<string, string> => ({
   page: String(filtres.page),
@@ -117,10 +140,12 @@ export const votesQueryOf = (filtres: ParlementaireFicheFiltres): Record<string,
   ...(filtres.dissidents ? { dissidentOnly: "true" } : {}),
 });
 
+/** Requête des amendements ; `role` y est résolu (`roleParDefaut`). */
 export const amendementsQueryOf = (filtres: ParlementaireFicheFiltres): Record<string, string> => ({
   page: String(filtres.page),
   limit: "20",
   ...periodeOf(filtres),
+  ...(filtres.role ? { role: filtres.role } : {}),
   ...(filtres.votesPublics ? { votedOnly: "true" } : {}),
 });
 

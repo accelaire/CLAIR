@@ -1,14 +1,17 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
+import { mesuresDuDossierExemple } from "../shared/application-lois/fixtures.ts";
 import { contexteGouvernementalExemple } from "../shared/contexte-gouvernemental/fixtures.ts";
 import { enErreur, jamais, parametresEcran } from "../story-utils.ts";
 import { DossierFicheScreen } from "./DossierFicheScreen.tsx";
 import {
   amendementExemple,
   dossierDetailExemple,
+  dossierLoiExemple,
   etapeExemple,
   page,
   scrutinExemple,
+  sousAmendementExemple,
 } from "./fixtures.ts";
 
 const PATH = "/dossiers/DLEXEMPLE1";
@@ -30,7 +33,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Route `/dossiers/[uid]`. Titre, résumé généré par IA (signalé), commission, contexte gouvernemental, puis trois onglets dans l'URL : parcours (votes de chaque étape repliés), amendements et scrutins. Données fictives.",
+          "Route `/dossiers/[uid]`. Titre, résumé généré par IA (signalé), commission, contexte gouvernemental, pétitions, loi et son application, textes repris, puis quatre onglets dans l'URL : parcours (votes de chaque étape repliés), amendements, scrutins et mesures d'application de la loi. Données fictives.",
       },
     },
   },
@@ -73,9 +76,7 @@ export const Amendements: Story = {
   args: { params: { tab: "amendements" } },
   play: async ({ canvasElement }) => {
     const ecran = within(canvasElement);
-    await expect(
-      await ecran.findByRole("heading", { name: "Amendement n° 7" }),
-    ).toBeInTheDocument();
+    await expect(await ecran.findByRole("heading", { name: "Amendement n°7" })).toBeInTheDocument();
     await userEvent.selectOptions(
       await ecran.findByLabelText("Groupe de l'auteur"),
       "groupe-exemple",
@@ -97,7 +98,7 @@ export const Scrutins: Story = {
   },
 };
 
-/** Scrutins filtrables par objet du vote : puces avec décompte (liste déroulante sur mobile). */
+/** Scrutins filtrables par objet du vote : boutons avec décompte, sur une rangée défilante sur mobile. */
 export const ScrutinsParObjet: Story = {
   args: { params: { tab: "scrutins" } },
   globals: { viewport: { value: "xl" } },
@@ -114,7 +115,7 @@ export const ScrutinsParObjet: Story = {
     const puces = await ecran.findByRole("group", { name: "Filtrer par objet du vote" });
     const tous = within(puces).getByRole("button", { name: /^Tous les votes/ });
     await expect(tous).toHaveAttribute("aria-pressed", "true");
-    await expect(tous).toHaveTextContent(/Tous les votes\s*\(1\)/);
+    await expect(tous).toHaveTextContent(/Tous les votes\s*1/);
     await expect(within(puces).getByRole("button", { name: /^Article/ })).toHaveAttribute(
       "aria-pressed",
       "false",
@@ -132,6 +133,44 @@ export const AvecGouvernement: Story = {
     await expect(
       await within(canvasElement).findByRole("region", { name: "Le Gouvernement et ce texte" }),
     ).toBeInTheDocument();
+  },
+};
+
+/** Loi promulguée : pétitions, application de la loi, textes repris et onglet « Application ». */
+export const LoiEtApplication: Story = {
+  args: { params: { tab: "application" } },
+  parameters: parametresEcran(PATH, {
+    ...routes,
+    [PATH]: dossierLoiExemple,
+    [`${PATH}/application`]: mesuresDuDossierExemple,
+  }),
+  play: async ({ canvasElement }) => {
+    const ecran = within(canvasElement);
+    await expect(
+      await ecran.findByRole("tab", { name: /Application/, selected: true }),
+    ).toBeInTheDocument();
+    await expect(await ecran.findByText(/Hauteur des bancs publics/)).toBeInTheDocument();
+    await userEvent.click(ecran.getByRole("button", { name: "Voir les 2 autres" }));
+    await expect(ecran.getByRole("button", { name: "Voir moins" })).toBeInTheDocument();
+  },
+};
+
+/** Les sous-amendements se lisent sous leur parent, dépliés d'un clic. */
+export const SousAmendements: Story = {
+  args: { params: { tab: "amendements", voted: "true" } },
+  parameters: parametresEcran(PATH, {
+    ...routes,
+    [`${PATH}/amendements`]: page([
+      { ...amendementExemple, sousAmendementsCount: 1 },
+      sousAmendementExemple,
+    ]),
+  }),
+  play: async ({ canvasElement }) => {
+    const ecran = within(canvasElement);
+    const pastille = await ecran.findByRole("button", { name: "1 sous-amendement" });
+    await userEvent.click(pastille);
+    await expect(pastille).toHaveAttribute("aria-expanded", "true");
+    await expect(await ecran.findByRole("link", { name: /n°8/ })).toBeInTheDocument();
   },
 };
 

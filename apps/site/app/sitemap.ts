@@ -82,8 +82,14 @@ const slugDe = (valeur: unknown) =>
     ? [valeur.slug]
     : [];
 
+/** Un membre du Gouvernement qui a une fiche d'élu y est redirigé : pas d'adresse à lui. */
+const sansFiche = (valeur: unknown) =>
+  typeof valeur === "object" &&
+  valeur !== null &&
+  !("parlementaire" in valeur && valeur.parlementaire);
+
 const sitemap = async (): Promise<MetadataRoute.Sitemap> => {
-  const [data, groupes, elusProvisoires, gouvernements] = await Promise.all([
+  const [data, groupes, elusProvisoires, gouvernements, ministres] = await Promise.all([
     chargerDonnees(),
     // Les groupes de la période courante, par leur liste publique (logique non dupliquée).
     facultatif("/groupes", { page: "1", limit: "100" }, (corps) =>
@@ -91,8 +97,11 @@ const sitemap = async (): Promise<MetadataRoute.Sitemap> => {
     ),
     // Élus du 27 septembre 2026 dont la fiche du Sénat n'existe pas encore.
     facultatif("/senatoriales/2026/elus", {}, (corps) => donneesDe(corps).flatMap(slugDe)),
-    // Les gouvernements depuis 2007, par leur liste publique (une vingtaine d'entrées).
+    // Les gouvernements depuis 1959, par leur liste publique (une cinquantaine d'entrées).
     facultatif("/gouvernements", {}, (corps) => donneesDe(corps).flatMap(slugDe)),
+    facultatif("/gouvernements/membres", {}, (corps) =>
+      donneesDe(corps).filter(sansFiche).flatMap(slugDe),
+    ),
   ]);
   return construirePlanDuSite({
     base: SITE_URL,
@@ -100,6 +109,7 @@ const sitemap = async (): Promise<MetadataRoute.Sitemap> => {
     groupes,
     elusProvisoires,
     gouvernements,
+    ministres,
     maintenant: new Date().toISOString(),
   });
 };

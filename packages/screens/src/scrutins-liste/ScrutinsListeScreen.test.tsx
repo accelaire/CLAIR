@@ -28,24 +28,25 @@ describe("ScrutinsListeScreen", () => {
       },
       pathname: "/scrutins",
     });
-    const lien = await findByRole("link", { name: /L'amendement d'exemple n° 3/ });
+    const lien = await findByRole("link", { name: /l'amendement d'exemple n° 3/ });
     expect(lien).toHaveAttribute("href", "/scrutins/12?chambre=senat&session=2025");
     expect(getByRole("heading", { level: 1 })).toHaveTextContent("Scrutins");
     expect(getByRole("link", { name: "Page 2" })).toHaveAttribute("href", "/scrutins?page=2");
   });
 
-  it("garde les filtres dans les liens de pagination", async () => {
-    const { findByRole } = renderScreen(
+  it("garde les filtres dans le lien vers la suite, sans liens de pages", async () => {
+    const { findByRole, queryByRole } = renderScreen(
       <ScrutinsListeScreen params={{ chambre: "senat", tag: "europe" }} />,
       {
         routes: { ...routesDeBase, "/scrutins": pageScrutins(scrutinsExemples, { totalPages: 2 }) },
         pathname: "/scrutins",
       },
     );
-    expect(await findByRole("link", { name: "Page 2" })).toHaveAttribute(
+    expect(await findByRole("link", { name: "Page suivante" })).toHaveAttribute(
       "href",
       "/scrutins?chambre=senat&tag=europe&page=2",
     );
+    expect(queryByRole("link", { name: "Page 2" })).toBeNull();
   });
 
   it("propose d'effacer les filtres quand rien ne correspond", async () => {

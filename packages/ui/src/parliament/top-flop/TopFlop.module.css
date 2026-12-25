@@ -1,15 +1,15 @@
 .topFlop {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--clair-espacement-3v);
+  position: relative;
   color: var(--clair-texte-defaut);
 }
 
 .columns {
   display: grid;
   gap: var(--clair-espacement-6v);
-  width: 100%;
+}
+
+.columns > * {
+  min-width: 0;
 }
 
 @media (min-width: 1024px) {
@@ -18,24 +18,39 @@
   }
 }
 
-.column {
+.columns > [data-variant="top"] {
+  --liste-couleur: var(--clair-question-repondue);
+  --liste-fond: var(--clair-petition-ouverte-fond);
+  --liste-valeur: var(--clair-question-repondue);
+}
+
+.columns > [data-variant="flop"] {
+  --liste-couleur: var(--clair-statut-erreur);
+  --liste-fond: var(--clair-statut-erreur-fond);
+  --liste-valeur: var(--clair-decompte-contre);
+}
+
+.header {
   display: flex;
-  flex-direction: column;
-  gap: var(--clair-espacement-3v);
-  min-width: 0;
+  align-items: center;
+  gap: var(--clair-espacement-2v);
+  margin-bottom: var(--clair-espacement-3v);
+}
+
+.icon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  color: var(--liste-valeur);
 }
 
 .title {
+  flex: 1;
   margin: 0;
   font-size: var(--clair-texte-h6-taille);
   line-height: var(--clair-texte-h6-interligne);
   font-weight: var(--clair-texte-h6-graisse);
   color: var(--clair-texte-titre);
-}
-
-.criterion {
-  font-weight: 400;
-  color: var(--clair-texte-mention);
 }
 
 .list {
@@ -48,6 +63,7 @@
 }
 
 .item {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--clair-espacement-3v);
@@ -55,6 +71,14 @@
   border: var(--clair-trait-defaut);
   border-radius: var(--clair-rayon-lg);
   background: var(--clair-fond-surface);
+  transition:
+    border-color 150ms,
+    box-shadow 150ms;
+}
+
+.item:hover:has(.link) {
+  border-color: color-mix(in srgb, var(--clair-fond-action) 30%, transparent);
+  box-shadow: var(--clair-ombre-md);
 }
 
 .rank {
@@ -62,19 +86,45 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  min-width: var(--clair-espacement-8v);
-  height: var(--clair-espacement-8v);
+  width: 28px;
+  height: 28px;
+  border-radius: var(--clair-rayon-pilule);
+  background: var(--liste-fond);
+  color: var(--liste-couleur);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  font-weight: 700;
+}
+
+.photo {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  width: var(--clair-espacement-10v);
+  height: var(--clair-espacement-10v);
   border-radius: var(--clair-rayon-pilule);
   background: var(--clair-fond-neutre);
-  font-size: var(--clair-texte-sm-taille);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  color: var(--clair-texte-mention);
+}
+
+.photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photo svg {
+  width: 20px;
+  height: 20px;
 }
 
 .identity {
   display: flex;
   flex: 1;
   flex-direction: column;
+  gap: 2px;
   min-width: 0;
 }
 
@@ -82,23 +132,70 @@
   overflow: hidden;
   font-size: var(--clair-texte-sm-taille);
   line-height: var(--clair-texte-sm-interligne);
-  font-weight: 600;
+  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.name .link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.item:hover .link {
+  color: var(--clair-texte-action);
+}
+
+/* Le lien couvre toute la carte. */
+.link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--clair-rayon-lg);
+}
+
+/* L'anneau de focus entoure la carte. */
+.name .link:focus-visible {
+  outline: none;
+}
+
+.item:has(.link:focus-visible) {
+  outline: var(--clair-focus-contour);
+  outline-offset: var(--clair-focus-decalage);
+}
+
 .detail {
-  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--clair-espacement-3v) / 2);
+  min-width: 0;
   font-size: var(--clair-texte-xs-taille);
   line-height: var(--clair-texte-xs-interligne);
   color: var(--clair-texte-mention);
+}
+
+.detailTexte {
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.pastille {
+  flex-shrink: 0;
+  width: var(--clair-espacement-2v);
+  height: var(--clair-espacement-2v);
+  border-radius: var(--clair-rayon-pilule);
+  background: var(--groupe-couleur);
 }
 
 .value {
   flex-shrink: 0;
   font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  color: var(--liste-valeur);
+}
+
+.provenance {
+  margin-top: var(--clair-espacement-3v);
 }

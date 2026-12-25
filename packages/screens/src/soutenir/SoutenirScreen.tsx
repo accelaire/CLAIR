@@ -1,18 +1,7 @@
-import {
-  Badge,
-  Button,
-  Card,
-  Container,
-  Faq,
-  GithubIcon,
-  Link,
-  PageHeader,
-  SectionHeader,
-  ShareButton,
-  StatCard,
-} from "@clair/ui";
-import { ArrowRight, BadgeCheck, Heart } from "lucide-react";
+import { Button, Faq, GithubIcon, Link, ShareButton } from "@clair/ui";
+import { ArrowRight, BadgeCheck, ExternalLink, Heart } from "lucide-react";
 import editorial from "../shared/editorial/Editorial.module.css";
+import { LinkedinIcon } from "../shared/editorial/IconesMarques.tsx";
 import type { ScreenProps } from "../shared/types.ts";
 import {
   CONTACT_EMAIL,
@@ -31,6 +20,8 @@ import classes from "./SoutenirScreen.module.css";
 
 export type SoutenirScreenProps = ScreenProps<SoutenirStats>;
 
+const nombre = (valeur: number) => valeur.toLocaleString("fr-FR");
+
 /**
  * Page « Soutenir » : appel au don (formulaire HelloAsso intégré sur grand écran, lien direct en
  * mobile), chiffres de CLAIR, autres façons d'aider, équipe et questions fréquentes.
@@ -38,124 +29,179 @@ export type SoutenirScreenProps = ScreenProps<SoutenirStats>;
  * disparaît et la page de don reste servie.
  */
 export const SoutenirScreen = ({ initialData }: SoutenirScreenProps) => (
-  <Container className={editorial.page}>
-    <div className={classes.hero}>
-      <PageHeader
-        title="CLAIR reste gratuit grâce à vous"
-        badges={
-          <Badge tone="succes" icon={<BadgeCheck />}>
-            Association d'intérêt général
-          </Badge>
-        }
-        description="Pas de publicité, pas de compte, pas un euro de partis ou de lobbies. Juste les votes, les débats et le lobbying, ouverts à tous. Pour que ça dure, on a besoin de vous."
-      />
-      <ul className={editorial.actions}>
-        <li>
-          <Button href="#don" size="lg" icon={<Heart />}>
+  <>
+    <header className={classes.hero}>
+      <div className={classes.colonne} data-largeur="3xl">
+        <p className={classes.interet}>
+          <BadgeCheck aria-hidden="true" />
+          Association d'intérêt général
+        </p>
+        <h1 className={classes.heroTitre}>CLAIR reste gratuit grâce à vous</h1>
+        <p className={classes.heroTexte}>
+          Pas de publicité, pas de compte, pas un euro de partis ou de lobbies. Juste les votes, les
+          débats et le lobbying, ouverts à tous. Pour que ça dure, on a besoin de vous.
+        </p>
+        <div className={classes.heroActions}>
+          <Button href="#don" size="lg" icon={<Heart />} className={classes.bouton}>
             Faire un don
           </Button>
-        </li>
-        <li>
-          <Button href="#aider" size="lg" variant="secondaire">
+          <Button href="#aider" size="lg" variant="secondaire" className={classes.bouton}>
             Aider autrement
           </Button>
-        </li>
-      </ul>
-      <p className={editorial.note}>Déductible à 66 % de vos impôts, reçu fiscal automatique.</p>
-    </div>
+        </div>
+        <p className={classes.heroNote}>
+          Déductible à 66 % de vos impôts, reçu fiscal automatique.
+        </p>
+      </div>
+    </header>
 
     {initialData ? (
-      <section className={editorial.section} aria-labelledby="chiffres">
-        <SectionHeader
-          id="chiffres"
-          title="Ce que vous trouvez déjà sur CLAIR"
-          description="Mis à jour chaque nuit, depuis les sources officielles."
-        />
-        <ul className={editorial.grid} data-columns="4">
-          {figures.map((figure) => (
-            <StatCard
-              key={figure.key}
-              as="li"
-              label={figure.label}
-              value={initialData[figure.key]}
-            />
-          ))}
-        </ul>
+      <section className={classes.section} aria-labelledby="chiffres">
+        <div className={classes.colonne}>
+          <h2 id="chiffres" className={classes.titre}>
+            Ce que vous trouvez déjà sur CLAIR
+          </h2>
+          <p className={classes.sousTitre}>
+            Mis à jour chaque nuit, depuis les sources officielles.
+          </p>
+          <ul className={classes.chiffres}>
+            {figures.map((figure) => (
+              <li key={figure.key} className={`${classes.carte} ${classes.chiffre}`}>
+                <p className={classes.chiffreValeur}>{nombre(initialData[figure.key])}</p>
+                <p className={classes.chiffreLibelle}>{figure.label}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
       </section>
     ) : null}
 
-    <section className={editorial.section} aria-labelledby="usages">
-      <SectionHeader id="usages" title="Ce que votre don rend possible" />
-      <ul className={editorial.grid} data-columns="3">
-        {uses.map((use) => {
-          const Icon = use.icon;
-          return (
-            <Card
-              key={use.title}
-              as="li"
-              title={use.title}
-              padding="lg"
-              eyebrow={
-                <span className={editorial.cardIcon} aria-hidden="true">
+    <section className={classes.section} aria-labelledby="usages">
+      <div className={classes.colonne}>
+        <h2 id="usages" className={classes.titre} data-seul>
+          Ce que votre don rend possible
+        </h2>
+        <ul className={classes.usages}>
+          {uses.map((use) => {
+            const Icon = use.icon;
+            return (
+              <li key={use.title} className={classes.carte}>
+                <span className={`${editorial.pastille} ${classes.pastille}`} aria-hidden="true">
                   <Icon />
                 </span>
-              }
+                <h3 className={classes.carteTitre}>{use.title}</h3>
+                <p className={classes.carteTexte}>{use.text}</p>
+              </li>
+            );
+          })}
+        </ul>
+        <p className={classes.note}>
+          L'équipe est bénévole : chaque euro va au projet.{" "}
+          <Link href={ROADMAP_URL} external className={classes.lien}>
+            Notre feuille de route est publique
+          </Link>
+          .
+        </p>
+      </div>
+    </section>
+
+    <section id="don" className={classes.section} aria-labelledby="don-titre">
+      <div className={`${classes.colonne} ${classes.don}`}>
+        <div className={classes.formulaire}>
+          <h2 id="don-titre" className={`${classes.titre} ${classes.donTitre}`}>
+            <Heart aria-hidden="true" />
+            Faire un don
+          </h2>
+          <div className={classes.widget}>
+            <iframe
+              src={HELLOASSO_WIDGET_URL}
+              title="Formulaire de don HelloAsso"
+              allow="payment"
+              loading="lazy"
+              className={classes.iframe}
+            />
+          </div>
+          <div className={`${classes.encart} ${classes.donMobile}`}>
+            <p>Le formulaire s'ouvre sur HelloAsso, la plateforme de paiement des associations.</p>
+            <Button
+              href={HELLOASSO_URL}
+              external
+              size="lg"
+              icon={<Heart />}
+              className={`${classes.bouton} ${classes.donBouton}`}
             >
-              <p className={editorial.cardText}>{use.text}</p>
-            </Card>
-          );
-        })}
-      </ul>
-      <p className={`${editorial.note} ${editorial.center}`}>
-        L'équipe est bénévole : chaque euro va au projet.{" "}
-        <Link href={ROADMAP_URL} external>
-          Notre feuille de route est publique
-        </Link>
-        .
-      </p>
+              Faire un don
+              <ExternalLink className={classes.iconeFin} aria-hidden="true" />
+            </Button>
+          </div>
+        </div>
+
+        <div className={classes.comment}>
+          <div className={classes.encart}>
+            <h3 className={classes.commentTitre}>Comment ça marche</h3>
+            <ul className={classes.garanties}>
+              {guarantees.map((guarantee) => {
+                const Icon = guarantee.icon;
+                return (
+                  <li key={guarantee.title}>
+                    <Icon aria-hidden="true" />
+                    <div>
+                      <p className={classes.garantieTitre}>{guarantee.title}</p>
+                      <p>{guarantee.text}</p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </div>
+      </div>
     </section>
 
     <section
-      id="don"
-      className={`${editorial.section} ${classes.donation}`}
-      aria-labelledby="don-titre"
+      id="aider"
+      className={classes.section}
+      data-espace="large"
+      aria-labelledby="aider-titre"
     >
-      <div className={classes.form}>
-        <h2 id="don-titre" className={classes.donationTitle}>
-          <Heart aria-hidden="true" className={classes.heart} />
-          Faire un don
+      <div className={classes.colonne}>
+        <h2 id="aider-titre" className={classes.titre}>
+          Pas de budget ? Aidez autrement
         </h2>
-        <div className={classes.widget}>
-          <iframe
-            src={HELLOASSO_WIDGET_URL}
-            title="Formulaire de don HelloAsso"
-            allow="payment"
-            loading="lazy"
-            className={classes.iframe}
-          />
-        </div>
-        <div className={classes.mobileDonation}>
-          <p className={editorial.note}>
-            Le formulaire s'ouvre sur HelloAsso, la plateforme de paiement des associations.
-          </p>
-          <Button href={HELLOASSO_URL} external icon={<Heart />} fullWidth>
-            Faire un don
-          </Button>
-        </div>
-      </div>
-
-      <div className={classes.howTo}>
-        <h3 className={classes.howToTitle}>Comment ça marche</h3>
-        <ul className={classes.guarantees}>
-          {guarantees.map((guarantee) => {
-            const Icon = guarantee.icon;
+        <p className={classes.sousTitre}>Le plus précieux pour nous, c'est que CLAIR soit connu.</p>
+        <ul className={classes.pistes}>
+          <li className={`${classes.carte} ${classes.piste}`}>
+            <h3 className={classes.carteTitre}>Partagez CLAIR</h3>
+            <p className={classes.carteTexte}>
+              Une fiche de député, un scrutin, un dossier : envoyez-le à quelqu'un que ça intéresse.
+            </p>
+            <div className={classes.pisteAction}>
+              <ShareButton
+                url="https://clair.vote"
+                title="CLAIR"
+                text="Les votes, les débats et le lobbying au Parlement, ouverts à tous."
+              />
+            </div>
+          </li>
+          {helpTracks.map((track) => {
+            const Icon = track.icon ?? GithubIcon;
+            const externe = track.href.startsWith("http");
             return (
-              <li key={guarantee.title} className={classes.guarantee}>
-                <Icon aria-hidden="true" className={classes.guaranteeIcon} />
-                <div>
-                  <p className={classes.guaranteeTitle}>{guarantee.title}</p>
-                  <p className={classes.guaranteeText}>{guarantee.text}</p>
-                </div>
+              <li key={track.id} className={`${classes.carte} ${classes.piste}`}>
+                <h3 className={classes.carteTitre}>{track.title}</h3>
+                <p className={classes.carteTexte}>{track.text}</p>
+                <a
+                  href={track.href}
+                  target={externe ? "_blank" : undefined}
+                  rel={externe ? "noopener noreferrer" : undefined}
+                  className={`${classes.pisteAction} ${classes.lienIcone}`}
+                >
+                  <Icon aria-hidden="true" />
+                  {track.label}
+                  {externe ? (
+                    <span className="clair-visually-hidden"> (nouvelle fenêtre)</span>
+                  ) : null}
+                </a>
               </li>
             );
           })}
@@ -163,58 +209,19 @@ export const SoutenirScreen = ({ initialData }: SoutenirScreenProps) => (
       </div>
     </section>
 
-    <section id="aider" className={editorial.section} aria-labelledby="aider-titre">
-      <SectionHeader
-        id="aider-titre"
-        title="Pas de budget ? Aidez autrement"
-        description="Le plus précieux pour nous, c'est que CLAIR soit connu."
-      />
-      <ul className={editorial.grid} data-columns="4">
-        <Card as="li" title="Partagez CLAIR">
-          <div className={classes.track}>
-            <p className={editorial.cardText}>
-              Une fiche de député, un scrutin, un dossier : envoyez-le à quelqu'un que ça intéresse.
-            </p>
-            <ShareButton
-              url="https://clair.vote"
-              title="CLAIR"
-              text="Les votes, les débats et le lobbying au Parlement, ouverts à tous."
-            />
-          </div>
-        </Card>
-        {helpTracks.map((track) => {
-          const Icon = track.icon;
-          return (
-            <Card key={track.id} as="li" title={track.title}>
-              <div className={classes.track}>
-                <p className={editorial.cardText}>{track.text}</p>
-                <Button
-                  href={track.href}
-                  external={track.href.startsWith("http")}
-                  variant="tertiaire"
-                  size="sm"
-                  icon={Icon ? <Icon /> : <GithubIcon />}
-                >
-                  {track.label}
-                </Button>
-              </div>
-            </Card>
-          );
-        })}
-      </ul>
-    </section>
-
-    <section className={`${editorial.section} ${editorial.panel}`} aria-labelledby="equipe">
-      <SectionHeader id="equipe" title="Derrière le projet" />
-      <ul className={editorial.grid} data-columns="4">
-        {team.map((member) => (
-          <Card
-            key={member.name}
-            as="li"
-            title={member.name}
-            padding="lg"
-            className={classes.member}
-            eyebrow={
+    <section
+      className={classes.section}
+      data-espace="large"
+      data-fond="neutre"
+      aria-labelledby="equipe"
+    >
+      <div className={classes.colonne}>
+        <h2 id="equipe" className={classes.titre} data-seul data-taille="grande">
+          Derrière le projet
+        </h2>
+        <ul className={classes.equipe}>
+          {team.map((member) => (
+            <li key={member.name} className={classes.membre}>
               <img
                 src={member.photo}
                 alt={member.alt}
@@ -222,38 +229,47 @@ export const SoutenirScreen = ({ initialData }: SoutenirScreenProps) => (
                 height={120}
                 className={classes.photo}
               />
-            }
-          >
-            <p className={classes.role}>{member.role}</p>
-            <p className={classes.quote}>{member.quote}</p>
-            {member.linkedin ? (
-              <Link href={member.linkedin} external>
-                LinkedIn<span className="clair-visually-hidden"> de {member.name}</span>
-              </Link>
-            ) : null}
-          </Card>
-        ))}
-      </ul>
-    </section>
-
-    <section className={`${editorial.section} ${classes.faq}`} aria-labelledby="faq">
-      <SectionHeader
-        id="faq"
-        title="Questions fréquentes"
-        description={
-          <>
-            Une question ? Écrivez-nous à{" "}
-            <Link href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</Link>
-          </>
-        }
-      />
-      <Faq items={faq} defaultOpened={[0]} />
-      <div className={`${editorial.actions} ${classes.finalAction}`}>
-        <Button href="#don" size="lg" icon={<ArrowRight />} iconPosition="end">
-          <Heart aria-hidden="true" className={classes.inlineHeart} />
-          Je soutiens CLAIR
-        </Button>
+              <h3 className={classes.membreNom}>{member.name}</h3>
+              <p className={classes.membreRole}>{member.role}</p>
+              <p className={classes.membreTexte}>{member.quote}</p>
+              {member.linkedin ? (
+                <a
+                  href={member.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`${classes.lienIcone} ${classes.membreLien}`}
+                >
+                  <LinkedinIcon />
+                  LinkedIn
+                  <span className="clair-visually-hidden">
+                    {" "}
+                    de {member.name} (nouvelle fenêtre)
+                  </span>
+                </a>
+              ) : null}
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
-  </Container>
+
+    <section className={classes.section} data-espace="large" aria-labelledby="faq">
+      <div className={classes.colonne} data-largeur="3xl">
+        <h2 id="faq" className={classes.titre} data-taille="faq">
+          Questions fréquentes
+        </h2>
+        <p className={classes.sousTitre} data-ecart="faq">
+          Une question ? Écrivez-nous à{" "}
+          <Link href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</Link>
+        </p>
+        <Faq items={faq} defaultOpened={[0]} />
+        <div className={classes.fin}>
+          <Button href="#don" size="lg" icon={<Heart />} className={classes.bouton}>
+            Je soutiens CLAIR
+            <ArrowRight className={classes.iconeFin} aria-hidden="true" />
+          </Button>
+        </div>
+      </div>
+    </section>
+  </>
 );

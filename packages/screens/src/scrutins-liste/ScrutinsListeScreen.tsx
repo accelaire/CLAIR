@@ -1,13 +1,12 @@
 "use client";
 
 import { useApiQuery } from "@clair/api-client";
-import {
-  type DossierTrending,
-  type PageMeta,
-  type PeriodeScrutins,
-  pageOf,
-  type ScrutinListItem,
-  type ScrutinTag,
+import type {
+  DossierTrending,
+  PageMeta,
+  PeriodeScrutins,
+  ScrutinListItem,
+  ScrutinTag,
 } from "@clair/data";
 import {
   type ActiveFilter,
@@ -17,35 +16,34 @@ import {
   Container,
   DateRangePicker,
   type DateRangePreset,
-  DossierCard,
   EmptyState,
-  ErrorState,
   FilterBar,
   Link,
-  LoadingState,
   PageHeader,
-  Pagination,
   ScrutinCard,
   SearchInput,
-  SectionHeader,
   useNavigation,
 } from "@clair/ui";
 import { NativeSelect } from "@mantine/core";
-import { ChambreSelect } from "../shared/filtres/ChambreSelect.tsx";
+import { ChambreScrutinSelect } from "../shared/filtres/ChambreSelect.tsx";
+import cadre from "../shared/liste-continue/PageDeListe.module.css";
+import { ResultatsDeListe } from "../shared/liste-continue/ResultatsDeListe.tsx";
+import { useListeContinue } from "../shared/liste-continue/useListeContinue.ts";
 import {
   legislatureLabel,
   NATURES_VOTE,
-  periodeScrutin,
-  pluriel,
+  periodeCourte,
   scrutinHref,
   sessionLabel,
   TYPES_VOTE,
 } from "../shared/scrutins.ts";
 import type { ScreenProps } from "../shared/types.ts";
+import { DossiersEnCours } from "./DossiersEnCours.tsx";
 import {
   aDesFiltres,
   CENSURE_LIBELLES,
   CENSURES_FILTRABLES,
+  CHAMBRES_SCRUTIN,
   NATURES_FILTRABLES,
   parseScrutinsListeParams,
   type ScrutinsListeParams,
@@ -57,7 +55,19 @@ import classes from "./ScrutinsListeScreen.module.css";
 
 export type ScrutinsListeScreenProps = ScreenProps<PageMeta<ScrutinListItem>>;
 
-const CHAMBRE_LIBELLE = { assemblee: "Assemblée nationale", senat: "Sénat" } as const;
+const CHAMBRE_LIBELLE = {
+  assemblee: "Assemblée nationale",
+  senat: "Sénat",
+  congres: "Congrès du Parlement",
+} as const;
+
+/** Fin du sous-titre, selon la chambre filtrée (sans filtre, la liste contient aussi le Congrès). */
+const PORTEE = {
+  "": "de l'Assemblée nationale et du Sénat",
+  assemblee: "de l'Assemblée nationale",
+  senat: "du Sénat",
+  congres: "du Congrès du Parlement",
+} as const;
 
 const SANS_FILTRE: Partial<ScrutinsListeParams> = {
   chambre: "",
@@ -92,8 +102,8 @@ const presetsPeriodes = (periodes: PeriodeScrutins[]): PresetPeriode[] =>
 
 /**
  * Liste des scrutins publics des deux chambres : dossiers en cours, recherche, filtres (chambre,
- * mode de scrutin, objet du vote, motions de censure, thématique, période) et pagination en liens. Tout l'état vit
- * dans l'URL, avec les mêmes clés que apps/web (`search`, `chambre`, `type`, `nature`, `tag`,
+ * mode de scrutin, objet du vote, motions de censure, thématique, période) et liste à défilement
+ * continu, doublée de liens de pages. Tout l'état vit dans l'URL, avec les mêmes clés que apps/web (`search`, `chambre`, `type`, `nature`, `tag`,
  * `censure`, `dateFrom`, `dateTo`, `page`).
  */
 export const ScrutinsListeScreen = ({
@@ -102,9 +112,11 @@ export const ScrutinsListeScreen = ({
 }: ScrutinsListeScreenProps) => {
   const { navigate, pathname } = useNavigation();
   const params = parseScrutinsListeParams(rawParams);
-  const query = useApiQuery<PageMeta<ScrutinListItem>>("/scrutins", scrutinsQueryOf(params), {
-    initialData,
-  });
+  const liste = useListeContinue<ScrutinListItem>(
+    "/scrutins",
+    { ...scrutinsQueryOf(params), page: params.page },
+    { initialData },
+  );
   const tags = useApiQuery<{ data: ScrutinTag[] }>("/scrutins/tags");
   const periodes = useApiQuery<{ data: PeriodeScrutins[] }>("/scrutins/periodes", {
     chambre: params.chambre,
@@ -174,27 +186,21 @@ export const ScrutinsListeScreen = ({
       : null,
   ].filter((filtre): filtre is ActiveFilter => filtre !== null);
 
-  const page = query.data ? pageOf(query.data) : null;
+  const { elements: scrutins, total } = liste;
   const dossiers = trending.data?.data ?? [];
 
   return (
-    <Container className={classes.page}>
+    <Container className={cadre.page}>
       <PageHeader
         breadcrumb={[{ label: "Accueil", href: "/" }, { label: "Scrutins" }]}
         title="Scrutins"
         description={
           <>
-            <p className={classes.lead}>
-              {page && !aDesFiltres(params) ? (
-                <>
-                  <span className="clair-chiffres">{page.total.toLocaleString("fr-FR")}</span> votes
-                  publics de l'Assemblée nationale et du Sénat
-                </>
-              ) : (
-                "Les votes publics de l'Assemblée nationale et du Sénat."
-              )}
+            <p className={cadre.chapo}>
+              {total > 0 ? total.toLocaleString("fr-FR") : "—"}{" "}
+              {total === 1 ? "vote public" : "votes publics"} {PORTEE[params.chambre]}
             </p>
-            <p className={classes.sources}>
+            <p className={cadre.sources}>
               Sources :{" "}
               <Link href="https://data.assemblee-nationale.fr" external>
                 data.assemblee-nationale.fr
@@ -211,33 +217,7 @@ export const ScrutinsListeScreen = ({
         }
       />
 
-      {dossiers.length > 0 ? (
-        <section className={classes.section} aria-labelledby="dossiers-en-cours">
-          <SectionHeader
-            id="dossiers-en-cours"
-            title="Dossiers en cours"
-            seeAllHref="/dossiers"
-            seeAllLabel="Voir tous les dossiers"
-          />
-          <ul className={classes.dossiers}>
-            {dossiers.map((dossier) => (
-              <DossierCard
-                key={dossier.id}
-                as="li"
-                titleAs="h3"
-                href={`/dossiers/${encodeURIComponent(dossier.uid)}`}
-                dossier={{
-                  titre: dossier.titre,
-                  procedureLibelle: dossier.procedureLibelle,
-                  etat: dossier.etat,
-                  lastScrutinDate: dossier.lastScrutinDate,
-                  nbScrutins: dossier._count.scrutins,
-                }}
-              />
-            ))}
-          </ul>
-        </section>
-      ) : null}
+      {dossiers.length > 0 ? <DossiersEnCours dossiers={dossiers} /> : null}
 
       <FilterBar
         label="Filtrer les scrutins"
@@ -254,7 +234,8 @@ export const ScrutinsListeScreen = ({
         activeFilters={actifs}
         onReset={() => update(SANS_FILTRE)}
       >
-        <ChambreSelect
+        <ChambreScrutinSelect
+          chambres={CHAMBRES_SCRUTIN}
           className={classes.filtre}
           value={params.chambre}
           onChange={(chambre) => update({ chambre })}
@@ -330,56 +311,49 @@ export const ScrutinsListeScreen = ({
         />
       </FilterBar>
 
-      <section aria-label="Résultats" className={classes.results}>
-        {query.isPending ? (
-          <LoadingState label="Chargement des scrutins…" variant="skeleton" lines={6} />
-        ) : query.isError ? (
-          <ErrorState
-            message="Les scrutins n'ont pas pu être chargés. Vérifiez votre connexion puis réessayez."
-            onRetry={() => query.refetch()}
-          />
-        ) : page && page.items.length > 0 ? (
-          <>
-            <p className="clair-visually-hidden" aria-live="polite">
-              {pluriel(page.total, "scrutin")}
-              {aDesFiltres(params) ? " correspondant aux filtres" : ""}
-            </p>
-            <ul className={classes.list}>
-              {page.items.map((scrutin) => (
-                <ScrutinCard
-                  key={scrutin.id}
-                  as="li"
-                  titleAs="h2"
-                  scrutin={{ ...scrutin, titre: majuscule(scrutin.titre) }}
-                  href={scrutinHref(scrutin)}
-                  periode={periodeScrutin(scrutin)}
-                />
-              ))}
-            </ul>
-            <Pagination
-              page={page.page}
-              total={page.totalPages}
-              hrefFor={hrefFor}
-              label="Pages de scrutins"
+      <section aria-label="Résultats" className={cadre.resultats}>
+        <ResultatsDeListe
+          liste={liste}
+          hrefFor={hrefFor}
+          textes={{
+            chargement: "Chargement des scrutins…",
+            erreur: "Une erreur est survenue lors du chargement des scrutins.",
+            fin: "Tous les scrutins ont été chargés",
+            affiches: ["scrutin affiché", "scrutins affichés"],
+          }}
+          pages={!aDesFiltres(params) && "Pages de scrutins"}
+          vide={
+            <EmptyState
+              title="Aucun scrutin trouvé"
+              description={
+                aDesFiltres(params)
+                  ? "Aucun scrutin ne correspond à ces critères. Modifiez ou retirez des filtres."
+                  : "Aucun scrutin n'est disponible pour le moment."
+              }
+              action={
+                aDesFiltres(params) ? (
+                  <Button
+                    variant="secondaire"
+                    onClick={() => update({ ...SANS_FILTRE, search: "" })}
+                  >
+                    Effacer les filtres
+                  </Button>
+                ) : undefined
+              }
             />
-          </>
-        ) : (
-          <EmptyState
-            title="Aucun scrutin trouvé"
-            description={
-              aDesFiltres(params)
-                ? "Aucun scrutin ne correspond à ces critères. Modifiez ou retirez des filtres."
-                : "Aucun scrutin n'est disponible pour le moment."
-            }
-            action={
-              aDesFiltres(params) ? (
-                <Button variant="secondaire" onClick={() => update({ ...SANS_FILTRE, search: "" })}>
-                  Effacer les filtres
-                </Button>
-              ) : undefined
-            }
-          />
-        )}
+          }
+        >
+          {scrutins.map((scrutin) => (
+            <ScrutinCard
+              key={scrutin.id}
+              as="li"
+              titleAs="h2"
+              scrutin={scrutin}
+              href={scrutinHref(scrutin)}
+              periode={periodeCourte(scrutin)}
+            />
+          ))}
+        </ResultatsDeListe>
       </section>
     </Container>
   );

@@ -25,10 +25,14 @@ const ROUTES = {
     evenements: [],
   },
   "/api/v1/lobbying/stats": {
-    data: { totalLobbyistes: 0, totalActions: 0, budgetTotal: 0, totalSecteurs: 0 },
+    data: { totalLobbyistes: 0, totalActions: 0, totalSecteurs: 0 },
   },
+  "/api/v1/lobbying/activites/recentes": { data: [] },
   "/api/v1/parlementaires/historique-carriere": { data: { present: false } },
   "/api/v1/dossiers/filters": { procedures: [] },
+  // Pétitions (packages/data/src/petitions.ts) : aucune pétition, aucune étape.
+  "/api/v1/petitions/dernieres-etapes": [],
+  "/api/v1/petitions/filtres": { chambres: [], etapes: [], suivies: 0, commissions: [] },
   // Sénatoriales 2026 (packages/data/src/senatoriales.ts) : base vide, aucun sortant ni candidat.
   // Les dates du scrutin et le nombre de sièges sont ceux du décret de convocation.
   "/api/v1/senatoriales/2026": {
@@ -75,7 +79,7 @@ const ROUTES = {
 
 /** Sous-routes qui sont des listes ; toute autre sous-route est une fiche, en 404. */
 const LISTES =
-  /\/(groupes|annees|periodes|secteurs|legislatures|sessions|actions|votes|compare|tags|trending|recent)$/;
+  /\/(groupes|annees|periodes|secteurs|legislatures|sessions|actions|activites|votes|compare|tags|trending|recent)$/;
 const RACINES = new Set([
   "agenda",
   "classements",
@@ -85,6 +89,7 @@ const RACINES = new Set([
   "groupes",
   "lobbying",
   "parlementaires",
+  "petitions",
   "scrutins",
   "senateurs",
   "sujets",

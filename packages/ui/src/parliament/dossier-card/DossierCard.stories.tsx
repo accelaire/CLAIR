@@ -52,7 +52,7 @@ export const Defaut: Story = {
     await attendreFocusVisible(lien, carteDe(lien));
     await expect(canvas.getByText("4 scrutins")).toBeVisible();
     await expect(canvas.getByText("128 amendements")).toBeVisible();
-    await expect(canvas.getByText(/^Dernier vote le/)).toBeVisible();
+    await expect(canvas.getByText(/^Dernier vote :/)).toBeVisible();
   },
 };
 
@@ -62,7 +62,7 @@ export const Promulgue: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getAllByRole("link")).toHaveLength(1);
     await expect(
-      canvas.getByText(/^Loi n° 2026-0000, publiée au Journal officiel le/),
+      canvas.getByText(/^Loi n°2026-0000, publiée au Journal officiel le/),
     ).toBeVisible();
   },
 };

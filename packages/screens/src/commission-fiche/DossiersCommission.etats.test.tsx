@@ -41,8 +41,8 @@ describe("DossiersCommission : états", () => {
 
   it("sans filtre ni texte : message général", async () => {
     const { findByText, queryByRole } = rendre({}, pageDossiersCommission([]));
-    expect(await findByText("Aucun texte enregistré pour cette commission.")).toBeInTheDocument();
-    expect(queryByRole("button", { name: "Effacer les filtres" })).toBeNull();
+    expect(await findByText("Aucun dossier enregistré pour cette commission.")).toBeInTheDocument();
+    expect(queryByRole("button", { name: "Effacer" })).toBeNull();
   });
 
   it("filtres actifs sans résultat : pastilles, retrait et effacement", async () => {
@@ -50,14 +50,14 @@ describe("DossiersCommission : états", () => {
       { role: "fond", etat: "adopte", dateFrom: "2026-01-01", dateTo: "2026-02-01" },
       pageDossiersCommission([]),
     );
-    expect(await findByText("Aucun texte ne correspond à ces critères.")).toBeInTheDocument();
+    expect(await findByText("Aucun dossier ne correspond à ces critères.")).toBeInTheDocument();
     fireEvent.click(getByRole("button", { name: /Rôle : Saisie au fond/ }));
     expect(update).toHaveBeenLastCalledWith({ role: "" });
     fireEvent.click(getByRole("button", { name: /État : / }));
     expect(update).toHaveBeenLastCalledWith({ etat: "" });
     fireEvent.click(getByRole("button", { name: /Déposés depuis le .* jusqu'au / }));
     expect(update).toHaveBeenLastCalledWith({ dateFrom: "", dateTo: "" });
-    fireEvent.click(getByRole("button", { name: "Effacer les filtres" }));
+    fireEvent.click(getByRole("button", { name: "Effacer" }));
     expect(update).toHaveBeenLastCalledWith({ role: "", etat: "", dateFrom: "", dateTo: "" });
   });
 
@@ -68,6 +68,22 @@ describe("DossiersCommission : états", () => {
     debut.unmount();
     const fin = rendre({ dateTo: "2026-02-01" }, pageDossiersCommission([]));
     expect(await fin.findByRole("button", { name: /Déposés jusqu'au/ })).toBeInTheDocument();
+  });
+
+  it("choisir une période l'écrit en jours, l'effacer la retire", async () => {
+    const { getByRole, findByRole, update } = rendre(
+      { dateFrom: "2026-01-01", dateTo: "2026-02-01" },
+      pageDossiersCommission([]),
+    );
+    const annee = new Date().getFullYear() - 1;
+    fireEvent.click(getByRole("button", { name: "Date de dépôt" }));
+    fireEvent.click(await findByRole("button", { name: `Année ${annee}`, hidden: true }));
+    expect(update).toHaveBeenLastCalledWith({
+      dateFrom: `${annee}-01-01`,
+      dateTo: `${annee}-12-31`,
+    });
+    fireEvent.click(getByRole("button", { name: "Effacer la période" }));
+    expect(update).toHaveBeenLastCalledWith({ dateFrom: "", dateTo: "" });
   });
 
   it("texte saisi pour avis ; choix d'état et retour à « tous »", async () => {

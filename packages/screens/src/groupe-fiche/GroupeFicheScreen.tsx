@@ -2,27 +2,54 @@
 
 import { ApiError, useApiQuery } from "@clair/api-client";
 import type { ApiData, Chambre, GroupeDetail } from "@clair/data";
-import { buildHref, Container, ErrorState, Link, LoadingState, useNavigation } from "@clair/ui";
+import {
+  buildHref,
+  Container,
+  couleurGroupe,
+  ErrorState,
+  LoadingState,
+  useNavigation,
+} from "@clair/ui";
+import { ChartColumn, Radar, UsersRound } from "lucide-react";
 import { NotFoundScreen } from "../not-found/NotFoundScreen.tsx";
+import { AllerPlusLoin } from "../shared/aller-plus-loin/AllerPlusLoin.tsx";
 import type { ScreenProps } from "../shared/types.ts";
 import { AlliancesGroupe } from "./AlliancesGroupe.tsx";
 import { ChiffresGroupe } from "./ChiffresGroupe.tsx";
 import { EnTeteGroupe } from "./EnTeteGroupe.tsx";
 import classes from "./GroupeFicheScreen.module.css";
-import { estTriMembres, MembresGroupe } from "./MembresGroupe.tsx";
+import { MembresGroupe } from "./MembresGroupe.tsx";
 import {
   type GroupeFicheParams,
   groupeFicheParamsOf,
+  ordreParDefaut,
   parseGroupeFicheParams,
   periodeQueryOf,
 } from "./params.ts";
 import { ThematiquesGroupe } from "./ThematiquesGroupe.tsx";
+import { TitreSection } from "./TitreSection.tsx";
 import { VotesGroupe } from "./VotesGroupe.tsx";
 
 export type GroupeFicheScreenProps = ScreenProps<ApiData<GroupeDetail>> & {
   chambre: Chambre;
   slug: string;
 };
+
+/** Session passée du Sénat : alliances et thématiques ne sont calculées que pour la session courante. */
+const PeriodePassee = () =>
+  [
+    { id: "alliances", titre: "Alliances et oppositions", icone: UsersRound },
+    { id: "thematiques", titre: "Cohésion par thématique", icone: Radar },
+  ].map(({ id, titre, icone }) => (
+    <section key={id} aria-labelledby={id} className={classes.section}>
+      <TitreSection id={id} icone={icone}>
+        {titre}
+      </TitreSection>
+      <p className={classes.indisponible}>
+        Données disponibles uniquement pour la session en cours.
+      </p>
+    </section>
+  ));
 
 /**
  * Fiche d'un groupe politique : en-tête (chambre, période, position déclarée), chiffres clés,
@@ -73,11 +100,18 @@ export const GroupeFicheScreen = ({
     <Container className={classes.page}>
       <EnTeteGroupe groupe={groupe} />
       <ChiffresGroupe groupe={groupe} />
-      <p className={classes.comparer}>
-        <Link href={`/classements?tab=groupes&chambre=${groupe.chambre}&highlight=${groupe.slug}`}>
-          Situer ce groupe dans le classement des groupes
-        </Link>
-      </p>
+      <div className={classes.plusLoin}>
+        <AllerPlusLoin
+          actions={[
+            {
+              href: `/classements?tab=groupes&chambre=${chambre}&highlight=${slug}`,
+              icone: ChartColumn,
+              titre: "Voir son rang dans le classement des groupes",
+              description: "Présence, loyauté et cohésion face aux autres groupes.",
+            },
+          ]}
+        />
+      </div>
       <VotesGroupe
         chambre={chambre}
         slug={slug}
@@ -86,23 +120,24 @@ export const GroupeFicheScreen = ({
         onInitieChange={(initie) => update({ initie })}
       />
       {historique ? (
-        <p className={classes.mention}>
-          Proximité de vote et cohésion par thème : données disponibles uniquement pour la session
-          en cours.
-        </p>
+        <PeriodePassee />
       ) : (
         <>
           <AlliancesGroupe chambre={chambre} slug={slug} legislature={etat.legislature} />
-          <ThematiquesGroupe chambre={chambre} slug={slug} legislature={etat.legislature} />
+          <ThematiquesGroupe
+            chambre={chambre}
+            slug={slug}
+            legislature={etat.legislature}
+            couleur={couleurGroupe(groupe.nom, groupe.couleur)}
+          />
         </>
       )}
       <MembresGroupe
         chambre={chambre}
         membres={groupe.membres}
-        sort={{ key: etat.tri, direction: etat.ordre }}
-        onSortChange={({ key, direction }) => {
-          if (estTriMembres(key)) update({ tri: key, ordre: direction });
-        }}
+        tri={etat.tri}
+        ordre={etat.ordre}
+        onTriChange={(tri) => update({ tri, ordre: ordreParDefaut(tri) })}
       />
     </Container>
   );

@@ -1,7 +1,13 @@
+"use client";
+
 import type { InterventionScrutin } from "@clair/data";
-import { Badge, ExpandableText, GroupeBadge, Link, ParlementaireAvatar } from "@clair/ui";
+import { useNavigation } from "@clair/ui";
+import { Gavel, Users } from "lucide-react";
+import type { ReactNode } from "react";
+import { TextePrise } from "../shared/fiche/TextePrise.tsx";
 import { parlementaireHref } from "../shared/scrutins.ts";
-import classes from "./ScrutinFicheScreen.module.css";
+import classes from "./Intervention.module.css";
+import { fondDeGroupe } from "./pastille-groupe.ts";
 
 /** Nom de l'orateur : le parlementaire relié, sinon le nom écrit au compte rendu. */
 export const nomOrateur = (intervention: InterventionScrutin) => {
@@ -12,65 +18,97 @@ export const nomOrateur = (intervention: InterventionScrutin) => {
         "Orateur non identifié";
 };
 
-/** Texte d'un extrait de compte rendu : balises retirées, espaces normalisés. */
-const texte = (contenu: string) =>
-  contenu
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<[^>]*>/g, "")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .trim();
+/** Natures nommées dans le fil : une « intervention », le cas courant, ne se signale pas. */
+const NATURE_SIGNALEE: Record<string, string> = {
+  question: "Question",
+  reponse_gouvernement: "Réponse du Gouvernement",
+  explication_vote: "Explication de vote",
+};
 
 type InterventionProps = {
   intervention: InterventionScrutin;
   chambre: string;
   /** Numéro de l'amendement que cette prise de parole défend, s'il y en a un. */
   defend?: string;
+  /** Sous la défense d'un amendement : portrait plus petit, sans bulle, quatre lignes de texte. */
+  encadree?: boolean;
+  /** Liens placés sous le texte. */
+  children?: ReactNode;
 };
 
 /**
- * Prise de parole en séance : photo et orateur (lien vers sa fiche), groupe ou qualité, extrait repliable
- * et lien vers le compte rendu officiel quand l'extrait est tronqué.
+ * Prise de parole en séance : portrait et orateur (lien vers sa fiche), groupe, nature et qualité,
+ * puis l'extrait repliable dans une bulle. Une interruption est une réplique en retrait, la
+ * présidence une ligne sans bulle (`PriseDeParole` de apps/web).
  */
-export const Intervention = ({ intervention, chambre, defend }: InterventionProps) => {
+export const Intervention = ({
+  intervention,
+  chambre,
+  defend,
+  encadree = false,
+  children,
+}: InterventionProps) => {
+  const { Link } = useNavigation();
   const p = intervention.parlementaire;
+  const nom = nomOrateur(intervention);
+  const Nom = p ? (
+    <Link href={parlementaireHref(chambre, p.slug)} className={classes.nom}>
+      {nom}
+    </Link>
+  ) : (
+    <span className={classes.nom}>{nom}</span>
+  );
+  if (intervention.estPresidence) {
+    return (
+      <article className={classes.prise} data-genre="presidence">
+        <span className={classes.marteau} aria-hidden="true">
+          <Gavel />
+        </span>
+        <div className={classes.corps}>
+          <p className={classes.fauteuil}>
+            <span className={classes.mot}>Présidence</span>
+            <span aria-hidden="true"> · </span>
+            {Nom}
+          </p>
+          <TextePrise prise={intervention} lignes={3} />
+        </div>
+      </article>
+    );
+  }
+  const interruption = intervention.type === "interruption";
+  const nature = encadree ? undefined : NATURE_SIGNALEE[intervention.type];
   return (
-    <article className={classes.intervention} data-defense={defend ? "" : undefined}>
-      <p className={classes.orateur}>
-        {p ? (
-          <ParlementaireAvatar
-            nom={nomOrateur(intervention)}
-            photoUrl={p.photoUrl}
-            size="sm"
-            decorative
-          />
-        ) : null}
-        {p ? (
-          <Link href={parlementaireHref(chambre, p.slug)}>{nomOrateur(intervention)}</Link>
-        ) : (
-          <span>{nomOrateur(intervention)}</span>
-        )}
-        {p?.groupe ? (
-          <GroupeBadge sigle={p.groupe.nom} couleur={p.groupe.couleur} size="sm" />
-        ) : intervention.orateurQualite ? (
-          <Badge tone="neutre" size="sm">
-            {intervention.orateurQualite}
-          </Badge>
-        ) : null}
-        {defend ? (
-          <Badge tone="info" size="sm">
-            Défense de l'amendement n° {defend}
-          </Badge>
-        ) : null}
-      </p>
-      <ExpandableText maxLength={400}>{texte(intervention.contenu)}</ExpandableText>
-      {intervention.hasMore && intervention.sourceUrl ? (
-        <p className={classes.mention}>
-          <Link href={intervention.sourceUrl} external>
-            Lire l'intervention entière au compte rendu
-          </Link>
+    <article
+      className={classes.prise}
+      data-encadree={encadree || undefined}
+      data-genre={interruption ? "interruption" : undefined}
+    >
+      <span className={classes.portrait} aria-hidden="true">
+        {p?.photoUrl ? <img src={p.photoUrl} alt="" loading="lazy" /> : <Users />}
+      </span>
+      <div className={classes.corps}>
+        <p className={classes.orateur}>
+          {Nom}
+          {p?.groupe ? (
+            <span className={classes.groupe} style={fondDeGroupe(p.groupe.couleur)}>
+              {p.groupe.nom}
+            </span>
+          ) : intervention.orateurGroupe ? (
+            <span className={classes.nature}>{intervention.orateurGroupe}</span>
+          ) : null}
+          {nature ? <span className={classes.nature}>{nature}</span> : null}
+          {defend ? (
+            <span className={classes.defense}>Défense de l'amendement n°{defend}</span>
+          ) : null}
+          {intervention.orateurQualite && !encadree && !interruption ? (
+            <span className={classes.qualite}>{intervention.orateurQualite}</span>
+          ) : null}
         </p>
-      ) : null}
+        <div className={classes.bulle} data-defense={defend ? "" : undefined}>
+          <TextePrise prise={intervention} lignes={encadree ? 4 : interruption ? 3 : undefined} />
+        </div>
+        {children}
+      </div>
     </article>
   );
 };

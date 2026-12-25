@@ -15,11 +15,11 @@ describe("FilterBar", () => {
     expect(getByRole("region", { name: "Filtres" })).toBeInTheDocument();
     expect(getByRole("textbox", { name: "Rechercher" })).toBeInTheDocument();
     expect(getAllByRole("textbox", { name: "Filtre d'exemple" })).toHaveLength(1);
-    expect(queryByRole("button", { name: "Réinitialiser" })).toBeNull();
+    expect(queryByRole("button", { name: "Effacer" })).toBeNull();
     expect(queryByRole("list", { name: "Filtres actifs" })).toBeNull();
   });
 
-  it("liste les filtres actifs en pastilles retirables et réinitialise", async () => {
+  it("garde les filtres actifs lisibles et retirables un par un, et les efface tous", async () => {
     const remove = vi.fn();
     const onReset = vi.fn();
     const { getByRole } = renderWithProviders(
@@ -37,7 +37,7 @@ describe("FilterBar", () => {
     expect(list.querySelectorAll("li")).toHaveLength(2);
     await userEvent.click(getByRole("button", { name: "Retirer le filtre Groupe : SOC" }));
     expect(remove).toHaveBeenCalled();
-    await userEvent.click(getByRole("button", { name: "Réinitialiser" }));
+    await userEvent.click(getByRole("button", { name: "Effacer" }));
     expect(onReset).toHaveBeenCalled();
   });
 

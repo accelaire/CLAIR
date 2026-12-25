@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  circonscriptionLisible,
   fonctionDe,
   libellePosition,
   libelleSort,
@@ -50,17 +49,7 @@ describe("libelleSort", () => {
   });
 });
 
-describe("circonscriptionLisible et majuscule", () => {
-  it("remplace le nom générique et garde un vrai nom ou une absence", () => {
-    expect(circonscriptionLisible({ nom: "99 - Circonscription 2", departement: "99" })).toEqual({
-      nom: "Département 99",
-      departement: "",
-    });
-    const nommee = { nom: "Exemple-Nord", departement: "99" };
-    expect(circonscriptionLisible(nommee)).toBe(nommee);
-    expect(circonscriptionLisible(null)).toBeNull();
-  });
-
+describe("majuscule", () => {
   it("met une majuscule initiale", () => {
     expect(majuscule("la loi")).toBe("La loi");
     expect(majuscule("")).toBe("");

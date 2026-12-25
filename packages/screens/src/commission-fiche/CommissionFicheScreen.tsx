@@ -3,20 +3,17 @@
 import { ApiError, useApiQuery } from "@clair/api-client";
 import type { ApiData, CommissionDetail } from "@clair/data";
 import {
-  Badge,
   buildHref,
-  ChambreBadge,
   Container,
   EmptyState,
   ErrorState,
   Link,
   LoadingState,
-  PageHeader,
   type TabItem,
   Tabs,
   useNavigation,
 } from "@clair/ui";
-import { typeCommission } from "../commissions-liste/libelles.ts";
+import { ArrowLeft, Building2, Calendar, FileText, Users } from "lucide-react";
 import { useMaintenant } from "../shared/maintenant.ts";
 import { useOngletAncre } from "../shared/onglet-ancre.ts";
 import { pluriel } from "../shared/reunions/reunions.ts";
@@ -26,6 +23,7 @@ import classes from "./CommissionFicheScreen.module.css";
 import { DossiersCommission } from "./DossiersCommission.tsx";
 import { HistoriqueReunions } from "./HistoriqueReunions.tsx";
 import { MembresCommission, membresUniques } from "./MembresCommission.tsx";
+import { PetitionsCommission } from "./PetitionsCommission.tsx";
 import {
   type CommissionFicheParams,
   commissionFicheParamsOf,
@@ -51,76 +49,97 @@ const dateLongue = (iso: string) =>
     timeZone: "UTC",
   }).format(new Date(iso));
 
+const CHAMBRES: Record<string, string> = { assemblee: "Assemblée nationale", senat: "Sénat" };
+
+const TYPES: Record<string, string> = {
+  permanente: "Permanente",
+  enquete: "Enquête",
+  speciale: "Spéciale",
+  mixte_paritaire: "Mixte paritaire",
+  hemicycle: "Séance plénière",
+  autre: "Autre",
+};
+
+/** Retour à la page d'avant ; sans page d'avant, à la liste des commissions. */
+const Retour = () => {
+  const { navigate } = useNavigation();
+  return (
+    <button
+      type="button"
+      className={classes.retour}
+      onClick={() => (window.history.length > 1 ? window.history.back() : navigate("/commissions"))}
+    >
+      <ArrowLeft aria-hidden="true" />
+      Retour
+    </button>
+  );
+};
+
 /** En-tête : nom, chambre, type, chiffres et présidence. */
 const EnTete = ({ commission }: { commission: CommissionDetail }) => {
+  const { Link } = useNavigation();
   const hemicycle = commission.type === "hemicycle";
   const presidence = commission.membres.find((m) =>
     m.qualite?.toLowerCase().startsWith("président"),
   );
   return (
-    <PageHeader
-      breadcrumb={[
-        { label: "Accueil", href: "/" },
-        { label: "Commissions", href: "/commissions" },
-        { label: commission.nom },
-      ]}
-      title={commission.nom}
-      badges={
-        <>
-          <ChambreBadge chambre={commission.chambre} />
-          <Badge>{typeCommission(commission.type).singulier}</Badge>
-          {commission.actif ? null : <Badge>Inactive</Badge>}
-        </>
-      }
-      description={
-        <>
-          <p className={classes.chiffresEntete}>
-            {[
-              hemicycle ? null : pluriel(membresUniques(commission.membres).length, "membre"),
-              `${pluriel(commission.nbReunions, hemicycle ? "séance" : "réunion")} au total`,
-              !hemicycle && commission.nbDossiers > 0
-                ? pluriel(commission.nbDossiers, "texte examiné", "textes examinés")
-                : null,
-              commission.dateDebut ? `depuis le ${dateLongue(commission.dateDebut)}` : null,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
-          {presidence ? (
-            <p className={classes.presidence}>
-              {presidence.qualite} :{" "}
-              <Link
-                href={parlementaireHref(
-                  presidence.parlementaire.chambre,
-                  presidence.parlementaire.slug,
-                )}
-              >
-                {presidence.parlementaire.prenom} {presidence.parlementaire.nom}
-              </Link>
-            </p>
+    <header className={classes.entete}>
+      <span className={classes.embleme}>
+        <Building2 aria-hidden="true" />
+      </span>
+      <div className={classes.enteteTexte}>
+        <h1 className={classes.titre}>{commission.nom}</h1>
+        <p className={classes.etiquettes}>
+          <span className={classes.etiquette} data-chambre={commission.chambre}>
+            {CHAMBRES[commission.chambre] ?? commission.chambre}
+          </span>
+          <span className={classes.etiquette}>{TYPES[commission.type] ?? commission.type}</span>
+          {commission.actif ? null : <span className={classes.etiquette}>Inactive</span>}
+        </p>
+        <div className={classes.chiffres}>
+          {hemicycle ? null : (
+            <span className={classes.chiffre}>
+              <Users aria-hidden="true" />
+              {pluriel(membresUniques(commission.membres).length, "membre")}
+            </span>
+          )}
+          <span className={classes.chiffre}>
+            <Calendar aria-hidden="true" />
+            {pluriel(commission.nbReunions, hemicycle ? "séance" : "réunion")} au total
+          </span>
+          {!hemicycle && commission.nbDossiers > 0 ? (
+            <span className={classes.chiffre}>
+              <FileText aria-hidden="true" />
+              {pluriel(commission.nbDossiers, "texte examiné", "textes examinés")}
+            </span>
           ) : null}
-          <p className={classes.sources}>
-            Source :{" "}
-            {commission.chambre === "senat" ? (
-              <Link href="https://data.senat.fr" external>
-                data.senat.fr
-              </Link>
-            ) : (
-              <Link href="https://data.assemblee-nationale.fr" external>
-                data.assemblee-nationale.fr
-              </Link>
-            )}{" "}
-            · <Link href="/comprendre/commissions">Comprendre les commissions</Link>
+          {commission.dateDebut ? (
+            <span className={classes.depuis}>Depuis le {dateLongue(commission.dateDebut)}</span>
+          ) : null}
+        </div>
+        {presidence ? (
+          <p className={classes.presidence}>
+            <span className={classes.presidePar}>Présidé par</span>
+            <Link
+              href={parlementaireHref(
+                presidence.parlementaire.chambre,
+                presidence.parlementaire.slug,
+              )}
+              className={classes.president}
+            >
+              {presidence.parlementaire.prenom} {presidence.parlementaire.nom}
+            </Link>
+            <span className={classes.qualitePresidence}>{presidence.qualite}</span>
           </p>
-        </>
-      }
-    />
+        ) : null}
+      </div>
+    </header>
   );
 };
 
 /**
  * Fiche d'une commission (ou d'un autre organe) : membres, prochaines réunions, réunions
- * passées et textes saisis, en onglets dont l'état vit dans l'URL (`tab`, filtres des textes,
+ * passées, textes saisis et pétitions, en onglets dont l'état vit dans l'URL (`tab`, filtres des textes,
  * `page`). L'hémicycle n'a que ses séances.
  */
 export const CommissionFicheScreen = ({
@@ -130,14 +149,15 @@ export const CommissionFicheScreen = ({
   maintenant: instant,
 }: CommissionFicheScreenProps) => {
   const { navigate, pathname } = useNavigation();
-  const maintenant = new Date(useMaintenant(instant));
+  const instantCourant = useMaintenant(instant);
+  const maintenant = new Date(instantCourant);
   const params = parseCommissionFicheParams(rawParams);
   const query = useApiQuery<ApiData<CommissionDetail>>(
     `/commissions/${encodeURIComponent(slug)}`,
     {},
     { initialData },
   );
-  // Anciens liens d'apps/web : `#membres`, `#agenda`, `#historique`, `#dossiers`.
+  // Anciens liens d'apps/web : `#membres`, `#agenda`, `#historique`, `#dossiers`, `#petitions`.
   const barreOnglets = useOngletAncre(ONGLETS_COMMISSION, (tab) =>
     buildHref(
       pathname,
@@ -148,6 +168,8 @@ export const CommissionFicheScreen = ({
         etat: "",
         dateFrom: "",
         dateTo: "",
+        sort: "",
+        suivies: false,
         page: 1,
       }),
     ),
@@ -203,27 +225,18 @@ export const CommissionFicheScreen = ({
       count: prochaines.length > 0 ? prochaines.length : undefined,
       content:
         prochaines.length > 0 ? (
-          <div className={classes.pile}>
-            <p className={classes.mention}>
-              {pluriel(
-                prochaines.length,
-                hemicycle ? "prochaine séance" : "prochaine réunion",
-                hemicycle ? "prochaines séances" : "prochaines réunions",
-              )}
+          <>
+            <p className={classes.total}>
+              {pluriel(prochaines.length, "prochaine réunion", "prochaines réunions")}
             </p>
-            <ul className={classes.liste}>
+            <ul className={classes.reunions}>
               {prochaines.map((reunion) => (
                 <ReunionCommission key={reunion.id} reunion={reunion} maintenant={maintenant} />
               ))}
             </ul>
-          </div>
+          </>
         ) : (
-          <EmptyState
-            title={
-              hemicycle ? "Aucune séance à venir enregistrée" : "Aucune réunion à venir enregistrée"
-            }
-            action={<Link href="/agenda">Consulter l'agenda parlementaire</Link>}
-          />
+          <p className={classes.vide}>Aucune réunion à venir enregistrée pour cette commission.</p>
         ),
     },
     historique: {
@@ -235,12 +248,11 @@ export const CommissionFicheScreen = ({
           page={onglet === "historique" ? params.page : 1}
           hrefFor={hrefFor}
           maintenant={maintenant}
-          seances={hemicycle}
         />
       ),
     },
     dossiers: {
-      label: "Textes et rapports",
+      label: "Textes & Rapports",
       count: commission.nbDossiers,
       content: (
         <DossiersCommission
@@ -251,10 +263,24 @@ export const CommissionFicheScreen = ({
         />
       ),
     },
+    petitions: {
+      label: "Pétitions",
+      count: commission.nbPetitions,
+      content: (
+        <PetitionsCommission
+          slug={slug}
+          params={onglet === "petitions" ? params : { ...params, page: 1 }}
+          maintenant={instantCourant}
+          update={(patch) => aller({ tab: "petitions", ...patch })}
+          hrefFor={hrefFor}
+        />
+      ),
+    },
   };
 
   return (
     <Container className={classes.page}>
+      <Retour />
       <EnTete commission={commission} />
       <section ref={barreOnglets} className={classes.onglets} aria-labelledby="activite-commission">
         {/* Titre de niveau 2 : les cartes des onglets sont des titres de niveau 3. */}
@@ -272,11 +298,13 @@ export const CommissionFicheScreen = ({
           }))}
           onChange={(tab) =>
             aller({
-              tab: disponibles.find((valeur) => valeur === tab) ?? null,
+              tab: parseCommissionFicheParams({ tab }).tab,
               role: "",
               etat: "",
               dateFrom: "",
               dateTo: "",
+              sort: "",
+              suivies: false,
             })
           }
         />

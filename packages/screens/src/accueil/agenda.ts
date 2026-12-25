@@ -1,6 +1,7 @@
 import type { AgendaEvenement, HomepageReunion } from "@clair/data";
 import { isHappeningNow } from "@clair/ui";
 import { joursCouverts } from "../agenda/evenements.ts";
+import { estSansHoraire } from "../agenda/lecture.ts";
 import { jourParis } from "../agenda/params.ts";
 
 /**
@@ -43,17 +44,26 @@ export const titreDuJour = (jour: string) => {
 /** « 15:00 », heure de Paris. */
 export const heureDe = (iso: string) => formatHeure.format(new Date(iso));
 
+/** La réunion a-t-elle lieu à cet instant ? Inconnu (`false`) tant que l'heure n'est pas lue. */
+export const reunionEnCours = (reunion: HomepageReunion, maintenant: Date | null) =>
+  maintenant !== null && isHappeningNow(reunion.dateDebut, reunion.dateFin, maintenant);
+
 /**
  * Réunions regroupées par jour, dans l'ordre reçu (chronologique), chaque jour accompagné des
- * repères institutionnels qui le couvrent.
+ * repères institutionnels qui le couvrent. Une réunion d'un jour passé (mission qui dure encore,
+ * page gardée en cache depuis la veille) se range sous aujourd'hui, connu dans le navigateur
+ * seulement : jamais de carte « hier » en tête.
  */
 export const joursDuPlanning = (
   reunions: HomepageReunion[],
   evenements: AgendaEvenement[],
+  maintenant: Date | null = null,
 ): JourDuPlanning[] => {
   const jours = new Map<string, HomepageReunion[]>();
+  const aujourdhui = maintenant ? jourParis(maintenant) : "";
   for (const reunion of reunions) {
-    const jour = jourParis(new Date(reunion.dateDebut));
+    const debut = jourParis(new Date(reunion.dateDebut));
+    const jour = debut < aujourdhui ? aujourdhui : debut;
     const liste = jours.get(jour);
     if (liste) liste.push(reunion);
     else jours.set(jour, [reunion]);
@@ -66,19 +76,23 @@ export const joursDuPlanning = (
   }));
 };
 
-/** La réunion a-t-elle lieu à cet instant ? Inconnu (`false`) tant que l'heure n'est pas lue. */
-export const reunionEnCours = (reunion: HomepageReunion, maintenant: Date | null) =>
-  maintenant !== null && isHappeningNow(reunion.dateDebut, reunion.dateFin, maintenant);
-
 /**
- * Réunions montrées pour un jour : les trois premières, plus celles en cours (comme apps/web,
- * une réunion en cours n'est jamais cachée). Renvoie aussi le nombre de réunions restantes.
+ * Réunions montrées pour un jour : les trois premières, plus celles en cours (une réunion en cours
+ * n'est jamais cachée). Une réunion terminée n'est plus « à venir » et disparaît, une fois l'heure
+ * lue. Renvoie aussi le nombre de réunions restantes.
  */
 export const reunionsVisibles = (reunions: HomepageReunion[], maintenant: Date | null) => {
-  const visibles = reunions.filter(
+  const pertinentes = reunions.filter(
+    (reunion) =>
+      maintenant === null ||
+      new Date(reunion.dateDebut) > maintenant ||
+      estSansHoraire(reunion) ||
+      reunionEnCours(reunion, maintenant),
+  );
+  const visibles = pertinentes.filter(
     (reunion, index) => index < REUNIONS_PAR_JOUR || reunionEnCours(reunion, maintenant),
   );
-  return { visibles, restantes: reunions.length - visibles.length };
+  return { visibles, restantes: pertinentes.length - visibles.length };
 };
 
 /**

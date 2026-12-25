@@ -1,4 +1,4 @@
-import type { AgendaEvenement, AgendaResponse, AgendaReunion } from "@clair/data";
+import type { AgendaActe, AgendaEvenement, AgendaResponse, AgendaReunion } from "@clair/data";
 
 /** Données FICTIVES pour les tests : réunions, organes et événements inventés. */
 export const reunionAgendaExemple: AgendaReunion = {
@@ -77,19 +77,36 @@ export const periodeExemple: AgendaEvenement = {
   dateFin: "2026-03-31T00:00:00.000Z",
 };
 
+/** Projet de loi fictif déposé le même jour que les réunions d'exemple. */
+export const acteExemple: AgendaActe = {
+  id: "acte-exemple-1",
+  date: "2026-03-03",
+  chambre: "assemblee",
+  gouvernement: { slug: "exemple", nom: "Exemple" },
+  type: "projet",
+  nature: "ordinaire",
+  dossier: {
+    uid: "DLREXEMPLE1",
+    titre: "Projet de loi d'exemple sur les jardins",
+    titreCourt: null,
+  },
+};
+
 export const agendaExemple = (
   byDay: Record<string, AgendaReunion[]> = {
     "2026-03-03": [seanceAgendaExemple, reunionAgendaExemple],
   },
   evenements: AgendaEvenement[] = [evenementExemple, periodeExemple],
+  gouvernement: AgendaActe[] = [],
 ): AgendaResponse => {
   const total = Object.values(byDay).flat().length;
   return {
-    dateFrom: "2026-03-01T00:00:00.000Z",
-    dateTo: "2026-03-31T23:59:59.999Z",
+    dateFrom: "2026-02-22T00:00:00.000Z",
+    dateTo: "2026-04-01T23:59:59.999Z",
     total,
     pagination: { page: 1, limit: 1000, total, totalPages: total > 0 ? 1 : 0 },
     byDay,
     evenements,
+    gouvernement,
   };
 };

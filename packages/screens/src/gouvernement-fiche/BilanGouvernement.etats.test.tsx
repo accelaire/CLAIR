@@ -1,4 +1,4 @@
-import type { BilanGouvernement, MotionCensure } from "@clair/data";
+import type { BilanGouvernement, MotionDuBilan } from "@clair/data";
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { renderScreen } from "../test-utils.tsx";
@@ -6,27 +6,36 @@ import { BilanCensure, BilanTextes } from "./BilanGouvernement.tsx";
 import { gouvernementFictif, motionFictive, reponseFictive } from "./fixtures.ts";
 
 // Variantes FICTIVES du bilan d'exemple.
-const bilan = gouvernementFictif.bilan;
-if (!bilan) throw new Error("fixture sans bilan");
-const [projetArmees, ratification] = bilan.textes.liste;
+const textes = gouvernementFictif.bilan?.textes;
+if (!textes) throw new Error("fixture sans bilan");
+const [projetArmees, ratification] = textes.liste;
 if (!projetArmees || !ratification) throw new Error("fixture incomplète");
 const domaines = reponseFictive().domaines ?? [];
 
-const vide: BilanGouvernement = {
-  ...bilan,
-  textes: { ...bilan.textes, total: 0, portes: 0, liste: [] },
-  engagements: [],
-  motions: { total: 0, alinea2: 0, alinea3: 0, adoptees: 0, liste: [] },
-};
+const censure = (
+  engagements: NonNullable<BilanGouvernement["engagements"]>,
+  liste: MotionDuBilan[],
+) => ({
+  engagements,
+  motions: {
+    total: liste.length,
+    alinea2: liste.filter(({ alinea }) => alinea === 2).length,
+    alinea3: liste.filter(({ alinea }) => alinea === 3).length,
+    adoptees: 0,
+    liste,
+  },
+});
 
-const motion = (partiel: Partial<MotionCensure>): MotionCensure => ({
+const motion = (partiel: Partial<MotionDuBilan>): MotionDuBilan => ({
   ...motionFictive,
   ...partiel,
 });
 
 describe("BilanTextes", () => {
   it("dit qu'aucun projet n'a été déposé", () => {
-    renderScreen(<BilanTextes bilan={vide} domaines={domaines} />);
+    renderScreen(
+      <BilanTextes textes={{ ...textes, total: 0, portes: 0, liste: [] }} domaines={domaines} />,
+    );
     expect(
       screen.getByText("Aucun projet de loi déposé pendant ce gouvernement."),
     ).toBeInTheDocument();
@@ -35,8 +44,8 @@ describe("BilanTextes", () => {
   it("range les textes par domaine, autres portefeuilles et Premier ministre seul", () => {
     const chef = projetArmees.chefDeFile;
     if (!chef) throw new Error("fixture sans chef de file");
-    const textes: BilanGouvernement["textes"] = {
-      ...bilan.textes,
+    const quatre: NonNullable<BilanGouvernement["textes"]> = {
+      ...textes,
       total: 4,
       portes: 4,
       parStadePortes: { promulgue: 1, adopte: 2, examine: 1, depose: 2 },
@@ -59,7 +68,7 @@ describe("BilanTextes", () => {
         },
       ],
     };
-    renderScreen(<BilanTextes bilan={{ ...bilan, textes }} domaines={domaines} />);
+    renderScreen(<BilanTextes textes={quatre} domaines={domaines} />);
     expect(screen.getByText(/Sur 4 textes portés/)).toHaveTextContent(
       "Sur 4 textes portés : 1 promulgué, 2 adoptés sans promulgation connue, 1 examiné sans adoption définitive, 2 jamais examinés en séance.",
     );
@@ -76,10 +85,7 @@ describe("BilanTextes", () => {
   it("ne compte que les ratifications quand aucun texte n'est porté", () => {
     renderScreen(
       <BilanTextes
-        bilan={{
-          ...bilan,
-          textes: { ...bilan.textes, total: 1, portes: 0, liste: [ratification] },
-        }}
+        textes={{ ...textes, total: 1, portes: 0, liste: [ratification] }}
         domaines={domaines}
       />,
     );
@@ -90,23 +96,39 @@ describe("BilanTextes", () => {
   it("écrit « examiné » au singulier pour un seul texte jamais examiné", () => {
     renderScreen(
       <BilanTextes
-        bilan={{
-          ...bilan,
-          textes: {
-            ...bilan.textes,
-            parStadePortes: { promulgue: 0, adopte: 0, examine: 0, depose: 1 },
-          },
+        textes={{
+          ...textes,
+          parStadePortes: { promulgue: 0, adopte: 0, examine: 0, depose: 1 },
         }}
         domaines={domaines}
       />,
     );
     expect(screen.getByText(/1 jamais examiné en séance/)).toBeInTheDocument();
   });
+
+  it("dit une couverture partielle et les projets sans ministre nommé", () => {
+    const partielle = { etat: "partielle", perimetre: "le Sénat seul" } as const;
+    renderScreen(
+      <BilanTextes
+        textes={{
+          ...textes,
+          total: 1,
+          liste: [{ ...projetArmees, chefDeFile: null, signatairesConnus: false }],
+        }}
+        domaines={domaines}
+        couverture={partielle}
+      />,
+    );
+    expect(screen.getByText("Chiffres partiels")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Ministre non nommé par la source (1)" }),
+    ).toBeVisible();
+  });
 });
 
 describe("BilanCensure", () => {
   it("dit qu'il n'y a eu ni 49.3 ni motion", () => {
-    renderScreen(<BilanCensure bilan={vide} />);
+    renderScreen(<BilanCensure {...censure([], [])} />);
     expect(
       screen.getByText("Aucun recours au 49.3 ni motion de censure pendant ce gouvernement."),
     ).toBeInTheDocument();
@@ -124,31 +146,27 @@ describe("BilanCensure", () => {
       engagementDossierUid: null,
       scrutin: { numero: 2002, chambre: "assemblee", session: "17" },
     });
-    const avecMotions: BilanGouvernement = {
-      ...bilan,
-      engagements: [
-        {
-          date: "2026-03-01",
-          dossier: { uid: "DLR-ENG-2", titre: "Engagement sur le texte deux" },
-          texte: { uid: "DLR-TEXTE-2", titre: "Texte fictif deux" },
-          motions: [],
-        },
-        {
-          date: "2025-12-01",
-          dossier: { uid: "DLR-ENG-3", titre: "Engagement sur le texte trois" },
-          texte: null,
-          motions: [],
-        },
-      ],
-      motions: {
-        total: 2,
-        alinea2: 1,
-        alinea3: 1,
-        adoptees: 0,
-        liste: [sansEngagement, spontanee],
-      },
-    };
-    renderScreen(<BilanCensure bilan={avecMotions} />);
+    renderScreen(
+      <BilanCensure
+        {...censure(
+          [
+            {
+              date: "2026-03-01",
+              dossier: { uid: "DLR-ENG-2", titre: "Engagement sur le texte deux" },
+              texte: { uid: "DLR-TEXTE-2", titre: "Texte fictif deux" },
+              motions: [],
+            },
+            {
+              date: "2025-12-01",
+              dossier: { uid: "DLR-ENG-3", titre: "Engagement sur le texte trois" },
+              texte: null,
+              motions: [],
+            },
+          ],
+          [sansEngagement, spontanee],
+        )}
+      />,
+    );
     expect(
       screen.getByRole("heading", { name: /Recours à l’article 49, alinéa 3 \(2\)/ }),
     ).toBeVisible();
@@ -171,22 +189,37 @@ describe("BilanCensure", () => {
   });
 
   it("présente des motions sans aucun 49.3", () => {
-    renderScreen(
-      <BilanCensure
-        bilan={{
-          ...bilan,
-          engagements: [],
-          motions: {
-            total: 1,
-            alinea2: 1,
-            alinea3: 0,
-            adoptees: 0,
-            liste: [motion({ alinea: 2 })],
-          },
-        }}
-      />,
-    );
+    renderScreen(<BilanCensure {...censure([], [motion({ alinea: 2 })])} />);
     expect(screen.queryByRole("heading", { name: /Recours à l’article 49/ })).toBeNull();
     expect(screen.getByRole("heading", { name: /spontanées/ })).toBeVisible();
+  });
+
+  it("se lit sans dossier, sans scrutin et sans voix publiées avant juin 2017", () => {
+    const ancienne = motion({
+      date: "1962-05-04",
+      pour: null,
+      scrutin: null,
+      engagementDossierUid: null,
+      engagementIdentifie: true,
+    });
+    renderScreen(
+      <BilanCensure
+        {...censure(
+          [
+            {
+              date: "1962-05-02",
+              dossier: null,
+              texte: { uid: null, titre: "Texte fictif ancien" },
+              motions: [ancienne],
+            },
+          ],
+          [ancienne],
+        )}
+      />,
+    );
+    expect(screen.getByText("Texte fictif ancien")).toBeInTheDocument();
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.getByText(/voix non publiées/)).toHaveTextContent("vote du 4 mai 1962");
+    expect(screen.queryByRole("heading", { name: /non identifié/ })).toBeNull();
   });
 });

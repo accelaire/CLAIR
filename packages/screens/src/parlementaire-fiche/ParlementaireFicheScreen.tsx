@@ -1,30 +1,41 @@
 "use client";
 
 import { useApiQuery } from "@clair/api-client";
-import type { ApiData, Chambre, PageVotes, ParlementaireDetail } from "@clair/data";
-import {
-  buildHref,
-  Container,
-  ErrorState,
-  LoadingState,
-  type TabItem,
-  Tabs,
-  useNavigation,
-} from "@clair/ui";
+import type {
+  ApiData,
+  ApplicationDuMembre,
+  AuditionsDuMembre,
+  Chambre,
+  PageVotes,
+  PageVotesParDossier,
+  ParlementaireDetail,
+  QuestionsDuMembre,
+  ReponseDeclarations,
+} from "@clair/data";
+import { buildHref, Container, ErrorState, LoadingState, Tabs, useNavigation } from "@clair/ui";
+import { ApplicationMembre } from "../shared/application-lois/ApplicationMembre.tsx";
+import { ListeLoisApplication } from "../shared/application-lois/ListeLoisApplication.tsx";
+import { ListeAuditions } from "../shared/auditions/ListeAuditions.tsx";
+import { DeclarationsHatvp } from "../shared/declarations/DeclarationsHatvp.tsx";
 import { EncartSoutien } from "../shared/encart-soutien/EncartSoutien.tsx";
+import { fonctionEnCours } from "../shared/gouvernements/gouvernements.ts";
+import { mesurer } from "../shared/mesure/mesure.ts";
 import { useOngletAncre } from "../shared/onglet-ancre.ts";
 import { CHAMBRE_CONFIG } from "../shared/parlementaires/chambre.ts";
+import { QuestionsFiche } from "../shared/questions/QuestionsFiche.tsx";
+import { QuestionsMembre } from "../shared/questions/QuestionsMembre.tsx";
+import { QuestionsRecuesListe } from "../shared/questions/QuestionsRecuesListe.tsx";
+import { membreAvecQuestions, totalRecues } from "../shared/questions/questions.ts";
 import type { ScreenProps } from "../shared/types.ts";
-import { FicheApercu } from "./FicheApercu.tsx";
+import { FicheComparer } from "./FicheComparer.tsx";
 import { FicheEnTete } from "./FicheEnTete.tsx";
+import { FicheMandats } from "./FicheMandats.tsx";
 import { FicheResumeIA } from "./FicheResumeIA.tsx";
 import { FicheStatistiques } from "./FicheStatistiques.tsx";
 import { nombreMandats, titreBilan } from "./meta.ts";
 import { OngletAmendements } from "./OngletAmendements.tsx";
 import type { OngletProps } from "./OngletCommun.tsx";
-import { OngletDeclarations } from "./OngletDeclarations.tsx";
 import { OngletInterventions } from "./OngletInterventions.tsx";
-import { OngletMandats } from "./OngletMandats.tsx";
 import { OngletVotes } from "./OngletVotes.tsx";
 import classes from "./ParlementaireFicheScreen.module.css";
 import {
@@ -36,10 +47,17 @@ import {
   parseParlementaireFicheParams,
 } from "./params.ts";
 
-/** Données chargées par la route : la fiche, et la première page de votes (onglet par défaut). */
+/** Données chargées par la route : la fiche, et la première page de votes, selon la vue. */
 export type ParlementaireFicheInitialData = {
   fiche?: ApiData<ParlementaireDetail>;
   votes?: PageVotes;
+  votesParDossier?: PageVotesParDossier;
+  /** Blocs d'un membre du Gouvernement, lus côté serveur : une panne retire le bloc, pas la fiche. */
+  questionsRecues?: QuestionsDuMembre;
+  applicationLois?: ApplicationDuMembre;
+  auditions?: AuditionsDuMembre;
+  /** Déclarations HATVP, avec le contenu de la plus récente ; à défaut, la liste de la fiche. */
+  declarationsHatvp?: ReponseDeclarations;
 };
 
 export type ParlementaireFicheScreenProps = ScreenProps<ParlementaireFicheInitialData> & {
@@ -50,18 +68,20 @@ export type ParlementaireFicheScreenProps = ScreenProps<ParlementaireFicheInitia
 /** Filtres propres à un onglet, remis à zéro quand on en change (période et chambre restent). */
 const ONGLET_PAR_DEFAUT: Pick<
   ParlementaireFicheFiltres,
-  "page" | "dissidents" | "votesPublics" | "type"
+  "page" | "vue" | "role" | "dissidents" | "votesPublics" | "type"
 > = {
   page: 1,
+  vue: "dossier",
+  role: "",
   dissidents: false,
   votesPublics: false,
   type: "",
 };
 
 /**
- * Fiche d'un député ou d'un sénateur : en-tête, statistiques (calculées), aperçu du mandat et des
- * déclarations HATVP, synthèse (IA), puis
- * onglets votes, amendements, interventions, mandats et déclarations HATVP (s'il y en a).
+ * Fiche d'un député ou d'un sénateur, dans l'ordre d'apps/web : en-tête, statistiques (calculées),
+ * questions reçues et application de ses lois (membre du Gouvernement), mandats, « Aller plus
+ * loin », synthèse (IA), encart de soutien, puis les onglets. Une liste vide n'a pas d'onglet.
  * L'onglet actif, sa page et ses filtres vivent dans l'URL. Fusionne les fiches député et
  * sénateur de apps/web.
  */
@@ -123,28 +143,34 @@ export const ParlementaireFicheScreen = ({
     deuxChambres,
   };
 
-  const items: Array<TabItem & { value: OngletFiche }> = [
-    { value: "votes", label: "Votes", content: null },
-    { value: "amendements", label: "Amendements", content: null },
-    { value: "interventions", label: "Interventions", content: null },
-    {
-      value: "mandats",
-      label: "Mandats",
-      count: fiche.mandatsParlementaires.length,
-      content: null,
-    },
-    ...(fiche.declarations.length > 0
-      ? [
-          {
-            value: "declarations" as const,
-            label: "Déclarations HATVP",
-            count: fiche.declarations.length,
-            content: null,
-          },
-        ]
-      : []),
-  ];
-  const onglet = items.some((item) => item.value === filtres.onglet) ? filtres.onglet : "votes";
+  const { listes } = fiche;
+  const { questionsRecues, applicationLois, auditions, declarationsHatvp } = initialData;
+  const fonctions = fiche.fonctionsGouvernementales ?? [];
+  const auGouvernement = fonctionEnCours(fonctions, fiche.sexe) !== null;
+  const recues = questionsRecues?.data.total ?? null;
+  const membreRecues = membreAvecQuestions(fonctions);
+  const lois = applicationLois?.data.lois ?? [];
+  const declarations = declarationsHatvp?.data.declarations ?? fiche.declarations;
+  // Sans `listes` (réponse ancienne), tous les onglets : mieux vaut un onglet vide qu'une liste cachée.
+  const items = [
+    { value: "votes", label: "Votes récents", visible: listes?.votes !== 0 },
+    { value: "interventions", label: "Interventions", visible: listes?.interventions !== 0 },
+    { value: "amendements", label: "Amendements", visible: listes?.amendements !== 0 },
+    { value: "questions", label: "Questions posées", visible: listes?.questions !== 0 },
+    { value: "questions-recues", label: "Questions reçues", visible: totalRecues(recues) > 0 },
+    { value: "auditions", label: "Auditions", visible: (auditions?.data.total ?? 0) > 0 },
+    { value: "application", label: "Ses lois", visible: lois.length > 0 },
+    { value: "declarations", label: "Déclarations HATVP", visible: declarations.length > 0 },
+  ] satisfies Array<{ value: OngletFiche; label: string; visible: boolean }>;
+  const visibles = items.filter((item) => item.visible);
+  const onglet =
+    visibles.find((item) => item.value === filtres.onglet)?.value ?? visibles[0]?.value;
+  const premierePage =
+    filtres.page === 1 &&
+    !filtres.dissidents &&
+    !filtres.dateFrom &&
+    !filtres.dateTo &&
+    !filtres.chambre;
 
   /** Seul l'onglet actif est rendu : les autres ne chargent rien. */
   const contenu = (valeur: OngletFiche) => {
@@ -154,58 +180,110 @@ export const ParlementaireFicheScreen = ({
         return (
           <OngletVotes
             {...ongletProps}
-            initialData={
-              filtres.page === 1 &&
-              !filtres.dissidents &&
-              !filtres.dateFrom &&
-              !filtres.dateTo &&
-              !filtres.chambre
-                ? initialData.votes
-                : undefined
-            }
+            initialVotes={premierePage ? initialData.votes : undefined}
+            initialDossiers={premierePage ? initialData.votesParDossier : undefined}
           />
         );
       case "amendements":
-        return <OngletAmendements {...ongletProps} />;
+        return <OngletAmendements {...ongletProps} listes={listes} />;
       case "interventions":
         return <OngletInterventions {...ongletProps} />;
-      case "mandats":
-        return <OngletMandats fiche={fiche} />;
       case "declarations":
-        return <OngletDeclarations declarations={fiche.declarations} />;
+        return (
+          <DeclarationsHatvp
+            declarations={declarations}
+            source={declarationsHatvp?.source}
+            cheminApi={`${chemin}/${encodeURIComponent(slug)}/declarations`}
+          />
+        );
+      case "questions":
+        return (
+          <QuestionsFiche
+            slug={slug}
+            chambre={chambre}
+            deuxChambres={deuxChambres}
+            parNatureInitial={fiche.stats?.questionsParNature}
+          />
+        );
+      case "questions-recues":
+        return membreRecues ? (
+          <QuestionsRecuesListe
+            portee={{ membre: membreRecues }}
+            parNature={
+              recues
+                ? {
+                    ecrite: recues.ecrites.recues,
+                    orale: recues.orales.recues,
+                    gouvernement: recues.gouvernement.recues,
+                  }
+                : undefined
+            }
+          />
+        ) : null;
+      case "auditions":
+        return auditions ? <ListeAuditions reponse={auditions} /> : null;
+      case "application":
+        return <ListeLoisApplication lois={lois} role />;
     }
   };
+  /** Une carte de statistique mène à l'onglet qui la détaille, s'il existe. */
+  const listeHref = (valeur: OngletFiche) =>
+    visibles.some((item) => item.value === valeur) ? ongletHref(valeur) : undefined;
 
   return (
     <Container className={classes.page}>
-      <FicheEnTete fiche={fiche} chambre={chambre} />
+      <FicheEnTete
+        fiche={fiche}
+        chambre={chambre}
+        questionsRecues={questionsRecues}
+        applicationLois={applicationLois}
+      />
       {fiche.stats ? (
         <FicheStatistiques
           stats={fiche.stats}
-          titre={fiche.actif ? "Statistiques" : titreBilan(nombreMandats(fiche, chambre) > 1)}
+          titre={
+            fiche.actif || auGouvernement
+              ? "Statistiques"
+              : titreBilan(nombreMandats(fiche, chambre) > 1)
+          }
           calculeLe={fiche.statsCalculatedAt}
           chambre={chambre}
           fonctions={fiche.mandats}
+          listeHref={listeHref}
+          fonctionsGouvernementales={fonctions}
+          gouvernementEnCours={auGouvernement}
         />
       ) : null}
-      <FicheApercu
-        fiche={fiche}
-        mandatsHref={ongletHref("mandats")}
-        declarationsHref={ongletHref("declarations")}
+      {questionsRecues ? (
+        <QuestionsMembre reponse={questionsRecues} titre="Questions reçues au Gouvernement" />
+      ) : null}
+      {applicationLois ? (
+        <ApplicationMembre reponse={applicationLois} enFonction={auGouvernement} />
+      ) : null}
+      <FicheMandats fiche={fiche} />
+      <FicheComparer
+        chambre={chambre}
+        slug={fiche.slug}
+        ministre={fonctions.find((f) => f.type === "poste_ministeriel" && f.membreSlug)?.membreSlug}
       />
-      <FicheResumeIA {...fiche} />
-      <section ref={barreOnglets} className={classes.section} aria-label="Activité et mandats">
-        <Tabs
-          label={`Activité de ${fiche.prenom} ${fiche.nom}`}
-          value={onglet}
-          onChange={(valeur) => {
-            const suivant = items.find((item) => item.value === valeur);
-            if (suivant) aller({ ...filtres, ...ONGLET_PAR_DEFAUT, onglet: suivant.value });
-          }}
-          items={items.map((item) => ({ ...item, content: contenu(item.value) }))}
-        />
-      </section>
+      <FicheResumeIA {...fiche} titre={fonctions.length > 0 ? "Portrait" : undefined} />
       <EncartSoutien espace={false} />
+      {onglet ? (
+        <section ref={barreOnglets} className={classes.section} aria-label="Activité">
+          <Tabs
+            variant="souligne"
+            label={`Activité de ${fiche.prenom} ${fiche.nom}`}
+            value={onglet}
+            onChange={(valeur) => {
+              const suivant = visibles.find((item) => item.value === valeur);
+              if (!suivant) return;
+              if (suivant.value !== onglet) mesurer("Onglet de fiche", { onglet: suivant.value });
+              aller({ ...filtres, ...ONGLET_PAR_DEFAUT, onglet: suivant.value });
+            }}
+            items={visibles.map(({ value, label }) => ({ value, label, content: contenu(value) }))}
+          />
+        </section>
+      ) : null}
     </Container>
   );
 };

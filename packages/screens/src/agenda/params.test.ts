@@ -14,14 +14,43 @@ import {
 describe("paramètres de l'agenda", () => {
   it("lit l'URL et ignore les valeurs inconnues", () => {
     expect(
-      parseAgendaParams({ date: "2026-03-03", mois: "2026-13", chambre: "senat", type: "seance" }),
-    ).toEqual({ date: "2026-03-03", mois: "", chambre: "senat", type: "seance" });
+      parseAgendaParams({
+        date: "2026-03-03",
+        mois: "2026-13",
+        q: "budget",
+        chambre: "senat",
+        types: "reperes,inconnu,seances",
+        organes: "organe-a, organe-b",
+        video: "1",
+      }),
+    ).toEqual({
+      date: "2026-03-03",
+      mois: "",
+      q: "budget",
+      chambre: "senat",
+      types: ["seances", "reperes"],
+      organes: ["organe-a", "organe-b"],
+      video: true,
+    });
     expect(parseAgendaParams({ date: "2026-3-3", type: "x", chambre: "y" })).toEqual({
       date: "",
       mois: "",
+      q: "",
       chambre: "",
-      type: "",
+      types: [],
+      organes: [],
+      video: false,
     });
+  });
+
+  it("lit l'ancien paramètre type des liens déjà partagés", () => {
+    expect(parseAgendaParams({ type: "seance" }).types).toEqual(["seances"]);
+    expect(parseAgendaParams({ type: "commission" }).types).toEqual([
+      "commissions",
+      "missions",
+      "autres",
+    ]);
+    expect(parseAgendaParams({ type: "evenement", types: "seances" }).types).toEqual(["seances"]);
   });
 
   it("choisit le mois et le jour affichés", () => {
@@ -33,13 +62,12 @@ describe("paramètres de l'agenda", () => {
     expect(moisAffiche(parseAgendaParams({ date: "2025-12-31" }), aujourdhui)).toBe("2025-12");
   });
 
-  it("demande tout le mois à l'API", () => {
+  it("demande tout le mois à l'API, sans filtre, avec une marge avant et après", () => {
     expect(agendaQueryOf(parseAgendaParams({ mois: "2028-02", chambre: "senat" }), "x")).toEqual({
-      dateFrom: "2028-02-01",
-      dateTo: "2028-02-29",
-      chambre: "senat",
-      type: "",
+      dateFrom: "2028-01-25",
+      dateTo: "2028-03-01",
       limit: 1000,
+      scrutins: "nombre",
     });
   });
 
@@ -51,12 +79,16 @@ describe("paramètres de l'agenda", () => {
   });
 
   it("réécrit l'URL sans mois quand un jour est choisi", () => {
-    const params = parseAgendaParams({ date: "2026-03-03", mois: "2026-03", type: "commission" });
+    const params = parseAgendaParams({
+      date: "2026-03-03",
+      mois: "2026-03",
+      types: "commissions,autres",
+    });
     expect(buildHref("/agenda", agendaParamsOf(params))).toBe(
-      "/agenda?date=2026-03-03&type=commission",
+      "/agenda?date=2026-03-03&types=commissions%2Cautres",
     );
-    expect(buildHref("/agenda", agendaParamsOf({ ...params, date: "" }))).toBe(
-      "/agenda?mois=2026-03&type=commission",
+    expect(buildHref("/agenda", agendaParamsOf({ ...params, date: "", types: [] }))).toBe(
+      "/agenda?mois=2026-03",
     );
   });
 });

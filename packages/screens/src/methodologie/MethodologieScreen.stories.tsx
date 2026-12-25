@@ -23,18 +23,15 @@ export const Defaut: Story = {
   play: async ({ canvasElement }) => {
     const ecran = within(canvasElement);
     await expect(ecran.getByRole("heading", { level: 1 })).toHaveTextContent("Méthodologie");
-    await expect(ecran.getAllByRole("heading", { level: 2 })).toHaveLength(7);
+    await expect(ecran.getAllByRole("heading", { level: 2 })).toHaveLength(14);
     await expect(
       ecran.getByRole("heading", { level: 4, name: "Note sur le comptage" }),
     ).toBeInTheDocument();
     await expect(canvasElement.querySelector("#hatvp")).not.toBeNull();
     await expect(canvasElement.querySelector("#enrichissement-ia")).not.toBeNull();
-    // Au clavier, le premier arrêt est le sommaire, qui mène à la première section.
+    // Au clavier, le premier arrêt est le site de la première source, dans un nouvel onglet.
     await userEvent.tab();
-    await expect(ecran.getByRole("link", { name: "Sources de données" })).toHaveFocus();
-    // Après les six liens du sommaire, le site de la première source, dans un nouvel onglet.
-    for (let i = 0; i < 6; i++) await userEvent.tab();
-    const source = ecran.getByRole("link", { name: /data\.assemblee-nationale\.fr/ });
+    const source = ecran.getByRole("link", { name: /^Assemblée nationale - Open Data/ });
     await expect(source).toHaveFocus();
     await expect(source).toHaveAttribute("target", "_blank");
   },

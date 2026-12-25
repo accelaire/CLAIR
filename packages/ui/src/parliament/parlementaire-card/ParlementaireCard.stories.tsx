@@ -109,7 +109,9 @@ export const ModeComparateur: Story = {
     const caseComparer = canvas.getByRole("checkbox", { name: "Comparer Camille Exemple" });
     await userEvent.click(caseComparer);
     await expect(caseComparer).toBeChecked();
-    await expect(canvas.getByRole("link", { name: "Camille Exemple" })).toBeVisible();
+    // La carte entière sélectionne : le nom n'est plus un lien.
+    await expect(canvas.getByRole("heading", { name: "Camille Exemple" })).toBeVisible();
+    await expect(canvas.queryByRole("link")).toBeNull();
   },
 };
 

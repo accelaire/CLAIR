@@ -26,13 +26,27 @@ describe("ParlementairesListeScreen, variantes", () => {
       pathname: "/senateurs",
       routes: routesSenat,
     });
-    expect(await screen.findByText("2 résultats")).toBeInTheDocument();
     expect(await screen.findByText(/2 sénateurs sur 348 sièges — Session 2025/)).toBeVisible();
     expect(screen.queryByRole("link", { name: "Guide" })).toBeNull();
     expect(screen.getByRole("link", { name: /Voir les archives/ })).toHaveAttribute(
       "href",
       "/senateurs?session=2024",
     );
+  });
+
+  it("situe un sénateur par son département, à défaut par sa série", async () => {
+    renderScreen(<ParlementairesListeScreen chambre="senat" />, {
+      pathname: "/senateurs",
+      routes: {
+        ...routesSenat,
+        "/senateurs": pageListe([
+          eluExemple("alex-fictif", "Alex", "Fictif"),
+          { ...eluExemple("sam-fictif", "Sam", "Fictif"), circonscription: null, serie: "1" },
+        ]),
+      },
+    });
+    expect(await screen.findByText("Exemple-sur-Mer")).toBeVisible();
+    expect(screen.getByText("Série 1")).toBeVisible();
   });
 
   it("dit « ont siégé » pour une période passée, sans lien vers les archives", async () => {
@@ -44,12 +58,12 @@ describe("ParlementairesListeScreen, variantes", () => {
     expect(screen.queryByRole("link", { name: /Voir les archives/ })).toBeNull();
   });
 
-  it("donne l'effectif filtré, sans les sièges, pendant la période en cours", async () => {
+  it("donne l'effectif filtré, sur le nombre de sièges, pendant la période en cours", async () => {
     renderScreen(<ParlementairesListeScreen chambre="senat" params={{ groupe: "exemple" }} />, {
       pathname: "/senateurs",
       routes: routesSenat,
     });
-    expect(await screen.findByText(/^2 sénateurs — Session 2025$/)).toBeVisible();
+    expect(await screen.findByText(/^2 sénateurs sur 348 sièges — Session 2025$/)).toBeVisible();
   });
 
   it("accorde l'effectif au singulier pour un seul élu", async () => {
@@ -63,7 +77,7 @@ describe("ParlementairesListeScreen, variantes", () => {
         }),
       },
     });
-    expect(await screen.findByText(/^1 sénateur — Session 2025$/)).toBeVisible();
+    expect(await screen.findByText(/^1 sénateur sur 348 sièges — Session 2025$/)).toBeVisible();
   });
 
   it("ouvre le mode comparaison par l'adresse ?compare=true", async () => {

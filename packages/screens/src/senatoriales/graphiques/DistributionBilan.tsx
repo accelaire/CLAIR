@@ -1,7 +1,7 @@
 "use client";
 
 import type { Sortant } from "@clair/data";
-import { couleurGroupe, Link } from "@clair/ui";
+import { couleurGroupe, useNavigation } from "@clair/ui";
 import { useIntertitre } from "../composants/CadreGraphique.tsx";
 import { useInfobulle } from "../composants/Infobulle.tsx";
 import { TableauDonnees } from "../composants/TableauDonnees.tsx";
@@ -32,6 +32,7 @@ export const DistributionBilan = ({
   onSelection?: Selection;
 }) => {
   const { infobulle, gestionnaires } = useInfobulle();
+  const { Link } = useNavigation();
   const Intertitre = useIntertitre();
   const bandes = bandesBilan(sortants, metrique);
   const valeurs = sortants
@@ -92,7 +93,10 @@ export const DistributionBilan = ({
       <p className={classes.note}>
         {mesures} sortants mesurés, médiane à{" "}
         {valeurMediane !== null ? Math.round(valeurMediane) : "—"} % de {nom}.{" "}
-        <Link href="/methodologie">Comment ce taux est calculé</Link>.
+        <Link href="/methodologie" className={classes.lienNote}>
+          Comment ce taux est calculé
+        </Link>
+        .
       </p>
 
       {mesures >= SEUIL_EXTREMES && extremes.length > 0 ? (
@@ -107,7 +111,10 @@ export const DistributionBilan = ({
                   style={{ backgroundColor: couleurGroupe(point.groupe, point.couleur) }}
                   aria-hidden="true"
                 />
-                <Link href={`/senateurs/${point.slug}`} className={classes.libelleTronque}>
+                <Link
+                  href={`/senateurs/${point.slug}`}
+                  className={`${classes.libelleTronque} ${classes.lienNom}`}
+                >
                   {point.nom}
                 </Link>
                 <span className={`${classes.mention} ${classes.libelleTronque}`}>

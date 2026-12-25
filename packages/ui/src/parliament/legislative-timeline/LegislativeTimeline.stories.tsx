@@ -20,18 +20,12 @@ const meta = {
       table: { category: "Structure" },
     },
     children: { description: "Contenu ajouté sous la frise.", table: { category: "Contenu" } },
-    orientation: {
-      description: "`responsive` : frise horizontale sur grand écran, liste sur mobile.",
-      control: { type: "inline-radio" },
-      options: ["vertical", "responsive"],
-      table: { category: "Structure" },
-    },
   },
   parameters: {
     docs: {
       description: {
         component:
-          "Parcours d'un dossier législatif : étapes franchies, en cours, à venir, avec chambre, date et issue officielle. L'étape courante est annoncée en texte. Remplace `LegislativeTimeline` de apps/web.",
+          "Parcours d'un dossier législatif : étapes franchies, en cours, à venir, avec chambre, date et issue officielle. L'étape courante est annoncée aux lecteurs d'écran. Frise horizontale, qui défile sur mobile. Remplace `LegislativeTimeline` de apps/web.",
       },
     },
   },
@@ -43,22 +37,22 @@ type Story = StoryObj<typeof meta>;
 /** Liste des étapes de la frise, nommée par le titre du bloc. */
 const etapesDe = (canvasElement: HTMLElement) => {
   const canvas = within(canvasElement);
-  const region = canvas.getByRole("region", { name: "Parcours législatif" });
-  const liste = within(region).getByRole("list", { name: "Parcours législatif" });
+  const region = canvas.getByRole("region", { name: "Parcours parlementaire" });
+  const liste = within(region).getByRole("list", { name: "Parcours parlementaire" });
   return within(liste).getAllByRole("listitem");
 };
 
 /**
  * L'étape courante est annoncée en texte : phrase de résumé, mention « Étape en cours » lue
- * par les lecteurs d'écran, badge visible et `aria-current="step"`.
+ * par les lecteurs d'écran et `aria-current="step"`.
  */
 export const Defaut: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
-      canvas.getByRole("heading", { level: 2, name: "Parcours législatif" }),
+      canvas.getByRole("heading", { level: 2, name: "Parcours parlementaire" }),
     ).toBeVisible();
-    await expect(canvas.getByText(/^Étape en cours : 1re lecture, depuis le /)).toBeVisible();
+    await expect(canvas.getByText(/^Étape en cours : 1re lecture, depuis le /)).toBeInTheDocument();
     const etapes = etapesDe(canvasElement);
     await expect(etapes).toHaveLength(4);
     const courante = etapes.filter((etape) => etape.getAttribute("aria-current") === "step");
@@ -67,9 +61,8 @@ export const Defaut: Story = {
     await expect(enCours.getByText("Étape en cours :", { exact: false })).toHaveClass(
       "clair-visually-hidden",
     );
-    await expect(enCours.getByText("En cours")).toBeVisible();
     await expect(within(etapes[0] as HTMLElement).getByText("Adopté")).toBeVisible();
-    await expect(within(etapes[3] as HTMLElement).getByText("À venir")).toBeVisible();
+    await expect(etapes[3]).toHaveTextContent(/^Étape à venir :/);
   },
 };
 
@@ -78,7 +71,7 @@ export const Termine: Story = {
   play: async ({ canvasElement }) => {
     await expect(
       within(canvasElement).getByText("Toutes les étapes sont franchies."),
-    ).toBeVisible();
+    ).toBeInTheDocument();
     for (const etape of etapesDe(canvasElement)) {
       await expect(etape).toHaveAttribute("data-status", "done");
       await expect(etape).not.toHaveAttribute("aria-current");
@@ -91,9 +84,9 @@ export const Navette: Story = {
   args: { steps: etapesNavette },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText(/^Étape en cours : Nouvelle lecture/)).toBeVisible();
+    await expect(canvas.getByText(/^Étape en cours : Nouvelle lecture/)).toBeInTheDocument();
     await expect(canvas.getByText("Désaccord")).toBeVisible();
-    await expect(canvas.getAllByText("À venir")).toHaveLength(2);
+    await expect(canvas.getAllByText(/Étape à venir/)).toHaveLength(2);
   },
 };
 
@@ -109,19 +102,3 @@ export const Vide: Story = {
 export const Mobile: Story = { ...Navette, globals: { viewport: { value: "xs" } } };
 
 export const Sombre: Story = { ...Termine, globals: { theme: "dark" } };
-
-/** Frise horizontale sur grand écran (fiche d'un sujet, comme dans apps/web), liste sur mobile. */
-export const Horizontale: Story = {
-  args: { steps: etapesNavette, orientation: "responsive" },
-  parameters: { layout: "fullscreen" },
-  play: async ({ canvasElement }) => {
-    const etapes = etapesDe(canvasElement);
-    await expect(etapes).toHaveLength(etapesNavette.length);
-    await expect(etapes[0]).toHaveTextContent(/^Étape franchie :/);
-  },
-};
-
-export const HorizontaleMobile: Story = {
-  ...Horizontale,
-  globals: { viewport: { value: "xs" } },
-};

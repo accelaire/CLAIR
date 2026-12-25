@@ -1,38 +1,112 @@
 .root {
-  scroll-margin-top: var(--clair-espacement-16v);
+  scroll-margin-top: calc(var(--clair-espacement-1v) * 20);
+  padding: var(--clair-espacement-4v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: var(--clair-fond-surface);
+  color: var(--clair-texte-defaut);
   list-style: none;
 }
 
 /* La mise en évidence est aussi portée par l'ancre de l'adresse, pas seulement par la couleur. */
-.root[data-highlighted] > * {
-  border-color: var(--clair-fond-action);
-  outline: var(--clair-focus-epaisseur) solid var(--clair-fond-action);
+.root[data-highlighted] {
+  border-color: color-mix(in srgb, var(--clair-fond-action) 40%, transparent);
+  background: color-mix(in srgb, var(--clair-fond-action) 5%, var(--clair-fond-surface));
 }
 
-.content {
-  display: flex;
-  flex-direction: column;
-  gap: var(--clair-espacement-2v);
-}
-
-.cible {
+.root p {
   margin: 0;
-  font-weight: 600;
+}
+
+.entete {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--clair-espacement-3v);
+  margin-bottom: var(--clair-espacement-2v);
+}
+
+.titre {
+  min-width: 0;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+.numero {
+  display: inline;
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+  font-weight: 500;
+  color: inherit;
+}
+
+.titre .cible {
+  display: inline;
+  margin-left: 0.4em;
   color: var(--clair-texte-mention);
 }
 
-.parent {
+.sort {
+  flex-shrink: 0;
+}
+
+.sort.sort > * {
+  padding-inline: calc(var(--clair-espacement-1v) * 2.5);
+  border-radius: var(--clair-rayon-pilule);
+}
+
+/* Teintes d'apps/web pour le sort d'un amendement : plus variées que les tons de Badge. */
+.sort.sort > * {
+  background: var(--clair-amendement-autre-fond);
+  color: var(--clair-amendement-autre);
+}
+
+.sort.sort[data-statut="adopte"] > *,
+.sort.sort[data-statut="adopte_modifie"] > * {
+  background: var(--clair-vote-pour-fond);
+  color: var(--clair-vote-pour);
+}
+
+.sort.sort[data-statut="rejete"] > * {
+  background: var(--clair-amendement-rejete-fond);
+  color: var(--clair-amendement-rejete);
+}
+
+.sort.sort[data-statut="retire"] > * {
+  background: var(--clair-vote-abstention-fond);
+  color: var(--clair-vote-abstention);
+}
+
+.sort.sort[data-statut="tombe"] > * {
+  background: var(--clair-amendement-tombe-fond);
+  color: var(--clair-amendement-tombe);
+}
+
+.sort.sort[data-statut="irrecevable"] > * {
+  background: var(--clair-amendement-irrecevable-fond);
+  color: var(--clair-amendement-irrecevable);
+}
+
+.sort.sort[data-statut="en_attente"] > * {
+  background: var(--clair-amendement-attente-fond);
+  color: var(--clair-amendement-attente);
+}
+
+.root .parent {
   display: flex;
   align-items: center;
-  gap: var(--clair-espacement-1v);
-  margin: 0;
+  gap: calc(var(--clair-espacement-1v) * 1.5);
+  margin-bottom: var(--clair-espacement-2v);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
   color: var(--clair-texte-mention);
 }
 
 .icon {
   flex-shrink: 0;
-  width: 1em;
-  height: 1em;
+  width: 14px;
+  height: 14px;
 }
 
 .auteur {
@@ -40,50 +114,163 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--clair-espacement-2v);
-  margin: 0;
-}
-
-.cosignataires > summary {
-  cursor: pointer;
-}
-
-.cosignataires > summary:focus-visible {
-  outline: var(--clair-focus-contour);
-  outline-offset: var(--clair-focus-decalage);
-}
-
-.liste {
-  margin: var(--clair-espacement-1v) 0 0;
+  margin-bottom: var(--clair-espacement-2v);
   font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
   color: var(--clair-texte-mention);
 }
 
-.section {
+/* Tous les signataires sur une ligne, coupée ; la carte dépliée les montre en entier. */
+.auteurs {
+  min-width: 0;
+}
+
+.auteurs:not([data-ouvert]) {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+
+.contenu {
   display: flex;
   flex-direction: column;
-  gap: var(--clair-espacement-1v);
+  gap: var(--clair-espacement-3v);
 }
 
 .sectionTitle {
-  margin: 0;
+  margin: 0 0 var(--clair-espacement-1v);
   font-size: var(--clair-texte-xs-taille);
   line-height: var(--clair-texte-xs-interligne);
   font-weight: 600;
+  color: var(--clair-texte-defaut);
+}
+
+.sectionTitle > span {
+  font-weight: 400;
   color: var(--clair-texte-mention);
+}
+
+.dispositif {
+  padding: var(--clair-espacement-3v);
+  border-radius: var(--clair-rayon-lg);
+  background: color-mix(in srgb, var(--clair-fond-neutre) 50%, transparent);
+}
+
+.expose,
+.sansTexte {
+  color: var(--clair-texte-mention);
+}
+
+.sansTexte {
+  font-size: var(--clair-texte-sm-taille);
+  font-style: italic;
+}
+
+.lien,
+.bascule,
+.vote {
+  color: var(--clair-texte-action);
+  text-decoration: none;
+}
+
+.lien:hover,
+.bascule:hover,
+.vote:hover,
+.dossier:hover {
+  text-decoration: underline;
+}
+
+.bascule {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-1v);
+  margin: var(--clair-espacement-2v) 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  cursor: pointer;
+}
+
+.bascule svg,
+.links .petit {
+  width: var(--clair-espacement-3v);
+  height: var(--clair-espacement-3v);
+}
+
+.bascule[aria-expanded="true"] svg {
+  transform: rotate(180deg);
 }
 
 .links {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--clair-espacement-1v) var(--clair-espacement-4v);
-  margin: 0;
+  align-items: center;
+  gap: calc(var(--clair-espacement-1v) * 1.5) var(--clair-espacement-4v);
+  margin: var(--clair-espacement-3v) 0 0;
   padding: 0;
   list-style: none;
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
 }
 
-.footer {
+.links svg {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+}
+
+.vote {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-1v);
+  font-weight: 500;
+}
+
+.itemDossier {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.dossier {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--clair-espacement-1v) * 1.5);
+  color: var(--clair-texte-mention);
+  text-decoration: none;
+}
+
+.dossier:hover {
+  color: var(--clair-texte-action);
+}
+
+.tronque {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.root .footer {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--clair-espacement-1v) var(--clair-espacement-3v);
-  margin: 0;
+  align-items: center;
+  gap: 0 var(--clair-espacement-2v);
+  margin-top: var(--clair-espacement-2v);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  color: var(--clair-texte-mention);
+}
+
+/* Référence technique du texte : du bruit sur un écran de téléphone. */
+.reference {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .reference {
+    display: inline;
+  }
 }

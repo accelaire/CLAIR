@@ -13,13 +13,6 @@ export const jourParis = new Intl.DateTimeFormat("fr-FR", {
   timeZone: TIME_ZONE,
 });
 
-/** Mois et année : « mars 2026 ». */
-export const moisParis = new Intl.DateTimeFormat("fr-FR", {
-  month: "long",
-  year: "numeric",
-  timeZone: TIME_ZONE,
-});
-
 export const DATE_INCONNUE = "date inconnue";
 
 /** Jour `YYYY-MM-DD` d'un instant à Paris (et non dans le fuseau du navigateur ou du serveur). */

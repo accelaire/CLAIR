@@ -2,7 +2,7 @@ import { LOBBYING_CIBLES, type LobbyingCible } from "@clair/data";
 import { asString, type QueryParams } from "@clair/ui";
 import { type Ordre, parseListe, parsePage } from "../lobbying-liste/params.ts";
 
-/** Textes visés proposés en filtre : valeurs du répertoire de la HATVP (`texteVise`). */
+/** Décisions visées proposées en filtre : valeurs du répertoire de la HATVP (`texteVise`). */
 export const TEXTES_VISES = [
   { value: "Lois, y compris constitutionnelles", label: "Lois" },
   { value: "Actes réglementaires", label: "Actes réglementaires" },
@@ -10,7 +10,7 @@ export const TEXTES_VISES = [
   { value: "Décisions d'espèce", label: "Décisions d'espèce" },
   {
     value: "Ordonnances de l'article 38 de la Constitution",
-    label: "Ordonnances (article 38)",
+    label: "Ordonnances (art. 38)",
   },
   {
     value: "Marchés publics d'une valeur supérieure aux seuils européens",
@@ -18,10 +18,13 @@ export const TEXTES_VISES = [
   },
 ] as const;
 
+/** Responsables proposés en filtre : « Autre » n'aide pas à chercher. */
+export const CIBLES_FILTRE = LOBBYING_CIBLES.filter((cible) => cible !== "autre");
+
 export type TriActions = "dateDebut" | "lobbyiste";
 
 /**
- * État de la liste des actions de lobbying, tel qu'il s'écrit dans l'URL (mêmes clés que
+ * État de la liste des activités de lobbying, tel qu'il s'écrit dans l'URL (mêmes clés que
  * apps/web : `search`, `cible`, `texteVise`, `secteurs`, `sort`, `order`, `dateFrom`, `dateTo`,
  * plus `page`).
  */
@@ -40,7 +43,7 @@ export type LobbyingActionsParams = {
 const JOUR = /^\d{4}-\d{2}-\d{2}$/;
 
 const isCible = (value: string): value is LobbyingCible =>
-  (LOBBYING_CIBLES as readonly string[]).includes(value);
+  (CIBLES_FILTRE as readonly string[]).includes(value);
 
 /** Lit l'URL ; une valeur inconnue ou mal formée est ignorée. */
 export const parseLobbyingActionsParams = (params: QueryParams = {}): LobbyingActionsParams => {
@@ -77,14 +80,18 @@ export const lobbyingActionsParamsOf = (params: LobbyingActionsParams) => {
   };
 };
 
-/** Paramètres de la requête `/lobbying/actions` (20 par page, comme apps/web). */
-export const actionsQueryOf = (params: LobbyingActionsParams) => ({
-  ...lobbyingActionsParamsOf(params),
-  sort: params.sort,
-  order: params.order,
-  page: params.page,
-  limit: 20,
-});
+/** Paramètres de la requête `/lobbying/activites` (20 par page) ; l'API dit `decision`. */
+export const activitesQueryOf = (params: LobbyingActionsParams) => {
+  const { texteVise, ...query } = lobbyingActionsParamsOf(params);
+  return {
+    ...query,
+    decision: texteVise,
+    sort: params.sort,
+    order: params.order,
+    page: params.page,
+    limit: 20,
+  };
+};
 
 /** Au moins un filtre actif (hors tri et pagination). */
 export const aDesFiltres = (params: LobbyingActionsParams) =>

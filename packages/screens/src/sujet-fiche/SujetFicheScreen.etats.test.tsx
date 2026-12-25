@@ -59,13 +59,15 @@ describe("SujetFicheScreen : états", () => {
   });
 
   it("liste les documents liés", async () => {
-    const { findByRole } = renderScreen(<SujetFicheScreen slug={SLUG_EXEMPLE} />, {
+    const { findByText, getByRole } = renderScreen(<SujetFicheScreen slug={SLUG_EXEMPLE} />, {
       pathname,
       routes: {
         ...routesSujetExemple,
         [`${pathname}/documents-lies`]: { data: [documentLie] },
       },
     });
-    expect(await findByRole("heading", { name: /Documents liés/ })).toHaveTextContent("(1)");
+    // Attente par le texte : une recherche par rôle relit tout l'écran à chaque essai.
+    await findByText(/Documents liés/);
+    expect(getByRole("heading", { name: /Documents liés/ })).toHaveTextContent("(1)");
   });
 });

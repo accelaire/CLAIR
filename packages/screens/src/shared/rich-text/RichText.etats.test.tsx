@@ -2,17 +2,7 @@ import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { renderScreen } from "../../test-utils.tsx";
 import { Blocks, RichText } from "./RichText.tsx";
-import {
-  br,
-  code,
-  externalLink,
-  labelled,
-  link,
-  list,
-  orderedList,
-  paragraph,
-  strong,
-} from "./rich-text.ts";
+import { br, code, externalLink, labelled, link, list, paragraph, strong } from "./rich-text.ts";
 
 describe("RichText", () => {
   it("rend une chaîne simple telle quelle", () => {
@@ -56,23 +46,18 @@ describe("RichText", () => {
 });
 
 describe("Blocks", () => {
-  it("rend paragraphes, listes à puces ou numérotées et sous-parties", () => {
+  it("rend paragraphes, listes et sous-parties", () => {
     renderScreen(
       <Blocks
         blocks={[
           paragraph("Un paragraphe."),
           list("Premier", "Second"),
-          orderedList("Un", "Deux"),
           { type: "labelled", label: "Données collectées :", blocks: [paragraph("Aucune.")] },
         ]}
       />,
     );
     expect(screen.getByText("Un paragraphe.")).toBeInTheDocument();
-    const listes = screen.getAllByRole("list");
-    expect(listes).toHaveLength(2);
-    expect(listes[0]?.tagName).toBe("UL");
-    expect(listes[1]?.tagName).toBe("OL");
-    expect(within(listes[1] as HTMLElement).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(screen.getByRole("list")).getAllByRole("listitem")).toHaveLength(2);
     expect(screen.getByText("Données collectées :")).toBeInTheDocument();
     expect(screen.getByText("Aucune.")).toBeInTheDocument();
   });

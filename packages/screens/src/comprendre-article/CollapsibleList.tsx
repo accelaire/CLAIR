@@ -1,8 +1,8 @@
 "use client";
 
-import { Button } from "@clair/ui";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { Children, type ReactNode, useId, useState } from "react";
+import classes from "./ComprendreArticleScreen.module.css";
 
 /**
  * Liste longue repliée : seuls les `visible` premiers éléments sont affichés, un bouton
@@ -13,6 +13,7 @@ export const CollapsibleList = ({
   moreLabel,
   className,
   columns,
+  ecart,
   children,
 }: {
   visible: number;
@@ -20,6 +21,8 @@ export const CollapsibleList = ({
   moreLabel: string;
   className?: string;
   columns: number;
+  /** Écart entre les cartes, 16 px par défaut. */
+  ecart?: "serre";
   children: ReactNode;
 }) => {
   const [expanded, setExpanded] = useState(false);
@@ -28,20 +31,20 @@ export const CollapsibleList = ({
   const hidden = items.length - visible;
   return (
     <div>
-      <ul id={listId} className={className} data-columns={columns}>
+      <ul id={listId} className={className} data-columns={columns} data-ecart={ecart}>
         {expanded ? items : items.slice(0, visible)}
       </ul>
       {hidden > 0 ? (
-        <Button
-          variant="tertiaire"
-          size="sm"
+        <button
+          type="button"
+          className={classes.plus}
           aria-expanded={expanded}
           aria-controls={listId}
-          icon={expanded ? <ChevronUp /> : <ChevronDown />}
           onClick={() => setExpanded((value) => !value)}
         >
+          {expanded ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
           {expanded ? "Masquer" : moreLabel}
-        </Button>
+        </button>
       ) : null}
     </div>
   );

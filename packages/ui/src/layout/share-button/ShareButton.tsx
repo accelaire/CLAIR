@@ -14,6 +14,8 @@ export type ShareButtonProps = {
   text?: string;
   /** Icône seule (le libellé reste le nom accessible du bouton). */
   iconOnly?: boolean;
+  /** Icône sans cadre, pour une ligne de tableau ou un titre de liste. */
+  bare?: boolean;
   /** Libellé du bouton. */
   label?: string;
 };
@@ -41,6 +43,7 @@ export const ShareButton = ({
   title,
   text,
   iconOnly = false,
+  bare = false,
   label = "Partager",
 }: ShareButtonProps) => {
   const [status, setStatus] = useState<Status>({ kind: "idle" });
@@ -75,6 +78,7 @@ export const ShareButton = ({
         type="button"
         className={classes.button}
         data-icon-only={iconOnly || undefined}
+        data-bare={bare || undefined}
         data-copied={copied || undefined}
         aria-label={iconOnly ? visibleLabel : undefined}
         onClick={share}

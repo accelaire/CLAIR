@@ -27,6 +27,15 @@ export type TabItem = {
   disabled?: boolean;
 };
 
+/**
+ * Dessin de la barre d'onglets, repris des trois styles du site :
+ * - `barre` : onglets jointifs avec icône et compteur en pastille (scrutins, classements) ;
+ * - `souligne` : libellés en taille de texte courant, espacés, soulignés s'ils sont actifs
+ *   (fiche d'un parlementaire) ;
+ * - `compact` : onglets bas, compteur entre parenthèses dans le libellé (dossiers).
+ */
+export type TabsVariant = "barre" | "souligne" | "compact";
+
 export type TabsProps = {
   /** Onglets et leurs panneaux. */
   items: TabItem[];
@@ -36,6 +45,8 @@ export type TabsProps = {
   value?: string;
   /** Onglet actif au premier rendu en mode non contrôlé ; le premier par défaut. */
   defaultValue?: string;
+  /** Dessin de la barre : `barre` (par défaut), `souligne` ou `compact`. */
+  variant?: TabsVariant;
   /** Appelé au changement d'onglet : en mode contrôlé, mettre à jour `value` (et l'URL). */
   onChange?: (value: string) => void;
 };
@@ -49,7 +60,14 @@ const formatCount = (count: number | string) =>
  * actif peut vivre dans l'URL. Le compteur est annoncé entre parenthèses, en toutes lettres
  * quand `countLabel` le précise.
  */
-export const Tabs = ({ items, label, value, defaultValue, onChange }: TabsProps) => (
+export const Tabs = ({
+  items,
+  label,
+  value,
+  defaultValue,
+  variant = "barre",
+  onChange,
+}: TabsProps) => (
   <MantineTabs
     value={value}
     defaultValue={value === undefined ? (defaultValue ?? items[0]?.value) : undefined}
@@ -57,10 +75,12 @@ export const Tabs = ({ items, label, value, defaultValue, onChange }: TabsProps)
       if (next !== null) onChange?.(next);
     }}
     color="var(--clair-fond-action)"
+    data-variante={variant}
     classNames={{
       root: classes.root,
       list: classes.list,
       tab: classes.tab,
+      tabLabel: classes.label,
       tabSection: classes.section,
       panel: classes.panel,
     }}
@@ -76,7 +96,7 @@ export const Tabs = ({ items, label, value, defaultValue, onChange }: TabsProps)
             item.count === undefined ? undefined : (
               <>
                 <span className={classes.count} aria-hidden="true">
-                  {formatCount(item.count)}
+                  {variant === "compact" ? `(${formatCount(item.count)})` : formatCount(item.count)}
                 </span>
                 <span className="clair-visually-hidden">
                   {" "}

@@ -2,9 +2,16 @@ import { asString, type QueryParams } from "@clair/ui";
 
 /**
  * Onglets de la page d'un gouvernement. Les valeurs reprennent les ancres de apps/web
- * (`#composition`, `#textes`, `#censure`, `#postes`) : les anciens liens restent lisibles.
+ * (`#composition`, `#application`, `#questions`…) : les anciens liens restent lisibles.
  */
-export const ONGLETS_GOUVERNEMENT = ["composition", "textes", "censure", "postes"] as const;
+export const ONGLETS_GOUVERNEMENT = [
+  "composition",
+  "textes",
+  "application",
+  "censure",
+  "questions",
+  "postes",
+] as const;
 export type OngletGouvernement = (typeof ONGLETS_GOUVERNEMENT)[number];
 
 /**
@@ -36,7 +43,7 @@ export const gouvernementFicheParamsOf = (params: GouvernementFicheParams) => ({
 
 /**
  * Onglet affiché : celui de l'URL s'il existe pour ce gouvernement (pas de bilan avant juin
- * 2017, donc ni textes ni censure), la composition sinon.
+ * 2017, donc ni textes, ni censure, ni questions), la composition sinon.
  */
 export const ongletEffectif = (
   demande: OngletGouvernement | null,

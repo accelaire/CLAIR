@@ -2,7 +2,7 @@
 import { Users } from "lucide-react";
 import { labelled, list, paragraph, strong } from "../../shared/rich-text/rich-text.ts";
 import type { ComprendreArticle } from "../types.ts";
-import { textCard } from "./helpers.ts";
+import { textCard, textCardDiscrete } from "./helpers.ts";
 
 export const groupesPolitiques: ComprendreArticle = {
   slug: "groupes-politiques",
@@ -13,6 +13,7 @@ export const groupesPolitiques: ComprendreArticle = {
   sections: [
     {
       title: "Groupe parlementaire ≠ parti politique",
+      rythme: "suivi",
       blocks: [
         paragraph([
           "Le ",
@@ -25,6 +26,7 @@ export const groupesPolitiques: ComprendreArticle = {
           cards: [
             {
               title: "Seuils minimum",
+              titreDiscret: true,
               blocks: [
                 list(
                   labelled("Assemblée nationale", "15 députés minimum"),
@@ -32,7 +34,7 @@ export const groupesPolitiques: ComprendreArticle = {
                 ),
               ],
             },
-            textCard(
+            textCardDiscrete(
               "Non-inscrits",
               "Les parlementaires qui n'appartiennent à aucun groupe sont dits « non-inscrits ». Ils disposent de moins de temps de parole et de postes en commission.",
             ),
@@ -74,6 +76,7 @@ export const groupesPolitiques: ComprendreArticle = {
     },
     {
       title: "Cohésion et loyauté",
+      rythme: "suivi",
       blocks: [
         paragraph([
           "Sur CLAIR, la ",
@@ -84,7 +87,7 @@ export const groupesPolitiques: ComprendreArticle = {
           type: "cards",
           columns: 1,
           cards: [
-            textCard(
+            textCardDiscrete(
               "Comment c'est calculé",
               "Pour chaque scrutin, CLAIR identifie la position majoritaire du groupe (la position choisie par le plus grand nombre de membres). Un parlementaire qui vote dans ce sens est considéré comme « loyal ». Le taux de loyauté est le pourcentage de votes loyaux sur l'ensemble des scrutins auxquels le parlementaire a participé.",
             ),

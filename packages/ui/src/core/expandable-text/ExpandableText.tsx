@@ -1,7 +1,7 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
+import { BoutonDeplier } from "./BoutonDeplier.tsx";
 import classes from "./ExpandableText.module.css";
 
 export type ExpandableTextProps = {
@@ -32,8 +32,8 @@ export const ExpandableText = ({
   children,
   maxLength = 280,
   defaultExpanded = false,
-  expandLabel = "Lire la suite",
-  collapseLabel = "Réduire",
+  expandLabel,
+  collapseLabel,
 }: ExpandableTextProps) => {
   const [expanded, setExpanded] = useState(defaultExpanded);
   const id = useId();
@@ -49,16 +49,13 @@ export const ExpandableText = ({
       <p id={id} className={classes.text}>
         {expanded ? text : `${truncate(text, maxLength)}…`}
       </p>
-      <button
-        type="button"
-        className={classes.toggle}
-        aria-expanded={expanded}
-        aria-controls={id}
-        onClick={() => setExpanded((value) => !value)}
-      >
-        {expanded ? collapseLabel : expandLabel}
-        <ChevronDown className={classes.chevron} aria-hidden="true" />
-      </button>
+      <BoutonDeplier
+        deplie={expanded}
+        controle={id}
+        onBascule={() => setExpanded((value) => !value)}
+        lireLaSuite={expandLabel}
+        reduire={collapseLabel}
+      />
     </div>
   );
 };

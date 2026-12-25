@@ -1,44 +1,58 @@
 import type { LobbyisteDetail } from "@clair/data";
-import { StatCard } from "@clair/ui";
-import { formatBudget } from "../lobbying-liste/format.ts";
+import { Briefcase, Building2, type LucideIcon, TrendingUp, Users } from "lucide-react";
+import { exerciceEnLettres, trancheEnLettres } from "../shared/lobbying/lobbying.ts";
 import classes from "./LobbyisteFicheScreen.module.css";
 
-/** Nombre d'actions renvoyées au plus par `/lobbying/:id`. */
-export const ACTIONS_MAX = 50;
+type Chiffre = { icone: LucideIcon; libelle: string; valeur: string; precision?: string | null };
 
-/**
- * Chiffres déclarés d'un représentant d'intérêts : budget, personnes, actions. La ville n'y est
- * pas répétée : elle figure dans l'adresse du bloc « Informations ».
- */
-export const ChiffresLobbyiste = ({ lobbyiste }: { lobbyiste: LobbyisteDetail }) => {
-  const nbActions = lobbyiste.actions.length;
+/** Ce que l'organisation a déclaré pour son dernier exercice : dépenses, effectif, activités, ville. */
+export const ChiffresLobbyiste = ({ lobbyiste: o }: { lobbyiste: LobbyisteDetail }) => {
+  const tranche = trancheEnLettres(o.budgetLibelle);
+  const exercice = exerciceEnLettres(o.exerciceDebut, o.exerciceFin);
+  const effectif = o.effectifDeclare ?? null;
+  const chiffres: Chiffre[] = [];
+  if (tranche || o.defautDeclaration) {
+    chiffres.push({
+      icone: TrendingUp,
+      libelle: "Dépenses de lobbying",
+      valeur: tranche ?? "non déclaré",
+      precision: tranche && exercice,
+    });
+  }
+  if (effectif !== null) {
+    chiffres.push({
+      icone: Users,
+      libelle: "Effectif déclaré",
+      valeur: `${effectif.toLocaleString("fr-FR")} ${effectif >= 2 ? "personnes" : "personne"}`,
+      precision: exercice && `en équivalent temps plein, ${exercice}`,
+    });
+  }
+  if (!o.sortiDuRegistreLe && o.actionsCount !== undefined) {
+    chiffres.push({
+      icone: Briefcase,
+      libelle: "Activités déclarées",
+      valeur: o.actionsCount.toLocaleString("fr-FR"),
+    });
+  }
+  if (o.ville) chiffres.push({ icone: Building2, libelle: "Ville", valeur: o.ville });
+  if (chiffres.length === 0) return null;
   return (
-    <section aria-labelledby="lobbyiste-chiffres" className={classes.section}>
+    <section aria-labelledby="lobbyiste-chiffres">
       <h2 id="lobbyiste-chiffres" className="clair-visually-hidden">
         Chiffres déclarés
       </h2>
-      <ul className={classes.stats}>
-        <StatCard
-          as="li"
-          label="Budget annuel déclaré"
-          value={formatBudget(lobbyiste.budgetAnnuel) ?? "Non déclaré"}
-          help="Montant déclaré par tranches : un ordre de grandeur."
-        />
-        <StatCard
-          as="li"
-          label="Personnes déclarées"
-          value={
-            lobbyiste.nbLobbyistes ? lobbyiste.nbLobbyistes.toLocaleString("fr-FR") : "Non déclaré"
-          }
-          help="Personnes chargées de la représentation d'intérêts."
-        />
-        <StatCard
-          as="li"
-          label="Actions déclarées"
-          value={nbActions.toLocaleString("fr-FR")}
-          detail={nbActions >= ACTIONS_MAX ? `Les ${ACTIONS_MAX} plus récentes` : undefined}
-        />
-      </ul>
+      <dl className={classes.chiffres}>
+        {chiffres.map(({ icone: Icone, libelle, valeur, precision }) => (
+          <div key={libelle} className={classes.chiffre}>
+            <dt>
+              <Icone aria-hidden="true" />
+              {libelle}
+            </dt>
+            <dd>{valeur}</dd>
+            {precision ? <dd className={classes.precision}>{precision}</dd> : null}
+          </div>
+        ))}
+      </dl>
     </section>
   );
 };

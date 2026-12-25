@@ -39,7 +39,7 @@ export const Defaut: Story = {
     );
     await userEvent.selectOptions(ecran.getByLabelText("Type d'organe"), "enquete");
     await expect(navigate).toHaveBeenCalledWith(`${PATH}?type=enquete`);
-    await userEvent.click(ecran.getByRole("checkbox", { name: "Inclure les organes passés" }));
+    await userEvent.click(ecran.getByRole("checkbox", { name: "Inclure les passées" }));
     await expect(navigate).toHaveBeenCalledWith(`${PATH}?historique=1`);
   },
 };
@@ -57,18 +57,11 @@ export const Senat: Story = {
   args: { params: { chambre: "senat" } },
   play: async ({ canvasElement }) => {
     const ecran = within(canvasElement);
-    // Les types autres que le premier sont repliés ; le sommaire y mène, le titre les déplie.
-    const sommaire = await ecran.findByRole("navigation", { name: "Types d'organes" });
-    await expect(within(sommaire).getByRole("link", { name: "Groupes d'études" })).toHaveAttribute(
-      "href",
-      "#type-groupe_etudes",
-    );
-    await userEvent.click(ecran.getByRole("button", { name: /Groupes d'études/ }));
-    await expect(ecran.getByRole("button", { name: /Groupes d'études/ })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
-    await expect(ecran.getByRole("link", { name: /bibliothèques/ })).toBeInTheDocument();
+    // Tous les types sont dépliés, chacun sous son titre.
+    await expect(
+      await ecran.findByRole("heading", { level: 2, name: /Groupes d'études/ }),
+    ).toBeVisible();
+    await expect(ecran.getByRole("link", { name: /bibliothèques/ })).toBeVisible();
   },
 };
 
@@ -86,8 +79,10 @@ export const Vide: Story = {
   parameters: parametresEcran(PATH, { [PATH]: pageCommissions([]) }, navigate),
   play: async ({ canvasElement }) => {
     const ecran = within(canvasElement);
-    await expect(await ecran.findByText("Aucune commission trouvée")).toBeInTheDocument();
-    await userEvent.click(ecran.getByRole("button", { name: "Effacer les filtres" }));
+    await expect(
+      await ecran.findByText("Aucune commission ne correspond à vos filtres."),
+    ).toBeInTheDocument();
+    await userEvent.click(ecran.getByRole("button", { name: "Effacer" }));
     await expect(navigate).toHaveBeenCalledWith(PATH);
   },
 };

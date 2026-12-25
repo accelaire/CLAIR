@@ -1,8 +1,14 @@
 import type { FixtureRoutes } from "@clair/api-client";
-import { fireEvent, within } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { renderScreen } from "../test-utils.tsx";
-import { ficheExemple, ficheReponse, page, votesExemple } from "./fixtures.ts";
+import {
+  ficheExemple,
+  ficheReponse,
+  page,
+  votesExemple,
+  votesParDossierExemple,
+} from "./fixtures.ts";
 import { metaFiche } from "./meta.ts";
 import { ParlementaireFicheScreen } from "./ParlementaireFicheScreen.tsx";
 
@@ -10,7 +16,9 @@ const pathname = "/deputes/camille-exemple";
 const routes: FixtureRoutes = {
   "/deputes/camille-exemple": ficheReponse,
   "/deputes/camille-exemple/votes": votesExemple,
+  "/deputes/camille-exemple/votes/dossiers": votesParDossierExemple,
   "/deputes/camille-exemple/amendements": page([]),
+  "/deputes/camille-exemple/amendements/dossiers": page([]),
 };
 
 const rendre = (params = {}, autres: FixtureRoutes = routes) =>
@@ -29,27 +37,37 @@ describe("ParlementaireFicheScreen", () => {
   });
 
   it("présente l'élu, ses statistiques calculées, la synthèse IA et ses votes", async () => {
-    const { findByRole, getByRole, getByText, getAllByText } = rendre();
+    const { findByRole, findByText, getByRole } = rendre();
     expect(await findByRole("heading", { level: 1 })).toHaveTextContent("Camille Exemple");
-    expect(getByText("2e circonscription (99)")).toBeInTheDocument();
     expect(getByRole("heading", { name: "Statistiques" })).toBeInTheDocument();
-    expect(getByText("Calculée par CLAIR")).toBeInTheDocument();
-    expect(getAllByText("Générée par IA, à vérifier")).toHaveLength(1);
-    expect(getByRole("tab", { name: "Votes", selected: true })).toBeInTheDocument();
-    expect(
-      await findByRole("link", { name: "L'ensemble du projet de loi exemple" }),
-    ).toHaveAttribute("href", "/scrutins/42?chambre=assemblee&session=17");
-    expect(getByText(/position majoritaire du groupe \(Pour\)/)).toBeInTheDocument();
-    expect(getByRole("link", { name: /Suivant/ })).toHaveAttribute(
+    expect(getByRole("heading", { name: "Mandats" })).toBeInTheDocument();
+    expect(getByRole("link", { name: "Généré par IA" })).toHaveAttribute(
       "href",
-      "/deputes/camille-exemple?page=2",
+      "/methodologie#enrichissement-ia",
+    );
+    expect(getByRole("tab", { name: "Votes récents", selected: true })).toBeInTheDocument();
+    expect(await findByText("1 vote sur 1 dossier")).toBeInTheDocument();
+    expect(getByRole("link", { name: /Sur l'ensemble du texte/ })).toHaveAttribute(
+      "href",
+      "/scrutins/42?chambre=assemblee&session=17",
+    );
+  });
+
+  it("montre les votes en liste chronologique, chacun face à son groupe", async () => {
+    const { findByRole, getByRole, getByText } = rendre({ vue: "chrono" });
+    const vote = await findByRole("link", { name: /l'ensemble du projet de loi exemple/ });
+    expect(vote).toHaveAttribute("href", "/scrutins/42?chambre=assemblee&session=17");
+    expect(getByText("Groupe: Pour")).toBeInTheDocument();
+    expect(getByRole("link", { name: "Page suivante" })).toHaveAttribute(
+      "href",
+      "/deputes/camille-exemple?vue=chrono&page=2",
     );
   });
 
   it("écrit l'onglet et les filtres dans l'URL", async () => {
-    const { findByRole, getByLabelText, visited } = rendre({ page: "2" });
+    const { findByRole, getByRole, visited } = rendre({ page: "2" });
     fireEvent.click(await findByRole("tab", { name: /Déclarations HATVP/ }));
-    fireEvent.click(getByLabelText("Uniquement les votes différents de la position du groupe"));
+    fireEvent.click(getByRole("button", { name: "Votes dissidents" }));
     expect(visited).toEqual([
       "/deputes/camille-exemple?onglet=declarations",
       "/deputes/camille-exemple?dissidents=1",
@@ -58,15 +76,13 @@ describe("ParlementaireFicheScreen", () => {
 
   it("affiche l'état vide d'un onglet", async () => {
     const { findByText } = rendre({ onglet: "amendements" });
-    expect(await findByText("Aucun amendement trouvé pour ces critères.")).toBeInTheDocument();
+    expect(await findByText("Aucun amendement déposé pour cette période.")).toBeInTheDocument();
   });
 
   it("affiche les mandats et les déclarations depuis la fiche", async () => {
-    const { findByRole, getByRole } = rendre({ onglet: "declarations" });
-    expect(await findByRole("link", { name: /Consulter sur hatvp.fr/ })).toBeInTheDocument();
-    expect(
-      getByRole("heading", { name: "Déclaration d'intérêts et d'activités" }),
-    ).toBeInTheDocument();
+    const { findByRole, getByText } = rendre({ onglet: "declarations" });
+    expect(await findByRole("link", { name: /page sur hatvp.fr/ })).toBeInTheDocument();
+    expect(getByText("Déclaration d'intérêts et d'activités")).toBeInTheDocument();
   });
 
   it("ouvre l'onglet d'un ancien lien à ancre (#interventions) et le porte dans l'URL", async () => {
@@ -111,11 +127,11 @@ describe("ParlementaireFicheScreen", () => {
       { onglet: "interventions", type: "interruption" },
       { ...routes, "/deputes/camille-exemple/interventions": seances },
     );
-    const liens = await findAllByRole("link", { name: /Séance du|Voir la séance complète/ });
+    const liens = await findAllByRole("link", { name: /Voir la séance complète/ });
     for (const lien of liens) {
       expect(lien).toHaveAttribute("href", "/reunions/RUANR5L17S2025IDS99999");
     }
-    expect(liens).toHaveLength(2);
+    expect(liens).toHaveLength(1);
     fireEvent.change(getByLabelText("Nature des prises de parole"), {
       target: { value: "question" },
     });
@@ -161,70 +177,32 @@ describe("ParlementaireFicheScreen", () => {
       { onglet: "interventions" },
       { ...routes, "/deputes/camille-exemple/interventions": seances },
     );
-    const premiere = await findByRole("button", { name: /^Masquer les prises de parole/ });
-    const seconde = getByRole("button", { name: /^Afficher les prises de parole/ });
+    const premiere = await findByRole("button", { name: "Mercredi 5 mars 2025" });
+    const seconde = getByRole("button", { name: "Mardi 4 mars 2025" });
     expect(premiere).toHaveAttribute("aria-expanded", "true");
     expect(getByText("Première prise de parole fictive.")).toBeVisible();
     expect(seconde).toHaveAttribute("aria-expanded", "false");
-    expect(seconde).toHaveTextContent("1 intervention");
-    expect(queryByText("Seconde prise de parole fictive.")).not.toBeVisible();
+    expect(queryByText("Seconde prise de parole fictive.")).toBeNull();
     fireEvent.click(seconde);
     expect(seconde).toHaveAttribute("aria-expanded", "true");
     expect(getByText("Seconde prise de parole fictive.")).toBeVisible();
   });
 
   it("ne propose le filtre de chambre qu'à un élu passé par les deux chambres", async () => {
-    const { findByRole, queryByRole } = rendre({ onglet: "amendements" });
+    const { findByRole, queryByLabelText } = rendre({ onglet: "amendements" });
     await findByRole("heading", { level: 1 });
-    expect(queryByRole("group", { name: "Chambre" })).not.toBeInTheDocument();
+    expect(queryByLabelText("Chambre")).not.toBeInTheDocument();
   });
 
   it("propose de situer l'élu dans le classement, à côté du comparateur", async () => {
     const { findByRole, getByRole } = rendre();
-    expect(await findByRole("link", { name: "Situer dans le classement" })).toHaveAttribute(
+    expect(await findByRole("link", { name: /Voir son rang dans le classement/ })).toHaveAttribute(
       "href",
       "/classements?chambre=assemblee&highlight=camille-exemple",
     );
-    expect(getByRole("link", { name: /Comparer avec d'autres/ })).toBeInTheDocument();
-  });
-
-  it("montre les thématiques d'un scrutin dans la liste des votes (les deux premières)", async () => {
-    const [vote] = votesExemple.data;
-    if (!vote) throw new Error("vote d'exemple absent");
-    const { findByText } = rendre(
-      {},
-      {
-        ...routes,
-        "/deputes/camille-exemple/votes": page([
-          { ...vote, scrutin: { ...vote.scrutin, tags: ["santé", "budget", "europe"] } },
-        ]),
-      },
-    );
-    expect(await findByText(/Santé, Budget$/)).toHaveTextContent("Thématiques : Santé, Budget");
-  });
-
-  it("résume le mandat en cours et les déclarations HATVP hors des onglets", async () => {
-    const { findByRole } = rendre();
-    const bloc = async (titre: string) => {
-      const section = (await findByRole("heading", { name: titre })).closest("section");
-      if (!section) throw new Error(`bloc « ${titre} » absent`);
-      return section;
-    };
-    const mandat = await bloc("Mandat en cours");
-    expect(mandat).toHaveTextContent("XVIIe législature, depuis le 8 juillet 2024");
-    expect(within(mandat).getByRole("link", { name: "Commission des exemples" })).toHaveAttribute(
+    expect(getByRole("link", { name: /Comparer avec un autre député/ })).toHaveAttribute(
       "href",
-      "/commissions/commission-exemple",
-    );
-    expect(within(mandat).getByRole("link", { name: /Voir 1 mandat/ })).toHaveAttribute(
-      "href",
-      "/deputes/camille-exemple?onglet=mandats",
-    );
-    const hatvp = await bloc("Déclarations HATVP");
-    expect(hatvp).toHaveTextContent("publiée le 1 octobre 2024");
-    expect(within(hatvp).getByRole("link", { name: "Voir 1 déclaration" })).toHaveAttribute(
-      "href",
-      "/deputes/camille-exemple?onglet=declarations",
+      "/deputes?compare=camille-exemple",
     );
   });
 

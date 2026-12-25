@@ -1,7 +1,7 @@
 import { estSlugGraphique, GRAPHIQUES, SLUGS_GRAPHIQUES } from "@clair/screens";
 import { notFound } from "next/navigation";
+import { OG_SIZE } from "@/lib/og.tsx";
 import { imageGraphique } from "../../_og/graphiques.tsx";
-import { OG_SIZE } from "../../_og/og.tsx";
 
 export const runtime = "nodejs";
 export const contentType = "image/png";

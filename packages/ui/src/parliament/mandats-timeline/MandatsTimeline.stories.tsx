@@ -1,6 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
-import { mandatsExemple, mandatUnique, postesExemple } from "../timeline-fixtures.ts";
+import {
+  locauxExemple,
+  mandatsExemple,
+  mandatUnique,
+  postesExemple,
+} from "../timeline-fixtures.ts";
 import { MandatsTimeline } from "./MandatsTimeline.tsx";
 
 const meta = {
@@ -15,6 +20,15 @@ const meta = {
     postes: {
       description:
         "Postes au Gouvernement et présidence de la République, insérés à leur date parmi les mandats (pastille carrée, nature écrite en texte).",
+      table: { category: "Données" },
+    },
+    locaux: {
+      description:
+        "Mandats locaux en cours, insérés à leur date (pastille creuse) ; sans date, en tête.",
+      table: { category: "Données" },
+    },
+    fonctions: {
+      description: "Fonctions sans mandat à qui les rattacher, listées sous la frise.",
       table: { category: "Données" },
     },
     sexe: {
@@ -73,6 +87,16 @@ export const AvecPostesMinisteriels: Story = {
     await expect(poste).toHaveTextContent("Ministre déléguée · Exemples numériques");
     await expect(poste).toHaveTextContent("Gouvernement");
     await expect(canvas.getByRole("link", { name: "Gouvernement Exemple II" })).toBeVisible();
+  },
+};
+
+/** Mandats locaux (personne et collectivités fictives) au même rang que les autres. */
+export const AvecMandatsLocaux: Story = {
+  args: { mandats: mandatUnique, locaux: locauxExemple },
+  play: async ({ canvasElement }) => {
+    const [premier, deuxieme] = within(canvasElement).getAllByRole("listitem");
+    await expect(premier).toHaveTextContent("Conseillère régionale");
+    await expect(deuxieme).toHaveTextContent("Maire d'Exemple-sur-Mer");
   },
 };
 

@@ -3,16 +3,17 @@ import "@mantine/dates/styles.css";
 import "@mantine/charts/styles.css";
 import "@clair/theme/styles.css";
 import { organisationJsonLd, siteWebJsonLd } from "@clair/screens";
-import { AppShell, Footer, Header } from "@clair/ui";
+import { AppShell, Footer } from "@clair/ui";
 import { ColorSchemeScript, mantineHtmlProps } from "@mantine/core";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { EnTete } from "@/components/EnTete.tsx";
 import { Feedback } from "@/components/Feedback.tsx";
 import { JsonLd } from "@/components/JsonLd.tsx";
 import { PlausibleAnalytics } from "@/components/PlausibleAnalytics.tsx";
 import { social } from "@/components/SocialIcons.tsx";
 import { INDEXABLE, SITE_URL } from "@/lib/env.ts";
-import { cta, footer, navigation } from "@/lib/site-config.ts";
+import { footer } from "@/lib/site-config.ts";
 import { Providers } from "./providers.tsx";
 
 const description =
@@ -42,10 +43,7 @@ const RootLayout = ({ children }: { children: ReactNode }) => (
     <body>
       <PlausibleAnalytics />
       <Providers>
-        <AppShell
-          header={<Header navigation={navigation} cta={cta} />}
-          footer={<Footer {...footer} social={social} />}
-        >
+        <AppShell header={<EnTete />} footer={<Footer {...footer} social={social} />}>
           {children}
         </AppShell>
         <Feedback />

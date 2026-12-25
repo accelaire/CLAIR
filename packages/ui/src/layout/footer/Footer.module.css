@@ -17,6 +17,9 @@
 }
 
 .brand {
+  display: block;
+  width: fit-content;
+  line-height: 32px;
   font-size: var(--clair-texte-h3-taille);
   font-weight: var(--clair-texte-h1-graisse);
   color: var(--clair-fond-action);
@@ -88,11 +91,13 @@
   list-style: none;
 }
 
+.links li {
+  line-height: var(--clair-texte-md-interligne);
+}
+
 .link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
   font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
   color: var(--clair-texte-mention);
   text-decoration: none;
 }
@@ -103,7 +108,11 @@
 
 /* Seul lien de don présent sur toutes les pages : en couleur d'action, comme dans apps/web. */
 .link[data-accent] {
-  color: var(--clair-fond-action);
+  display: inline-flex;
+  align-items: center;
+  vertical-align: top;
+  gap: calc(var(--clair-espacement-1v) * 1.5);
+  color: var(--clair-texte-action);
   font-weight: 500;
 }
 

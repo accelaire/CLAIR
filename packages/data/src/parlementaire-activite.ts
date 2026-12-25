@@ -1,11 +1,13 @@
-import type { RenvoiDispositif } from "./amendements.ts";
+import type { RenvoiDispositif, SeanceAmendement } from "./amendements.ts";
 import type { Chambre, PageMeta } from "./common.ts";
+import type { DeclarationHatvp } from "./declarations.ts";
 import type { FonctionGouvernementale } from "./gouvernements.ts";
 import type {
   GroupePolitique,
   ParlementaireFiche,
   ParlementaireListItem,
 } from "./parlementaires.ts";
+import type { NatureQuestion } from "./questions.ts";
 
 /**
  * Activité d'un parlementaire (votes, amendements, interventions), mandats, déclarations HATVP
@@ -52,8 +54,12 @@ export type StatsParlementaireDetail = {
   /** Nombre de votes. */
   participation: number;
   interventions: number;
+  /** Prises de parole au banc du Gouvernement ; absent d'une réponse ancienne. */
+  interventionsGouvernement?: number;
   amendements: { proposes: number; adoptes: number };
   questions: number;
+  /** Détail des questions posées ; absent d'une réponse ancienne. */
+  questionsParNature?: Record<NatureQuestion, number>;
   /**
    * Scrutins sur lesquels porte la présence (fiche seulement). Sous 50, l'élu ne figure pas dans
    * les classements de loyauté, ni dans celui de la présence des députés.
@@ -87,18 +93,43 @@ export type FonctionParlementaire = {
   dateDebut: string;
   dateFin: string | null;
   commission: { slug: string; nom: string; chambre: Chambre } | null;
+  /** `PM…` : mandat d'organe publié par l'Assemblée. */
+  sourceUid?: string | null;
+  /** `PO…` : organe de l'Assemblée ; `COM-…`, `COMEUR-…` : organes du Sénat. */
+  organeRef?: string | null;
 };
 
-/** Déclaration publiée par la Haute Autorité pour la transparence de la vie publique. */
-export type DeclarationHatvp = {
+/** Mandat local en cours d'un parlementaire (Répertoire national des élus). */
+export type MandatLocal = {
   id: string;
-  /** `di`, `dia`, `diam`, `dsp`, `dspm`, `dspfm`. */
-  typeDocument: string;
-  datePublication: string | null;
-  dateDepot: string | null;
-  /** Page de la déclaration sur hatvp.fr. */
-  urlDossier: string | null;
-  statut: string | null;
+  /** `commune`, `arrondissement`, `intercommunalite`, `departement`, `region`, `collectivite`… */
+  famille: string;
+  /** `maire`, `president`, `membre`… */
+  role: string;
+  /** « Maire de Nice », « Conseiller régional (Occitanie) ». */
+  libelle: string;
+  lieu: string | null;
+  codeInsee: string | null;
+  /** Début du mandat en cours : un maire réélu y « commence » à chaque élection. */
+  debutMandat: string | null;
+  /** Date du fichier lu. */
+  sourceDate: string;
+};
+
+export type MandatsLocauxElu = {
+  source: { nom: string; url: string; licence: string };
+  mandats: MandatLocal[];
+};
+
+/** Taille des listes d'une fiche (`listes`). */
+export type ListesFiche = {
+  votes: number;
+  interventions: number;
+  /** Amendements déposés ou cosignés. */
+  amendements: number;
+  /** Ceux dont l'élu est l'auteur. */
+  amendementsDeposes: number;
+  questions?: number;
 };
 
 /** Fiche complète (`/deputes/:slug?include=stats`). `sourceData` (brut de la source) est ignoré. */
@@ -108,8 +139,12 @@ export type ParlementaireDetail = ParlementaireFiche & {
   declarations: DeclarationHatvp[];
   /** Présentes avec `include=stats`. */
   stats?: StatsParlementaireDetail;
+  /** Taille des listes de la fiche : une liste vide n'a pas d'onglet ; absent d'une réponse ancienne. */
+  listes?: ListesFiche;
   /** Postes ministériels et présidence de la République ; absent d'une réponse ancienne. */
   fonctionsGouvernementales?: FonctionGouvernementale[];
+  /** Mandats locaux en cours ; absent d'une réponse ancienne. */
+  mandatsLocaux?: MandatsLocauxElu;
 };
 
 /** Scrutin tel qu'il accompagne un vote d'un parlementaire. */
@@ -141,7 +176,7 @@ export type VoteDuParlementaire = {
 };
 
 /** Amendement déposé ou cosigné (`/deputes/:slug/amendements`). */
-export type AmendementParlementaire = {
+export type AmendementParlementaire = SeanceAmendement & {
   id: string;
   uid: string;
   numero: string;
@@ -187,6 +222,8 @@ export type InterventionSeance = {
   sourceUrl: string | null;
   ordre: number | null;
   articleVise: string | null;
+  amendementsVises?: string[] | null;
+  texteNumero?: string | null;
   dossier: { uid: string; titre: string } | null;
   scrutinIds: string[];
 };
@@ -220,3 +257,70 @@ export type ParlementaireCompare = Omit<
 export type PageVotes = PageMeta<VoteDuParlementaire>;
 export type PageAmendements = PageMeta<AmendementParlementaire>;
 export type PageSeances = PageMeta<SeanceInterventions>;
+
+type DossierDuGroupe = { uid: string; titre: string | null; titreCourt: string | null };
+
+/** Votes d'un parlementaire sur un dossier (`/deputes/:slug/votes/dossiers`) ; `dossier` nul : hors dossier. */
+export type VotesDuDossier = {
+  dossier: DossierDuGroupe | null;
+  nbVotes: number;
+  positions: { pour: number; contre: number; abstention: number; absent: number };
+  dissidents: number;
+  parNature: {
+    ensemble: number;
+    article: number;
+    amendement: number;
+    motion: number;
+    autre: number;
+  };
+  dernierVote: string;
+  /** Votes sur l'ensemble du texte, du plus récent au plus ancien. */
+  ensemble: Array<{
+    position: string;
+    groupePosition: string | null;
+    scrutin: {
+      id: string;
+      numero: number;
+      chambre: Chambre;
+      session: string | null;
+      date: string;
+      titre: string;
+      sort: string;
+    };
+  }>;
+};
+
+export type PageVotesParDossier = {
+  data: VotesDuDossier[];
+  meta: {
+    /** Groupes, votes hors dossier compris. */
+    total: number;
+    totalVotes: number;
+    totalDossiers: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+    hasNext: boolean;
+  };
+};
+
+/** Amendements d'un parlementaire sur un dossier (`/deputes/:slug/amendements/dossiers`). */
+export type AmendementsDuDossier = {
+  dossier: DossierDuGroupe | null;
+  nbAmendements: number;
+  sorts: { adopte: number; rejete: number; non_vote: number; attente: number };
+  dernierDepot: string | null;
+};
+
+export type PageAmendementsParDossier = {
+  data: AmendementsDuDossier[];
+  meta: {
+    total: number;
+    totalAmendements: number;
+    totalDossiers: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+    hasNext: boolean;
+  };
+};

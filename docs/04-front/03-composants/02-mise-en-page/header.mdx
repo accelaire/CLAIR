@@ -2,12 +2,12 @@
 title: "Header"
 sidebar_label: "Header"
 sidebar_icon: "panel-top"
-description: "En-tête du site : rubriques en boutons à disclosure, recherche, thème, appel à l'action, tiroir sur mobile."
+description: "En-tête du site : rubriques en boutons à disclosure, recherche, thème, appel à l'action, menu déroulé sous l'en-tête sur mobile."
 ---
 
 import { Header } from "@clair/ui";
 
-En-tête du site. Chaque rubrique suit le motif **disclosure** du W3C (bouton `aria-expanded` et liste de liens), recommandé pour la navigation d'un site : elle se ferme avec Échap, par un clic à l'extérieur ou en suivant un lien. La page courante est signalée par `aria-current="page"`. Sur mobile, la navigation passe dans un tiroir. [Toutes les variantes dans l'atelier Storybook](https://storybook.clair.vote/?path=/docs/composants-mise-en-page-header--docs)
+En-tête du site. Chaque rubrique suit le motif **disclosure** du W3C (bouton `aria-expanded` et liste de liens), recommandé pour la navigation d'un site : elle se ferme avec Échap, par un clic à l'extérieur ou en suivant un lien. La page courante est signalée par `aria-current="page"`. Sur mobile, le menu se déroule sous l'en-tête et défile lui-même ; la page derrière ne défile plus, et Échap le referme en rendant le focus au bouton. [Toutes les variantes dans l'atelier Storybook](https://storybook.clair.vote/?path=/docs/composants-mise-en-page-header--docs)
 
 ## Import
 
@@ -48,5 +48,31 @@ import { Header } from "@clair/ui";
 <Header
   navigation={[{ label: "Lobbying", href: "/lobbying" }]}
   cta={{ label: "Nous soutenir", href: "/soutenir" }}
+/>
+```
+
+## Avec une page nouvelle
+
+`nouveau` sur un lien affiche le badge « nouveau » à côté de son nom, un point sur sa rubrique et, sur mobile, sur le bouton du menu fermé. Le point est décoratif : le badge porte l'information. Le site l'utilise pour les pages récentes que le visiteur n'a pas encore ouvertes ; la liste de ces pages et leur date de fin sont dans `packages/screens/src/shared/nouveautes/nouveautes.ts`.
+
+<Preview surface="page">
+  <Header
+    navigation={[
+      { label: "Lois et votes", items: [{ label: "Scrutins", href: "/scrutins" }, { label: "Pétitions", href: "/petitions", nouveau: true }] },
+    ]}
+  />
+</Preview>
+
+```tsx
+<Header
+  navigation={[
+    {
+      label: "Lois et votes",
+      items: [
+        { label: "Scrutins", href: "/scrutins" },
+        { label: "Pétitions", href: "/petitions", nouveau: true },
+      ],
+    },
+  ]}
 />
 ```

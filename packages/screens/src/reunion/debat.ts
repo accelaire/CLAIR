@@ -58,20 +58,46 @@ export const grouperParSujet = (prises: PriseDeParoleReunion[]): PassageDuDebat[
   return passages;
 };
 
+/** « Voici le résultat du scrutin », au Sénat précédé des délégations de vote. */
+const ANNONCE_DU_RESULTAT = /r[ée]sultat du scrutin/i;
+
 /**
- * Votes à afficher après chaque prise de parole : un vote tombe après la DERNIÈRE prise qui le
- * précède (plusieurs prises débattent souvent du même amendement).
+ * Votes à afficher après chaque prise de parole (reprise de `placerLesVotes` de apps/web). Un vote
+ * tombe après la DERNIÈRE prise qui le précède, puis descend jusqu'à l'annonce de son résultat par
+ * la présidence, sans franchir une prise de fond ni une prise qui porte un autre vote. Plusieurs
+ * votes au même endroit vont à leurs annonces successives, dans l'ordre de leurs numéros.
  */
 export const votesApres = (prises: PriseDeParoleReunion[], scrutins: ScrutinDeSeance[]) => {
   const parId = new Map(scrutins.map((scrutin) => [scrutin.id, scrutin]));
-  const derniere = new Map<string, string>();
-  for (const prise of prises) {
-    for (const id of prise.scrutinIds) derniere.set(id, prise.id);
+  const derniere = new Map<string, number>();
+  for (const [rang, prise] of prises.entries()) {
+    for (const id of prise.scrutinIds) derniere.set(id, rang);
+  }
+  const parRang = new Map<number, ScrutinDeSeance[]>();
+  for (const [scrutinId, rang] of derniere) {
+    const scrutin = parId.get(scrutinId);
+    if (scrutin) parRang.set(rang, [...(parRang.get(rang) ?? []), scrutin]);
   }
   const parPrise = new Map<string, ScrutinDeSeance[]>();
-  for (const [scrutinId, priseId] of derniere) {
-    const scrutin = parId.get(scrutinId);
-    if (scrutin) parPrise.set(priseId, [...(parPrise.get(priseId) ?? []), scrutin]);
+  for (const [rang, votes] of parRang) {
+    votes.sort((a, b) => a.numero - b.numero);
+    const annonces = annoncesApres(prises, rang, votes);
+    for (const [index, vote] of votes.entries()) {
+      const cible = annonces[Math.min(index, annonces.length - 1)] ?? prises[rang]?.id;
+      if (cible) parPrise.set(cible, [...(parPrise.get(cible) ?? []), vote]);
+    }
   }
   return parPrise;
+};
+
+/** Prises de la présidence qui annoncent le résultat de ces votes, juste après la prise `rang`. */
+const annoncesApres = (prises: PriseDeParoleReunion[], rang: number, votes: ScrutinDeSeance[]) => {
+  const annonces: string[] = [];
+  for (const prise of prises.slice(rang + 1)) {
+    const mecanique = prise.estPresidence || prise.type === "interruption";
+    const autreVote = prise.scrutinIds.some((id) => !votes.some((vote) => vote.id === id));
+    if (!mecanique || autreVote || annonces.length === votes.length) break;
+    if (prise.estPresidence && ANNONCE_DU_RESULTAT.test(prise.contenu)) annonces.push(prise.id);
+  }
+  return annonces;
 };

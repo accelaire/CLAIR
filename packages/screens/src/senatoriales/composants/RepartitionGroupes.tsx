@@ -3,6 +3,7 @@
 import type { GroupeRepartition } from "@clair/data";
 import { couleurGroupe } from "@clair/ui";
 import { nomGroupe } from "../lib/format.ts";
+import { COULEUR_GROUPE_DEFAUT_BARRE } from "../lib/graphiques.ts";
 import classes from "./Cartes.module.css";
 
 /**
@@ -30,7 +31,10 @@ export const RepartitionGroupes = ({
             className={classes.segment}
             style={{
               width: `${(groupe.sieges / total) * 100}%`,
-              backgroundColor: couleurGroupe(nomGroupe(groupe), groupe.couleur),
+              backgroundColor: couleurGroupe(
+                nomGroupe(groupe),
+                groupe.couleur ?? COULEUR_GROUPE_DEFAUT_BARRE,
+              ),
             }}
             title={`${nomGroupe(groupe)} — ${groupe.sieges} siège${groupe.sieges > 1 ? "s" : ""}`}
           />
@@ -41,7 +45,12 @@ export const RepartitionGroupes = ({
           <li key={groupe.slug}>
             <span
               className={classes.pointGroupe}
-              style={{ backgroundColor: couleurGroupe(nomGroupe(groupe), groupe.couleur) }}
+              style={{
+                backgroundColor: couleurGroupe(
+                  nomGroupe(groupe),
+                  groupe.couleur ?? COULEUR_GROUPE_DEFAUT_BARRE,
+                ),
+              }}
               aria-hidden="true"
             />
             <span>{nomGroupe(groupe)}</span>

@@ -43,6 +43,24 @@ describe("fonctionsEnVue", () => {
     ).toBe("Président de l’office des exemples");
   });
 
+  it.each([
+    ["Mission sur les exemples", "Président de la mission sur les exemples"],
+    ["Comité des exemples", "Président de comité des exemples"],
+  ])("accorde l'article devant « %s »", (institution, attendu) => {
+    expect(fonctionsEnVue([f({ typeOrgane: "CNPS", institution })])[0]?.libelle).toBe(attendu);
+  });
+
+  it("remonte les périodes d'une fonction dont l'organe n'est pas nommé", () => {
+    expect(
+      fonctionsEnVue([
+        f({ dateDebut: "2022-07-01", dateFin: "2024-06-01" }),
+        // Une période sans qualité n'est pas la même fonction : elle ne la prolonge pas.
+        f({ qualite: null, dateDebut: "2020-01-01", dateFin: "2022-06-30" }),
+        f({ dateDebut: "2024-06-02" }),
+      ]),
+    ).toEqual([{ libelle: "Président", depuis: "2022-07-01" }]);
+  });
+
   it("écarte une présidence de groupe sans institution", () => {
     expect(fonctionsEnVue([f({ typeOrgane: "GP", institution: null })])).toEqual([]);
   });
