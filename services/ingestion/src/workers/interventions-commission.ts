@@ -35,7 +35,10 @@ import { PrismaClient } from '@prisma/client';
 import { logger } from '../utils/logger';
 import { errorMessage } from '../utils/errors';
 import { differencier } from '../utils/synchro-differentielle';
-import { ComptesRendusCommissionClient } from '../sources/assemblee-nationale/comptes-rendus-commission-client';
+import {
+  ComptesRendusCommissionClient,
+  lireParCompteRendu,
+} from '../sources/assemblee-nationale/comptes-rendus-commission-client';
 import {
   parserCompteRenduCommission,
   type CompteRenduCommission,
@@ -67,6 +70,8 @@ export interface OptionsInterventionsCommission {
   reingerer?: boolean;
   /** Ne rien écrire ; compter ce qui serait écrit. */
   dryRun?: boolean;
+  /** Client partagé avec l'autre étape qui lit les mêmes comptes rendus. */
+  client?: ComptesRendusCommissionClient;
 }
 
 export interface ResultatInterventionsCommission {
@@ -430,15 +435,15 @@ export async function syncInterventionsCommission(
     reunions.map((r) => r.commissionId).filter((id): id is string => id !== null)
   );
 
-  const client = new ComptesRendusCommissionClient();
+  const client = options.client ?? new ComptesRendusCommissionClient();
 
-  for (const reunion of reunions) {
+  const lire = async (reunion: (typeof reunions)[number]): Promise<void> => {
     const compteRenduRef = reunion.compteRenduRef!;
     try {
       const telecharge = await client.texteDuCompteRendu(compteRenduRef);
       if (!telecharge) {
         resultat.sansCompteRendu += 1;
-        continue;
+        return;
       }
 
       const cr: CompteRenduCommission = parserCompteRenduCommission(telecharge.texte);
@@ -448,7 +453,7 @@ export async function syncInterventionsCommission(
         resultat.formeInconnue += 1;
         logger.warn({ compteRenduRef, url: telecharge.url }, 'Compte rendu de commission de forme inconnue');
       }
-      if (cr.prises.length === 0) continue;
+      if (cr.prises.length === 0) return;
 
       // Ce que cette réunion-là apprend sur qui pouvait y parler.
       const contexte: ContexteDeReunion = {
@@ -469,7 +474,7 @@ export async function syncInterventionsCommission(
       if (options.dryRun) {
         resultat.reunionsLues += 1;
         resultat.interventions += lignes.length;
-        continue;
+        return;
       }
 
       if (options.reingerer) {
@@ -515,7 +520,8 @@ export async function syncInterventionsCommission(
       );
       resultat.sansCompteRendu += 1;
     }
-  }
+  };
+  await lireParCompteRendu(reunions, lire);
 
   logger.info(resultat, 'Ingestion des débats de commission AN terminée');
   return resultat;

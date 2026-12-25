@@ -4660,12 +4660,17 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
   // des saisines du Sénat traîne déjà — 5 995 pages par nuit pour zéro trouvaille.
   const hasReunionsChanged = results.sourcesChanged.some((s) => s.includes('reunions'));
   if (hasReunionsChanged) {
+    // Les deux étapes cherchent dans les mêmes PDF : chacun n'est lu qu'une fois.
+    // Tous sont rouverts chaque nuit dans la fenêtre, exprès : le site ne dit pas
+    // quand un compte rendu est republié (ni ETag ni Last-Modified).
+    const { ComptesRendusCommissionClient } = await import('../sources/assemblee-nationale/comptes-rendus-commission-client.js');
+    const client = new ComptesRendusCommissionClient({ garderTextes: true });
     try {
       const depuis = new Date();
       depuis.setDate(depuis.getDate() - FENETRE_COMPTES_RENDUS_COMMISSION_JOURS);
       logger.info({ depuis }, 'Ingestion des débats de commission AN...');
       const { syncInterventionsCommission } = await import('./interventions-commission.js');
-      const commissionResult = await syncInterventionsCommission({ depuis });
+      const commissionResult = await syncInterventionsCommission({ depuis, client });
       logger.info(commissionResult, 'Ingestion des débats de commission AN terminée');
     } catch (error) {
       logger.error(
@@ -4685,7 +4690,7 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
       depuis.setDate(depuis.getDate() - FENETRE_COMPTES_RENDUS_COMMISSION_JOURS);
       logger.info({ depuis }, 'Ingestion des avis de commission...');
       const { syncAvisCommission } = await import('./avis-commission.js');
-      const avisResult = await syncAvisCommission({ depuis });
+      const avisResult = await syncAvisCommission({ depuis, client });
       logger.info(avisResult, 'Ingestion des avis de commission terminée');
     } catch (error) {
       logger.error(

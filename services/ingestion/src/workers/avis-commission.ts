@@ -29,7 +29,10 @@ import { PrismaClient } from '@prisma/client';
 import { logger } from '../utils/logger';
 import { errorMessage } from '../utils/errors';
 import { differencier } from '../utils/synchro-differentielle';
-import { ComptesRendusCommissionClient } from '../sources/assemblee-nationale/comptes-rendus-commission-client';
+import {
+  ComptesRendusCommissionClient,
+  lireParCompteRendu,
+} from '../sources/assemblee-nationale/comptes-rendus-commission-client';
 import {
   parserAvisCommission,
   numerosDeTexteDuCompteRendu,
@@ -59,6 +62,8 @@ export interface OptionsAvisCommission {
   reingerer?: boolean;
   /** Ne rien écrire ; compter ce qui serait écrit. */
   dryRun?: boolean;
+  /** Client partagé avec l'autre étape qui lit les mêmes comptes rendus. */
+  client?: ComptesRendusCommissionClient;
 }
 
 export interface ResultatAvisCommission {
@@ -196,15 +201,15 @@ export async function syncAvisCommission(
   // L'index se construit une fois : 189 734 amendements, un balayage. Le faire
   // par réunion coûterait ce balayage 193 fois.
   const amendements = await indexerAmendements();
-  const client = new ComptesRendusCommissionClient();
+  const client = options.client ?? new ComptesRendusCommissionClient();
 
-  for (const reunion of reunions) {
+  const lire = async (reunion: (typeof reunions)[number]): Promise<void> => {
     const compteRenduRef = reunion.compteRenduRef!;
     try {
       const telecharge = await client.texteDuCompteRendu(compteRenduRef);
       if (!telecharge) {
         resultat.sansCompteRendu += 1;
-        continue;
+        return;
       }
 
       const { avis, tableauNonLu } = parserAvisCommission(telecharge.texte);
@@ -217,7 +222,7 @@ export async function syncAvisCommission(
       }
       if (avis.length === 0) {
         resultat.sansTableau += 1;
-        continue;
+        return;
       }
 
       // Un tableau d'avis est censé venir d'un examen « en application de
@@ -277,7 +282,7 @@ export async function syncAvisCommission(
       resultat.avisRattaches += lignes.filter((l) => l.amendementId !== null).length;
       resultat.reunionsLues += 1;
 
-      if (options.dryRun) continue;
+      if (options.dryRun) return;
 
       if (options.reingerer) {
         // Par différence : un avis garde son identifiant d'une lecture à l'autre.
@@ -306,7 +311,8 @@ export async function syncAvisCommission(
       logger.warn({ compteRenduRef, error: errorMessage(err) }, 'Avis de commission non ingérés');
       resultat.sansCompteRendu += 1;
     }
-  }
+  };
+  await lireParCompteRendu(reunions, lire);
 
   logger.info(resultat, 'Ingestion des avis de commission terminée');
   return resultat;
