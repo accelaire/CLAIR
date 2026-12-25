@@ -9,7 +9,7 @@ Chargées par `importer-preuves-lobbying`, contrôlées chaque nuit par `clair:p
 | `livraison-2026-12-24/jumeaux.json` | amendement de même texte qu'un autre qui cite sa source | 12 270 |
 | `livraison-2026-12-24/concordances.json` | passage commun à une fiche d'activité HATVP et à un amendement, avec son verdict | 1 440 |
 | `corrections.json` | erreur de la livraison trouvée en la recoupant avec le registre | 62 |
-| `ecarts.json` | phrase relue où une organisation est nommée sans être la source (`acteur` nul : aucune ne l'est) | 50 |
+| `ecarts.json` | phrase relue où une organisation est nommée sans être la source (`acteur` nul : aucune ne l'est) | 52 |
 
 - **Ne pas modifier les fichiers de la livraison** : `manifeste.json` porte leur sha256, l'import les refuse sinon. Un lien faux se retire par `depublier-preuve-lobbying`.
 - Périmètre : amendements de la 17e législature de l'Assemblée et du Sénat depuis 2023, jusqu'au 27 novembre 2026.

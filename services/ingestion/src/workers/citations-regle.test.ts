@@ -23,11 +23,11 @@ const cites = (phrase: string) => lecteur.lire(phrase).citations.map((c) => c.ac
 const lue = (phrase: string) => lecteur.lire(phrase).citations;
 
 describe('les 5 176 phrases relues', () => {
-  it('donnent toutes exactement les organisations attendues, dix lectures de la livraison étant corrigées', () => {
+  it('donnent toutes exactement les organisations attendues, onze lectures de la livraison étant corrigées', () => {
     expect(cas).toHaveLength(5176);
     const correction = new Map(corriges.map((c) => [c.phrase, c]));
-    expect(correction.size).toBe(10);
-    expect((cas as Cas[]).filter((c) => correction.has(c.phrase))).toHaveLength(10);
+    expect(correction.size).toBe(11);
+    expect((cas as Cas[]).filter((c) => correction.has(c.phrase))).toHaveLength(11);
     const rates = (cas as Cas[]).map((c) => correction.get(c.phrase) ?? c).filter((c: Cas) => {
       const obtenu = lue(c.phrase);
       if (!c.attendu) return c.refuse ? obtenu.some((o) => o.acteurId === c.refuse) : obtenu.length > 0;
