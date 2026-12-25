@@ -43,10 +43,29 @@ describe('Preuves : drapeau levé', () => {
     await closeTestApp(app);
   });
   beforeEach(() => {
+    vi.stubEnv('LOBBYING_PREUVES', '1');
     app.mockPrisma.lobbyiste.findUnique.mockReset().mockResolvedValue(organisation);
     app.mockPrisma.amendementSource.count.mockReset().mockResolvedValue(627);
     app.mockPrisma.amendementSource.findMany.mockReset().mockResolvedValue([{ relation: 'source', phrase: 'Travaillé avec la FNSEA.', amendement }]);
     app.mockPrisma.concordance.groupBy.mockReset().mockResolvedValue([{ amendementId: 'a' }, { amendementId: 'b' }]);
+  });
+
+  it('les statistiques portent les nombres de la page, relus à chaque appel', async () => {
+    vi.mocked(app.mockRedis.get).mockResolvedValueOnce(JSON.stringify({ data: { totalLobbyistes: 10 } }));
+    app.mockPrisma.amendement.count.mockResolvedValueOnce(12000).mockResolvedValueOnce(1100);
+    app.mockPrisma.acteurCite.count.mockResolvedValueOnce(800);
+    expect((await lire(app, '/stats')).corps.data).toEqual({ totalLobbyistes: 10, amendementsCitants: 12000, amendementsConcordants: 1100, organisationsCitees: 800 });
+  });
+
+  it('les citations se filtrent par dossier, avec leur phrase', async () => {
+    const source = { relation: 'source', phrase: 'Travaillé avec la FNSEA.', nomTelQuel: null, acteur: { id: 'fnsea', nom: 'FNSEA', lobbyisteId: ID } };
+    app.mockPrisma.amendement.findMany.mockResolvedValueOnce([{ ...amendement, sourcesCitees: [source] }]);
+    app.mockPrisma.amendement.count.mockResolvedValueOnce(1);
+    app.mockPrisma.dossierLegislatif.findUnique.mockResolvedValueOnce({ uid: 'D1', titre: 'PLF', titreCourt: null });
+    const { corps } = await lire(app, '/citations?dossier=D1');
+    expect(app.mockPrisma.amendement.findMany.mock.lastCall![0].where).toEqual({ sourcesCitees: { some: { retireLe: null, acteur: { retireLe: null } } }, dossier: { uid: 'D1' } });
+    expect(corps.data[0]).toMatchObject({ amendement: { uid: 'A1' }, sources: [{ phrase: 'Travaillé avec la FNSEA.', acteur: { slug: 'fnsea' } }] });
+    expect(corps.meta).toMatchObject({ total: 1, dossier: { uid: 'D1' } });
   });
 
   it('la fiche compte des amendements', async () => {

@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { ApiError } from '../../utils/errors';
 import { preuvesOuvertes } from '../../utils/origine-texte';
 import { buildTextSearchCondition } from '../../utils/search';
+import { accueilRoutes, comptesDuLobbying } from './accueil.routes';
 import { CHAMPS_ACTIVITE, parDecision, PLUS_RECENTES, TYPES_CIBLE, versActivite, type Secteurs } from './activites';
 import { comptesDesPreuves, preuvesRoutes } from './preuves.routes';
 import { ACTIVITE_AU_REGISTRE, ACTIVITE_RETIREE, AU_REGISTRE, periodeDePublication } from './registre';
@@ -100,7 +101,10 @@ const DESCRIPTION_ACTIVITE =
   'Dépréciés, gardés pour compatibilité : `description`, `dateDebut`, `cible`, `cibleNom` (la première cible seulement), `texteVise`, `texteViseNom`.';
 
 export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
-  if (preuvesOuvertes()) await fastify.register(preuvesRoutes);
+  if (preuvesOuvertes()) {
+    await fastify.register(preuvesRoutes);
+    await fastify.register(accueilRoutes);
+  }
 
   const libellesDesSecteurs = async (): Promise<Secteurs> =>
     new Map((await fastify.prisma.secteur.findMany({ select: { id: true, label: true } })).map((s) => [s.id, s.label]));
@@ -279,8 +283,11 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
 
       // Check cache first
       const cached = await fastify.redis.get(cacheKey);
+      // Une rectification prend effet tout de suite : ces nombres-là ne sont pas mis en cache.
+      const preuves = preuvesOuvertes() ? await comptesDuLobbying(fastify.prisma) : {};
       if (cached) {
-        return JSON.parse(cached);
+        const { data } = JSON.parse(cached);
+        return { data: { ...data, ...preuves } };
       }
 
       // Exécuter les requêtes SÉQUENTIELLEMENT pour éviter de saturer le pool
@@ -321,7 +328,7 @@ export const lobbyingRoutes: FastifyPluginAsync = async (fastify) => {
       // Cache for 12 hours
       await fastify.redis.setex(cacheKey, CACHE_TTL_12H, JSON.stringify(response));
 
-      return response;
+      return { data: { ...response.data, ...preuves } };
     },
   });
 
