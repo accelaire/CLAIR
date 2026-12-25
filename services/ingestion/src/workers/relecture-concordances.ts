@@ -114,10 +114,13 @@ export function composerLot(
 
   const nbLeurres = nombreDeLeurres(vrais.length);
   const leurres = new Map<string, ARelire>();
+  // Tous les mariages, dans un ordre tiré au sort : s'il existe assez de leurres, on les trouve.
+  const mariages = melanger(Array.from({ length: vrais.length ** 2 }, (_, i) => i), hasard);
   for (const memeDossier of [true, false]) {
-    for (let essai = 0; essai < 50 * nbLeurres && leurres.size < nbLeurres; essai++) {
-      const a = vrais[hasard(vrais.length)]![0]!;
-      const b = vrais[hasard(vrais.length)]![0]!;
+    for (const m of mariages) {
+      if (leurres.size >= nbLeurres) break;
+      const a = vrais[Math.floor(m / vrais.length)]![0]!;
+      const b = vrais[m % vrais.length]![0]!;
       const cle = `${a.fiche}|${b.uid}`;
       if (a.organisation === b.organisation || a.objet === b.objet || lies.has(cle) || (memeDossier && a.dossierId !== b.dossierId)) continue;
       leurres.set(cle, {
