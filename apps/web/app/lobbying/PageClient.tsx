@@ -34,6 +34,9 @@ interface Lobbyiste {
   effectifDeclare?: number | null;
   defautDeclaration?: boolean;
   actionsCount: number;
+  /** Absents tant que les preuves ne sont pas ouvertes au public. */
+  citationsCount?: number;
+  passagesCount?: number;
   secteursList?: SecteurRef[];
 }
 
@@ -66,9 +69,16 @@ interface PageClientProps {
    * partir de là, il ne repart pas du début.
    */
   initialPage?: number;
+  /** Les nombres d'amendements qui citent chaque organisation sont servis : la liste s'ouvre triée par eux. */
+  avecCitations?: boolean;
+  /** La page s'ouvre sur `Accueil` : l'annuaire en devient la dernière partie. */
+  avecAccueil?: boolean;
 }
 
-function LobbyingPageContent({ initialLobbyistes, initialPage = 1 }: PageClientProps) {
+type Tri = 'nom' | 'budget' | 'actions' | 'citations';
+
+function LobbyingPageContent({ initialLobbyistes, initialPage = 1, avecCitations = false, avecAccueil = false }: PageClientProps) {
+  const triInitial: { sort: Tri; order: 'asc' | 'desc' } = avecCitations ? { sort: 'citations', order: 'desc' } : { sort: 'nom', order: 'asc' };
   // Sync filters with URL for back button preservation
   const [filters, setFilter, setFilters, clearAll] = useUrlFilters<{
     search: string;
@@ -77,11 +87,11 @@ function LobbyingPageContent({ initialLobbyistes, initialPage = 1 }: PageClientP
     sort: string;
     order: string;
   }>(['search', 'type', 'secteurs', 'sort', 'order'], {
-    defaults: { sort: 'nom', order: 'asc' },
+    defaults: triInitial,
   });
 
-  const sort = (filters.sort || 'nom') as 'nom' | 'budget' | 'actions';
-  const order = (filters.order || 'asc') as 'asc' | 'desc';
+  const sort = (filters.sort || triInitial.sort) as Tri;
+  const order = (filters.order || triInitial.order) as 'asc' | 'desc';
   const selectedSecteurs = filters.secteurs ? filters.secteurs.split(',').filter(Boolean) : [];
 
   // Fetch lobbyistes avec infinite scroll
@@ -113,8 +123,8 @@ function LobbyingPageContent({ initialLobbyistes, initialPage = 1 }: PageClientP
     // filtre est actif, on repart sur un chargement client.
     initialData:
       initialLobbyistes && aucunFiltre([filters.search, filters.type, filters.secteurs]) &&
-      sort === 'nom' &&
-      order === 'asc'
+      sort === triInitial.sort &&
+      order === triInitial.order
         ? { pages: [initialLobbyistes], pageParams: [initialPage] }
         : undefined,
     staleTime: STALE_TIME_LISTE_MS,
@@ -136,6 +146,7 @@ function LobbyingPageContent({ initialLobbyistes, initialPage = 1 }: PageClientP
   const { data: activitesRecentes } = useQuery<ActiviteRecente[]>({
     queryKey: ['lobbying-activites-recentes'],
     queryFn: () => api.get('/lobbying/activites/recentes', { params: { limit: 3 } }).then((res) => res.data.data),
+    enabled: !avecAccueil,
   });
 
   // Hook pour le scroll infini
@@ -153,10 +164,9 @@ function LobbyingPageContent({ initialLobbyistes, initialPage = 1 }: PageClientP
     let count = 0;
     if (filters.type) count++;
     if (filters.secteurs) count++;
-    if (filters.sort && filters.sort !== 'nom') count++;
-    if (filters.order && filters.order !== 'asc' && filters.sort === 'nom') count++;
+    if (sort !== triInitial.sort || order !== triInitial.order) count++;
     return count;
-  }, [filters.type, filters.secteurs, filters.sort, filters.order]);
+  }, [filters.type, filters.secteurs, sort, order, triInitial.sort, triInitial.order]);
 
   const handleClearFilters = () => {
     clearAll();
@@ -165,8 +175,12 @@ function LobbyingPageContent({ initialLobbyistes, initialPage = 1 }: PageClientP
   return (
     <div className="container mx-auto px-4 py-8">
       {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold">Lobbying</h1>
+      <div id="repertoire" className="mb-8 scroll-mt-20">
+        {avecAccueil ? (
+          <h2 className="text-2xl font-bold tracking-tight md:text-3xl">Chercher une organisation</h2>
+        ) : (
+          <h1 className="text-3xl font-bold">Lobbying</h1>
+        )}
         <p className="mt-2 text-muted-foreground">
           Représentants d&apos;intérêts enregistrés auprès de la HATVP
         </p>
@@ -202,6 +216,11 @@ function LobbyingPageContent({ initialLobbyistes, initialPage = 1 }: PageClientP
               />
             </div>
             <p className="text-2xl font-bold">{statsData.totalActions.toLocaleString('fr-FR')}</p>
+            {avecAccueil && (
+              <Link href="/lobbying/actions" className="mt-1 inline-block text-sm text-primary hover:underline">
+                Voir toutes les activités
+              </Link>
+            )}
           </div>
           <div className="rounded-lg border bg-card p-4">
             <div className="flex items-center gap-2 text-muted-foreground mb-1">
@@ -218,7 +237,7 @@ function LobbyingPageContent({ initialLobbyistes, initialPage = 1 }: PageClientP
       )}
 
       {/* Dernières activités publiées */}
-      {activitesRecentes && activitesRecentes.length > 0 && (
+      {!avecAccueil && activitesRecentes && activitesRecentes.length > 0 && (
         <div className="mb-8 overflow-hidden">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
             <h2 className="text-lg font-semibold flex items-center gap-2">
@@ -275,10 +294,12 @@ function LobbyingPageContent({ initialLobbyistes, initialPage = 1 }: PageClientP
       )}
 
       {/* Titre section Représentants d'intérêts */}
-      <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
-        <Building2 className="h-5 w-5 text-primary" />
-        Représentants d&apos;intérêts
-      </h2>
+      {!avecAccueil && (
+        <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
+          <Building2 className="h-5 w-5 text-primary" />
+          Représentants d&apos;intérêts
+        </h2>
+      )}
 
       {/* Filtres */}
       <FilterBar
@@ -331,14 +352,12 @@ function LobbyingPageContent({ initialLobbyistes, initialPage = 1 }: PageClientP
           <select
             value={`${sort}-${order}`}
             onChange={(e) => {
-              const [newSort, newOrder] = e.target.value.split('-') as [
-                'nom' | 'budget' | 'actions',
-                'asc' | 'desc',
-              ];
+              const [newSort, newOrder] = e.target.value.split('-') as [Tri, 'asc' | 'desc'];
               setFilters({ sort: newSort, order: newOrder });
             }}
             className="w-full appearance-none rounded-lg border bg-background px-4 py-2 pr-10 focus:outline-none focus:ring-2 focus:ring-primary"
           >
+            {avecCitations && <option value="citations-desc">Amendements qui la citent</option>}
             <option value="nom-asc">Nom (A → Z)</option>
             <option value="nom-desc">Nom (Z → A)</option>
             <option value="budget-asc">Dépenses déclarées (croissant)</option>
@@ -413,6 +432,18 @@ function LobbyingPageContent({ initialLobbyistes, initialPage = 1 }: PageClientP
 
                     {/* Stats */}
                     <div className="flex flex-wrap items-start gap-x-4 gap-y-2 text-sm sm:shrink-0 sm:justify-end">
+                      {!!lobbyiste.citationsCount && (
+                        <div className="sm:text-right">
+                          <p className="font-semibold text-primary">{lobbyiste.citationsCount.toLocaleString('fr-FR')}</p>
+                          <p className="text-xs text-muted-foreground">Amendement{lobbyiste.citationsCount > 1 ? 's' : ''} la cit{lobbyiste.citationsCount > 1 ? 'ent' : 'e'}</p>
+                        </div>
+                      )}
+                      {!!lobbyiste.passagesCount && (
+                        <div className="sm:text-right">
+                          <p className="font-semibold text-primary">{lobbyiste.passagesCount.toLocaleString('fr-FR')}</p>
+                          <p className="text-xs text-muted-foreground">Avec un passage commun</p>
+                        </div>
+                      )}
                       {(tranche || lobbyiste.defautDeclaration) && (
                         <div className="sm:text-right">
                           <p className="font-semibold">{tranche ?? 'non déclaré'}</p>
@@ -460,7 +491,7 @@ function LobbyingPageContent({ initialLobbyistes, initialPage = 1 }: PageClientP
   );
 }
 
-export default function PageClient({ initialLobbyistes, initialPage }: PageClientProps) {
+export default function PageClient(props: PageClientProps) {
   return (
     <Suspense fallback={
       <div className="container mx-auto px-4 py-8">
@@ -474,7 +505,7 @@ export default function PageClient({ initialLobbyistes, initialPage }: PageClien
         </div>
       </div>
     }>
-      <LobbyingPageContent initialLobbyistes={initialLobbyistes} initialPage={initialPage} />
+      <LobbyingPageContent {...props} />
     </Suspense>
   );
 }

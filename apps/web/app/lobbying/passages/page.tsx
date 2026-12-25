@@ -4,8 +4,10 @@ import { notFound } from 'next/navigation';
 import { PassageCommun } from '@/components/lobbying';
 import { Pagination } from '@/components/Pagination';
 import { fetchRessource } from '@/lib/api-server';
-import { REVALIDATE_PREUVES_S, statsSiOuvert, type PassageCommun as Passage } from '@/lib/lobbying-accueil';
+import type { PassageCommun as Passage, TexteDemande } from '@/lib/lobbying-accueil';
+import { REVALIDATE_PREUVES_S, statsSiOuvert } from '@/lib/lobbying-serveur';
 import { RESERVE_CONCORDANCE } from '@/lib/origine-texte';
+import { filtreDuTexte, TexteEnTete, type ParametresDuTexte } from '../TexteEnTete';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,11 +20,15 @@ export const metadata: Metadata = {
   alternates: { canonical: `${process.env.NEXT_PUBLIC_APP_URL || 'https://clair.vote'}${CHEMIN}` },
 };
 
-export default async function PassagesPage({ searchParams }: { searchParams: { page?: string } }) {
+export default async function PassagesPage({ searchParams }: { searchParams: ParametresDuTexte }) {
   const stats = await statsSiOuvert();
   const page = Number(searchParams.page ?? 1);
   if (!stats || !Number.isInteger(page) || page < 1) notFound();
-  const reponse = await fetchRessource<{ data: Passage[]; meta: { total: number; totalPages: number } }>(`${CHEMIN}?page=${page}&limit=${PAR_PAGE}`, REVALIDATE_PREUVES_S);
+  const filtre = filtreDuTexte(searchParams);
+  const reponse = await fetchRessource<{ data: Passage[]; meta: { total: number; totalPages: number; texte: TexteDemande | null } }>(
+    `${CHEMIN}?page=${page}&limit=${PAR_PAGE}${filtre && `&${filtre}`}`,
+    REVALIDATE_PREUVES_S,
+  );
   if (!reponse || reponse.data.length === 0) notFound();
 
   return (
@@ -31,8 +37,9 @@ export default async function PassagesPage({ searchParams }: { searchParams: { p
         ← Lobbying
       </Link>
       <h1 className="mt-2 text-balance text-3xl font-bold tracking-tight">Les mêmes mots, à la HATVP et dans les amendements</h1>
+      <TexteEnTete texte={reponse.meta.texte} chemin={CHEMIN} />
       <p className="mt-3 max-w-3xl text-muted-foreground">
-        {reponse.meta.total.toLocaleString('fr-FR')} passages, lus chez le plus de groupes politiques d&apos;abord. Chaque amendement a été déposé pendant l&apos;exercice
+        {reponse.meta.total.toLocaleString('fr-FR')} {reponse.meta.total > 1 ? 'passages, lus chez le plus de groupes politiques d’abord' : 'passage'}. Chaque amendement a été déposé pendant l&apos;exercice
         déclaré. {RESERVE_CONCORDANCE} Une erreur ?{' '}
         <a href="mailto:contact@clair.vote" className="text-primary hover:underline">
           contact@clair.vote
@@ -46,7 +53,7 @@ export default async function PassagesPage({ searchParams }: { searchParams: { p
           </li>
         ))}
       </ul>
-      <Pagination basePath={CHEMIN} currentPage={page} totalPages={reponse.meta.totalPages} />
+      <Pagination basePath={filtre ? `${CHEMIN}?${filtre}` : CHEMIN} currentPage={page} totalPages={reponse.meta.totalPages} />
     </div>
   );
 }

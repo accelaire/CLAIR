@@ -16,6 +16,8 @@ import { ContexteGouvernementalBandeau } from '@/components/gouvernements/contex
 import type { ContexteGouvernemental } from '@/lib/gouvernements';
 import { cheminPetition, signaturesEnClair, type ChambrePetition, type PetitionVisant } from '@/lib/petitions';
 import { PetitionsVisant } from '@/components/petitions/PetitionsVisant';
+import { OrigineDesTextes } from '@/components/lobbying';
+import type { OrigineDesTextes as Origine } from '@/lib/lobbying-accueil';
 import type { ApplicationDuDossier } from '@/lib/application-lois';
 import { MesuresApplication } from '@/components/application-lois/application-dossier';
 import { TextesRepris, type TexteRepris } from '@/components/dossiers/TextesRepris';
@@ -110,6 +112,8 @@ export interface DossierDetail {
   petitions?: { chambre: ChambrePetition; numero: number; titre: string; signatures: number | null }[];
   /** Pétitions suivies qui citent ou désignent ce texte ; absent d'une réponse antérieure. */
   petitionsVisant?: PetitionVisant[];
+  /** Organisations que ses amendements citent ; absent tant que ces données ne sont pas ouvertes au public. */
+  origine?: Origine | null;
   /** La loi issue du dossier et ses mesures d'application ; absent d'une réponse antérieure, null sans loi suivie. */
   application?: ApplicationDuDossier | null;
   /** Textes déposés avant lui qu'il reprend, et après lui qui le reprennent (#165) ; absents d'une réponse antérieure. */
@@ -706,6 +710,9 @@ export default function PageClient({ initialData }: { initialData?: DossierDetai
           </div>
         </div>
       )}
+
+      {/* Qui les auteurs des amendements citent, et les passages communs avec la HATVP. */}
+      <OrigineDesTextes origine={dossier.origine} filtre={`dossier=${encodeURIComponent(dossier.uid)}`} />
 
       {/* Loi promulguee — composant partagé avec la page sujet, avec où en
           sont ses mesures d'application. */}

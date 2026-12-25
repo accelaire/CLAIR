@@ -8,7 +8,7 @@ import { nomLisible, premierSignataire, separateur, type PassageEnContexte } fro
 const adopte = (a: AmendementDuPassage): boolean => /adopt/i.test(a.sort ?? '');
 
 /** Un passage déclaré à la HATVP, en face des amendements où il se lit. */
-export function PassageCommun({ passage: p, titre: Titre = 'h2' }: { passage: Passage; titre?: 'h2' | 'h3' }) {
+export function PassageCommun({ passage: p, titre: Titre = 'h2' }: { passage: Passage; titre?: 'h2' | 'h4' }) {
   const [dossier, ...autresDossiers] = dossiersDuPassage(p.amendements);
   const adoptes = p.amendements.filter(adopte).length;
   const nb = p.amendements.length;

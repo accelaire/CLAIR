@@ -1,8 +1,4 @@
 import type { ActeurCite, AmendementCite, PassageEnContexte, RelationSource, SourceCitee } from './origine-texte';
-import { fetchFromApi } from './api-server';
-
-/** Aussi souvent qu'une rectification doit disparaître du site. */
-export const REVALIDATE_PREUVES_S = 300;
 
 interface DossierCite {
   uid: string;
@@ -63,7 +59,35 @@ export interface CitationRecente extends AmendementDuPassage {
   acteur: ActeurCite;
 }
 
+/** Une organisation que des amendements citent, inscrite au répertoire ou non. */
+export interface OrganisationLaPlusCitee {
+  slug: string;
+  nom: string;
+  lobbyisteId: string | null;
+  amendements: number;
+  /** Du plus fréquent au moins fréquent. */
+  groupes: string[];
+}
+
+/** D'où viennent les amendements d'un dossier, ou des dossiers d'un sujet. */
+export interface OrigineDesTextes {
+  amendementsCitants: number;
+  adoptes: number;
+  amendementsConcordants: number;
+  organisationsCount: number;
+  organisations: OrganisationLaPlusCitee[];
+  passagesCount: number;
+  passages: PassageCommun[];
+}
+
+/** Le texte dont on lit la liste : un dossier, ou un sujet et tous ses dossiers. */
+export interface TexteDemande {
+  dossier?: DossierCite;
+  sujet?: { slug: string; label: string };
+}
+
 export interface AccueilLobbying {
+  organisations: OrganisationLaPlusCitee[];
   passages: PassageCommun[];
   citations: CitationRecente[];
   dossiers: Array<DossierCite & { chambre: string; amendements: number; organisations: number }>;
@@ -72,12 +96,6 @@ export interface AccueilLobbying {
 export interface AmendementEtSources {
   amendement: AmendementCite;
   sources: SourceCitee[];
-}
-
-/** Les nombres du lobbying, ou `null` si les preuves ne sont pas ouvertes (ou l'API muette). */
-export async function statsSiOuvert(): Promise<(StatsLobbying & { amendementsCitants: number }) | null> {
-  const stats = (await fetchFromApi<{ data: StatsLobbying }>('/lobbying/stats', REVALIDATE_PREUVES_S))?.data;
-  return stats && stats.amendementsCitants !== undefined ? { ...stats, amendementsCitants: stats.amendementsCitants } : null;
 }
 
 /** Ordre d'une énumération de dossiers : le plus présent d'abord. */

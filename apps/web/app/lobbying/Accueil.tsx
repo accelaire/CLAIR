@@ -4,7 +4,7 @@ import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Search } from 'lucide-react';
 import { AmendementSortBadge } from '@/components/AmendementSortBadge';
-import { PassageCommun } from '@/components/lobbying';
+import { OrganisationsCitees, PassageCommun } from '@/components/lobbying';
 import { amendementHref } from '@/lib/amendements';
 import { dossierTitreCourant } from '@/lib/dossiers';
 import type { AccueilLobbying, StatsLobbying } from '@/lib/lobbying-accueil';
@@ -78,8 +78,19 @@ export function Accueil({ accueil, stats }: { accueil: AccueilLobbying; stats: S
         </Section>
       )}
 
+      {accueil.organisations.length > 0 && (
+        <Section
+          titre="Les organisations les plus citées"
+          lien={{ href: '#repertoire', texte: 'Toutes les organisations' }}
+          texte="Nombre d’amendements dont l’auteur les nomme, et groupes de ces auteurs. Certaines ne sont pas inscrites au répertoire de la HATVP, comme les associations d’élus."
+          fond
+        >
+          <OrganisationsCitees organisations={accueil.organisations} />
+        </Section>
+      )}
+
       {accueil.dossiers.length > 0 && (
-        <Section titre="Texte par texte" texte="Les textes où le plus d’amendements citent une source." fond>
+        <Section titre="Texte par texte" texte="Les textes où le plus d’amendements citent une source.">
           <ul>
             {accueil.dossiers.map((d) => (
               <li key={d.uid} className="grid gap-x-5 gap-y-1.5 border-t py-3 md:grid-cols-[minmax(0,22rem)_1fr] md:items-center">
@@ -101,7 +112,7 @@ export function Accueil({ accueil, stats }: { accueil: AccueilLobbying; stats: S
         </Section>
       )}
 
-      <Section titre="Ce que cette page montre, et ce qu’elle ne montre pas" id="comment-lire">
+      <Section titre="Ce que cette page montre, et ce qu’elle ne montre pas" id="comment-lire" fond>
         <div className="grid gap-x-10 gap-y-5 md:grid-cols-3">
           <Point titre="Des textes, pas des soupçons">
             Chaque rapprochement renvoie à deux documents publics : la déclaration à la HATVP et l&apos;amendement. Vous pouvez comparer vous-même.

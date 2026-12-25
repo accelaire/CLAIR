@@ -4,9 +4,10 @@ import { notFound } from 'next/navigation';
 import { CeQueCiteLAuteur } from '@/components/lobbying';
 import { Pagination } from '@/components/Pagination';
 import { fetchRessource } from '@/lib/api-server';
-import { dossierTitreCourant } from '@/lib/dossiers';
-import { REVALIDATE_PREUVES_S, statsSiOuvert, type AmendementEtSources } from '@/lib/lobbying-accueil';
+import type { AmendementEtSources, TexteDemande } from '@/lib/lobbying-accueil';
+import { REVALIDATE_PREUVES_S, statsSiOuvert } from '@/lib/lobbying-serveur';
 import { EnTete } from '../[id]/Preuves';
+import { filtreDuTexte, TexteEnTete, type ParametresDuTexte } from '../TexteEnTete';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +16,7 @@ const PAR_PAGE = 20;
 
 interface Reponse {
   data: AmendementEtSources[];
-  meta: { total: number; totalPages: number; dossier: { uid: string; titre: string | null; titreCourt: string | null } | null };
+  meta: { total: number; totalPages: number; texte: TexteDemande | null };
 }
 
 export const metadata: Metadata = {
@@ -24,33 +25,25 @@ export const metadata: Metadata = {
   alternates: { canonical: `${process.env.NEXT_PUBLIC_APP_URL || 'https://clair.vote'}${CHEMIN}` },
 };
 
-export default async function CitationsPage({ searchParams }: { searchParams: { page?: string; dossier?: string } }) {
+export default async function CitationsPage({ searchParams }: { searchParams: ParametresDuTexte & { adoptes?: string } }) {
   const stats = await statsSiOuvert();
   const page = Number(searchParams.page ?? 1);
   if (!stats || !Number.isInteger(page) || page < 1) notFound();
-  const dossier = searchParams.dossier ? `dossier=${encodeURIComponent(searchParams.dossier)}` : '';
-  const reponse = await fetchRessource<Reponse>(`${CHEMIN}?page=${page}&limit=${PAR_PAGE}${dossier && `&${dossier}`}`, REVALIDATE_PREUVES_S);
+  const adoptes = searchParams.adoptes === 'true';
+  const filtre = [filtreDuTexte(searchParams), adoptes && 'adoptes=true'].filter(Boolean).join('&');
+  const reponse = await fetchRessource<Reponse>(`${CHEMIN}?page=${page}&limit=${PAR_PAGE}${filtre && `&${filtre}`}`, REVALIDATE_PREUVES_S);
   if (!reponse || reponse.data.length === 0) notFound();
-  const { total, totalPages, dossier: d } = reponse.meta;
+  const { total, totalPages, texte } = reponse.meta;
 
   return (
     <div className="container mx-auto max-w-4xl px-4 py-8">
       <Link href="/lobbying" className="text-sm text-primary hover:underline">
         ← Lobbying
       </Link>
-      <h1 className="mt-2 text-balance text-3xl font-bold tracking-tight">Les amendements qui citent leur source</h1>
-      {d && (
-        <p className="mt-3 text-lg">
-          <Link href={`/dossiers/${encodeURIComponent(d.uid)}`} className="font-semibold text-primary hover:underline">
-            {dossierTitreCourant(d)}
-          </Link>
-          <Link href={CHEMIN} className="ml-3 text-sm text-muted-foreground hover:text-foreground hover:underline">
-            Voir tous les textes
-          </Link>
-        </p>
-      )}
+      <h1 className="mt-2 text-balance text-3xl font-bold tracking-tight">Les amendements {adoptes && 'adoptés '}qui citent leur source</h1>
+      <TexteEnTete texte={texte} chemin={CHEMIN} />
       <p className="mt-3 text-muted-foreground">
-        {total.toLocaleString('fr-FR')} amendements dont l&apos;auteur nomme, dans l&apos;exposé, une organisation à l&apos;origine du texte ou qui le soutient. CLAIR ne
+        {total.toLocaleString('fr-FR')} amendement{total > 1 && 's'} dont l&apos;auteur nomme, dans l&apos;exposé, une organisation à l&apos;origine du texte ou qui le soutient. CLAIR ne
         reconnaît pas toutes les formulations : la liste est incomplète. Une erreur ?{' '}
         <a href="mailto:contact@clair.vote" className="text-primary hover:underline">
           contact@clair.vote
@@ -66,7 +59,7 @@ export default async function CitationsPage({ searchParams }: { searchParams: { 
           </li>
         ))}
       </ul>
-      <Pagination basePath={dossier ? `${CHEMIN}?${dossier}` : CHEMIN} currentPage={page} totalPages={totalPages} />
+      <Pagination basePath={filtre ? `${CHEMIN}?${filtre}` : CHEMIN} currentPage={page} totalPages={totalPages} />
     </div>
   );
 }
