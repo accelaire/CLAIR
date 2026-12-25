@@ -6,10 +6,11 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { Prisma, type PrismaClient } from '@prisma/client';
 import { z } from 'zod';
+import { ApiError } from '../../utils/errors';
 import { CONCORDANCE_PUBLIEE, ORDRE_DES_SOURCES, SOURCE_PUBLIEE, SOURCE_SELECT, parRelation, versSource } from '../../utils/origine-texte';
 import { GROUPE_AU_DEPOT, detailler, misEnAvant, passagesPublies } from './passages';
 import { PAGE_JSON, pageQuerySchema, pagination } from './requetes';
-import { ADOPTE, lesPlusCitees } from './textes';
+import { ADOPTE, groupesQuiCitent, lesPlusCitees } from './textes';
 
 const PASSAGES_EN_AVANT = 6;
 const CITATIONS_EN_AVANT = 4;
@@ -82,7 +83,7 @@ const dossiersCitants = (prisma: PrismaClient) =>
     GROUP BY d.id ORDER BY amendements DESC, d.uid LIMIT ${DOSSIERS_EN_AVANT}`;
 
 const texteQuerySchema = pageQuerySchema.extend({ dossier: z.string().min(1).max(120).optional(), sujet: z.string().min(1).max(200).optional() });
-const citationsQuerySchema = texteQuerySchema.extend({ adoptes: z.enum(['true', 'false']).default('false') });
+const citationsQuerySchema = texteQuerySchema.extend({ adoptes: z.enum(['true', 'false']).default('false'), acteur: z.string().min(1).max(200).optional() });
 const TEXTE_JSON = {
   dossier: { type: 'string', maxLength: 120, description: '`uid` d\'un dossier législatif' },
   sujet: { type: 'string', maxLength: 200, description: '`slug` d\'un sujet : tous ses dossiers' },
@@ -136,18 +137,40 @@ export const accueilRoutes: FastifyPluginAsync = async (fastify) => {
     },
   });
 
+  fastify.get('/acteurs/:slug', {
+    schema: {
+      tags: ['Lobbying'],
+      summary: 'Organisation citée par des auteurs d\'amendements',
+      description:
+        'Inscrite au répertoire de la HATVP ou non. `lobbyisteId` : sa fiche, si CLAIR l\'y a trouvée. Nul, il ne dit pas que l\'organisation devrait s\'inscrire : la loi en dispense certaines, et `repertoireLuLe` est la date du répertoire lu. ' +
+        'Ses amendements se lisent par `/lobbying/citations?acteur={slug}`.',
+      params: { type: 'object', required: ['slug'], properties: { slug: { type: 'string', maxLength: 200 } } },
+    },
+    handler: async (request) => {
+      const { slug } = z.object({ slug: z.string().min(1).max(200) }).parse(request.params);
+      const [acteur, amendements, groupes, repertoire] = await Promise.all([
+        fastify.prisma.acteurCite.findFirst({ where: { id: slug, retireLe: null }, select: { id: true, nom: true, lobbyisteId: true } }),
+        fastify.prisma.amendementSource.count({ where: { ...SOURCE_PUBLIEE, acteurId: slug, nomTelQuel: null } }),
+        groupesQuiCitent(fastify.prisma, slug),
+        fastify.prisma.sourceState.findUnique({ where: { source_dataType: { source: 'hatvp', dataType: 'lobbyistes' } }, select: { lastCheckAt: true } }),
+      ]);
+      if (!acteur || amendements === 0) throw new ApiError(404, 'Organisation non trouvée');
+      return { data: { slug: acteur.id, nom: acteur.nom, lobbyisteId: acteur.lobbyisteId, amendementsCount: amendements, groupes, repertoireLuLe: repertoire?.lastCheckAt ?? null } };
+    },
+  });
+
   fastify.get('/citations', {
     schema: {
       tags: ['Lobbying'],
       summary: 'Amendements dont l\'auteur cite une source',
       description:
         'Du plus récent au plus ancien. `sources` : organisations que l\'auteur nomme dans l\'exposé, avec la phrase exacte. L\'absence d\'un amendement ne veut pas dire qu\'il n\'a pas de source : toutes les formulations ne sont pas reconnues.',
-      querystring: { type: 'object', properties: { ...PAGE_JSON, ...TEXTE_JSON, adoptes: { type: 'string', enum: ['true', 'false'], default: 'false', description: 'Les seuls amendements adoptés' } } },
+      querystring: { type: 'object', properties: { ...PAGE_JSON, ...TEXTE_JSON, adoptes: { type: 'string', enum: ['true', 'false'], default: 'false', description: 'Les seuls amendements adoptés' }, acteur: { type: 'string', maxLength: 200, description: '`slug` d\'une organisation citée. Ses antennes locales ne sont pas comptées' } } },
     },
     handler: async (request) => {
-      const { page, limit, dossier, sujet, adoptes } = citationsQuerySchema.parse(request.query);
+      const { page, limit, dossier, sujet, adoptes, acteur } = citationsQuerySchema.parse(request.query);
       const { ids, texte } = await texteDemande(fastify.prisma, { dossier, sujet });
-      const where: Prisma.AmendementWhereInput = { sourcesCitees: { some: SOURCE_PUBLIEE }, ...(ids && { dossierId: { in: ids } }), ...(adoptes === 'true' && { sort: ADOPTE }) };
+      const where: Prisma.AmendementWhereInput = { sourcesCitees: { some: { ...SOURCE_PUBLIEE, ...(acteur && { acteurId: acteur, nomTelQuel: null }) } }, ...(ids && { dossierId: { in: ids } }), ...(adoptes === 'true' && { sort: ADOPTE }) };
       const [amendements, total] = await Promise.all([
         fastify.prisma.amendement.findMany({
           where,

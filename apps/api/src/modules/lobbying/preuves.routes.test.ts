@@ -78,6 +78,17 @@ describe('Preuves : drapeau levé', () => {
     expect(corps.data.map((l: { id: string; citationsCount: number; passagesCount: number }) => [l.id, l.citationsCount, l.passagesCount])).toEqual([['c', 9, 0], ['b', 0, 2]]);
   });
 
+  it('une organisation non inscrite : ses amendements, ses groupes et la date du répertoire lu', async () => {
+    app.mockPrisma.acteurCite.findFirst.mockResolvedValueOnce({ id: 'amf', nom: 'AMF', lobbyisteId: null });
+    app.mockPrisma.$queryRaw.mockResolvedValueOnce([{ groupe: 'UCI', chambre: 'senat', amendements: 3 }]);
+    app.mockPrisma.sourceState.findUnique.mockResolvedValueOnce({ lastCheckAt: '2026-12-25T04:26:15.000Z' });
+    expect((await lire(app, '/acteurs/amf')).corps.data).toEqual({
+      slug: 'amf', nom: 'AMF', lobbyisteId: null, amendementsCount: 627, groupes: [{ groupe: 'UCI', chambre: 'senat', amendements: 3 }], repertoireLuLe: '2026-12-25T04:26:15.000Z',
+    });
+    app.mockPrisma.acteurCite.findFirst.mockResolvedValueOnce(null);
+    expect((await lire(app, '/acteurs/inconnue')).statut).toBe(404);
+  });
+
   it('la fiche compte des amendements', async () => {
     app.mockPrisma.exerciceLobby.findMany.mockResolvedValue([]);
     app.mockPrisma.activiteLobby.findMany.mockResolvedValue([]);

@@ -45,6 +45,15 @@ export async function lesPlusCitees(prisma: PrismaClient, nombre: number, dossie
   return lignes.map((l) => ({ slug: l.slug, nom: l.nom, lobbyisteId: l.lobbyiste_id, amendements: l.amendements, groupes: l.groupes ?? [] }));
 }
 
+/** Les groupes dont les auteurs citent une organisation, avec leur nombre d'amendements. */
+export const groupesQuiCitent = (prisma: PrismaClient, acteurId: string) =>
+  prisma.$queryRaw<Array<{ groupe: string; chambre: string; amendements: number }>>`
+    SELECT gd.nom AS groupe, a.chambre, COUNT(*)::int AS amendements
+    FROM amendements_sources s JOIN amendements a ON a.id = s.amendement_id
+    ${GROUPE_AU_DEPOT}
+    WHERE s.acteur_id = ${acteurId} AND s.retire_le IS NULL AND s.nom_tel_quel IS NULL AND gd.nom IS NOT NULL
+    GROUP BY 1, 2 ORDER BY 3 DESC, 2, 1`;
+
 /** D'où viennent les amendements d'un ou plusieurs dossiers. `null` : rien à montrer. Absent tant que les preuves sont fermées. */
 export async function origineDesTextes(prisma: PrismaClient, dossierIds: readonly string[]) {
   if (!preuvesOuvertes()) return undefined;
