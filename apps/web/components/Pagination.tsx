@@ -56,7 +56,7 @@ export function Pagination({ basePath, currentPage, totalPages }: Props) {
   return (
     <nav
       aria-label="Pagination"
-      className="mt-8 flex items-center justify-center gap-1 text-sm"
+      className="mt-8 flex flex-wrap items-center justify-center gap-1 text-sm"
     >
       {prevHref ? (
         <Link
@@ -72,7 +72,7 @@ export function Pagination({ basePath, currentPage, totalPages }: Props) {
         </span>
       )}
 
-      <ul className="mx-2 flex items-center gap-1">
+      <ul className="mx-2 flex flex-wrap items-center justify-center gap-1">
         {items.map((item, idx) =>
           item === '…' ? (
             <li
