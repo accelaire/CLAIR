@@ -1,0 +1,1946 @@
+{
+ "genere": "2026-12-25T13:47:00.932Z",
+ "elements": {
+  "1": {
+   "attente": "jeunes en marche"
+  },
+  "2": {
+   "attente": "chantal jourdan et joel aviragnet au terme d un riche cycle d auditions"
+  },
+  "3": {
+   "attente": "direction des affaires criminelles et des graces"
+  },
+  "4": {
+   "attente": "anrs mie"
+  },
+  "5": {
+   "attente": "reseau national des ressourceries et recycleries"
+  },
+  "6": {
+   "attente": "anne laure blin"
+  },
+  "7": {
+   "leurre": {
+    "acteur": "sncf-gares-connexions",
+    "identifiantNational": "507523801"
+   }
+  },
+  "8": {
+   "leurre": {
+    "acteur": "confederation-nationale-de-l-elevage",
+    "identifiantNational": "378479877"
+   }
+  },
+  "9": {
+   "attente": "confederation nationale des producteurs de vins et eaux de vie de vin a appellations d origine controlees"
+  },
+  "10": {
+   "attente": "societes venant de pays tiers de l union europeenne et n apportant pas ces garanties du benefice des dispositions de l article"
+  },
+  "11": {
+   "attente": "credit d impots ci et sera reservee aux publics modestes et tres modestes de 70 ans et plus"
+  },
+  "12": {
+   "attente": "monique de marco"
+  },
+  "13": {
+   "attente": "gerald darmanin"
+  },
+  "14": {
+   "attente": "federation nationale de l energie et des mines de force ouvrieres"
+  },
+  "15": {
+   "attente": "federation nationale des organismes de gestion de l enseignement catholique"
+  },
+  "16": {
+   "attente": "logement d insertion et du collectif des associations"
+  },
+  "17": {
+   "attente": "georges pompidou"
+  },
+  "18": {
+   "attente": "reseau des entreprises educatives"
+  },
+  "19": {
+   "attente": "entreprises privees au sein du college de la cnil"
+  },
+  "20": {
+   "attente": "collectif des infirmiers liberaux en colere"
+  },
+  "21": {
+   "attente": "syndicats des energies renouvelables"
+  },
+  "22": {
+   "attente": "ayda hadizadeh"
+  },
+  "23": {
+   "attente": "association transcience"
+  },
+  "24": {
+   "attente": "chambres d agriculture de normandie"
+  },
+  "25": {
+   "attente": "federation nationale des lieux de vie"
+  },
+  "26": {
+   "attente": "jerome guedj"
+  },
+  "27": {
+   "attente": "michel loussouarn"
+  },
+  "28": {
+   "attente": "association des viticulteurs d alsace"
+  },
+  "29": {
+   "attente": "ocde"
+  },
+  "30": {
+   "attente": "rn allait"
+  },
+  "31": {
+   "attente": "fedezer"
+  },
+  "32": {
+   "attente": "collectif antimafia"
+  },
+  "33": {
+   "attente": "cee obtenus par le bailleur etaient des subventions devant etre deduites du montant eligible au degrevement"
+  },
+  "34": {
+   "leurre": {
+    "acteur": "fnat",
+    "identifiantNational": null
+   }
+  },
+  "35": {
+   "leurre": {
+    "acteur": "association-des-communes-minieres-de-france",
+    "identifiantNational": null
+   }
+  },
+  "36": {
+   "attente": "office francais de la biodiversite ofb"
+  },
+  "37": {
+   "attente": "federation francaise des batiments du tarn ffb81"
+  },
+  "38": {
+   "leurre": {
+    "acteur": "ratp",
+    "identifiantNational": "775663438"
+   }
+  },
+  "39": {
+   "attente": "associations eva"
+  },
+  "40": {
+   "attente": "france tv"
+  },
+  "41": {
+   "attente": "ordre des avocats au barreau de paris"
+  },
+  "42": {
+   "attente": "utileco"
+  },
+  "43": {
+   "leurre": {
+    "acteur": "cfdt-agri-agro",
+    "identifiantNational": null
+   }
+  },
+  "44": {
+   "attente": "inspection generale de l environnement"
+  },
+  "45": {
+   "attente": "federation du batiment des yvelines"
+  },
+  "46": {
+   "attente": "declic"
+  },
+  "47": {
+   "attente": "collectivite territoriale de guyane"
+  },
+  "48": {
+   "attente": "cvec"
+  },
+  "49": {
+   "attente": "union des industrie de carrieres et de materiaux de construction"
+  },
+  "50": {
+   "attente": "entreprises privees bien au dela de la seule temporalite des jeux d ete"
+  },
+  "51": {
+   "attente": "social et environnemental"
+  },
+  "52": {
+   "attente": "france strategie"
+  },
+  "53": {
+   "attente": "caisse nationale d assurance maladie"
+  },
+  "54": {
+   "attente": "union nationale des distilleries vinicoles"
+  },
+  "55": {
+   "attente": "declic collectif"
+  },
+  "56": {
+   "leurre": {
+    "acteur": "filiere-francaise-de-la-mobilite-inclusive-solidaire-et-durable",
+    "identifiantNational": "880859707"
+   }
+  },
+  "57": {
+   "attente": "ile de france mobilites"
+  },
+  "58": {
+   "attente": "registre national des entreprises"
+  },
+  "59": {
+   "attente": "conseil departemental des yvelines"
+  },
+  "60": {
+   "attente": "teitld"
+  },
+  "61": {
+   "attente": "monsieur le rapporteur general"
+  },
+  "62": {
+   "attente": "sebastien lecornu"
+  },
+  "63": {
+   "attente": "icdl france"
+  },
+  "64": {
+   "attente": "inspection generale des fina"
+  },
+  "65": {
+   "attente": "udaf"
+  },
+  "66": {
+   "attente": "afac agroforesterie"
+  },
+  "67": {
+   "attente": "agence bio a leur niveau de 2024"
+  },
+  "68": {
+   "attente": "unigros"
+  },
+  "69": {
+   "attente": "fr consultant et aequalis prevention"
+  },
+  "70": {
+   "attente": "conference des grandes ecoles"
+  },
+  "71": {
+   "attente": "sante publique france"
+  },
+  "72": {
+   "attente": "bleu blanc cœur"
+  },
+  "73": {
+   "attente": "assises de l eau de 2019"
+  },
+  "74": {
+   "attente": "collectifs de defense des droits du milieu techno et associations de reduction des risques freeform"
+  },
+  "75": {
+   "attente": "corect"
+  },
+  "76": {
+   "attente": "hadrien clouet"
+  },
+  "77": {
+   "attente": "medecins du mondes"
+  },
+  "78": {
+   "attente": "office francais de la biodiversite"
+  },
+  "79": {
+   "attente": "fondation valentin hauy"
+  },
+  "80": {
+   "attente": "mediateur du credit aux candidats et aux partis politiques"
+  },
+  "81": {
+   "attente": "association canopee forets vivantes"
+  },
+  "82": {
+   "attente": "c est"
+  },
+  "83": {
+   "attente": "association des groupes internationaux"
+  },
+  "84": {
+   "attente": "onf ne peut se faire"
+  },
+  "85": {
+   "attente": "syndicat national des infirmiers conseillers de de sante"
+  },
+  "86": {
+   "attente": "syndicat national des entreprises de l audition"
+  },
+  "87": {
+   "attente": "federation des structures independantes de creation et de production artistique"
+  },
+  "88": {
+   "attente": "agence de l eau adour garonne"
+  },
+  "89": {
+   "attente": "ian brossat"
+  },
+  "90": {
+   "attente": "miprof"
+  },
+  "91": {
+   "attente": "syndicat des prestataires associatifs de sante a domicile"
+  },
+  "92": {
+   "leurre": {
+    "acteur": "france-digitale",
+    "identifiantNational": "791772445"
+   }
+  },
+  "93": {
+   "leurre": {
+    "acteur": "snpi-syndicat-national-des-professionnels-infirmiers",
+    "identifiantNational": null
+   }
+  },
+  "94": {
+   "attente": "cee obtenus par les bailleurs constituaient des subventions"
+  },
+  "95": {
+   "attente": "michel larive"
+  },
+  "96": {
+   "attente": "gobelins"
+  },
+  "97": {
+   "attente": "conseil regional de bretagne"
+  },
+  "98": {
+   "attente": "agriculteurs solaires et paysans resistants"
+  },
+  "99": {
+   "attente": "association mayotte a soif"
+  },
+  "100": {
+   "attente": "federation du btp de guadeloupe"
+  },
+  "101": {
+   "attente": "association transit"
+  },
+  "102": {
+   "attente": "entreprises d insertion par le travail independant eiti"
+  },
+  "103": {
+   "attente": "philippe tabarot"
+  },
+  "104": {
+   "attente": "pole du conseil independant en agriculture pcia"
+  },
+  "105": {
+   "attente": "syndicat mixte du departement de l oise smdo"
+  },
+  "106": {
+   "attente": "cnieg de baisser le taux de cette contribution"
+  },
+  "107": {
+   "attente": "uame"
+  },
+  "108": {
+   "attente": "roger karoutchi"
+  },
+  "109": {
+   "attente": "cnaf"
+  },
+  "110": {
+   "attente": "conseil des prelevements obligatoires"
+  },
+  "111": {
+   "attente": "federation des entreprises sociales"
+  },
+  "112": {
+   "leurre": {
+    "acteur": "fnsea-45",
+    "identifiantNational": "775513393"
+   }
+  },
+  "113": {
+   "leurre": {
+    "acteur": "association-nationale-des-elus-des-littoraux-anel",
+    "identifiantNational": null
+   }
+  },
+  "114": {
+   "attente": "redeem medical"
+  },
+  "115": {
+   "attente": "alliance 4f"
+  },
+  "116": {
+   "attente": "michele victory"
+  },
+  "117": {
+   "leurre": {
+    "acteur": "air-liquide",
+    "identifiantNational": "552096281"
+   }
+  },
+  "118": {
+   "attente": "france galop"
+  },
+  "119": {
+   "leurre": {
+    "acteur": "forum-vies-mobiles",
+    "identifiantNational": null
+   }
+  },
+  "120": {
+   "attente": "nicolas turquois avait deja propose d associer les partenaires sociaux a la mise en œuvre d un tel dispositif"
+  },
+  "121": {
+   "leurre": {
+    "acteur": "association-nationale-des-directeurs-des-ressources-humaines",
+    "identifiantNational": "784414187"
+   }
+  },
+  "122": {
+   "attente": "rvm"
+  },
+  "123": {
+   "attente": "federation nationale d agriculture"
+  },
+  "124": {
+   "leurre": {
+    "acteur": "unicoque",
+    "identifiantNational": null
+   }
+  },
+  "125": {
+   "leurre": {
+    "acteur": "confederation-des-buralistes",
+    "identifiantNational": "784359796"
+   }
+  },
+  "126": {
+   "leurre": {
+    "acteur": "france-active",
+    "identifiantNational": "344891668"
+   }
+  },
+  "127": {
+   "leurre": {
+    "acteur": "greenlobby",
+    "identifiantNational": "H397650161"
+   }
+  },
+  "128": {
+   "attente": "france de considerer ce credit d impot comme conforme au droit de l union europeenne en matiere d aide d etat au titre de l annee 2022 ou 2023"
+  },
+  "129": {
+   "attente": "syndicat les odf"
+  },
+  "130": {
+   "attente": "damien girard et soutenu par benoit biteau"
+  },
+  "131": {
+   "attente": "green it"
+  },
+  "132": {
+   "leurre": {
+    "acteur": "collectif-reemploi",
+    "identifiantNational": null
+   }
+  },
+  "133": {
+   "attente": "inspection generale des finances portant"
+  },
+  "134": {
+   "leurre": {
+    "acteur": "u2p",
+    "identifiantNational": "349681098"
+   }
+  },
+  "135": {
+   "attente": "stairling union"
+  },
+  "136": {
+   "attente": "syndicat de valorisation des dechets de la guadeloupe"
+  },
+  "137": {
+   "attente": "union nationale des industries de carrieres et des materiaux de construction"
+  },
+  "138": {
+   "attente": "pactalim"
+  },
+  "139": {
+   "leurre": {
+    "acteur": "alliance-francaise-des-places-de-marches",
+    "identifiantNational": "922347315"
+   }
+  },
+  "140": {
+   "attente": "crolles et echirolles"
+  },
+  "141": {
+   "attente": "monique lubin et rene paul savary"
+  },
+  "142": {
+   "attente": "college francais"
+  },
+  "143": {
+   "attente": "bai"
+  },
+  "144": {
+   "attente": "elise leboucher"
+  },
+  "145": {
+   "attente": "pole mer mediterranee"
+  },
+  "146": {
+   "attente": "nation"
+  },
+  "147": {
+   "leurre": {
+    "acteur": "college-national-d-audioprothese",
+    "identifiantNational": "410146773"
+   }
+  },
+  "148": {
+   "attente": "soumya bourouaha"
+  },
+  "149": {
+   "leurre": {
+    "acteur": "cfe-cgc",
+    "identifiantNational": null
+   }
+  },
+  "150": {
+   "attente": "unem"
+  },
+  "151": {
+   "attente": "scc"
+  },
+  "152": {
+   "attente": "belgique ce programme connait toutefois un report"
+  },
+  "153": {
+   "leurre": {
+    "acteur": "chambre-d-agriculture-du-gers",
+    "identifiantNational": "183200021"
+   }
+  },
+  "154": {
+   "leurre": {
+    "acteur": "fncidff",
+    "identifiantNational": "784315277"
+   }
+  },
+  "155": {
+   "attente": "reut de maniere ciblee et limitee aux volumes regulierement autorises et utilises"
+  },
+  "156": {
+   "attente": "uaped"
+  },
+  "157": {
+   "attente": "udaf 82"
+  },
+  "158": {
+   "attente": "collectif des 40 associations"
+  },
+  "159": {
+   "attente": "agriculture biologique"
+  },
+  "160": {
+   "leurre": {
+    "acteur": "france-invest",
+    "identifiantNational": "349165779"
+   }
+  },
+  "161": {
+   "attente": "intercommunalite de france"
+  },
+  "162": {
+   "attente": "human world for animals"
+  },
+  "163": {
+   "attente": "haut commissaire a l enfance"
+  },
+  "164": {
+   "attente": "france impact"
+  },
+  "165": {
+   "attente": "mwh"
+  },
+  "166": {
+   "attente": "education"
+  },
+  "167": {
+   "attente": "cdefm"
+  },
+  "168": {
+   "leurre": {
+    "acteur": "federation-nationale-des-opticiens-de-france",
+    "identifiantNational": "431288224"
+   }
+  },
+  "169": {
+   "attente": "conseil national professionnel de la pharmacie"
+  },
+  "170": {
+   "attente": "iii"
+  },
+  "171": {
+   "attente": "conseil national de l ordre des experts comptables"
+  },
+  "172": {
+   "attente": "reinomed"
+  },
+  "173": {
+   "attente": "institut national du cancer"
+  },
+  "174": {
+   "attente": "intersyndicale afpa"
+  },
+  "175": {
+   "attente": "amlis"
+  },
+  "176": {
+   "attente": "association regionale des missions locales bourgogne franche comte"
+  },
+  "177": {
+   "attente": "reseau smac"
+  },
+  "178": {
+   "attente": "ansm"
+  },
+  "179": {
+   "attente": "reseau des chambres d agriculture"
+  },
+  "180": {
+   "attente": "dr muriel salmona"
+  },
+  "181": {
+   "attente": "association de defense des avantages en nature des anciens mineurs du bassin houiller lorrain adavna loeffler"
+  },
+  "182": {
+   "attente": "collectif des ong francaises du secteur de l eau et de l assainissement"
+  },
+  "183": {
+   "attente": "syndicat national des entreprises tpmr"
+  },
+  "184": {
+   "attente": "newspace"
+  },
+  "185": {
+   "attente": "tnsa"
+  },
+  "186": {
+   "attente": "confederation nationale des urps medecins liberaux"
+  },
+  "187": {
+   "leurre": {
+    "acteur": "syndicat-national-de-la-restauration-collective",
+    "identifiantNational": "422475962"
+   }
+  },
+  "188": {
+   "attente": "mesdames abadie et faucillon"
+  },
+  "189": {
+   "attente": "paul midy"
+  },
+  "190": {
+   "attente": "departements"
+  },
+  "191": {
+   "attente": "association des villes et collectivites"
+  },
+  "192": {
+   "attente": "scene independante"
+  },
+  "193": {
+   "attente": "federec"
+  },
+  "194": {
+   "attente": "vignerons independants"
+  },
+  "195": {
+   "leurre": {
+    "acteur": "restau-co",
+    "identifiantNational": "493809586"
+   }
+  },
+  "196": {
+   "attente": "union nationale pour l habitat des jeunes"
+  },
+  "197": {
+   "attente": "ancols"
+  },
+  "198": {
+   "attente": "entreprise vallimo reim"
+  },
+  "199": {
+   "attente": "organisation nationale syndicale des sages femmes"
+  },
+  "200": {
+   "attente": "ciivise"
+  },
+  "201": {
+   "attente": "ordre des experts comptables de la martinique"
+  },
+  "202": {
+   "attente": "federation nationale des collectivite concedantes et regies"
+  },
+  "203": {
+   "attente": "defense des forets contre les incendies dfci"
+  },
+  "204": {
+   "leurre": {
+    "acteur": "conseil-national-de-l-ordre-des-masseurs-kinesitherapeutes",
+    "identifiantNational": "493355754"
+   }
+  },
+  "205": {
+   "attente": "mesdames faucillon et abadie issu de la mission d information"
+  },
+  "206": {
+   "attente": "clem"
+  },
+  "207": {
+   "attente": "ong de la solidarite internationale"
+  },
+  "208": {
+   "leurre": {
+    "acteur": "petits-freres-des-pauvres",
+    "identifiantNational": "775680259"
+   }
+  },
+  "209": {
+   "attente": "anah"
+  },
+  "210": {
+   "attente": "chambre syndicale francaise de l etancheite"
+  },
+  "211": {
+   "attente": "bulletin officiel des finances publiques bofip"
+  },
+  "212": {
+   "attente": "fdsea de saone et loire"
+  },
+  "213": {
+   "attente": "cuma"
+  },
+  "214": {
+   "attente": "cabinet de la ministre charge de la sante"
+  },
+  "215": {
+   "attente": "organisation mondiale de la sante oms"
+  },
+  "216": {
+   "attente": "veronique louwagie"
+  },
+  "217": {
+   "attente": "accueil"
+  },
+  "218": {
+   "attente": "cpo"
+  },
+  "219": {
+   "attente": "conservatoire d espaces naturels des pays de la loire"
+  },
+  "220": {
+   "attente": "strategie nationale pour l alimentation"
+  },
+  "221": {
+   "attente": "citoyens"
+  },
+  "222": {
+   "attente": "libertes cnil"
+  },
+  "223": {
+   "attente": "association randonneurs cavaliers nature"
+  },
+  "224": {
+   "attente": "saint egreve"
+  },
+  "225": {
+   "attente": "federation syndicale unitaire"
+  },
+  "226": {
+   "attente": "cesin"
+  },
+  "227": {
+   "attente": "pascal allizard et yannick vaugrenard"
+  },
+  "228": {
+   "attente": "cnil en precisant"
+  },
+  "229": {
+   "attente": "bruno retailleau et francoise gatel"
+  },
+  "230": {
+   "attente": "universites alliees"
+  },
+  "231": {
+   "attente": "optical center et plus particulierement les magasins optical center de voiron"
+  },
+  "232": {
+   "attente": "federation envie"
+  },
+  "233": {
+   "attente": "asrc"
+  },
+  "234": {
+   "attente": "association chambres d agriculture des pyrenees"
+  },
+  "235": {
+   "leurre": {
+    "acteur": "sites-monuments",
+    "identifiantNational": null
+   }
+  },
+  "236": {
+   "attente": "societe d amenagement urbain et rural"
+  },
+  "237": {
+   "attente": "agence de services et de paiement asp"
+  },
+  "238": {
+   "attente": "bayrou"
+  },
+  "239": {
+   "leurre": {
+    "acteur": "union-nationale-patronale-des-prothesistes-dentaires",
+    "identifiantNational": "784227779"
+   }
+  },
+  "240": {
+   "attente": "federation nationale des accidentes du travail et des handicapes"
+  },
+  "241": {
+   "attente": "fdsea du maine et loire"
+  },
+  "242": {
+   "attente": "conseil superieur de l economie sociale et solidaire csess"
+  },
+  "243": {
+   "attente": "cnav"
+  },
+  "244": {
+   "attente": "dgcs il y a maintenant plusieurs annees"
+  },
+  "245": {
+   "leurre": {
+    "acteur": "planning-familial",
+    "identifiantNational": "775660004"
+   }
+  },
+  "246": {
+   "attente": "organisation mondiale de la sante d instaurer des espaces verts publics de grande proximite de 10 m2 par habitant"
+  },
+  "247": {
+   "attente": "mesdames abadie et faucillon issu de la mission d information"
+  },
+  "248": {
+   "attente": "independants"
+  },
+  "249": {
+   "attente": "telamon"
+  },
+  "250": {
+   "attente": "association des elus des littoraux"
+  },
+  "251": {
+   "attente": "jizo ai"
+  },
+  "252": {
+   "attente": "solidarite et territoires"
+  },
+  "253": {
+   "attente": "cress de mayotte"
+  },
+  "254": {
+   "attente": "entreprise novarti"
+  },
+  "255": {
+   "attente": "federation des vignerons independants de gascogne"
+  },
+  "256": {
+   "attente": "cntc"
+  },
+  "257": {
+   "attente": "andes"
+  },
+  "258": {
+   "attente": "syndicat professionnel representant les entreprises locales de distribution d electricite eld"
+  },
+  "259": {
+   "attente": "caisse nationale de l assurance maladie"
+  },
+  "260": {
+   "attente": "cooperation agricole vignerons cooperateurs"
+  },
+  "261": {
+   "leurre": {
+    "acteur": "association-nationale-des-gens-du-voyage-citoyens-angvc",
+    "identifiantNational": null
+   }
+  },
+  "262": {
+   "attente": "alberic de montgolfier"
+  },
+  "263": {
+   "attente": "reseau velo"
+  },
+  "264": {
+   "attente": "dgitm"
+  },
+  "265": {
+   "attente": "syndicat des distributeurs independants reunis europeens dire"
+  },
+  "266": {
+   "attente": "cdom"
+  },
+  "267": {
+   "leurre": {
+    "acteur": "federation-nationale-des-orthophonistes",
+    "identifiantNational": "775685274"
+   }
+  },
+  "268": {
+   "leurre": {
+    "acteur": "coordination-des-employeurs-publics-territoriaux",
+    "identifiantNational": null
+   }
+  },
+  "269": {
+   "attente": "gabriel attal"
+  },
+  "270": {
+   "attente": "collectif pour l ukraine"
+  },
+  "271": {
+   "leurre": {
+    "acteur": "andeva",
+    "identifiantNational": null
+   }
+  },
+  "272": {
+   "attente": "monsieur jean luc warsmann"
+  },
+  "273": {
+   "attente": "chambres des metiers et de l artisanat"
+  },
+  "274": {
+   "attente": "jeunes agricultures du nord pas de calais"
+  },
+  "275": {
+   "attente": "chambre de metiers et de l artisanat de la savoie"
+  },
+  "276": {
+   "attente": "planet parade"
+  },
+  "277": {
+   "attente": "madame geraldine bannier"
+  },
+  "278": {
+   "attente": "pascal lecamp"
+  },
+  "279": {
+   "attente": "centre des monuments nationaux"
+  },
+  "280": {
+   "attente": "philippe juvin"
+  },
+  "281": {
+   "attente": "federation nationale encadrement mines"
+  },
+  "282": {
+   "attente": "societe de requalification des quartiers anciens"
+  },
+  "283": {
+   "attente": "raisinor france alcools"
+  },
+  "284": {
+   "attente": "asn"
+  },
+  "285": {
+   "attente": "coordination nationale de defense des victimes de l amiante et des maladies dues au travail cavam"
+  },
+  "286": {
+   "leurre": {
+    "acteur": "culture-viandes",
+    "identifiantNational": "892428723"
+   }
+  },
+  "287": {
+   "attente": "mappy"
+  },
+  "288": {
+   "leurre": {
+    "acteur": "federation-des-parcs-naturels-regionaux",
+    "identifiantNational": null
+   }
+  },
+  "289": {
+   "attente": "outre mer et territoires en premiere lecture"
+  },
+  "290": {
+   "attente": "victorin lurel contre la vie chere"
+  },
+  "291": {
+   "attente": "lunettes de zac"
+  },
+  "292": {
+   "attente": "snep"
+  },
+  "293": {
+   "leurre": {
+    "acteur": "reclaim-finance",
+    "identifiantNational": "879939171"
+   }
+  },
+  "294": {
+   "attente": "federation nationale des mandataires judiciaires a la protection des majeurs"
+  },
+  "295": {
+   "leurre": {
+    "acteur": "association-des-maires-ruraux-de-france-amrf",
+    "identifiantNational": null
+   }
+  },
+  "296": {
+   "attente": "mm"
+  },
+  "297": {
+   "leurre": {
+    "acteur": "cma-france",
+    "identifiantNational": "187500046"
+   }
+  },
+  "298": {
+   "leurre": {
+    "acteur": "chambre-d-agriculture-du-tarn",
+    "identifiantNational": "188100044"
+   }
+  },
+  "299": {
+   "attente": "conseil des prelevements obligatoires cpo formulee"
+  },
+  "300": {
+   "attente": "societe du trotteur francais"
+  },
+  "301": {
+   "leurre": {
+    "acteur": "federation-nationale-des-arts-de-la-rue",
+    "identifiantNational": null
+   }
+  },
+  "302": {
+   "attente": "federation des usagers de la bicyclette"
+  },
+  "303": {
+   "leurre": {
+    "acteur": "federation-des-acteurs-du-velo-en-entreprise-fave",
+    "identifiantNational": null
+   }
+  },
+  "304": {
+   "attente": "compagnie nationale des conseils en propriete industrielle cncpi"
+  },
+  "305": {
+   "attente": "elisabeth borne"
+  },
+  "306": {
+   "attente": "france aux nations unies"
+  },
+  "307": {
+   "attente": "romain eskenazi et ayda hadizadeh"
+  },
+  "308": {
+   "attente": "association francaise professionnelle de la vegetalisation de l ilot bati et des infrastructures urbaines"
+  },
+  "309": {
+   "attente": "collectif feministe contre le viol"
+  },
+  "310": {
+   "attente": "herve juvin en septembre 2024"
+  },
+  "311": {
+   "attente": "presidence sarkozy s appliquait avant la loi de finances pour 2019 a tout resident fiscal francais"
+  },
+  "312": {
+   "leurre": {
+    "acteur": "syndicat-national-des-professions-du-chien-et-du-chat",
+    "identifiantNational": "382110799"
+   }
+  },
+  "313": {
+   "attente": "ong membres"
+  },
+  "314": {
+   "attente": "mediateur national de l energie mne"
+  },
+  "315": {
+   "attente": "french tech bourgogne franche comte"
+  },
+  "316": {
+   "leurre": {
+    "acteur": "aides",
+    "identifiantNational": "349496174"
+   }
+  },
+  "317": {
+   "attente": "francais etablis hors de france de l assemblee nationale"
+  },
+  "318": {
+   "attente": "association de defense des forets contre les incendies d aquitaine dfci aquitaine"
+  },
+  "319": {
+   "attente": "efsa"
+  },
+  "320": {
+   "attente": "convergence animaux politiques"
+  },
+  "321": {
+   "attente": "zac"
+  },
+  "322": {
+   "attente": "tracfin"
+  },
+  "323": {
+   "attente": "tsca"
+  },
+  "324": {
+   "attente": "collectif mobilise contre le mal logement a marseille"
+  },
+  "325": {
+   "attente": "fonds muskoka"
+  },
+  "326": {
+   "attente": "conapped"
+  },
+  "327": {
+   "leurre": {
+    "acteur": "sos-periscolaire",
+    "identifiantNational": null
+   }
+  },
+  "328": {
+   "attente": "haute autorite de sante"
+  },
+  "329": {
+   "attente": "fenscopa"
+  },
+  "330": {
+   "attente": "cma parmi les situations ouvrant droit a une exoneration de la majoration de la participation forfaitaire obligatoire au cpf"
+  },
+  "331": {
+   "attente": "ase"
+  },
+  "332": {
+   "attente": "conseil de l enfance"
+  },
+  "333": {
+   "attente": "conseil national des universites sante"
+  },
+  "334": {
+   "attente": "chambre d agriculture"
+  },
+  "335": {
+   "attente": "ican france"
+  },
+  "336": {
+   "attente": "monique lubin"
+  },
+  "337": {
+   "attente": "ifer eolienne et photovoltaique"
+  },
+  "338": {
+   "attente": "collectif des enseignants contractuels des ensa"
+  },
+  "339": {
+   "attente": "institut national pour l economie circulaire"
+  },
+  "340": {
+   "attente": "ambassadeur du benin charge de la diaspora des peuples d ascendance africaine"
+  },
+  "341": {
+   "attente": "interco outre mer"
+  },
+  "342": {
+   "leurre": {
+    "acteur": "federation-nationale-des-infirmiers",
+    "identifiantNational": "302999024"
+   }
+  },
+  "343": {
+   "attente": "accord de noumea"
+  },
+  "344": {
+   "attente": "syndicat majoritaire de l office national des forets"
+  },
+  "345": {
+   "attente": "urssaf"
+  },
+  "346": {
+   "attente": "yannick neuder"
+  },
+  "347": {
+   "attente": "agter"
+  },
+  "348": {
+   "attente": "abc puericulture"
+  },
+  "349": {
+   "attente": "cnm"
+  },
+  "350": {
+   "attente": "association siegeant au groupe national loup"
+  },
+  "351": {
+   "attente": "ars le cas echeant"
+  },
+  "352": {
+   "attente": "professeur chauvin"
+  },
+  "353": {
+   "attente": "union regionale des professionnels de sante des medecins liberaux auvergne rhone alpes"
+  },
+  "354": {
+   "attente": "french tech val de loire"
+  },
+  "355": {
+   "attente": "manufactures nationales sevres"
+  },
+  "356": {
+   "attente": "lfss pour 2025"
+  },
+  "357": {
+   "leurre": {
+    "acteur": "familles-rurales",
+    "identifiantNational": "784672792"
+   }
+  },
+  "358": {
+   "attente": "ntg posent questions et soulevent des inquietudes"
+  },
+  "359": {
+   "attente": "conseil national des interprofessions des vins a appellation d origine et a indication geographique"
+  },
+  "360": {
+   "attente": "reserve naturelle de france"
+  },
+  "361": {
+   "attente": "conseil d orientation des politiques de jeunesse coj et du conseil national de l habitat cnh"
+  },
+  "362": {
+   "attente": "syndicat des entreprises bio agroalimentaires"
+  },
+  "363": {
+   "attente": "entreprises du dispositif medical en france"
+  },
+  "364": {
+   "attente": "syndicat active fneapl"
+  },
+  "365": {
+   "attente": "fdsea32"
+  },
+  "366": {
+   "attente": "reseau cuma"
+  },
+  "367": {
+   "attente": "cgedd"
+  },
+  "368": {
+   "attente": "techno et playsafe paris"
+  },
+  "369": {
+   "attente": "entreprise vernet group"
+  },
+  "370": {
+   "attente": "onf"
+  },
+  "371": {
+   "attente": "societe francaises de medecine d urgence"
+  },
+  "372": {
+   "attente": "syndicat de defense des volailles fermieres d auvergne syvofa"
+  },
+  "373": {
+   "attente": "comite de bassin rhin meuse"
+  },
+  "374": {
+   "attente": "syndicat active fenapl"
+  },
+  "375": {
+   "attente": "federation du batiment"
+  },
+  "376": {
+   "attente": "presse hebdomadaire regionale phr"
+  },
+  "377": {
+   "attente": "fredon paca"
+  },
+  "378": {
+   "attente": "france les credits"
+  },
+  "379": {
+   "attente": "nicole bonnefoy"
+  },
+  "380": {
+   "attente": "federation sante"
+  },
+  "381": {
+   "attente": "federation nationale des entrepreneurs des territoires"
+  },
+  "382": {
+   "attente": "federation nationale des centres d information"
+  },
+  "383": {
+   "attente": "constance de pelichy"
+  },
+  "384": {
+   "attente": "mjpmi"
+  },
+  "385": {
+   "leurre": {
+    "acteur": "syndicat-de-la-presse-independante-d-information-en-ligne",
+    "identifiantNational": "790593479"
+   }
+  },
+  "386": {
+   "attente": "omoi"
+  },
+  "387": {
+   "attente": "enterprise mobility"
+  },
+  "388": {
+   "attente": "bruno le maire lorsqu il etait ministre de l economie"
+  },
+  "389": {
+   "attente": "maprimerenov"
+  },
+  "390": {
+   "attente": "bureau de liaison des organisations du cinema bloc"
+  },
+  "391": {
+   "attente": "syndicat national des pediatres francais"
+  },
+  "392": {
+   "attente": "habitat"
+  },
+  "393": {
+   "leurre": {
+    "acteur": "tissons-la-solidarite",
+    "identifiantNational": null
+   }
+  },
+  "394": {
+   "attente": "alima"
+  },
+  "395": {
+   "attente": "union nationale de l aide"
+  },
+  "396": {
+   "attente": "marc le fur"
+  },
+  "397": {
+   "attente": "federation des mandataires judiciaires individuels d aquitaine"
+  },
+  "398": {
+   "attente": "son excellence george emmanuel germany"
+  },
+  "399": {
+   "attente": "banque de france"
+  },
+  "400": {
+   "attente": "conseil du 3 avril 2014"
+  },
+  "401": {
+   "attente": "confederation defense de l animal et reseau centres de soins faune sauvage"
+  },
+  "402": {
+   "attente": "observatoire des subventions et aides agricoles obsaf"
+  },
+  "403": {
+   "attente": "citoyen"
+  },
+  "404": {
+   "leurre": {
+    "acteur": "commerce-equitable-france",
+    "identifiantNational": "439018334"
+   }
+  },
+  "405": {
+   "attente": "organisme mixte de gestion et d accompagnement bourgogne franche comte"
+  },
+  "406": {
+   "attente": "federation nationale des associations de directeurs d etablissements et services pour personnes agees"
+  },
+  "407": {
+   "attente": "convention de lanzarote"
+  },
+  "408": {
+   "attente": "college nationale des universitaires de medecine d urgence"
+  },
+  "409": {
+   "leurre": {
+    "acteur": "france-assos-sante",
+    "identifiantNational": "481370039"
+   }
+  },
+  "410": {
+   "attente": "direction des affaires financieres daf"
+  },
+  "411": {
+   "attente": "association des oncologues radiotherapeutes des hopitaux publics"
+  },
+  "412": {
+   "attente": "fo"
+  },
+  "413": {
+   "attente": "mdph"
+  },
+  "414": {
+   "leurre": {
+    "acteur": "cfdt-sante-sociaux",
+    "identifiantNational": null
+   }
+  },
+  "415": {
+   "leurre": {
+    "acteur": "collectif-ec-2027",
+    "identifiantNational": null
+   }
+  },
+  "416": {
+   "attente": "marine le pen durant la campagne presidentielle 2022"
+  },
+  "417": {
+   "attente": "conseil national de l enseignement agricole prive cnaep a l egard de la reduction substantielle"
+  },
+  "418": {
+   "attente": "forebio"
+  },
+  "419": {
+   "attente": "cyrille isaac sibille"
+  },
+  "420": {
+   "attente": "fed experts"
+  },
+  "421": {
+   "attente": "interveg"
+  },
+  "422": {
+   "leurre": {
+    "acteur": "fondation-pour-le-logement-des-defavorises-ex-fondation-abbe-pierre",
+    "identifiantNational": "345282016"
+   }
+  },
+  "423": {
+   "attente": "association eva"
+  },
+  "424": {
+   "attente": "vrac"
+  },
+  "425": {
+   "leurre": {
+    "acteur": "syntec-ingenierie",
+    "identifiantNational": "384718839"
+   }
+  },
+  "426": {
+   "leurre": {
+    "acteur": "syndicat-des-energies-renouvelables-ser",
+    "identifiantNational": "419710280"
+   }
+  },
+  "427": {
+   "attente": "cee"
+  },
+  "428": {
+   "attente": "qpv et ainsi accroitre la part de ces derniers parmi l ensemble des volontaires du service civique"
+  },
+  "429": {
+   "attente": "presidence de la republique"
+  },
+  "430": {
+   "attente": "elan commun"
+  },
+  "431": {
+   "attente": "igpn"
+  },
+  "432": {
+   "attente": "collectif ecolepourtous"
+  },
+  "433": {
+   "attente": "direction des affaires criminelles"
+  },
+  "434": {
+   "attente": "entrepreneurs"
+  },
+  "435": {
+   "attente": "association nationales des elus des bassins"
+  },
+  "436": {
+   "attente": "cias"
+  },
+  "437": {
+   "attente": "selma mahfouz avec l appui de france strategie"
+  },
+  "438": {
+   "attente": "cci"
+  },
+  "439": {
+   "attente": "francois ruffin"
+  },
+  "440": {
+   "attente": "courson"
+  },
+  "441": {
+   "leurre": {
+    "acteur": "federation-nationale-des-artisans-du-taxi",
+    "identifiantNational": "784491672"
+   }
+  },
+  "442": {
+   "attente": "andreea gruev vintila universite paris nanterre"
+  },
+  "443": {
+   "attente": "bercy"
+  },
+  "444": {
+   "leurre": {
+    "acteur": "mouvement-impact-france",
+    "identifiantNational": "520067786"
+   }
+  },
+  "445": {
+   "leurre": {
+    "acteur": "nourrir",
+    "identifiantNational": "529351876"
+   }
+  },
+  "446": {
+   "attente": "outre mer et territoires"
+  },
+  "447": {
+   "attente": "syndicat national des industries de roches ornementales et de construction"
+  },
+  "448": {
+   "attente": "federation francaise des professionnels de l accompagnement et du bilan de competences ffpabc"
+  },
+  "449": {
+   "attente": "association un gros risque en plus"
+  },
+  "450": {
+   "leurre": {
+    "acteur": "association-vegetarienne-de-france",
+    "identifiantNational": "414697763"
+   }
+  },
+  "451": {
+   "attente": "assurance maladie pour 2027"
+  },
+  "452": {
+   "attente": "arsla"
+  },
+  "453": {
+   "leurre": {
+    "acteur": "union-du-mareyage-francais",
+    "identifiantNational": "784204018"
+   }
+  },
+  "454": {
+   "attente": "commissaires de justice"
+  },
+  "455": {
+   "attente": "federation des services energie environnement"
+  },
+  "456": {
+   "attente": "alice milliat foundation"
+  },
+  "457": {
+   "leurre": {
+    "acteur": "reseau-vrac-et-reemploi",
+    "identifiantNational": "819515925"
+   }
+  },
+  "458": {
+   "leurre": {
+    "acteur": "british-american-tobacco-france",
+    "identifiantNational": "303765630"
+   }
+  },
+  "459": {
+   "attente": "pqr"
+  },
+  "460": {
+   "attente": "centre primo levi"
+  },
+  "461": {
+   "attente": "cma lozere"
+  },
+  "462": {
+   "attente": "federation nationale des activites de la depollution et de l environnement"
+  },
+  "463": {
+   "attente": "fsc"
+  },
+  "464": {
+   "attente": "federation des vignerons independants de la vallee du rhone"
+  },
+  "465": {
+   "attente": "florian chauche"
+  },
+  "466": {
+   "attente": "cour en augmentant les penalites"
+  },
+  "467": {
+   "attente": "madame de la gontrie et ses collegues"
+  },
+  "468": {
+   "attente": "ans"
+  },
+  "469": {
+   "attente": "institut national de recherche en sciences et technologies du numerique inria"
+  },
+  "470": {
+   "attente": "sublime energie"
+  },
+  "471": {
+   "leurre": {
+    "acteur": "synadiet",
+    "identifiantNational": "351015557"
+   }
+  },
+  "472": {
+   "attente": "reseau des vignerons independants"
+  },
+  "473": {
+   "attente": "federation francaise des centres ressources"
+  },
+  "474": {
+   "leurre": {
+    "acteur": "syndicat-de-la-famille",
+    "identifiantNational": null
+   }
+  },
+  "475": {
+   "attente": "ladom"
+  },
+  "476": {
+   "attente": "anne bergantz avait propose une orientation plus simple"
+  },
+  "477": {
+   "attente": "uaem"
+  },
+  "478": {
+   "attente": "alliance pour le velo"
+  },
+  "479": {
+   "attente": "forum refugies cosi"
+  },
+  "480": {
+   "leurre": {
+    "acteur": "suez",
+    "identifiantNational": "901644989"
+   }
+  },
+  "481": {
+   "attente": "association pour la creation"
+  },
+  "482": {
+   "attente": "oms"
+  },
+  "483": {
+   "attente": "emergence dans les arts choregraphiques"
+  },
+  "484": {
+   "attente": "heureux cyclage"
+  },
+  "485": {
+   "attente": "cooperative d activite et d emploi de chauffeurs vtc"
+  },
+  "486": {
+   "attente": "chance"
+  },
+  "487": {
+   "attente": "loic kervran"
+  },
+  "488": {
+   "attente": "pme et eti du secteur des technologies medicales"
+  },
+  "489": {
+   "attente": "associations aides"
+  },
+  "490": {
+   "attente": "ars"
+  },
+  "491": {
+   "attente": "union professionnelle du logement accompagne"
+  },
+  "492": {
+   "attente": "inspection generale des finances igf"
+  },
+  "493": {
+   "attente": "fondation break poverty"
+  },
+  "494": {
+   "leurre": {
+    "acteur": "maison-des-vins-et-des-spiritueux",
+    "identifiantNational": "443059746"
+   }
+  },
+  "495": {
+   "attente": "education nationale"
+  },
+  "496": {
+   "attente": "federation nationale des entrepreneurs du territoire"
+  },
+  "497": {
+   "attente": "conseil de l europe"
+  },
+  "498": {
+   "leurre": {
+    "acteur": "alliance-ecologique-et-sociale-aes",
+    "identifiantNational": null
+   }
+  },
+  "499": {
+   "leurre": {
+    "acteur": "union-des-industries-textiles",
+    "identifiantNational": "784357352"
+   }
+  },
+  "500": {
+   "attente": "chambres de metiers et de l artisanat"
+  },
+  "501": {
+   "attente": "anfr"
+  },
+  "502": {
+   "attente": "enosis"
+  },
+  "503": {
+   "attente": "associations et plus d une quinzaine de collectifs dans toute la france collectif contre la demolition de l arma gare"
+  },
+  "504": {
+   "attente": "comores a mayotte"
+  },
+  "505": {
+   "attente": "conference nationale de sante cns"
+  },
+  "506": {
+   "attente": "association des maires ville banlieue"
+  },
+  "507": {
+   "attente": "maitre melanie parnot"
+  },
+  "508": {
+   "attente": "marianne margate et antoinette guhl"
+  },
+  "509": {
+   "attente": "arml auvergne rhone alpes"
+  },
+  "510": {
+   "attente": "association des techniciens et cadres de l industrie agroalimentaire"
+  },
+  "511": {
+   "attente": "sdea"
+  },
+  "512": {
+   "attente": "prpe"
+  },
+  "513": {
+   "attente": "marcellin nadeau"
+  },
+  "514": {
+   "attente": "celine thiebault martinez et 169 autres parlementaires"
+  },
+  "515": {
+   "attente": "humane world for animals"
+  },
+  "516": {
+   "attente": "safer"
+  },
+  "517": {
+   "attente": "mistral ia"
+  },
+  "518": {
+   "leurre": {
+    "acteur": "japan-tobacco-international",
+    "identifiantNational": "308146430"
+   }
+  },
+  "519": {
+   "leurre": {
+    "acteur": "reseau-velo-et-marche",
+    "identifiantNational": null
+   }
+  },
+  "520": {
+   "attente": "secours catholique caritas france"
+  },
+  "521": {
+   "attente": "scic ainsi"
+  },
+  "522": {
+   "attente": "monsieur cyrille isaac sibille"
+  },
+  "523": {
+   "attente": "collectivite territoriale de martinique"
+  },
+  "524": {
+   "attente": "france travail"
+  },
+  "525": {
+   "leurre": {
+    "acteur": "boehringer-ingelheim-france",
+    "identifiantNational": "337280226"
+   }
+  },
+  "526": {
+   "attente": "csr"
+  },
+  "527": {
+   "leurre": {
+    "acteur": "otre-centre-val-de-loire",
+    "identifiantNational": "775369168"
+   }
+  },
+  "528": {
+   "attente": "association nationale des elus de bassin"
+  },
+  "529": {
+   "attente": "francais etablis hors de france"
+  },
+  "530": {
+   "attente": "maire de rosporden et conseiller departemental du finistere"
+  },
+  "531": {
+   "attente": "act up et d autres associations representatives"
+  },
+  "532": {
+   "attente": "frederique tuffnell"
+  },
+  "533": {
+   "attente": "ptge"
+  },
+  "534": {
+   "attente": "federation de l ardeche du secours populaire francais"
+  },
+  "535": {
+   "attente": "association valentin hauy"
+  },
+  "536": {
+   "attente": "vignerons independants de la vallee du rhone"
+  },
+  "537": {
+   "attente": "communication n 2023 c 001 du 25 mai 2023"
+  },
+  "538": {
+   "attente": "efs"
+  },
+  "539": {
+   "attente": "federation nationale des samu sociaux"
+  },
+  "540": {
+   "leurre": {
+    "acteur": "federation-professionnelle-de-cyclologistique",
+    "identifiantNational": null
+   }
+  },
+  "541": {
+   "leurre": {
+    "acteur": "agriparis-seine",
+    "identifiantNational": "923923916"
+   }
+  },
+  "542": {
+   "attente": "etats generaux"
+  },
+  "543": {
+   "attente": "reseau ou de lecture de carte vitale"
+  },
+  "544": {
+   "attente": "olivier veran"
+  },
+  "545": {
+   "attente": "conseil economique"
+  },
+  "546": {
+   "attente": "madame la ministre barbara pompili"
+  },
+  "547": {
+   "leurre": {
+    "acteur": "union-nationale-des-entreprises-du-paysage",
+    "identifiantNational": "303970156"
+   }
+  },
+  "548": {
+   "attente": "alice dejean de la batie universite de tilburg et benjamin moron puech universite lumiere lyon 2"
+  },
+  "549": {
+   "attente": "emmaus mundo et iae grand est"
+  },
+  "550": {
+   "attente": "madame la deputee danielle brulebois"
+  },
+  "551": {
+   "leurre": {
+    "acteur": "en-verite",
+    "identifiantNational": "H441475525"
+   }
+  },
+  "552": {
+   "attente": "william acker"
+  },
+  "553": {
+   "attente": "collectif pour des conditions dignes et egalitaires des enseignants contractuels des ecoles d architecture et du paysage"
+  },
+  "554": {
+   "attente": "syndicat national des pharmaciens des etablissements de sante"
+  },
+  "555": {
+   "attente": "ue du parlement europeen"
+  },
+  "556": {
+   "attente": "association education ethique animale"
+  },
+  "557": {
+   "leurre": {
+    "acteur": "association-des-responsables-de-coproprietes",
+    "identifiantNational": "353681505"
+   }
+  },
+  "558": {
+   "attente": "agence bio"
+  },
+  "559": {
+   "attente": "comite national du trait de cote"
+  },
+  "560": {
+   "attente": "etats generaux de la justice et reprise dans ce projet de loi"
+  },
+  "561": {
+   "attente": "ougc"
+  },
+  "562": {
+   "attente": "federations d organismes de gestion agrees oga"
+  },
+  "563": {
+   "attente": "organisation mondiale de la sante"
+  },
+  "564": {
+   "attente": "monsieur axel kahn"
+  },
+  "565": {
+   "attente": "federation departementale des syndicats d exploitants agricoles fdsea71"
+  }
+ }
+}

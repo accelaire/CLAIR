@@ -1,0 +1,4069 @@
+[
+ {
+  "id": 1,
+  "decision": "refusee",
+  "motif": "Mouvement de jeunesse d'un parti politique (Renaissance/LREM)."
+ },
+ {
+  "id": 2,
+  "decision": "refusee",
+  "motif": "Noms de députés suivis d'un débris de phrase."
+ },
+ {
+  "id": 3,
+  "decision": "refusee",
+  "motif": "Direction d'administration centrale du ministère de la Justice (État)."
+ },
+ {
+  "id": 4,
+  "decision": "refusee",
+  "motif": "Agence publique autonome rattachée à l'Inserm (organisme d'État)."
+ },
+ {
+  "id": 5,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Réseau national des ressourceries et recycleries",
+  "ecritures": [
+   "Réseau National des Ressourceries et Recycleries"
+  ],
+  "motif": "Réseau associatif cité comme source, absent des candidats."
+ },
+ {
+  "id": 6,
+  "decision": "refusee",
+  "motif": "Députée (élue parlementaire)."
+ },
+ {
+  "id": 7,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "SNCF Gares & Connexions",
+  "motif": "Filiale distincte du groupe SNCF, source de l'amendement, absente des candidats."
+ },
+ {
+  "id": 8,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Confédération nationale de l'élevage",
+  "motif": "Organisation professionnelle agricole citée comme source, absente des candidats."
+ },
+ {
+  "id": 9,
+  "decision": "organisation",
+  "acteur": "cnaoc",
+  "ecritures": [
+   "Confédération Nationale des producteurs de vins et eaux-de-vie de vin à Appellations d'Origine Contrôlées"
+  ],
+  "motif": "Correspond exactement à la CNAOC, présente dans les candidats."
+ },
+ {
+  "id": 10,
+  "decision": "refusee",
+  "motif": "Débris de phrase évoquant des sociétés de manière générique."
+ },
+ {
+  "id": 11,
+  "decision": "refusee",
+  "motif": "Débris de phrase décrivant un dispositif fiscal."
+ },
+ {
+  "id": 12,
+  "decision": "refusee",
+  "motif": "Sénatrice (élue parlementaire)."
+ },
+ {
+  "id": 13,
+  "decision": "refusee",
+  "motif": "Ministre en exercice (membre du gouvernement)."
+ },
+ {
+  "id": 14,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Fédération nationale de l’énergie et des mines Force ouvrière",
+  "ecritures": [
+   "Fédération nationale de l’énergie et des mines de Force ouvrières",
+   "Fédération nationale de l’énergie et des mines Force ouvrière"
+  ],
+  "motif": "Fédération syndicale distincte de la confédération FO, source de l'amendement."
+ },
+ {
+  "id": 15,
+  "decision": "organisation",
+  "acteur": "fnogec",
+  "ecritures": [
+   "Fédération nationale des organismes de gestion de l'enseignement catholique"
+  ],
+  "motif": "Fédération distincte du SGEC, source de l'amendement, absente des candidats."
+ },
+ {
+  "id": 16,
+  "decision": "refusee",
+  "motif": "Fragment mal découpé mêlant deux organisations tronquées."
+ },
+ {
+  "id": 17,
+  "decision": "refusee",
+  "motif": "Ancien président de la République (personnalité politique)."
+ },
+ {
+  "id": 18,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Réseau des entreprises éducatives pour l’emploi",
+  "ecritures": [
+   "réseau des Entreprises éducatives pour l’emploi"
+  ],
+  "motif": "Réseau associatif cité comme source, mention tronquée, absent des candidats."
+ },
+ {
+  "id": 19,
+  "decision": "refusee",
+  "motif": "Débris de phrase décrivant le dispositif de l'amendement."
+ },
+ {
+  "id": 20,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Collectif des infirmiers libéraux en colère",
+  "ecritures": [
+   "Collectif des Infirmiers Libéraux En Colère"
+  ],
+  "motif": "Collectif professionnel cité comme source, absent des candidats."
+ },
+ {
+  "id": 21,
+  "decision": "organisation",
+  "acteur": "syndicat-des-energies-renouvelables-ser",
+  "ecritures": [
+   "Syndicats des Énergies Renouvelables"
+  ],
+  "motif": "Correspond au Syndicat des énergies renouvelables (SER) malgré la coquille."
+ },
+ {
+  "id": 22,
+  "decision": "refusee",
+  "motif": "Députée (élue parlementaire)."
+ },
+ {
+  "id": 23,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Transcience",
+  "ecritures": [
+   "association Transcience"
+  ],
+  "motif": "Association citée comme source de l'amendement, absente des candidats."
+ },
+ {
+  "id": 24,
+  "decision": "organisation",
+  "identifiantNational": "130031503",
+  "nom": "Chambre d’agriculture de région Normandie",
+  "ecritures": [
+   "Chambres d'Agriculture de Normandie"
+  ],
+  "motif": "Correspond à la Chambre d'agriculture de région Normandie (entité unifiée)."
+ },
+ {
+  "id": 25,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Fédération nationale des lieux de vie et d’accueil",
+  "ecritures": [
+   "Fédération nationale des lieux de vie et d’accueil"
+  ],
+  "motif": "Fédération associative citée comme source, mention tronquée, absente des candidats."
+ },
+ {
+  "id": 26,
+  "decision": "refusee",
+  "motif": "Député (élu parlementaire)."
+ },
+ {
+  "id": 27,
+  "decision": "refusee",
+  "motif": "Élu local (maire et conseiller départemental)."
+ },
+ {
+  "id": 28,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Association des viticulteurs d’Alsace",
+  "ecritures": [
+   "Association des Viticulteurs d'Alsace"
+  ],
+  "motif": "Syndicat viticole régional cité comme source, absent des candidats."
+ },
+ {
+  "id": 29,
+  "decision": "refusee",
+  "motif": "Organisation intergouvernementale (institution), citée comme recommandation."
+ },
+ {
+  "id": 30,
+  "decision": "refusee",
+  "motif": "Parti politique (RN) suivi d'un débris de phrase."
+ },
+ {
+  "id": 31,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "FedeZer",
+  "ecritures": [
+   "FedeZer"
+  ],
+  "motif": "Organisation citée comme co-auteure de l'amendement, absente des candidats."
+ },
+ {
+  "id": 32,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Collectif Antimafia",
+  "ecritures": [
+   "collectif Antimafia"
+  ],
+  "motif": "Collectif citoyen cité comme source, absent des candidats."
+ },
+ {
+  "id": 33,
+  "decision": "refusee",
+  "motif": "Débris de phrase évoquant les certificats d'économies d'énergie."
+ },
+ {
+  "id": 34,
+  "decision": "organisation",
+  "acteur": "fnat",
+  "motif": "Correspond à la FNAT (acteur fnat existant dans CLAIR)."
+ },
+ {
+  "id": 35,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Association des Communes minières de France",
+  "motif": "Association nationale de communes citée comme source, absente des candidats."
+ },
+ {
+  "id": 36,
+  "decision": "refusee",
+  "motif": "Établissement public d'État, objet de l'amendement et non source."
+ },
+ {
+  "id": 37,
+  "decision": "organisation",
+  "identifiantNational": "777187477",
+  "nom": "Fédération française du bâtiment du Tarn",
+  "ecritures": [
+   "Fédération Française des Bâtiments du Tarn"
+  ],
+  "motif": "Correspond à la Fédération française du bâtiment du Tarn (FFB 81)."
+ },
+ {
+  "id": 38,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Régie autonome des transports parisiens",
+  "ecritures": [
+   "RATP",
+   "Régie autonome des transports parisiens"
+  ],
+  "motif": "EPIC cité comme source ; seules ses filiales figurent parmi les candidats."
+ },
+ {
+  "id": 39,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Eva pour la vie",
+  "ecritures": [
+   "Eva pour la vie"
+  ],
+  "motif": "Mention tronquée désignant l'association Eva pour la vie, source de l'amendement."
+ },
+ {
+  "id": 40,
+  "decision": "organisation",
+  "acteur": "france-televisions",
+  "ecritures": [
+   "France TV"
+  ],
+  "motif": "Entreprise audiovisuelle (France Télévisions) citée comme source, absente des candidats."
+ },
+ {
+  "id": 41,
+  "decision": "organisation",
+  "identifiantNational": "302979075",
+  "nom": "Ordre des avocats de Paris",
+  "ecritures": [
+   "Ordre des Avocats au Barreau de Paris"
+  ],
+  "motif": "Correspond à l'Ordre des avocats à la Cour de Paris."
+ },
+ {
+  "id": 42,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Utileco",
+  "ecritures": [
+   "UTILECO"
+  ],
+  "motif": "Structure d'insertion citée comme source, absente des candidats."
+ },
+ {
+  "id": 43,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "CFDT Agri-Agro",
+  "ecritures": [
+   "CFDT Agri-Agro",
+   "FGA-CFDT"
+  ],
+  "motif": "Fédération syndicale distincte de la confédération CFDT, source de l'amendement."
+ },
+ {
+  "id": 44,
+  "decision": "refusee",
+  "motif": "Corps d'inspection de l'État (IGEDD), cité via un rapport."
+ },
+ {
+  "id": 45,
+  "decision": "organisation",
+  "acteur": "federation-francaise-du-batiment-des-yvelines",
+  "ecritures": [
+   "Fédération du Bâtiment des Yvelines"
+  ],
+  "motif": "Correspond exactement à la FFB des Yvelines, présente dans les candidats."
+ },
+ {
+  "id": 46,
+  "decision": "organisation",
+  "acteur": "declic",
+  "ecritures": [
+   "Déclic"
+  ],
+  "motif": "Correspond à Déclic collectif (acteur declic), source de l'amendement."
+ },
+ {
+  "id": 47,
+  "decision": "refusee",
+  "motif": "Collectivité territoriale (institution publique)."
+ },
+ {
+  "id": 48,
+  "decision": "refusee",
+  "motif": "Contribution étudiante (taxe), pas une organisation."
+ },
+ {
+  "id": 49,
+  "decision": "organisation",
+  "acteur": "unicem",
+  "ecritures": [
+   "Union des Industrie de carrières et de matériaux de construction"
+  ],
+  "motif": "Fédération professionnelle (UNICEM) citée comme source, absente des candidats."
+ },
+ {
+  "id": 50,
+  "decision": "refusee",
+  "motif": "Débris de phrase évoquant des entreprises de manière générique."
+ },
+ {
+  "id": 51,
+  "decision": "refusee",
+  "motif": "Nom tronqué du CESE (institution constitutionnelle), cité via un rapport."
+ },
+ {
+  "id": 52,
+  "decision": "refusee",
+  "motif": "Institution publique rattachée au Premier ministre (État), citée via un rapport."
+ },
+ {
+  "id": 53,
+  "decision": "refusee",
+  "motif": "Institution publique (Sécurité sociale), objet du dispositif et non source."
+ },
+ {
+  "id": 54,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Union nationale des distilleries vinicoles",
+  "ecritures": [
+   "Union nationale des distilleries vinicoles"
+  ],
+  "motif": "Organisation professionnelle viticole citée comme source, absente des candidats."
+ },
+ {
+  "id": 55,
+  "decision": "organisation",
+  "acteur": "declic",
+  "ecritures": [
+   "Déclic collectif"
+  ],
+  "motif": "Correspond exactement à Déclic collectif (acteur declic), source de l'amendement."
+ },
+ {
+  "id": 56,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Filière Française de la mobilité inclusive solidaire et durable",
+  "ecritures": [
+   "Filière Française de la mobilité inclusive solidaire et durable",
+   "FFMISD"
+  ],
+  "motif": "Organisation de mobilité inclusive citée comme source, absente des candidats."
+ },
+ {
+  "id": 57,
+  "decision": "organisation",
+  "acteur": "ile-de-france-mobilites",
+  "ecritures": [
+   "Ile de France Mobilités"
+  ],
+  "motif": "Correspond à Île-de-France Mobilités, déjà présente dans CLAIR et source."
+ },
+ {
+  "id": 58,
+  "decision": "refusee",
+  "motif": "Base de données publique (RNE), pas une organisation."
+ },
+ {
+  "id": 59,
+  "decision": "refusee",
+  "motif": "Collectivité territoriale (institution publique)."
+ },
+ {
+  "id": 60,
+  "decision": "refusee",
+  "motif": "Sigle d'une taxe sur les infrastructures de transport."
+ },
+ {
+  "id": 61,
+  "decision": "refusee",
+  "motif": "Fonction parlementaire (élu), interne au Parlement."
+ },
+ {
+  "id": 62,
+  "decision": "refusee",
+  "motif": "Ministre (membre du gouvernement)."
+ },
+ {
+  "id": 63,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "ICDL France",
+  "ecritures": [
+   "ICDL France"
+  ],
+  "motif": "Organisme de certification numérique cité comme source, absent des candidats."
+ },
+ {
+  "id": 64,
+  "decision": "refusee",
+  "motif": "Nom tronqué de l'IGF (corps d'inspection de l'État)."
+ },
+ {
+  "id": 65,
+  "decision": "refusee",
+  "motif": "Sigle générique d'antennes départementales sans département précisé, distinct de l'UNAF."
+ },
+ {
+  "id": 66,
+  "decision": "organisation",
+  "acteur": "afac-agroforesteries",
+  "ecritures": [
+   "AFAC Agroforesterie"
+  ],
+  "motif": "Correspond à AFAC-Agroforesteries, présente dans les candidats et source."
+ },
+ {
+  "id": 67,
+  "decision": "refusee",
+  "motif": "Débris de phrase visant un organisme public (GIP), non source."
+ },
+ {
+  "id": 68,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Unigros",
+  "ecritures": [
+   "UNIGROS"
+  ],
+  "motif": "Organisation professionnelle du commerce de gros citée comme source."
+ },
+ {
+  "id": 69,
+  "decision": "refusee",
+  "motif": "Mention fusionnant deux organisations distinctes (FR Consultant et Aequalis Prévention)."
+ },
+ {
+  "id": 70,
+  "decision": "organisation",
+  "identifiantNational": "429580368",
+  "nom": "Conférence des grandes écoles",
+  "ecritures": [
+   "Conférence des Grandes Ecoles"
+  ],
+  "motif": "Correspond exactement à la Conférence des grandes écoles."
+ },
+ {
+  "id": 71,
+  "decision": "refusee",
+  "motif": "Agence publique d'État, objet de l'amendement et non source."
+ },
+ {
+  "id": 72,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Bleu-Blanc-Cœur",
+  "ecritures": [
+   "Bleu-Blanc-Cœur"
+  ],
+  "motif": "Association de filière agricole, absente des candidats."
+ },
+ {
+  "id": 73,
+  "decision": "refusee",
+  "motif": "Concertation gouvernementale, pas une organisation."
+ },
+ {
+  "id": 74,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Freeform",
+  "ecritures": [
+   "Freeform"
+  ],
+  "motif": "Association Freeform précédée d'un descriptif générique."
+ },
+ {
+  "id": 75,
+  "decision": "organisation",
+  "acteur": "corect",
+  "ecritures": [
+   "Corect"
+  ],
+  "motif": "Correspond à l'acteur CoReCT dans les candidats."
+ },
+ {
+  "id": 76,
+  "decision": "refusee",
+  "motif": "Député auteur d'une proposition de loi."
+ },
+ {
+  "id": 77,
+  "decision": "organisation",
+  "acteur": "medecins-du-monde",
+  "ecritures": [
+   "Médecins du Mondes"
+  ],
+  "motif": "Correspond à Médecins du Monde malgré la faute d'accord."
+ },
+ {
+  "id": 78,
+  "decision": "refusee",
+  "motif": "Établissement public de l'État."
+ },
+ {
+  "id": 79,
+  "decision": "organisation",
+  "identifiantNational": "775666548",
+  "nom": "Association Valentin Haüy",
+  "ecritures": [
+   "fondation Valentin Haüy"
+  ],
+  "motif": "Désigne l'Association Valentin Haüy (AVH), présente dans les candidats."
+ },
+ {
+  "id": 80,
+  "decision": "refusee",
+  "motif": "Institution publique créée par la loi."
+ },
+ {
+  "id": 81,
+  "decision": "organisation",
+  "acteur": "canopee",
+  "ecritures": [
+   "Canopée-Forêts vivantes"
+  ],
+  "motif": "Correspond à l'acteur Canopée dans les candidats."
+ },
+ {
+  "id": 82,
+  "decision": "organisation",
+  "identifiantNational": "829224419",
+  "nom": "C’est qui le patron ?!",
+  "ecritures": [
+   "C’est Qui le Patron"
+  ],
+  "motif": "Mention tronquée de C'est Qui le Patron ?!, dans les candidats."
+ },
+ {
+  "id": 83,
+  "decision": "organisation",
+  "acteur": "agipharm",
+  "ecritures": [
+   "Association des Groupes Internationaux pour la Pharmacie de Recherche"
+  ],
+  "motif": "Mention tronquée d'AGIPHARM, présent dans les candidats."
+ },
+ {
+  "id": 84,
+  "decision": "refusee",
+  "motif": "Débris de phrase citant l'ONF, établissement public non source."
+ },
+ {
+  "id": 85,
+  "decision": "organisation",
+  "acteur": "snics-fsu",
+  "ecritures": [
+   "Syndicat national des infirmiers conseillers de de santé"
+  ],
+  "motif": "Syndicat professionnel (SNICS-FSU), absent des candidats."
+ },
+ {
+  "id": 86,
+  "decision": "organisation",
+  "acteur": "synea",
+  "ecritures": [
+   "Syndicat national des entreprises de l'audition"
+  ],
+  "motif": "Correspond à l'acteur SYNEA dans les candidats."
+ },
+ {
+  "id": 87,
+  "decision": "organisation",
+  "acteur": "fsicpa",
+  "ecritures": [
+   "Fédération des structures indépendantes de création et de production artistique"
+  ],
+  "motif": "Fédération professionnelle culturelle (FSICPA), absente des candidats."
+ },
+ {
+  "id": 88,
+  "decision": "refusee",
+  "motif": "Établissement public administratif de l'État."
+ },
+ {
+  "id": 89,
+  "decision": "refusee",
+  "motif": "Sénateur auteur d'une proposition de loi."
+ },
+ {
+  "id": 90,
+  "decision": "refusee",
+  "motif": "Mission interministérielle rattachée à l'État."
+ },
+ {
+  "id": 91,
+  "decision": "organisation",
+  "acteur": "snadom",
+  "ecritures": [
+   "Syndicat des prestataires associatifs de santé à domicile"
+  ],
+  "motif": "Correspond à l'acteur SNADOM dans les candidats."
+ },
+ {
+  "id": 92,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "France Digitale",
+  "motif": "Association de start-up et investisseurs, absente des candidats."
+ },
+ {
+  "id": 93,
+  "decision": "organisation",
+  "acteur": "snpi-syndicat-national-des-professionnels-infirmiers",
+  "motif": "Acteur CLAIR SNPI (infirmiers), distinct du SNPI immobilier."
+ },
+ {
+  "id": 94,
+  "decision": "refusee",
+  "motif": "Débris de phrase, pas une organisation."
+ },
+ {
+  "id": 95,
+  "decision": "refusee",
+  "motif": "Ancien député auteur d'une proposition de loi."
+ },
+ {
+  "id": 96,
+  "decision": "refusee",
+  "motif": "« Gobelins » désigne aussi la manufacture : nom partagé."
+ },
+ {
+  "id": 97,
+  "decision": "refusee",
+  "motif": "Collectivité territoriale (institution publique)."
+ },
+ {
+  "id": 98,
+  "decision": "refusee",
+  "motif": "Fusionne probablement deux collectifs distincts reliés par « et »."
+ },
+ {
+  "id": 99,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Association Mayotte a soif",
+  "ecritures": [
+   "Association Mayotte A Soif"
+  ],
+  "motif": "Association citoyenne mahoraise, absente des candidats."
+ },
+ {
+  "id": 100,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Fédération du BTP de Guadeloupe",
+  "ecritures": [
+   "Fédération du BTP de Guadeloupe"
+  ],
+  "motif": "Antenne départementale du BTP, absente des candidats."
+ },
+ {
+  "id": 101,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Association Transit",
+  "ecritures": [
+   "association TRANSIT"
+  ],
+  "motif": "Association d'hébergement temporaire, absente des candidats."
+ },
+ {
+  "id": 102,
+  "decision": "refusee",
+  "motif": "Catégorie juridique d'entreprises, pas une organisation source."
+ },
+ {
+  "id": 103,
+  "decision": "refusee",
+  "motif": "Élu auteur d'une proposition de loi."
+ },
+ {
+  "id": 104,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Pôle du conseil indépendant en agriculture",
+  "ecritures": [
+   "Pôle du conseil indépendant en agriculture"
+  ],
+  "motif": "Organisation de conseil agricole indépendant, absente des candidats."
+ },
+ {
+  "id": 105,
+  "decision": "organisation",
+  "identifiantNational": "200067619",
+  "nom": "Syndicat mixte du département de l’Oise (SMDO)",
+  "ecritures": [
+   "Syndicat mixte du département de l’Oise"
+  ],
+  "motif": "Correspond au SMDO, inscrit à la HATVP dans les candidats."
+ },
+ {
+  "id": 106,
+  "decision": "refusee",
+  "motif": "Débris de phrase et caisse de retraite non source."
+ },
+ {
+  "id": 107,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Universités Alliées pour les Médicaments Essentiels (UAEM)",
+  "ecritures": [
+   "UAME"
+  ],
+  "motif": "Association d'accès aux médicaments (UAME), absente des candidats."
+ },
+ {
+  "id": 108,
+  "decision": "refusee",
+  "motif": "Sénateur auteur d'amendements antérieurs."
+ },
+ {
+  "id": 109,
+  "decision": "refusee",
+  "motif": "Établissement public national, non cité comme source."
+ },
+ {
+  "id": 110,
+  "decision": "refusee",
+  "motif": "Institution publique rattachée à la Cour des comptes."
+ },
+ {
+  "id": 111,
+  "decision": "organisation",
+  "identifiantNational": "434857009",
+  "nom": "Les Entreprises sociales pour l’habitat",
+  "ecritures": [
+   "Fédération des Entreprises Sociales pour l’Habitat"
+  ],
+  "motif": "Mention tronquée des Entreprises Sociales pour l'Habitat, dans les candidats."
+ },
+ {
+  "id": 112,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "FNSEA 45",
+  "motif": "Syndicat agricole départemental du Loiret, absent des candidats."
+ },
+ {
+  "id": 113,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Association nationale des élus des littoraux",
+  "ecritures": [
+   "Association nationale des élus des littoraux",
+   "ANEL"
+  ],
+  "motif": "Association d'élus (ANEL), absente des candidats."
+ },
+ {
+  "id": 114,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Redeem Medical",
+  "ecritures": [
+   "Redeem Medical"
+  ],
+  "motif": "Entreprise de matériel médical reconditionné, absente des candidats."
+ },
+ {
+  "id": 115,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Alliance 4F",
+  "ecritures": [
+   "Alliance 4F"
+  ],
+  "motif": "Coalition du fret ferroviaire (4F), absente des candidats."
+ },
+ {
+  "id": 116,
+  "decision": "refusee",
+  "motif": "Ancienne députée (élue)."
+ },
+ {
+  "id": 117,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Air Liquide",
+  "motif": "Groupe industriel ; seules deux filiales figurent dans les candidats."
+ },
+ {
+  "id": 118,
+  "decision": "organisation",
+  "identifiantNational": "401415500",
+  "nom": "France Galop",
+  "ecritures": [
+   "France Galop"
+  ],
+  "motif": "Correspond exactement à France Galop dans les candidats."
+ },
+ {
+  "id": 119,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Forum Vies Mobiles",
+  "motif": "Think tank sur les mobilités, absent des candidats."
+ },
+ {
+  "id": 120,
+  "decision": "refusee",
+  "motif": "Débris de phrase citant un député."
+ },
+ {
+  "id": 121,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Association nationale des directeurs des ressources humaines",
+  "ecritures": [
+   "Association nationale des directeurs des ressources humaines",
+   "ANDRH"
+  ],
+  "motif": "Association professionnelle des DRH (ANDRH), absente des candidats."
+ },
+ {
+  "id": 122,
+  "decision": "organisation",
+  "acteur": "reseau-velo-et-marche",
+  "ecritures": [
+   "RVM"
+  ],
+  "motif": "Association vélo et marche citée avec la FUB, absente des candidats."
+ },
+ {
+  "id": 123,
+  "decision": "refusee",
+  "motif": "Nom coupé trop court, organisation exacte incertaine."
+ },
+ {
+  "id": 124,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Unicoque",
+  "ecritures": [
+   "Unicoque"
+  ],
+  "motif": "Coopérative agricole, absente des candidats."
+ },
+ {
+  "id": 125,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Confédération des buralistes",
+  "motif": "Organisation professionnelle des buralistes, absente des candidats."
+ },
+ {
+  "id": 126,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "France Active",
+  "motif": "Association de financement de l'ESS, absente des candidats."
+ },
+ {
+  "id": 127,
+  "decision": "organisation",
+  "identifiantNational": "883094518",
+  "motif": "Correspond à Greenlobby dans les candidats."
+ },
+ {
+  "id": 128,
+  "decision": "refusee",
+  "motif": "Débris de phrase désignant l'État français."
+ },
+ {
+  "id": 129,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Syndicat Les ODF",
+  "ecritures": [
+   "Syndicat les ODF"
+  ],
+  "motif": "Syndicat des organismes de formation, absent des candidats."
+ },
+ {
+  "id": 130,
+  "decision": "refusee",
+  "motif": "Députés cités dans un fragment de phrase."
+ },
+ {
+  "id": 131,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Green IT",
+  "ecritures": [
+   "Green IT"
+  ],
+  "motif": "Collectif du numérique responsable, absent des candidats."
+ },
+ {
+  "id": 132,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Collectif Réemploi",
+  "motif": "Collectif d'acteurs du réemploi, absent des candidats."
+ },
+ {
+  "id": 133,
+  "decision": "refusee",
+  "motif": "Service d'inspection de l'État et extrait de titre de rapport."
+ },
+ {
+  "id": 134,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Union des entreprises de proximité",
+  "ecritures": [
+   "Union des entreprises de proximité",
+   "U2P"
+  ],
+  "motif": "Organisation patronale nationale ; seules des antennes locales sont candidates."
+ },
+ {
+  "id": 135,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Stairling Union",
+  "ecritures": [
+   "Stairling Union"
+  ],
+  "motif": "Coopérative de chauffeurs VTC, absente des candidats."
+ },
+ {
+  "id": 136,
+  "decision": "refusee",
+  "motif": "Syndicat mixte de collectivités : une institution publique."
+ },
+ {
+  "id": 137,
+  "decision": "organisation",
+  "acteur": "unicem",
+  "ecritures": [
+   "Union nationale des industries de carrières et des matériaux de construction"
+  ],
+  "motif": "Fédération professionnelle (UNICEM), absente des candidats."
+ },
+ {
+  "id": 138,
+  "decision": "organisation",
+  "identifiantNational": "402764096",
+  "nom": "Pact’Alim",
+  "ecritures": [
+   "Pactalim"
+  ],
+  "motif": "Fédération des PME-ETI agroalimentaires, absente des candidats."
+ },
+ {
+  "id": 139,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Alliance Française des Places de Marchés",
+  "ecritures": [
+   "Alliance Française des Places de Marchés",
+   "AFPDM"
+  ],
+  "motif": "Association de places de marché (AFPDM), absente des candidats."
+ },
+ {
+  "id": 140,
+  "decision": "refusee",
+  "motif": "Noms de communes extraits d'une liste de magasins."
+ },
+ {
+  "id": 141,
+  "decision": "refusee",
+  "motif": "Sénateurs auteurs d'un rapport parlementaire."
+ },
+ {
+  "id": 142,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Collège français de médecine d’urgence",
+  "ecritures": [
+   "Collège français de médecine d'urgence"
+  ],
+  "motif": "Mention tronquée du Collège français de médecine d'urgence, absent des candidats."
+ },
+ {
+  "id": 143,
+  "decision": "refusee",
+  "motif": "Nom trop court ou tronqué, organisation non identifiable avec certitude."
+ },
+ {
+  "id": 144,
+  "decision": "refusee",
+  "motif": "Élue (députée), pas une organisation extérieure au Parlement."
+ },
+ {
+  "id": 145,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Pôle Mer Méditerranée",
+  "ecritures": [
+   "Pôle Mer Méditerranée"
+  ],
+  "motif": "Pôle de compétitivité maritime, source explicite, absent des candidats."
+ },
+ {
+  "id": 146,
+  "decision": "refusee",
+  "motif": "Mot courant désignant la collectivité nationale, pas une organisation."
+ },
+ {
+  "id": 147,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Collège National d'Audioprothèse",
+  "motif": "Association professionnelle d'audioprothésistes, source explicite, absente des candidats."
+ },
+ {
+  "id": 148,
+  "decision": "refusee",
+  "motif": "Élue (députée), pas une organisation extérieure au Parlement."
+ },
+ {
+  "id": 149,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Confédération française de l'encadrement - Confédération générale des cadres",
+  "ecritures": [
+   "CFE-CGC"
+  ],
+  "motif": "Syndicat représentatif des cadres, source explicite, distinct du candidat CFE."
+ },
+ {
+  "id": 150,
+  "decision": "refusee",
+  "motif": "Sigle non identifiable avec certitude (possible coquille pour UAEM)."
+ },
+ {
+  "id": 151,
+  "decision": "refusee",
+  "motif": "Sigle partagé (Société centrale canine) ; seul, il ne peut entrer au dictionnaire."
+ },
+ {
+  "id": 152,
+  "decision": "refusee",
+  "motif": "Débris de phrase mentionnant un État étranger (Belgique)."
+ },
+ {
+  "id": 153,
+  "decision": "organisation",
+  "acteur": "chambre-d-agriculture-du-gers",
+  "motif": "Chambre consulaire agricole, source explicite, acteur CLAIR confirmé dans le lot."
+ },
+ {
+  "id": 154,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Fédération nationale des Centres d'information sur les droits des femmes et des familles",
+  "ecritures": [
+   "Fédération nationale des CIDFF",
+   "FNCIDFF"
+  ],
+  "motif": "Fédération associative reconnue, source explicite, absente des candidats."
+ },
+ {
+  "id": 155,
+  "decision": "refusee",
+  "motif": "Débris de phrase autour d'un procédé technique (REUT)."
+ },
+ {
+  "id": 156,
+  "decision": "refusee",
+  "motif": "Dispositif hospitalier public, objet de la mesure et non source."
+ },
+ {
+  "id": 157,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "UDAF 82",
+  "ecritures": [
+   "UDAF 82"
+  ],
+  "motif": "Antenne départementale familiale, source explicite, absente des candidats."
+ },
+ {
+  "id": 158,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Collectif des 40 associations pour le logement",
+  "ecritures": [
+   "Collectif des 40 Associations pour le Logement"
+  ],
+  "motif": "Collectif associatif nommé dans la phrase, mention légèrement tronquée."
+ },
+ {
+  "id": 159,
+  "decision": "refusee",
+  "motif": "Label et filière agricole, pas une organisation source."
+ },
+ {
+  "id": 160,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "France Invest",
+  "motif": "Association française des investisseurs pour la croissance, source explicite."
+ },
+ {
+  "id": 161,
+  "decision": "organisation",
+  "acteur": "intercommunalites-de-france",
+  "ecritures": [
+   "Intercommunalité de France"
+  ],
+  "motif": "Association nationale d'intercommunalités (ex-AdCF), source explicite, absente des candidats."
+ },
+ {
+  "id": 162,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Humane World for Animals",
+  "ecritures": [
+   "Human World for Animals",
+   "Humane World for Animals"
+  ],
+  "motif": "ONG de protection animale (ex-HSI), source explicite, absente des candidats."
+ },
+ {
+  "id": 163,
+  "decision": "refusee",
+  "motif": "Institution publique rattachée à l'État et rapport public."
+ },
+ {
+  "id": 164,
+  "decision": "refusee",
+  "motif": "Nom ambigu entre Mouvement Impact France et Le French Impact."
+ },
+ {
+  "id": 165,
+  "decision": "refusee",
+  "motif": "Unité de mesure énergétique, pas une organisation."
+ },
+ {
+  "id": 166,
+  "decision": "refusee",
+  "motif": "Extrait tronqué d'une commission parlementaire, interne au Parlement."
+ },
+ {
+  "id": 167,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Conférence des directeurs des écoles françaises de management (CDEFM)",
+  "ecritures": [
+   "CDEFM"
+  ],
+  "motif": "Association des écoles françaises de management, source explicite."
+ },
+ {
+  "id": 168,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Fédération Nationale des Opticiens de France",
+  "ecritures": [
+   "Fédération Nationale des Opticiens de France",
+   "FNOF"
+  ],
+  "motif": "Syndicat d'opticiens (FNOF), distinct du candidat ROF, source explicite."
+ },
+ {
+  "id": 169,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Conseil national professionnel de la pharmacie",
+  "ecritures": [
+   "Conseil National Professionnel de la Pharmacie"
+  ],
+  "motif": "Instance professionnelle associative des pharmaciens, source explicite, absente des candidats."
+ },
+ {
+  "id": 170,
+  "decision": "refusee",
+  "motif": "Numéro de subdivision législative, pas une organisation."
+ },
+ {
+  "id": 171,
+  "decision": "organisation",
+  "acteur": "conseil-national-de-l-ordre-des-experts-comptables",
+  "ecritures": [
+   "Conseil national de l’Ordre des experts comptables",
+   "Conseil national de l’ordre des experts- comptables"
+  ],
+  "motif": "Correspond au candidat CNOEC (anciennement CSOEC), source explicite."
+ },
+ {
+  "id": 172,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Reinomed",
+  "ecritures": [
+   "Reinomed"
+  ],
+  "motif": "Organisation du secteur de la néphrologie, source explicite."
+ },
+ {
+  "id": 173,
+  "decision": "refusee",
+  "motif": "Agence publique d'État, citée comme acteur futur et non source."
+ },
+ {
+  "id": 174,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Intersyndicale de l’AFPA",
+  "ecritures": [
+   "intersyndicale AFPA"
+  ],
+  "motif": "Intersyndicale des salariés de l'AFPA, source explicite, absente des candidats."
+ },
+ {
+  "id": 175,
+  "decision": "refusee",
+  "motif": "Sigle non identifiable avec certitude, statut impossible à vérifier."
+ },
+ {
+  "id": 176,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Association régionale des missions locales Bourgogne-Franche-Comté",
+  "ecritures": [
+   "Association Régionale des Missions Locales Bourgogne-Franche-Comté"
+  ],
+  "motif": "Antenne régionale associative, distincte de l'UNML nationale, source explicite."
+ },
+ {
+  "id": 177,
+  "decision": "refusee",
+  "motif": "Réseau générique de salles labellisées SMAC, pas une organisation précise."
+ },
+ {
+  "id": 178,
+  "decision": "refusee",
+  "motif": "Agence publique de l'État citée via un rapport."
+ },
+ {
+  "id": 179,
+  "decision": "organisation",
+  "acteur": "chambres-d-agriculture-france",
+  "ecritures": [
+   "réseau des Chambres d'Agriculture"
+  ],
+  "motif": "Désigne la tête nationale Chambres d'Agriculture France, source explicite."
+ },
+ {
+  "id": 180,
+  "decision": "refusee",
+  "motif": "Experte (psychiatre) citée en son nom propre."
+ },
+ {
+  "id": 181,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Association de défense des avantages en nature des anciens mineurs du bassin houiller lorrain",
+  "ecritures": [
+   "Association de défense des avantages en nature des anciens mineurs du bassin houiller lorrain"
+  ],
+  "motif": "Association précise d'anciens mineurs, source explicite, absente des candidats."
+ },
+ {
+  "id": 182,
+  "decision": "organisation",
+  "acteur": "coalition-eau",
+  "ecritures": [
+   "Coalition Eau"
+  ],
+  "motif": "Désigne Coalition Eau (nommée dans la phrase), collectif d'ONG source."
+ },
+ {
+  "id": 183,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Syndicat national des entreprises TPMR",
+  "ecritures": [
+   "Syndicat national des entreprises TPMR"
+  ],
+  "motif": "Syndicat professionnel du transport adapté, source explicite, absent des candidats."
+ },
+ {
+  "id": 184,
+  "decision": "refusee",
+  "motif": "Secteur économique spatial, pas une organisation source."
+ },
+ {
+  "id": 185,
+  "decision": "refusee",
+  "motif": "Acronyme d'une taxe fiscale aérienne, pas une organisation."
+ },
+ {
+  "id": 186,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Confédération nationale des URPS-Médecins libéraux",
+  "ecritures": [
+   "confédération nationale des URPS-Médecins libéraux"
+  ],
+  "motif": "Fédération nationale des URPS médecins, candidat URPS trop imprécis."
+ },
+ {
+  "id": 187,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Syndicat national de la restauration collective",
+  "ecritures": [
+   "Syndicat national de la restauration collective",
+   "SNRC"
+  ],
+  "motif": "Syndicat professionnel (SNRC), distinct des candidats SNRTC/SNARR, source explicite."
+ },
+ {
+  "id": 188,
+  "decision": "refusee",
+  "motif": "Élus (députées) auteures d'un rapport de mission parlementaire."
+ },
+ {
+  "id": 189,
+  "decision": "refusee",
+  "motif": "Élu (député), pas une organisation extérieure au Parlement."
+ },
+ {
+  "id": 190,
+  "decision": "refusee",
+  "motif": "Collectivités territoriales citées dans le dispositif, non comme source."
+ },
+ {
+  "id": 191,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Association des villes et collectivités pour les communications électroniques et l’audiovisuel (AVICCA)",
+  "ecritures": [
+   "Association des villes et collectivités pour les communications électroniques et l’audiovisuel",
+   "AVICCA"
+  ],
+  "motif": "Association précise (AVICCA) nommée dans la phrase, mention tronquée."
+ },
+ {
+  "id": 192,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "La Scène Indépendante",
+  "ecritures": [
+   "Scène Indépendante"
+  ],
+  "motif": "Syndicat du spectacle vivant indépendant, source explicite, absent des candidats."
+ },
+ {
+  "id": 193,
+  "decision": "organisation",
+  "identifiantNational": "784358749",
+  "nom": "Federec",
+  "ecritures": [
+   "FEDEREC",
+   "Federec"
+  ],
+  "motif": "Fédération nationale du recyclage (SIREN parisien national), source explicite."
+ },
+ {
+  "id": 194,
+  "decision": "organisation",
+  "acteur": "vignerons-independants-de-france",
+  "ecritures": [
+   "Vignerons Indépendants"
+  ],
+  "motif": "Désigne Vignerons Indépendants de France (candidat CLAIR), source explicite."
+ },
+ {
+  "id": 195,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Restau'Co",
+  "ecritures": [
+   "Restau'Co",
+   "réseau Restau'Co"
+  ],
+  "motif": "Réseau associatif de la restauration collective directe, source explicite."
+ },
+ {
+  "id": 196,
+  "decision": "organisation",
+  "acteur": "unhaj",
+  "ecritures": [
+   "Union nationale pour l’habitat des jeunes"
+  ],
+  "motif": "Nom développé du candidat CLAIR UNHAJ, source explicite."
+ },
+ {
+  "id": 197,
+  "decision": "refusee",
+  "motif": "Établissement public de l'État (Agence nationale de contrôle du logement social)."
+ },
+ {
+  "id": 198,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Vallimo Reim",
+  "ecritures": [
+   "Vallimo Reim"
+  ],
+  "motif": "Entreprise privée immobilière, source explicite, absente des candidats."
+ },
+ {
+  "id": 199,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Organisation nationale syndicale des sages-femmes",
+  "ecritures": [
+   "Organisation nationale syndicale des sages-femmes"
+  ],
+  "motif": "Syndicat de sages-femmes (ONSSF), distinct du candidat UNSSF, source explicite."
+ },
+ {
+  "id": 200,
+  "decision": "refusee",
+  "motif": "Commission publique instituée par l'État, pas une organisation extérieure."
+ },
+ {
+  "id": 201,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Ordre des experts-comptables de la Martinique",
+  "ecritures": [
+   "Ordre des Experts Comptables de la Martinique"
+  ],
+  "motif": "Antenne régionale ordinale, distincte du conseil national, source explicite."
+ },
+ {
+  "id": 202,
+  "decision": "organisation",
+  "acteur": "fnccr",
+  "ecritures": [
+   "Fédération Nationale des Collectivité Concédantes et Régies"
+  ],
+  "motif": "Nom développé (avec coquille) du candidat CLAIR FNCCR, source explicite."
+ },
+ {
+  "id": 203,
+  "decision": "refusee",
+  "motif": "Mission et réseau d'acteurs (souvent publics/ASA), pas une organisation précise."
+ },
+ {
+  "id": 204,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Conseil national de l'ordre des masseurs-kinésithérapeutes",
+  "ecritures": [
+   "Conseil national de l'ordre des masseurs-kinésithérapeutes",
+   "CNOMK"
+  ],
+  "motif": "Ordre professionnel (CNOMK), distinct du syndicat FFMKR, source explicite."
+ },
+ {
+  "id": 205,
+  "decision": "refusee",
+  "motif": "Débris de phrase désignant des députées et une mission parlementaire."
+ },
+ {
+  "id": 206,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "CLEM (Les Acteurs de la Compétence Nouvelle-Aquitaine)",
+  "ecritures": [
+   "CLEM"
+  ],
+  "motif": "Organisation régionale de la formation professionnelle, source explicite."
+ },
+ {
+  "id": 207,
+  "decision": "refusee",
+  "motif": "Catégorie générique d'acteurs, ne désigne pas une organisation précise."
+ },
+ {
+  "id": 208,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Petits Frères des Pauvres",
+  "motif": "Association reconnue d'utilité publique, source explicite, absente des candidats."
+ },
+ {
+  "id": 209,
+  "decision": "refusee",
+  "motif": "Établissement public d'État, cité dans le dispositif et non comme source."
+ },
+ {
+  "id": 210,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Chambre syndicale française de l’étanchéité",
+  "ecritures": [
+   "Chambre syndicale française de l'étanchéité"
+  ],
+  "motif": "Syndicat professionnel du bâtiment, source explicite, absent des candidats."
+ },
+ {
+  "id": 211,
+  "decision": "refusee",
+  "motif": "Publication officielle de l'administration fiscale (État), pas une organisation."
+ },
+ {
+  "id": 212,
+  "decision": "organisation",
+  "identifiantNational": "778599845",
+  "nom": "FDSEA de Saône-et-Loire",
+  "ecritures": [
+   "FDSEA de Saône-et-Loire"
+  ],
+  "motif": "Correspond exactement au candidat FDSEA 71, source explicite."
+ },
+ {
+  "id": 213,
+  "decision": "refusee",
+  "motif": "« Les Cuma » : les coopératives en général, pas leur fédération."
+ },
+ {
+  "id": 214,
+  "decision": "refusee",
+  "motif": "Cabinet ministériel, institution de l'État"
+ },
+ {
+  "id": 215,
+  "decision": "refusee",
+  "motif": "Institution internationale (ONU), simple référence à ses définitions"
+ },
+ {
+  "id": 216,
+  "decision": "refusee",
+  "motif": "Députée (élue), auteure d'un amendement antérieur"
+ },
+ {
+  "id": 217,
+  "decision": "refusee",
+  "motif": "Nom coupé trop court (mot courant extrait d'une fédération)"
+ },
+ {
+  "id": 218,
+  "decision": "refusee",
+  "motif": "Conseil des prélèvements obligatoires, institution publique (Cour des comptes)"
+ },
+ {
+  "id": 219,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Conservatoire d’espaces naturels des Pays de la Loire",
+  "ecritures": [
+   "Conservatoire d’espaces naturels des Pays de la Loire"
+  ],
+  "motif": "Antenne régionale distincte de la fédération nationale, absente des candidats"
+ },
+ {
+  "id": 220,
+  "decision": "refusee",
+  "motif": "Politique publique gouvernementale (SNANC), pas une organisation"
+ },
+ {
+  "id": 221,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Citoyens & Justice",
+  "ecritures": [
+   "Citoyens & Justice",
+   "Citoyens et Justice"
+  ],
+  "motif": "La phrase, coupée après l’esperluette, continue : Citoyens & Justice."
+ },
+ {
+  "id": 222,
+  "decision": "refusee",
+  "motif": "CNIL, autorité administrative indépendante, nom tronqué"
+ },
+ {
+  "id": 223,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Association Randonneurs Cavaliers Nature",
+  "ecritures": [
+   "Association Randonneurs Cavaliers Nature"
+  ],
+  "motif": "Association citée comme source, absente des candidats"
+ },
+ {
+  "id": 224,
+  "decision": "refusee",
+  "motif": "Nom de commune, fragment d'énumération de magasins"
+ },
+ {
+  "id": 225,
+  "decision": "organisation",
+  "acteur": "fsu",
+  "ecritures": [
+   "Fédération syndicale unitaire"
+  ],
+  "motif": "Syndicat national (FSU) cité comme source, absent des candidats"
+ },
+ {
+  "id": 226,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Cesin",
+  "ecritures": [
+   "CESIN"
+  ],
+  "motif": "Association professionnelle de cybersécurité citée comme soutien, absente des candidats"
+ },
+ {
+  "id": 227,
+  "decision": "refusee",
+  "motif": "Sénateurs (élus) et rapport d'information parlementaire"
+ },
+ {
+  "id": 228,
+  "decision": "refusee",
+  "motif": "CNIL (institution publique) et débris de phrase"
+ },
+ {
+  "id": 229,
+  "decision": "refusee",
+  "motif": "Sénateurs (élus)"
+ },
+ {
+  "id": 230,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Universités Alliées pour les Médicaments Essentiels (UAEM)",
+  "ecritures": [
+   "Universités Alliées pour les Médicaments Essentiels"
+  ],
+  "motif": "Association (UAEM) citée comme source, nom tronqué, absente des candidats"
+ },
+ {
+  "id": 231,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Optical Center",
+  "ecritures": [
+   "Optical Center"
+  ],
+  "motif": "Entreprise citée comme source malgré la mention mal découpée"
+ },
+ {
+  "id": 232,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Fédération Envie",
+  "ecritures": [
+   "Fédération ENVIE"
+  ],
+  "motif": "Fédération d'entreprises d'insertion citée comme source, absente des candidats"
+ },
+ {
+  "id": 233,
+  "decision": "refusee",
+  "motif": "Sigle sans contexte dans l'exemple, organisation impossible à identifier"
+ },
+ {
+  "id": 234,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Association des chambres d’agriculture des Pyrénées",
+  "ecritures": [
+   "association chambres d'agriculture des Pyrénées"
+  ],
+  "motif": "Association interdépartementale pyrénéenne distincte des candidats"
+ },
+ {
+  "id": 235,
+  "decision": "organisation",
+  "acteur": "sites-monuments",
+  "motif": "Association Sites & Monuments déjà présente dans CLAIR"
+ },
+ {
+  "id": 236,
+  "decision": "organisation",
+  "identifiantNational": "339379984",
+  "nom": "Saur",
+  "ecritures": [
+   "Société d'aménagement urbain et rural"
+  ],
+  "motif": "Entreprise privée de gestion de l'eau (SAUR), absente des candidats"
+ },
+ {
+  "id": 237,
+  "decision": "refusee",
+  "motif": "Établissement public de l'État, non présenté comme source"
+ },
+ {
+  "id": 238,
+  "decision": "refusee",
+  "motif": "Premier ministre et gouvernement (institution de l'État)"
+ },
+ {
+  "id": 239,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Union nationale patronale des prothésistes dentaires",
+  "ecritures": [
+   "Union nationale patronale des prothésistes dentaires",
+   "UNPPD"
+  ],
+  "motif": "Syndicat patronal (UNPPD) cité comme source, absent des candidats"
+ },
+ {
+  "id": 240,
+  "decision": "organisation",
+  "acteur": "fnath",
+  "ecritures": [
+   "Fédération nationale des accidentés du travail et des handicapés"
+  ],
+  "motif": "Correspond exactement à la FNATH dans les candidats"
+ },
+ {
+  "id": 241,
+  "decision": "organisation",
+  "identifiantNational": "786119164",
+  "nom": "FDSEA du Maine-et-Loire",
+  "ecritures": [
+   "FDSEA du Maine-et-Loire"
+  ],
+  "motif": "Correspond exactement à la FDSEA 49 dans les candidats"
+ },
+ {
+  "id": 242,
+  "decision": "refusee",
+  "motif": "Instance consultative publique placée auprès du Gouvernement"
+ },
+ {
+  "id": 243,
+  "decision": "refusee",
+  "motif": "Organisme public de Sécurité sociale, non cité comme source"
+ },
+ {
+  "id": 244,
+  "decision": "refusee",
+  "motif": "Administration centrale de l'État (DGCS) et débris de phrase"
+ },
+ {
+  "id": 245,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Le Planning Familial",
+  "ecritures": [
+   "Planning Familial",
+   "Le Planning Familial",
+   "Mouvement français pour le planning familial"
+  ],
+  "motif": "Association nationale citée comme source, absente des candidats"
+ },
+ {
+  "id": 246,
+  "decision": "refusee",
+  "motif": "Institution internationale (ONU) et débris de phrase"
+ },
+ {
+  "id": 247,
+  "decision": "refusee",
+  "motif": "Députées (élues) et rapport de mission d'information parlementaire"
+ },
+ {
+  "id": 248,
+  "decision": "refusee",
+  "motif": "Fragment du nom d'un groupe parlementaire (LIOT)"
+ },
+ {
+  "id": 249,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Telamon",
+  "ecritures": [
+   "Telamon"
+  ],
+  "motif": "Entreprise privée (ex-Groupe Panhard) citée comme source, absente des candidats"
+ },
+ {
+  "id": 250,
+  "decision": "organisation",
+  "acteur": "association-nationale-des-elus-des-littoraux-anel",
+  "ecritures": [
+   "Association des Elus des Littoraux"
+  ],
+  "motif": "Correspond à l'ANEL présente dans les candidats"
+ },
+ {
+  "id": 251,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Jizo AI",
+  "ecritures": [
+   "Jizo AI"
+  ],
+  "motif": "Entreprise française d'IA citée comme source, absente des candidats"
+ },
+ {
+  "id": 252,
+  "decision": "refusee",
+  "motif": "Fragment du nom d'un groupe parlementaire au Sénat"
+ },
+ {
+  "id": 253,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "CRESS de Mayotte",
+  "ecritures": [
+   "CRESS de Mayotte"
+  ],
+  "motif": "CRESS régionale de Mayotte citée comme source, absente des candidats"
+ },
+ {
+  "id": 254,
+  "decision": "organisation",
+  "acteur": "novartis",
+  "ecritures": [
+   "entreprise Novarti"
+  ],
+  "motif": "Laboratoire pharmaceutique Novartis (coquille) cité avec l'AGIPHARM"
+ },
+ {
+  "id": 255,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Fédération des vignerons indépendants de Gascogne",
+  "ecritures": [
+   "Fédération des Vignerons Indépendants de Gascogne"
+  ],
+  "motif": "Fédération régionale distincte de l'organisation nationale, absente des candidats"
+ },
+ {
+  "id": 256,
+  "decision": "refusee",
+  "motif": "Comité national du trait de côte, instance consultative publique (CNML)"
+ },
+ {
+  "id": 257,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Andes, association nationale des épiceries solidaires",
+  "ecritures": [
+   "association nationale des épiceries solidaires"
+  ],
+  "motif": "Association citée comme source (sigle ANDES partagé, exclu des écritures)"
+ },
+ {
+  "id": 258,
+  "decision": "refusee",
+  "motif": "Description du syndicat ELE, déjà reconnu par son sigle dans la phrase."
+ },
+ {
+  "id": 259,
+  "decision": "refusee",
+  "motif": "Établissement public national de Sécurité sociale (CNAM)"
+ },
+ {
+  "id": 260,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Coopération Agricole-Vignerons Coopérateurs",
+  "ecritures": [
+   "Coopération Agricole-Vignerons Coopérateurs"
+  ],
+  "motif": "Fédération sectorielle viticole distincte de la confédération générale"
+ },
+ {
+  "id": 261,
+  "decision": "organisation",
+  "acteur": "association-nationale-des-gens-du-voyage-citoyens-angvc",
+  "motif": "Association ANGVC citée comme source, déjà présente dans CLAIR"
+ },
+ {
+  "id": 262,
+  "decision": "refusee",
+  "motif": "Sénateur (élu), ancien rapporteur général"
+ },
+ {
+  "id": 263,
+  "decision": "refusee",
+  "motif": "Simple référence à un rapport (non source) et nom tronqué"
+ },
+ {
+  "id": 264,
+  "decision": "refusee",
+  "motif": "Administration centrale de l'État (ministère des Transports)"
+ },
+ {
+  "id": 265,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Distributeurs indépendants réunis européens (DIRE)",
+  "ecritures": [
+   "Distributeurs Indépendants Réunis Européens"
+  ],
+  "motif": "Syndicat de distributeurs de cinéma cité comme source (sigle DIRE exclu)"
+ },
+ {
+  "id": 266,
+  "decision": "refusee",
+  "motif": "Sigle ambigu sans contexte, organisation non identifiable avec certitude"
+ },
+ {
+  "id": 267,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Fédération nationale des orthophonistes",
+  "motif": "Syndicat professionnel national cité comme source, absent des candidats"
+ },
+ {
+  "id": 268,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Coordination des employeurs publics territoriaux",
+  "motif": "Coordination d'associations d'élus locaux citée comme source, absente des candidats"
+ },
+ {
+  "id": 269,
+  "decision": "refusee",
+  "motif": "Élu (député et ancien Premier ministre)"
+ },
+ {
+  "id": 270,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Collectif Pour l’Ukraine",
+  "ecritures": [
+   "collectif Pour l’Ukraine"
+  ],
+  "motif": "Collectif citoyen cité comme source, absent des candidats"
+ },
+ {
+  "id": 271,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Association nationale de défense des victimes de l'amiante",
+  "ecritures": [
+   "Association nationale de défense des victimes de l'amiante",
+   "ANDEVA",
+   "Andeva"
+  ],
+  "motif": "Association nationale (ANDEVA) citée comme source, absente des candidats"
+ },
+ {
+  "id": 272,
+  "decision": "refusee",
+  "motif": "Député (élu)"
+ },
+ {
+  "id": 273,
+  "decision": "refusee",
+  "motif": "Les chambres en général, des établissements publics ; pas leur tête de réseau."
+ },
+ {
+  "id": 274,
+  "decision": "organisation",
+  "identifiantNational": "791808256",
+  "nom": "Jeunes Agriculteurs Nord-Pas-de-Calais",
+  "ecritures": [
+   "Jeunes Agricultures du Nord-Pas-de-Calais"
+  ],
+  "motif": "Correspond à Jeunes Agriculteurs Nord-Pas-de-Calais (coquille) dans les candidats"
+ },
+ {
+  "id": 275,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Chambre de métiers et de l’artisanat de la Savoie",
+  "ecritures": [
+   "Chambre de Métiers et de l'Artisanat de la Savoie"
+  ],
+  "motif": "Chambre consulaire de Savoie citée comme source, absente des candidats"
+ },
+ {
+  "id": 276,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Planet Parade",
+  "ecritures": [
+   "Planet Parade"
+  ],
+  "motif": "Collectif du milieu techno cité comme source, absent des candidats"
+ },
+ {
+  "id": 277,
+  "decision": "refusee",
+  "motif": "Députée (élue)"
+ },
+ {
+  "id": 278,
+  "decision": "refusee",
+  "motif": "Député (élu)"
+ },
+ {
+  "id": 279,
+  "decision": "refusee",
+  "motif": "Établissement public de l'État sous tutelle du ministère de la Culture"
+ },
+ {
+  "id": 280,
+  "decision": "refusee",
+  "motif": "Député (élu), rapporteur général du budget"
+ },
+ {
+  "id": 281,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Fédération nationale de l’encadrement des mines CFE-CGC",
+  "ecritures": [
+   "Fédération Nationale Encadrement Mines"
+  ],
+  "motif": "Syndicat de l'encadrement minier (distinct de FNME-CGT), absent des candidats"
+ },
+ {
+  "id": 282,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Soreqa, société de requalification des quartiers anciens",
+  "ecritures": [
+   "Société de requalification des quartiers anciens"
+  ],
+  "motif": "SPLA francilienne (Soreqa) citée comme source, absente des candidats"
+ },
+ {
+  "id": 283,
+  "decision": "organisation",
+  "identifiantNational": "814959045",
+  "nom": "Raisinor France Alcools",
+  "ecritures": [
+   "Raisinor France Alcools"
+  ],
+  "motif": "Correspond exactement à SICA Raisinor France Alcools dans les candidats"
+ },
+ {
+  "id": 284,
+  "decision": "refusee",
+  "motif": "Autorité de sûreté nucléaire, autorité administrative indépendante"
+ },
+ {
+  "id": 285,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Coordination nationale de défense des victimes de l’amiante et des maladies dues au travail (CAVAM)",
+  "ecritures": [
+   "Coordination nationale de défense des victimes de l'amiante et des maladies dues au travail"
+  ],
+  "motif": "Association de victimes source de l'amendement, distincte de l'Andeva."
+ },
+ {
+  "id": 286,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Culture Viande",
+  "ecritures": [
+   "Culture Viandes",
+   "Culture Viande"
+  ],
+  "motif": "Syndicat professionnel des viandes, absent des candidats."
+ },
+ {
+  "id": 287,
+  "decision": "refusee",
+  "motif": "Service cité en exemple, non source de l'amendement."
+ },
+ {
+  "id": 288,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Fédération des parcs naturels régionaux de France",
+  "ecritures": [
+   "Fédération des parcs naturels régionaux"
+  ],
+  "motif": "Association nationale source de l'amendement, absente des candidats."
+ },
+ {
+  "id": 289,
+  "decision": "refusee",
+  "motif": "Débris du nom du groupe parlementaire LIOT."
+ },
+ {
+  "id": 290,
+  "decision": "refusee",
+  "motif": "Élu parlementaire et fragment de titre de loi."
+ },
+ {
+  "id": 291,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Lunettes de Zac",
+  "ecritures": [
+   "Lunettes de Zac"
+  ],
+  "motif": "Entreprise source de l'amendement, absente des candidats."
+ },
+ {
+  "id": 292,
+  "decision": "organisation",
+  "identifiantNational": "784358418",
+  "nom": "Syndicat national de l’édition phonographique (SNEP)",
+  "ecritures": [
+   "Syndicat national de l'édition phonographique"
+  ],
+  "motif": "Syndicat national de l'édition phonographique explicité dans l'exemple."
+ },
+ {
+  "id": 293,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Reclaim Finance",
+  "motif": "ONG citée comme source, absente des candidats."
+ },
+ {
+  "id": 294,
+  "decision": "organisation",
+  "acteur": "fnmji",
+  "ecritures": [
+   "Fédération nationale des mandataires judiciaires à la protection des majeurs"
+  ],
+  "motif": "Fédération professionnelle source, absente des candidats."
+ },
+ {
+  "id": 295,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Association des maires ruraux de France",
+  "ecritures": [
+   "maires ruraux de France",
+   "Association des maires ruraux de France"
+  ],
+  "motif": "Association d'élus distincte de l'AMF, absente des candidats."
+ },
+ {
+  "id": 296,
+  "decision": "refusee",
+  "motif": "Abréviation de civilité devant deux parlementaires."
+ },
+ {
+  "id": 297,
+  "decision": "organisation",
+  "acteur": "cma-france",
+  "motif": "Réseau national des CMA (acteur cma-france), non les antennes."
+ },
+ {
+  "id": 298,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Chambre d'agriculture du Tarn",
+  "motif": "Chambre départementale source, absente des candidats."
+ },
+ {
+  "id": 299,
+  "decision": "refusee",
+  "motif": "Institution publique (Cour des comptes) et nom tronqué."
+ },
+ {
+  "id": 300,
+  "decision": "organisation",
+  "identifiantNational": "318455698",
+  "nom": "Société d’encouragement à l’élevage du cheval français (SECF)",
+  "ecritures": [
+   "Société du Trotteur Français"
+  ],
+  "motif": "Nouveau nom de la SECF (318455698)."
+ },
+ {
+  "id": 301,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Fédération nationale des arts de la rue",
+  "motif": "Association professionnelle source, absente des candidats."
+ },
+ {
+  "id": 302,
+  "decision": "organisation",
+  "acteur": "fub",
+  "ecritures": [
+   "Fédération des usagers de la bicyclette"
+  ],
+  "motif": "Correspond à la FUB (acteur fub)."
+ },
+ {
+  "id": 303,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Fédération des acteurs du vélo en entreprise",
+  "motif": "Fédération professionnelle source, absente des candidats."
+ },
+ {
+  "id": 304,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Compagnie nationale des conseils en propriété industrielle (CNCPI)",
+  "ecritures": [
+   "Compagnie nationale des conseils en propriété industrielle",
+   "CNCPI"
+  ],
+  "motif": "Organisme professionnel source, distinct de l'ACPI."
+ },
+ {
+  "id": 305,
+  "decision": "refusee",
+  "motif": "Ancienne Première ministre ayant commandé un rapport."
+ },
+ {
+  "id": 306,
+  "decision": "refusee",
+  "motif": "Débris de phrase sur une contribution de l'État."
+ },
+ {
+  "id": 307,
+  "decision": "refusee",
+  "motif": "Députés auteurs d'une proposition de loi."
+ },
+ {
+  "id": 308,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Association française professionnelle de la végétalisation de l’îlot bâti et des infrastructures urbaines",
+  "ecritures": [
+   "Association française professionnelle de la végétalisation de l'îlot bâti et des infrastructures urbaines"
+  ],
+  "motif": "Association professionnelle source, absente des candidats."
+ },
+ {
+  "id": 309,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Collectif féministe contre le viol",
+  "ecritures": [
+   "Collectif féministe contre le viol"
+  ],
+  "motif": "Association source de l'amendement, absente des candidats."
+ },
+ {
+  "id": 310,
+  "decision": "refusee",
+  "motif": "Élu politique avec fragment de date."
+ },
+ {
+  "id": 311,
+  "decision": "refusee",
+  "motif": "Débris de phrase évoquant une présidence de la République."
+ },
+ {
+  "id": 312,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Syndicat national des professions du chien et du chat",
+  "motif": "Syndicat professionnel source, absent des candidats."
+ },
+ {
+  "id": 313,
+  "decision": "refusee",
+  "motif": "Expression générique ne nommant aucune organisation précise."
+ },
+ {
+  "id": 314,
+  "decision": "refusee",
+  "motif": "Autorité publique indépendante (institution publique)."
+ },
+ {
+  "id": 315,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "French Tech Bourgogne-Franche-Comté",
+  "ecritures": [
+   "French Tech Bourgogne-Franche-Comté"
+  ],
+  "motif": "Association régionale d'entreprises source, absente des candidats."
+ },
+ {
+  "id": 316,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "AIDES",
+  "motif": "Association de santé source, absente des candidats."
+ },
+ {
+  "id": 317,
+  "decision": "refusee",
+  "motif": "Élus parlementaires et débris de phrase."
+ },
+ {
+  "id": 318,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "DFCI Aquitaine",
+  "ecritures": [
+   "association de défense des forêts contre les incendies d’Aquitaine",
+   "DFCI Aquitaine"
+  ],
+  "motif": "Association régionale source, absente des candidats."
+ },
+ {
+  "id": 319,
+  "decision": "refusee",
+  "motif": "Agence publique européenne, non source de l'amendement."
+ },
+ {
+  "id": 320,
+  "decision": "organisation",
+  "acteur": "convergence-animaux-politique",
+  "ecritures": [
+   "Convergence Animaux Politiques"
+  ],
+  "motif": "Correspond à l'acteur convergence-animaux-politique."
+ },
+ {
+  "id": 321,
+  "decision": "refusee",
+  "motif": "Nom coupé trop court (fragment de Lunettes de Zac)."
+ },
+ {
+  "id": 322,
+  "decision": "refusee",
+  "motif": "Service de renseignement de l'État (ministère des Finances)."
+ },
+ {
+  "id": 323,
+  "decision": "refusee",
+  "motif": "Sigle d'une taxe (TSCA), pas une organisation."
+ },
+ {
+  "id": 324,
+  "decision": "refusee",
+  "motif": "Périphrase descriptive ne nommant pas précisément une organisation."
+ },
+ {
+  "id": 325,
+  "decision": "refusee",
+  "motif": "Fonds public bénéficiaire visé, non source de l'amendement."
+ },
+ {
+  "id": 326,
+  "decision": "refusee",
+  "motif": "Sigle non identifié, statut public ou privé incertain."
+ },
+ {
+  "id": 327,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "SOS Périscolaire",
+  "motif": "Collectif cité comme source, absent des candidats."
+ },
+ {
+  "id": 328,
+  "decision": "refusee",
+  "motif": "Autorité publique indépendante, non source de l'amendement."
+ },
+ {
+  "id": 329,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Fenscopa",
+  "ecritures": [
+   "FENSCOPA"
+  ],
+  "motif": "Fédération professionnelle agroalimentaire source, absente des candidats."
+ },
+ {
+  "id": 330,
+  "decision": "refusee",
+  "motif": "Débris de phrase ; les CMA ne sont pas source."
+ },
+ {
+  "id": 331,
+  "decision": "refusee",
+  "motif": "Service public (Aide sociale à l'enfance), non source."
+ },
+ {
+  "id": 332,
+  "decision": "refusee",
+  "motif": "Organe consultatif public (HCFEA) et nom tronqué."
+ },
+ {
+  "id": 333,
+  "decision": "refusee",
+  "motif": "Instance publique nationale relevant du ministère de l'Enseignement supérieur."
+ },
+ {
+  "id": 334,
+  "decision": "refusee",
+  "motif": "Nom incomplet : chambre d'agriculture précise non identifiable."
+ },
+ {
+  "id": 335,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "ICAN France",
+  "ecritures": [
+   "ICAN France"
+  ],
+  "motif": "ONG citée comme source, absente des candidats."
+ },
+ {
+  "id": 336,
+  "decision": "refusee",
+  "motif": "Sénatrice (élue parlementaire)."
+ },
+ {
+  "id": 337,
+  "decision": "refusee",
+  "motif": "Nom d'une taxe (IFER), pas une organisation."
+ },
+ {
+  "id": 338,
+  "decision": "organisation",
+  "acteur": "collectif-pour-les-conditions-dignes-et-egalitaires-des-enseignants-contractuels-en-ecoles-d-architecture",
+  "ecritures": [
+   "Collectif des enseignants contractuels des ENSA"
+  ],
+  "motif": "Collectif professionnel source, absent des candidats."
+ },
+ {
+  "id": 339,
+  "decision": "organisation",
+  "acteur": "inec",
+  "ecritures": [
+   "Institut National pour l'économie circulaire"
+  ],
+  "motif": "Variante du nom de l'INEC (acteur inec)."
+ },
+ {
+  "id": 340,
+  "decision": "refusee",
+  "motif": "Représentant diplomatique d'un État étranger."
+ },
+ {
+  "id": 341,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Interco’ Outre-mer",
+  "ecritures": [
+   "Interco' Outre-mer"
+  ],
+  "motif": "Association d'intercommunalités source, distincte d'Interco'976."
+ },
+ {
+  "id": 342,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Fédération nationale des infirmiers",
+  "motif": "Syndicat professionnel source, absent des candidats."
+ },
+ {
+  "id": 343,
+  "decision": "refusee",
+  "motif": "Accord politique et constitutionnel, pas une organisation."
+ },
+ {
+  "id": 344,
+  "decision": "refusee",
+  "motif": "Périphrase ne nommant pas précisément le syndicat."
+ },
+ {
+  "id": 345,
+  "decision": "refusee",
+  "motif": "Organisme de Sécurité sociale cité par comparaison."
+ },
+ {
+  "id": 346,
+  "decision": "refusee",
+  "motif": "Ancien ministre et député (personnalité politique)."
+ },
+ {
+  "id": 347,
+  "decision": "organisation",
+  "acteur": "agter",
+  "ecritures": [
+   "AGTER"
+  ],
+  "motif": "Correspond directement à l'acteur agter."
+ },
+ {
+  "id": 348,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "ABC Puériculture",
+  "ecritures": [
+   "ABC Puériculture"
+  ],
+  "motif": "Association gestionnaire de crèches soutenant la proposition."
+ },
+ {
+  "id": 349,
+  "decision": "refusee",
+  "motif": "Établissement public (CNM) cité pour une évaluation."
+ },
+ {
+  "id": 350,
+  "decision": "refusee",
+  "motif": "Apposition descriptive, pas un nom d'organisation."
+ },
+ {
+  "id": 351,
+  "decision": "refusee",
+  "motif": "Institution publique (ARS) avec débris de phrase."
+ },
+ {
+  "id": 352,
+  "decision": "refusee",
+  "motif": "Expert cité en son nom pour son rapport."
+ },
+ {
+  "id": 353,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "URPS Médecins libéraux Auvergne-Rhône-Alpes",
+  "ecritures": [
+   "Union Régionale des Professionnels de Santé des Médecins Libéraux Auvergne-Rhône-Alpes"
+  ],
+  "motif": "URPS régionale des médecins libéraux, absente des candidats."
+ },
+ {
+  "id": 354,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "French Tech Val de Loire",
+  "ecritures": [
+   "French Tech Val de loire"
+  ],
+  "motif": "Association régionale d'entreprises source, distincte de Grand Paris."
+ },
+ {
+  "id": 355,
+  "decision": "refusee",
+  "motif": "Établissement public de l'État et nom tronqué."
+ },
+ {
+  "id": 356,
+  "decision": "refusee",
+  "motif": "Texte de loi (LFSS pour 2025), pas une organisation."
+ },
+ {
+  "id": 357,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Familles Rurales",
+  "motif": "Mouvement associatif source, absent des candidats et distinct de l'UNMFREO."
+ },
+ {
+  "id": 358,
+  "decision": "refusee",
+  "motif": "Débris de phrase évoquant les NTG, pas une organisation."
+ },
+ {
+  "id": 359,
+  "decision": "organisation",
+  "acteur": "cniv",
+  "ecritures": [
+   "Conseil national des interprofessions des vins à appellation d’origine et à indication géographique"
+  ],
+  "motif": "Correspond au candidat CNIV, co-source de l'amendement."
+ },
+ {
+  "id": 360,
+  "decision": "organisation",
+  "acteur": "reserves-naturelles-de-france",
+  "ecritures": [
+   "Réserve naturelle de France"
+  ],
+  "motif": "Association source de l'amendement, absente des candidats."
+ },
+ {
+  "id": 361,
+  "decision": "refusee",
+  "motif": "Instances consultatives d'État citées via un rapport conjoint."
+ },
+ {
+  "id": 362,
+  "decision": "organisation",
+  "acteur": "synabio",
+  "ecritures": [
+   "Syndicat des entreprises bio agroalimentaires"
+  ],
+  "motif": "Correspond exactement au candidat Synabio, source de l'amendement."
+ },
+ {
+  "id": 363,
+  "decision": "refusee",
+  "motif": "Catégorie générique d'entreprises, non présentée comme source."
+ },
+ {
+  "id": 364,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Active-FNEAPL",
+  "ecritures": [
+   "Active-Fneapl"
+  ],
+  "motif": "Syndicat professionnel source de l'amendement, absent des candidats."
+ },
+ {
+  "id": 365,
+  "decision": "organisation",
+  "identifiantNational": "776986630",
+  "nom": "FDSEA du Gers",
+  "ecritures": [
+   "FDSEA32"
+  ],
+  "motif": "Antenne départementale syndicale source, organisation distincte du national."
+ },
+ {
+  "id": 366,
+  "decision": "organisation",
+  "acteur": "fncuma",
+  "ecritures": [
+   "réseau Cuma"
+  ],
+  "motif": "Le réseau Cuma correspond au candidat FNCUMA, source de l'amendement."
+ },
+ {
+  "id": 367,
+  "decision": "refusee",
+  "motif": "Corps d'inspection de l'État cité via un rapport."
+ },
+ {
+  "id": 368,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Techno+",
+  "ecritures": [
+   "Techno+"
+  ],
+  "motif": "Deux noms accolés ; Techno+ est nommé comme source dans la phrase."
+ },
+ {
+  "id": 369,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Vernet Group",
+  "ecritures": [
+   "entreprise Vernet Group"
+  ],
+  "motif": "Entreprise privée source de l'amendement, absente des candidats."
+ },
+ {
+  "id": 370,
+  "decision": "refusee",
+  "motif": "Établissement public d'État, non présenté comme source de l'amendement."
+ },
+ {
+  "id": 371,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Société française de médecine d’urgence",
+  "ecritures": [
+   "Société françaises de médecine d'urgence",
+   "Société française de médecine d'urgence"
+  ],
+  "motif": "Société savante co-source de l'amendement, absente des candidats."
+ },
+ {
+  "id": 372,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Syndicat de défense des volailles fermières d’Auvergne (SYVOFA)",
+  "ecritures": [
+   "Syndicat de Défense des Volailles Fermières d'Auvergne"
+  ],
+  "motif": "Syndicat agricole (ODG) source de l'amendement, absent des candidats."
+ },
+ {
+  "id": 373,
+  "decision": "refusee",
+  "motif": "Instance publique consultative de gestion de l'eau."
+ },
+ {
+  "id": 374,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Active-FNEAPL",
+  "ecritures": [
+   "Active-Fenapl"
+  ],
+  "motif": "Syndicat professionnel source (coquille pour Active-FNEAPL), absent des candidats."
+ },
+ {
+  "id": 375,
+  "decision": "refusee",
+  "motif": "Nom porté aussi par les fédérations départementales : la nationale n’est pas certaine."
+ },
+ {
+  "id": 376,
+  "decision": "refusee",
+  "motif": "Secteur générique de presse, non présenté comme source."
+ },
+ {
+  "id": 377,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Fredon PACA",
+  "ecritures": [
+   "FREDON PACA"
+  ],
+  "motif": "Fédération régionale sanitaire source de l'amendement, absente des candidats."
+ },
+ {
+  "id": 378,
+  "decision": "refusee",
+  "motif": "Débris de phrase, pas une organisation."
+ },
+ {
+  "id": 379,
+  "decision": "refusee",
+  "motif": "Élue (sénatrice), pas une organisation."
+ },
+ {
+  "id": 380,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Fédération Santé & Habitat",
+  "ecritures": [
+   "Fédération Santé & Habitat"
+  ],
+  "motif": "La phrase, coupée après l’esperluette, continue : Fédération Santé & Habitat."
+ },
+ {
+  "id": 381,
+  "decision": "organisation",
+  "acteur": "fnedt",
+  "ecritures": [
+   "Fédération Nationale des Entrepreneurs des Territoires"
+  ],
+  "motif": "Correspond exactement au candidat FNEDT, source de l'amendement."
+ },
+ {
+  "id": 382,
+  "decision": "organisation",
+  "acteur": "fncidff",
+  "ecritures": [
+   "Fédération nationale des centres d'information sur les droits des femmes et des familles"
+  ],
+  "motif": "Mention tronquée de la FNCIDFF, présente dans l'exemple et les candidats."
+ },
+ {
+  "id": 383,
+  "decision": "refusee",
+  "motif": "Élue (députée), pas une organisation."
+ },
+ {
+  "id": 384,
+  "decision": "refusee",
+  "motif": "Catégorie professionnelle (mandataires judiciaires individuels), pas une organisation précise."
+ },
+ {
+  "id": 385,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Syndicat de la presse indépendante d'information en ligne",
+  "ecritures": [
+   "Syndicat de la presse indépendante d'information en ligne",
+   "SPIIL"
+  ],
+  "motif": "Syndicat professionnel (SPIIL) source de l'amendement, absent des candidats."
+ },
+ {
+  "id": 386,
+  "decision": "refusee",
+  "motif": "Catégorie d'organismes (maîtrise d'ouvrage d'insertion), non source."
+ },
+ {
+  "id": 387,
+  "decision": "organisation",
+  "identifiantNational": "H497108609",
+  "nom": "Enterprise Mobility",
+  "ecritures": [
+   "Enterprise mobility"
+  ],
+  "motif": "Nouveau nom d'Enterprise Holdings France (candidat HATVP), source de l'amendement."
+ },
+ {
+  "id": 388,
+  "decision": "refusee",
+  "motif": "Ancien ministre (personnalité politique), pas une organisation."
+ },
+ {
+  "id": 389,
+  "decision": "refusee",
+  "motif": "Dispositif d'aide publique, pas une organisation."
+ },
+ {
+  "id": 390,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Bureau de liaison des organisations du cinéma (BLOC)",
+  "ecritures": [
+   "Bureau de Liaison des Organisations du Cinéma"
+  ],
+  "motif": "Collectif du cinéma source (distinct du BLIC), absent des candidats."
+ },
+ {
+  "id": 391,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Syndicat national des pédiatres français",
+  "ecritures": [
+   "Syndicat national des pédiatres français"
+  ],
+  "motif": "Syndicat médical source de l'amendement, absent des candidats."
+ },
+ {
+  "id": 392,
+  "decision": "organisation",
+  "acteur": "habitat-et-humanisme",
+  "ecritures": [
+   "Habitat & Humanisme"
+  ],
+  "motif": "La phrase, coupée après l’esperluette, continue : Habitat & Humanisme."
+ },
+ {
+  "id": 393,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Tissons la Solidarité",
+  "motif": "Réseau associatif d'insertion co-source, absent des candidats."
+ },
+ {
+  "id": 394,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Alima",
+  "ecritures": [
+   "ALIMA"
+  ],
+  "motif": "ONG médicale co-source de l'amendement, sans candidat."
+ },
+ {
+  "id": 395,
+  "decision": "organisation",
+  "acteur": "una",
+  "ecritures": [
+   "Union Nationale de l’Aide, des Soins et des Services aux Domiciles"
+  ],
+  "motif": "Fédération UNA source, mention tronquée à la virgule, absente des candidats."
+ },
+ {
+  "id": 396,
+  "decision": "refusee",
+  "motif": "Élu (député), pas une organisation."
+ },
+ {
+  "id": 397,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Fédération des mandataires judiciaires individuels d’Aquitaine",
+  "ecritures": [
+   "Fédération des Mandataires Judiciaires Individuels d’Aquitaine"
+  ],
+  "motif": "Fédération professionnelle régionale source, absente des candidats."
+ },
+ {
+  "id": 398,
+  "decision": "refusee",
+  "motif": "Diplomate (ambassadeur étranger), pas une organisation."
+ },
+ {
+  "id": 399,
+  "decision": "refusee",
+  "motif": "Institution publique (banque centrale), pas extérieure à l'État."
+ },
+ {
+  "id": 400,
+  "decision": "refusee",
+  "motif": "Institution européenne citée dans une directive, non source."
+ },
+ {
+  "id": 401,
+  "decision": "organisation",
+  "identifiantNational": "404103319",
+  "nom": "Confédération nationale Défense de l’animal",
+  "ecritures": [
+   "Confédération Défense de l’Animal"
+  ],
+  "motif": "Deux noms accolés ; la Confédération Défense de l’Animal est nommée comme source."
+ },
+ {
+  "id": 402,
+  "decision": "organisation",
+  "identifiantNational": "989306972",
+  "nom": "Observatoire des subventions et aides agricoles (ObSAF)",
+  "ecritures": [
+   "Observatoire des Subventions et Aides Agricoles"
+  ],
+  "motif": "Correspond au candidat HATVP OBSAF, co-source de l'amendement."
+ },
+ {
+  "id": 403,
+  "decision": "refusee",
+  "motif": "Fragment du nom d'un groupe parlementaire (CRCE-K)."
+ },
+ {
+  "id": 404,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Commerce équitable France",
+  "motif": "Collectif associatif co-source de l'amendement, absent des candidats."
+ },
+ {
+  "id": 405,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Organisme mixte de gestion et d’accompagnement Bourgogne-Franche-Comté",
+  "ecritures": [
+   "Organisme Mixte de Gestion et d’Accompagnement Bourgogne Franche-Comté"
+  ],
+  "motif": "Association (OMGA régional) source de l'amendement, absente des candidats."
+ },
+ {
+  "id": 406,
+  "decision": "organisation",
+  "acteur": "fnadepa",
+  "ecritures": [
+   "Fédération nationale des associations de directeurs d’établissements et services pour personnes âgées"
+  ],
+  "motif": "Fédération professionnelle (FNADEPA) source, absente des candidats."
+ },
+ {
+  "id": 407,
+  "decision": "refusee",
+  "motif": "Traité international, pas une organisation."
+ },
+ {
+  "id": 408,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Collège national des universitaires de médecine d’urgence",
+  "ecritures": [
+   "Collège nationale des universitaires de médecine d'urgence",
+   "Collège national des universitaires de médecine d'urgence"
+  ],
+  "motif": "Collège universitaire professionnel co-source, absent des candidats."
+ },
+ {
+  "id": 409,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "France Assos Santé",
+  "ecritures": [
+   "France Assos Santé",
+   "France Asso Santé"
+  ],
+  "motif": "Union d'associations de patients source, absente des candidats."
+ },
+ {
+  "id": 410,
+  "decision": "refusee",
+  "motif": "Direction ministérielle (administration d'État), pas extérieure à l'État."
+ },
+ {
+  "id": 411,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Association des oncologues radiothérapeutes des hôpitaux publics",
+  "ecritures": [
+   "Association des Oncologues Radiothérapeutes des Hôpitaux Publics"
+  ],
+  "motif": "Association médicale professionnelle source, absente des candidats."
+ },
+ {
+  "id": 412,
+  "decision": "refusee",
+  "motif": "Force ouvrière, mais deux lettres : trop court pour entrer au dictionnaire."
+ },
+ {
+  "id": 413,
+  "decision": "refusee",
+  "motif": "Organismes publics (MDPH), non présentés comme source."
+ },
+ {
+  "id": 414,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "CFDT Santé-Sociaux",
+  "motif": "Fédération syndicale sectorielle source (distincte de la CFDT), absente des candidats."
+ },
+ {
+  "id": 415,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Collectif EC 2027",
+  "motif": "Collectif source de l'amendement, absent des candidats."
+ },
+ {
+  "id": 416,
+  "decision": "refusee",
+  "motif": "Élue et personnalité politique, pas une organisation."
+ },
+ {
+  "id": 417,
+  "decision": "refusee",
+  "motif": "Débris de phrase et organisation non présentée comme source."
+ },
+ {
+  "id": 418,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Forebio",
+  "ecritures": [
+   "Forebio"
+  ],
+  "motif": "Fédération d'opérateurs bio co-source, sans candidat."
+ },
+ {
+  "id": 419,
+  "decision": "refusee",
+  "motif": "Élu (député), pas une organisation."
+ },
+ {
+  "id": 420,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "FED Experts",
+  "ecritures": [
+   "FED Experts"
+  ],
+  "motif": "Organisation source, correspondance avec le candidat FED non établie."
+ },
+ {
+  "id": 421,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Interveg",
+  "ecritures": [
+   "Interveg"
+  ],
+  "motif": "Interprofession du végétal co-source, sans candidat."
+ },
+ {
+  "id": 422,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Fondation Abbé Pierre",
+  "motif": "Fondation source, absente des candidats et distincte de SOLIFAP."
+ },
+ {
+  "id": 423,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Eva pour la vie",
+  "ecritures": [
+   "Eva pour la vie"
+  ],
+  "motif": "Association source (mention tronquée), absente des candidats."
+ },
+ {
+  "id": 424,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "VRAC, vers un réseau d’achat en commun",
+  "ecritures": [
+   "VRAC"
+  ],
+  "motif": "Association alimentaire solidaire co-source, distincte de Réseau Vrac et Réemploi."
+ },
+ {
+  "id": 425,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Syntec-Ingénierie",
+  "motif": "Syndicat professionnel membre de Syntec (distinct de la fédération), absent des candidats."
+ },
+ {
+  "id": 426,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Syndicat des énergies renouvelables",
+  "motif": "Syndicat professionnel (SER) co-source, absent des candidats."
+ },
+ {
+  "id": 427,
+  "decision": "refusee",
+  "motif": "Dispositif financier (certificats d'économies d'énergie), pas une organisation source."
+ },
+ {
+  "id": 428,
+  "decision": "refusee",
+  "motif": "Débris de phrase mentionnant les quartiers prioritaires (QPV)."
+ },
+ {
+  "id": 429,
+  "decision": "refusee",
+  "motif": "Institution de l'État."
+ },
+ {
+  "id": 430,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Élan commun",
+  "ecritures": [
+   "Élan commun"
+  ],
+  "motif": "Intersyndicale agricole citée comme source, absente des candidats."
+ },
+ {
+  "id": 431,
+  "decision": "refusee",
+  "motif": "Service d'inspection de l'État (police nationale)."
+ },
+ {
+  "id": 432,
+  "decision": "organisation",
+  "acteur": "ecole-pour-tous",
+  "ecritures": [
+   "Collectif #EcolePourTous"
+  ],
+  "motif": "Collectif cité comme source, correspond au candidat ecole-pour-tous."
+ },
+ {
+  "id": 433,
+  "decision": "refusee",
+  "motif": "Direction du ministère de la Justice (État)."
+ },
+ {
+  "id": 434,
+  "decision": "refusee",
+  "motif": "Nom coupé trop court et mot courant ambigu."
+ },
+ {
+  "id": 435,
+  "decision": "organisation",
+  "acteur": "association-nationale-des-elus-des-bassins-aneb",
+  "ecritures": [
+   "Association Nationales des Elus des Bassins"
+  ],
+  "motif": "Association citée comme source, correspond au candidat ANEB."
+ },
+ {
+  "id": 436,
+  "decision": "refusee",
+  "motif": "Établissements publics locaux (CIAS), non cités comme source."
+ },
+ {
+  "id": 437,
+  "decision": "refusee",
+  "motif": "Experte nommée et organisme public (France Stratégie), issus d'un rapport."
+ },
+ {
+  "id": 438,
+  "decision": "refusee",
+  "motif": "Sigle générique/ambigu (chambres locales ou réseau), pas précisément CCI France."
+ },
+ {
+  "id": 439,
+  "decision": "refusee",
+  "motif": "Élu (député), pas une organisation."
+ },
+ {
+  "id": 440,
+  "decision": "refusee",
+  "motif": "Élu (député Charles de Courson) au nom coupé."
+ },
+ {
+  "id": 441,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Fédération nationale des artisans du taxi",
+  "motif": "Fédération professionnelle citée comme source, absente des candidats."
+ },
+ {
+  "id": 442,
+  "decision": "refusee",
+  "motif": "Chercheuse citée en son nom propre avec son université."
+ },
+ {
+  "id": 443,
+  "decision": "refusee",
+  "motif": "Services du ministère de l'Économie (État)."
+ },
+ {
+  "id": 444,
+  "decision": "organisation",
+  "acteur": "mouvement-impact-france",
+  "motif": "Organisation citée comme source, acteur mouvement-impact-france présent dans le lot."
+ },
+ {
+  "id": 445,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Collectif Nourrir",
+  "motif": "Collectif associatif cité comme source, absent des candidats."
+ },
+ {
+  "id": 446,
+  "decision": "refusee",
+  "motif": "Fragment du nom d'un groupe parlementaire (LIOT)."
+ },
+ {
+  "id": 447,
+  "decision": "organisation",
+  "acteur": "snroc",
+  "ecritures": [
+   "Syndicat National des Industries de Roches Ornementales et de Construction"
+  ],
+  "motif": "Syndicat professionnel (SNROC) cité comme source, absent des candidats."
+ },
+ {
+  "id": 448,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Fédération française des professionnels de l’accompagnement et du bilan de compétences",
+  "ecritures": [
+   "Fédération Française des Professionnels de l'Accompagnement et du Bilan de Compétences"
+  ],
+  "motif": "Fédération professionnelle citée comme source, absente des candidats."
+ },
+ {
+  "id": 449,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Un gros risque en plus",
+  "ecritures": [
+   "Un Gros Risque En Plus"
+  ],
+  "motif": "Association citée comme source, absente des candidats."
+ },
+ {
+  "id": 450,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Association végétarienne de France",
+  "motif": "Association citée comme source, absente des candidats."
+ },
+ {
+  "id": 451,
+  "decision": "refusee",
+  "motif": "Organisme public (Sécurité sociale) et mention tronquée avec date."
+ },
+ {
+  "id": 452,
+  "decision": "organisation",
+  "acteur": "association-pour-la-recherche-sur-la-sla-arsla",
+  "ecritures": [
+   "ARSLA"
+  ],
+  "motif": "Association de patients (ARSLA) citée comme source."
+ },
+ {
+  "id": 453,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Union du mareyage français",
+  "motif": "Syndicat professionnel cité comme source, absent des candidats."
+ },
+ {
+  "id": 454,
+  "decision": "refusee",
+  "motif": "Nom d'une profession réglementée, pas une organisation précise."
+ },
+ {
+  "id": 455,
+  "decision": "organisation",
+  "acteur": "fedene",
+  "ecritures": [
+   "Fédération des Services Énergie Environnement"
+  ],
+  "motif": "Nom complet de la FEDENE, citée comme source."
+ },
+ {
+  "id": 456,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Alice Milliat Foundation",
+  "ecritures": [
+   "Alice Milliat Foundation"
+  ],
+  "motif": "Fondation citée comme source, absente des candidats."
+ },
+ {
+  "id": 457,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Réseau Vrac et Réemploi",
+  "motif": "Association professionnelle citée comme source, absente des candidats."
+ },
+ {
+  "id": 458,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "British American Tobacco France",
+  "motif": "Entreprise citée comme source, absente des candidats."
+ },
+ {
+  "id": 459,
+  "decision": "refusee",
+  "motif": "Secteur de la presse quotidienne régionale, non source de l'amendement."
+ },
+ {
+  "id": 460,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Centre Primo Levi",
+  "ecritures": [
+   "Centre Primo Levi"
+  ],
+  "motif": "Association citée comme soutien, absente des candidats."
+ },
+ {
+  "id": 461,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Chambre de métiers et de l’artisanat de la Lozère",
+  "ecritures": [
+   "CMA Lozère"
+  ],
+  "motif": "Antenne départementale citée comme source, distincte de CMA France."
+ },
+ {
+  "id": 462,
+  "decision": "organisation",
+  "acteur": "fnade",
+  "ecritures": [
+   "Fédération Nationale des Activités de la Dépollution et de l’Environnement"
+  ],
+  "motif": "Correspond exactement au candidat FNADE, cité comme source."
+ },
+ {
+  "id": 463,
+  "decision": "refusee",
+  "motif": "Label de certification cité dans le dispositif, pas source."
+ },
+ {
+  "id": 464,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Fédération des vignerons indépendants de la vallée du Rhône",
+  "ecritures": [
+   "Fédération des Vignerons Indépendants de la Vallée du Rhône"
+  ],
+  "motif": "Fédération régionale citée comme source, distincte de l'organisation nationale."
+ },
+ {
+  "id": 465,
+  "decision": "refusee",
+  "motif": "Élu (ancien député), pas une organisation."
+ },
+ {
+  "id": 466,
+  "decision": "refusee",
+  "motif": "Débris de phrase renvoyant à une institution publique (Cour des comptes)."
+ },
+ {
+  "id": 467,
+  "decision": "refusee",
+  "motif": "Élues/parlementaires (sénatrice et collègues)."
+ },
+ {
+  "id": 468,
+  "decision": "refusee",
+  "motif": "Opérateur public (Agence nationale du sport), non cité comme source."
+ },
+ {
+  "id": 469,
+  "decision": "refusee",
+  "motif": "Établissement public de recherche (EPST, opérateur de l'État)."
+ },
+ {
+  "id": 470,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Sublime Énergie",
+  "ecritures": [
+   "SUBLIME Energie"
+  ],
+  "motif": "Entreprise citée comme source, absente des candidats."
+ },
+ {
+  "id": 471,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Syndicat national des compléments alimentaires (Synadiet)",
+  "ecritures": [
+   "Syndicat national des compléments alimentaires",
+   "Synadiet"
+  ],
+  "motif": "Syndicat professionnel (Synadiet) cité comme source, absent des candidats."
+ },
+ {
+  "id": 472,
+  "decision": "organisation",
+  "acteur": "vignerons-independants-de-france",
+  "ecritures": [
+   "réseau des Vignerons Indépendants"
+  ],
+  "motif": "Désigne le réseau national Vignerons Indépendants de France, cité comme source."
+ },
+ {
+  "id": 473,
+  "decision": "refusee",
+  "motif": "Nom coupé trop court et non cité comme source."
+ },
+ {
+  "id": 474,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Le Syndicat de la Famille",
+  "ecritures": [
+   "Syndicat de la famille",
+   "Le Syndicat de la Famille"
+  ],
+  "motif": "Association citée comme source, absente des candidats."
+ },
+ {
+  "id": 475,
+  "decision": "refusee",
+  "motif": "Établissement public de l'État (LADOM), non cité comme source."
+ },
+ {
+  "id": 476,
+  "decision": "refusee",
+  "motif": "Élue (députée Anne Bergantz) et débris de phrase."
+ },
+ {
+  "id": 477,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Universités Alliées pour les Médicaments Essentiels (UAEM)",
+  "ecritures": [
+   "UAEM"
+  ],
+  "motif": "ONG d'accès aux médicaments citée comme source."
+ },
+ {
+  "id": 478,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Alliance pour le vélo",
+  "ecritures": [
+   "Alliance pour le vélo"
+  ],
+  "motif": "Coalition associative/professionnelle citée comme source, absente des candidats."
+ },
+ {
+  "id": 479,
+  "decision": "organisation",
+  "acteur": "forum-refugies",
+  "ecritures": [
+   "Forum Réfugiés-Cosi"
+  ],
+  "motif": "Ancien nom de Forum réfugiés, cité comme source."
+ },
+ {
+  "id": 480,
+  "decision": "organisation",
+  "identifiantNational": "410118608",
+  "motif": "Entreprise citée comme source, correspond au candidat SUEZ GROUPE."
+ },
+ {
+  "id": 481,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Association pour la création et l’émergence dans les arts chorégraphiques",
+  "ecritures": [
+   "Association pour la Création et l’Émergence dans les Arts Chorégraphiques"
+  ],
+  "motif": "Mention coupée au « et », désigne cette association citée comme source."
+ },
+ {
+  "id": 482,
+  "decision": "refusee",
+  "motif": "Institution internationale (OMS), citée comme référence et non source."
+ },
+ {
+  "id": 483,
+  "decision": "refusee",
+  "motif": "Seconde moitié d’un nom coupé à « et », relu avec le nom entier."
+ },
+ {
+  "id": 484,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "L’Heureux Cyclage",
+  "ecritures": [
+   "Heureux Cyclage"
+  ],
+  "motif": "Réseau associatif d'ateliers vélo cité comme source."
+ },
+ {
+  "id": 485,
+  "decision": "refusee",
+  "motif": "Description générique en apposition de Stairling Union, pas un nom."
+ },
+ {
+  "id": 486,
+  "decision": "refusee",
+  "motif": "Mot courant ambigu, impossible d'identifier une organisation unique sans doute."
+ },
+ {
+  "id": 487,
+  "decision": "refusee",
+  "motif": "Élu (député), pas une organisation."
+ },
+ {
+  "id": 488,
+  "decision": "refusee",
+  "motif": "Débris de phrase décrivant les membres de MedTech in France."
+ },
+ {
+  "id": 489,
+  "decision": "organisation",
+  "acteur": "aides",
+  "ecritures": [
+   "associations Aides"
+  ],
+  "motif": "Désigne l'association AIDES (candidat aides), citée comme soutien."
+ },
+ {
+  "id": 490,
+  "decision": "refusee",
+  "motif": "Institutions publiques (Agences régionales de santé), non citées comme source."
+ },
+ {
+  "id": 491,
+  "decision": "organisation",
+  "acteur": "unafo",
+  "ecritures": [
+   "Union professionnelle du logement accompagné"
+  ],
+  "motif": "Union professionnelle (UNAFO) citée comme soutien, absente des candidats."
+ },
+ {
+  "id": 492,
+  "decision": "refusee",
+  "motif": "Service d'inspection de l'État (IGF), cité via un rapport."
+ },
+ {
+  "id": 493,
+  "decision": "organisation",
+  "identifiantNational": "833584345",
+  "nom": "Break Poverty Foundation",
+  "ecritures": [
+   "fondation Break Poverty"
+  ],
+  "motif": "Fondation citée comme source, correspond au candidat Break Poverty Foundation."
+ },
+ {
+  "id": 494,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Maison des Vins et des Spiritueux",
+  "motif": "Organisation du secteur citée comme source, distincte des candidats."
+ },
+ {
+  "id": 495,
+  "decision": "refusee",
+  "motif": "Ministère de l'État, non cité comme source."
+ },
+ {
+  "id": 496,
+  "decision": "organisation",
+  "acteur": "fnedt",
+  "ecritures": [
+   "Fédération nationale des Entrepreneurs du Territoire"
+  ],
+  "motif": "Correspond au candidat FNEDT malgré le singulier, citée comme source."
+ },
+ {
+  "id": 497,
+  "decision": "refusee",
+  "motif": "Institution internationale intergouvernementale, citée comme référence."
+ },
+ {
+  "id": 498,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Alliance Écologique et Sociale",
+  "motif": "Coalition syndicale et associative source de l'amendement, absente des candidats."
+ },
+ {
+  "id": 499,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Union des Industries Textiles",
+  "motif": "Fédération professionnelle source de l'amendement, absente des candidats."
+ },
+ {
+  "id": 500,
+  "decision": "refusee",
+  "motif": "Désignation plurielle d'établissements publics consulaires, sans organisation précise."
+ },
+ {
+  "id": 501,
+  "decision": "refusee",
+  "motif": "Établissement public de l'État, non présenté comme source."
+ },
+ {
+  "id": 502,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Enosis",
+  "ecritures": [
+   "ENOSIS"
+  ],
+  "motif": "Entreprise privée citée comme source, absente des candidats."
+ },
+ {
+  "id": 503,
+  "decision": "refusee",
+  "motif": "Débris de phrase mal découpé mêlant associations et collectifs."
+ },
+ {
+  "id": 504,
+  "decision": "refusee",
+  "motif": "Fragment géographique dans l'objet du texte, pas une organisation."
+ },
+ {
+  "id": 505,
+  "decision": "refusee",
+  "motif": "Instance consultative publique citée dans le dispositif, pas comme source."
+ },
+ {
+  "id": 506,
+  "decision": "organisation",
+  "acteur": "ville-banlieue",
+  "ecritures": [
+   "association des maires Ville&Banlieue"
+  ],
+  "motif": "Association d'élus source de l'amendement, correspond au candidat Ville & Banlieue."
+ },
+ {
+  "id": 507,
+  "decision": "refusee",
+  "motif": "Personne physique (avocate) citée en son nom propre."
+ },
+ {
+  "id": 508,
+  "decision": "refusee",
+  "motif": "Parlementaires (sénatrices) autrices d'une proposition de loi."
+ },
+ {
+  "id": 509,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Association régionale des missions locales Auvergne-Rhône-Alpes",
+  "ecritures": [
+   "ARML Auvergne-Rhône-Alpes"
+  ],
+  "motif": "Association régionale source de l'amendement, absente des candidats."
+ },
+ {
+  "id": 510,
+  "decision": "organisation",
+  "acteur": "actia",
+  "ecritures": [
+   "Association des Techniciens et Cadres de l’Industrie Agroalimentaire"
+  ],
+  "motif": "Association technique (ACTIA) source de l'amendement, absente des candidats."
+ },
+ {
+  "id": 511,
+  "decision": "refusee",
+  "motif": "Sigle partagé désignant un syndicat mixte (établissement public local)."
+ },
+ {
+  "id": 512,
+  "decision": "refusee",
+  "motif": "Notion juridique dans le dispositif, pas une organisation source."
+ },
+ {
+  "id": 513,
+  "decision": "refusee",
+  "motif": "Député (élu parlementaire)."
+ },
+ {
+  "id": 514,
+  "decision": "refusee",
+  "motif": "Députée et parlementaires, non extérieurs au Parlement."
+ },
+ {
+  "id": 515,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Humane World for Animals",
+  "ecritures": [
+   "Humane World for Animals"
+  ],
+  "motif": "ONG de protection animale source de l'amendement, absente des candidats."
+ },
+ {
+  "id": 516,
+  "decision": "refusee",
+  "motif": "Sigle générique partagé par 17 SAFER régionales et la FNSafer."
+ },
+ {
+  "id": 517,
+  "decision": "organisation",
+  "identifiantNational": "952418325",
+  "nom": "Mistral AI",
+  "ecritures": [
+   "Mistral IA"
+  ],
+  "motif": "Entreprise privée source de l'amendement, correspond au candidat MISTRAL AI."
+ },
+ {
+  "id": 518,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Japan Tobacco International",
+  "motif": "Entreprise privée source de l'amendement, absente des candidats."
+ },
+ {
+  "id": 519,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Réseau vélo et marche",
+  "motif": "Association nationale de collectivités source de l'amendement, absente des candidats."
+ },
+ {
+  "id": 520,
+  "decision": "organisation",
+  "acteur": "secours-catholique",
+  "ecritures": [
+   "Secours catholique-Caritas France"
+  ],
+  "motif": "Association source de l'amendement, correspond au candidat Secours Catholique."
+ },
+ {
+  "id": 521,
+  "decision": "refusee",
+  "motif": "Débris de phrase coupé trop court."
+ },
+ {
+  "id": 522,
+  "decision": "refusee",
+  "motif": "Député (élu parlementaire)."
+ },
+ {
+  "id": 523,
+  "decision": "refusee",
+  "motif": "Collectivité territoriale (institution publique locale)."
+ },
+ {
+  "id": 524,
+  "decision": "refusee",
+  "motif": "Établissement public administratif de l'État."
+ },
+ {
+  "id": 525,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Boehringer Ingelheim France",
+  "motif": "Filiale distincte du candidat Animal Health France, source de l'amendement."
+ },
+ {
+  "id": 526,
+  "decision": "refusee",
+  "motif": "Terme technique (combustibles solides de récupération), pas une organisation."
+ },
+ {
+  "id": 527,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "OTRE Centre-Val de Loire",
+  "motif": "Organisation professionnelle régionale source de l'amendement, absente des candidats."
+ },
+ {
+  "id": 528,
+  "decision": "organisation",
+  "acteur": "association-nationale-des-elus-des-bassins-aneb",
+  "ecritures": [
+   "Association nationale des élus de bassin"
+  ],
+  "motif": "Association source de l'amendement, correspond au candidat ANEB."
+ },
+ {
+  "id": 529,
+  "decision": "refusee",
+  "motif": "Fragment désignant des élus, pas une organisation précise."
+ },
+ {
+  "id": 530,
+  "decision": "refusee",
+  "motif": "Mandats d'un élu local."
+ },
+ {
+  "id": 531,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Act Up",
+  "ecritures": [
+   "Act Up"
+  ],
+  "motif": "Association source de l'amendement malgré une fin de mention trop large."
+ },
+ {
+  "id": 532,
+  "decision": "refusee",
+  "motif": "Ancienne députée (élue parlementaire)."
+ },
+ {
+  "id": 533,
+  "decision": "refusee",
+  "motif": "Outil de planification publique, pas une organisation."
+ },
+ {
+  "id": 534,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Secours populaire français, fédération de l’Ardèche",
+  "ecritures": [
+   "fédération de l’Ardèche du Secours populaire français"
+  ],
+  "motif": "Antenne départementale associative source de l'amendement, absente des candidats."
+ },
+ {
+  "id": 535,
+  "decision": "organisation",
+  "identifiantNational": "775666548",
+  "nom": "Association Valentin Haüy",
+  "ecritures": [
+   "association Valentin Haüy"
+  ],
+  "motif": "Association source de l'amendement, correspond au candidat AVH."
+ },
+ {
+  "id": 536,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Fédération des vignerons indépendants de la vallée du Rhône",
+  "ecritures": [
+   "Vignerons Indépendants de la Vallée du Rhône"
+  ],
+  "motif": "Fédération régionale distincte de l'organisation nationale, absente des candidats."
+ },
+ {
+  "id": 537,
+  "decision": "refusee",
+  "motif": "Document réglementaire cité dans le texte, pas une organisation."
+ },
+ {
+  "id": 538,
+  "decision": "refusee",
+  "motif": "Établissement public administratif de l'État (Établissement français du sang)."
+ },
+ {
+  "id": 539,
+  "decision": "organisation",
+  "acteur": "federation-nationale-des-samu-sociaux",
+  "ecritures": [
+   "Fédération Nationale des Samu Sociaux"
+  ],
+  "motif": "Fédération associative source de l'amendement, correspond au candidat FNSS."
+ },
+ {
+  "id": 540,
+  "decision": "refusee",
+  "motif": "Nom coupé trop court réduit à un mot générique de secteur."
+ },
+ {
+  "id": 541,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "AgriParis Seine",
+  "motif": "Association agricole source de l'amendement, absente des candidats."
+ },
+ {
+  "id": 542,
+  "decision": "refusee",
+  "motif": "Consultation publique et expression générique coupée, pas une organisation."
+ },
+ {
+  "id": 543,
+  "decision": "refusee",
+  "motif": "Débris de phrase dans le corps du texte."
+ },
+ {
+  "id": 544,
+  "decision": "refusee",
+  "motif": "Ancien député et ministre (élu)."
+ },
+ {
+  "id": 545,
+  "decision": "refusee",
+  "motif": "Institution constitutionnelle (CESE) au nom tronqué."
+ },
+ {
+  "id": 546,
+  "decision": "refusee",
+  "motif": "Ancienne ministre et députée (élue)."
+ },
+ {
+  "id": 547,
+  "decision": "organisation",
+  "acteur": "union-nationale-des-entreprises-du-paysage",
+  "motif": "Organisation professionnelle source de l'amendement, présente dans CLAIR (voir lot)."
+ },
+ {
+  "id": 548,
+  "decision": "refusee",
+  "motif": "Experts universitaires cités en leur nom propre."
+ },
+ {
+  "id": 549,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Emmaüs Mundo",
+  "ecritures": [
+   "EMMAUS MUNDO"
+  ],
+  "motif": "Deux noms accolés ; Emmaüs Mundo est nommé comme source."
+ },
+ {
+  "id": 550,
+  "decision": "refusee",
+  "motif": "Députée (élue parlementaire)."
+ },
+ {
+  "id": 551,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Collectif En Vérité",
+  "motif": "Collectif associatif source de l'amendement, absent des candidats."
+ },
+ {
+  "id": 552,
+  "decision": "refusee",
+  "motif": "Personne physique (expert) citée en son nom propre."
+ },
+ {
+  "id": 553,
+  "decision": "organisation",
+  "acteur": "collectif-pour-les-conditions-dignes-et-egalitaires-des-enseignants-contractuels-en-ecoles-d-architecture",
+  "ecritures": [
+   "Collectif pour des conditions dignes et égalitaires des enseignants contractuels des écoles d’architecture et du paysage"
+  ],
+  "motif": "Collectif précis source de l'amendement, absent des candidats."
+ },
+ {
+  "id": 554,
+  "decision": "organisation",
+  "acteur": "synprefh",
+  "ecritures": [
+   "Syndicat National Des Pharmaciens Des Établissements De Santé"
+  ],
+  "motif": "Syndicat professionnel (SYNPREFH) source de l'amendement, absent des candidats."
+ },
+ {
+  "id": 555,
+  "decision": "refusee",
+  "motif": "Institution européenne et débris de référence à une directive."
+ },
+ {
+  "id": 556,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Éducation Éthique Animale",
+  "ecritures": [
+   "Éducation Ethique Animale"
+  ],
+  "motif": "Association source de l'amendement, absente des candidats."
+ },
+ {
+  "id": 557,
+  "decision": "organisation",
+  "identifiantNational": null,
+  "nom": "Association des responsables de copropriété",
+  "ecritures": [
+   "Association des Responsables de Copropriétés",
+   "Association des responsables de copropriété"
+  ],
+  "motif": "Association nationale source de l'amendement, absente des candidats."
+ },
+ {
+  "id": 558,
+  "decision": "refusee",
+  "motif": "Groupement d'intérêt public opérateur de l'État (institution publique)."
+ },
+ {
+  "id": 559,
+  "decision": "refusee",
+  "motif": "Instance consultative publique placée auprès de l'État."
+ },
+ {
+  "id": 560,
+  "decision": "refusee",
+  "motif": "Consultation publique institutionnelle et débris de phrase."
+ },
+ {
+  "id": 561,
+  "decision": "refusee",
+  "motif": "Catégorie générique d'organismes citée dans le dispositif, pas une source."
+ },
+ {
+  "id": 562,
+  "decision": "refusee",
+  "motif": "Désignation générique au pluriel de plusieurs fédérations sans organisation précise."
+ },
+ {
+  "id": 563,
+  "decision": "refusee",
+  "motif": "Institution internationale intergouvernementale (agence de l'ONU)."
+ },
+ {
+  "id": 564,
+  "decision": "refusee",
+  "motif": "Personne physique citée en son nom propre."
+ },
+ {
+  "id": 565,
+  "decision": "organisation",
+  "identifiantNational": "778599845",
+  "nom": "FDSEA de Saône-et-Loire",
+  "ecritures": [
+   "Fédération Départementale des Syndicats d'Exploitants Agricoles (FDSEA71)"
+  ],
+  "motif": "Syndicat départemental (71) source de l'amendement, absent des candidats."
+ }
+]
