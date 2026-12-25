@@ -15,14 +15,15 @@
 //
 // Portée du script qui a donné la livraison du 24/12/2026 (v1) : même résultat sur
 // ses 5 176 phrases de contrôle, sauf celles de `citations-cas-corriges.json`, que la
-// livraison lisait mal (v2). Toute modification change les citations publiées :
-// incrémenter METHODE_CITATIONS et rejouer ces phrases (`citations-regle.test.ts`).
+// livraison lisait mal (v2) ; un nom du dictionnaire n'est plus coupé (v3). Toute
+// modification change les citations publiées : incrémenter METHODE_CITATIONS et rejouer
+// ces phrases (`citations-regle.test.ts`).
 // =============================================================================
 
 import { suiteDeMots } from '../utils/passage';
 
 /** Version de la règle, écrite sur chaque citation qu'elle crée ou change. */
-export const METHODE_CITATIONS = 'citations-v2';
+export const METHODE_CITATIONS = 'citations-v3';
 
 export type Relation = 'source' | 'soutenu' | 'demande';
 
@@ -203,9 +204,10 @@ const TETE_DE_NOM = motif(
 );
 const POUR = motif(r`^\s*(?:pour|dans|sur|en vue)\b`, 'i');
 
-/** Coupe à la première fin qui ne prolonge pas un nom d'organisation. */
-function jusquaLaFin(suite: string): string {
+/** Coupe à la première fin qui ne prolonge pas un nom d'organisation. `connus` : place des noms du dictionnaire, jamais coupés. */
+function jusquaLaFin(suite: string, connus: ReadonlyArray<readonly [debut: number, fin: number]> = []): string {
   for (const fin of suite.matchAll(FIN)) {
+    if (connus.some(([a, b]) => a < fin.index && fin.index < b)) continue;
     if (POUR.test(fin[0]) && TETE_DE_NOM.test(suite.slice(0, fin.index))) continue;
     return suite.slice(0, fin.index);
   }
@@ -357,7 +359,8 @@ export class Lecteur {
       const amorce = avant.slice(m.index);
       if (forme === 'initiative' && NOMME_OU_CREE.test(amorce)) continue;
       // La ponctuation d'une parenthèse ne finit pas le nom.
-      const portee = jusquaLaFin(suite.slice(0, 700).replace(/\([^)]*\)/g, (par) => par.replace(/[;:.!?«»–]/g, ',')));
+      const lisible = suite.slice(0, 700).replace(/\([^)]*\)/g, (par) => par.replace(/[;:.!?«»–]/g, ','));
+      const portee = jusquaLaFin(lisible, this.placesDesNomsLongs(lisible));
       const plat = aplatir(portee);
       const minuscules = plat.toLowerCase();
       const pris: Array<[debut: number, fin: number]> = [];
@@ -382,6 +385,11 @@ export class Lecteur {
     const debut = debutDePhrase(phrase);
     const citations = this.ecarts.has(`${debut}|*`) ? [] : [...trouves.values()].filter((c) => !this.ecarts.has(`${debut}|${c.acteurId}`));
     return { citations, inconnus: [...inconnus] };
+  }
+
+  /** « Association pour la recherche sur la SLA » : « sur la » n'y finit pas le nom. */
+  private placesDesNomsLongs(texte: string): Array<[debut: number, fin: number]> {
+    return [...aplatir(texte).toLowerCase().matchAll(this.motifs[0]!.motif)].map((z) => [z.index, z.index + z[0].length]);
   }
 
   /** Deux organisations, un même sigle : le reste de la phrase tranche. */

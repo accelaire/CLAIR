@@ -23,11 +23,11 @@ const cites = (phrase: string) => lecteur.lire(phrase).citations.map((c) => c.ac
 const lue = (phrase: string) => lecteur.lire(phrase).citations;
 
 describe('les 5 176 phrases relues', () => {
-  it('donnent toutes exactement les organisations attendues, onze lectures de la livraison étant corrigées', () => {
+  it('donnent toutes exactement les organisations attendues, treize lectures de la livraison étant corrigées', () => {
     expect(cas).toHaveLength(5176);
     const correction = new Map(corriges.map((c) => [c.phrase, c]));
-    expect(correction.size).toBe(11);
-    expect((cas as Cas[]).filter((c) => correction.has(c.phrase))).toHaveLength(11);
+    expect(correction.size).toBe(13);
+    expect((cas as Cas[]).filter((c) => correction.has(c.phrase))).toHaveLength(13);
     const rates = (cas as Cas[]).map((c) => correction.get(c.phrase) ?? c).filter((c: Cas) => {
       const obtenu = lue(c.phrase);
       if (!c.attendu) return c.refuse ? obtenu.some((o) => o.acteurId === c.refuse) : obtenu.length > 0;
@@ -148,6 +148,13 @@ describe('antennes locales', () => {
 describe('le nom et la relation', () => {
   it('va au bout de « Fondation pour le Logement »', () => {
     expect(cites('Cet amendement a été travaillé avec la Fondation pour le Logement des Défavorisés.')).toEqual(['fondation-pour-le-logement-des-defavorises-ex-fondation-abbe-pierre']);
+  });
+
+  it('ne coupe pas un nom du dictionnaire à « sur la », « dans le »…', () => {
+    const avecSla = new Lecteur([...acteurs, { id: 'arsla', nom: 'ARSLA', ecritures: ['Association pour la recherche sur la SLA'] }], []);
+    const lus = (phrase: string) => avecSla.lire(phrase).citations.map((c) => c.acteurId);
+    expect(lus('Cet amendement est issu d’un travail mené avec l’Association pour la recherche sur la SLA.')).toEqual(['arsla']);
+    expect(lus('Cet amendement a été travaillé avec l’Association pour la recherche sur la SLA et la FNSEA sur la base de leurs travaux avec EDF.')).toEqual(['arsla', 'fnsea']);
   });
 
   it('décode &amp;', () => {
