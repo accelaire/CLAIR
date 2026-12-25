@@ -185,7 +185,8 @@ export async function preparerRelecture(dossier: string, max: number): Promise<{
     if (!phrase || !ecriture) continue;
     const trompeurs = candidats(ecriture, a.id);
     if (trompeurs.length === 0) continue;
-    leurres.push({ mention: ecriture, occurrences: 1 + randomInt(9), exemple: phrase, candidats: trompeurs, cle: { leurre: { acteur: a.id, identifiantNational: a.identifiantNational } } });
+    // Un nombre tiré parmi les vrais : hors de leur fourchette, il trahirait le leurre.
+    leurres.push({ mention: ecriture, occurrences: aRelire[randomInt(aRelire.length)]!.occurrences, exemple: phrase, candidats: trompeurs, cle: { leurre: { acteur: a.id, identifiantNational: a.identifiantNational } } });
   }
   const { lot, elements } = composerLot(aRelire, leurres);
   await ecrireLot(dossier, { lot, cle: { genere: new Date().toISOString(), elements } satisfies Cle, consigne: CONSIGNE });
