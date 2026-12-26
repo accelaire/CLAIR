@@ -13,8 +13,9 @@ const bilan = (x: Partial<DonneesBilan> = {}): DonneesBilan => ({
   apresSourcesMs: 20 * 60_000,
   erreurs: [],
   lobbying: LOBBYING,
-  qualite: { total: 228, rates: [], dureeMs: 300_000 },
-  resumes: { regles: [{ label: 'Votes inversés', nombre: 0, maximum: 35 }] },
+  qualite: { total: 228, rates: [], dureeMs: 300_000, indicatif: [] },
+  aLaUne: null,
+  resumes: { regles: [{ label: 'Votes inversés', nombre: 0, maximum: 35 }], indicatif: [] },
   interrompu: null,
   ...x,
 });
@@ -34,10 +35,10 @@ describe('niveauDuBilan', () => {
     ['une source en échec, durée inconnue', { sources: enEchec(null) }, 'orange'],
     ['aucune source synchronisée', { sources: enEchec(1, 0) }, 'rouge'],
     ['une étape en erreur après les sources', { erreurs: [{ message: 'Stats', detail: null, fois: 1 }] }, 'orange'],
-    ['un contrôle raté', { qualite: { total: 228, rates: [{ label: 'x', actual: 1, expected: '= 0' }], dureeMs: 1 } }, 'rouge'],
+    ['un contrôle raté', { qualite: { total: 228, rates: [{ label: 'x', actual: 1, expected: '= 0' }], dureeMs: 1, indicatif: [] } }, 'rouge'],
     ['contrôle qualité non fait', { qualite: { erreur: 'délai' } }, 'orange'],
-    ['résumés IA sous le seuil', { resumes: { regles: [{ label: 'x', nombre: 35, maximum: 35 }] } }, 'vert'],
-    ['résumés IA au-dessus du seuil', { resumes: { regles: [{ label: 'x', nombre: 36, maximum: 35 }] } }, 'orange'],
+    ['résumés IA sous le seuil', { resumes: { regles: [{ label: 'x', nombre: 35, maximum: 35 }], indicatif: [] } }, 'vert'],
+    ['résumés IA au-dessus du seuil', { resumes: { regles: [{ label: 'x', nombre: 36, maximum: 35 }], indicatif: [] } }, 'orange'],
     ['résumés IA non contrôlés', { resumes: { erreur: 'délai' } }, 'orange'],
     ['citations à relire depuis moins d’une semaine', { lobbying: { ...LOBBYING, aRelire: 3, aRelireDepuis: new Date('2026-12-22T05:00:00Z') } }, 'vert'],
     ['citations à relire depuis une semaine', { lobbying: { ...LOBBYING, aRelire: 3, aRelireDepuis: new Date('2026-12-20T05:00:00Z') } }, 'orange'],
@@ -66,7 +67,7 @@ describe('messageDuBilan', () => {
   });
 
   it('donne le détail des contrôles ratés', () => {
-    const d = bilan({ qualite: { total: 228, rates: [{ label: 'Photos mortes', actual: 1_234, expected: '= 0' }], dureeMs: 1_000 } });
+    const d = bilan({ qualite: { total: 228, rates: [{ label: 'Photos mortes', actual: 1_234, expected: '= 0' }], dureeMs: 1_000, indicatif: [] } });
     expect(messageDuBilan(d).embeds[0]!.title).toContain('1 contrôle raté');
     expect(champ(d, 'Qualité des données')).toContain('❌ Photos mortes : 1 234 (attendu = 0)');
   });
@@ -78,7 +79,7 @@ describe('messageDuBilan', () => {
       { label: 'Pétitions', nombre: 1, maximum: 0 },
       { label: 'À la une', nombre: 0, maximum: 0 },
     ];
-    const d = bilan({ resumes: { regles } });
+    const d = bilan({ resumes: { regles, indicatif: [] } });
     expect(messageDuBilan(d).embeds[0]!.title).toBe('🟠 Nuit du 27 décembre : résumés IA à vérifier');
     expect(champ(d, 'Résumés IA')).toBe('✅ Votes inversés : 22 (seuil 35)\n❌ Abstentions : 50 (seuil 45)\n❌ Pétitions : 1 (aucun toléré)');
     expect(champ(bilan(), 'Résumés IA')).toBe('Rien à signaler');
@@ -104,6 +105,29 @@ describe('messageDuBilan', () => {
     );
   });
 
+  it('donne les premiers cas d’un contrôle raté, la commande qui corrige et les chiffres indicatifs', () => {
+    const rates = [{ label: 'Orateurs contredits', actual: 7, expected: '= 0', exemples: Array.from({ length: 7 }, (_, i) => `cas ${i + 1}`), correction: 'corriger-orateurs-an' }];
+    const d = bilan({
+      qualite: { total: 228, rates, dureeMs: 1_000, indicatif: ['Liens de sujets morts : 2 sur 40 tirés au sort'] },
+      resumes: { regles: [], indicatif: ['Fiches d’élus à reprendre : 77 sur 1027'] },
+    });
+    expect(champ(d, 'Qualité des données')!.split('\n')).toEqual([
+      '227 contrôles réussis sur 228 (1 s)',
+      '❌ Orateurs contredits : 7 (attendu = 0), à corriger avec `corriger-orateurs-an`',
+      '• cas 1', '• cas 2', '• cas 3', '• cas 4', '• cas 5',
+      'ℹ️ Liens de sujets morts : 2 sur 40 tirés au sort',
+    ]);
+    expect(champ(d, 'Résumés IA')).toBe('Rien à signaler\nℹ️ Fiches d’élus à reprendre : 77 sur 1027');
+    // Les chiffres indicatifs ne changent pas le niveau.
+    expect(niveauDuBilan(bilan({ resumes: { regles: [], indicatif: ['x'] } }))).toBe('vert');
+  });
+
+  it('liste les sujets à la une', () => {
+    expect(champ(bilan(), 'À la une')).toBeUndefined();
+    expect(champ(bilan({ aLaUne: [] }), 'À la une')).toBe('Aucun sujet');
+    expect(champ(bilan({ aLaUne: ['PLF 2027', 'PLFSS 2027'] }), 'À la une')).toBe('• PLF 2027\n• PLFSS 2027');
+  });
+
   it('ne laisse sortir aucun secret', () => {
     const d = bilan({ erreurs: [{ message: 'Base', detail: 'postgresql://u:mdp@hote/db', fois: 3 }] });
     expect(champ(d, 'Erreurs journalisées')).toBe('Base : postgresql://\\*\\*\\* (3 fois)');
@@ -119,10 +143,14 @@ describe('messageDuBilan', () => {
     const d = bilan({
       interrompu: new Date(),
       sources: { synchronisees: 0, inchangees: 0, enEchec: Array.from({ length: 40 }, (_, i) => ({ source: `source:${i}`, erreur: long, nuits: 9 })) },
+      resumes: { regles: Array.from({ length: 40 }, () => ({ label: long, nombre: 9, maximum: 0 })), indicatif: [long] },
+      lobbying: { ...LOBBYING, gardeFou: { publiees: 0, misesDeCote: 9, reportees: 0, detail: Array.from({ length: 9 }, () => ({ organisation: long, raison: long })) } },
+      aLaUne: Array.from({ length: 30 }, () => long),
       erreurs: Array.from({ length: 200 }, (_, i) => ({ message: `${i} ${long}`, detail: long, fois: 2 })),
-      qualite: { total: 228, rates: Array.from({ length: 228 }, () => ({ label: long, actual: 1, expected: '= 0' })), dureeMs: 1 },
+      qualite: { total: 228, rates: Array.from({ length: 228 }, () => ({ label: long, actual: 1, expected: '= 0' })), dureeMs: 1, indicatif: [] },
     });
     const e = messageDuBilan(d).embeds[0]!;
+    expect(e.fields!.map((f) => f.name)).toContain('Sources en échec');
     expect(e.title.length).toBeLessThanOrEqual(256);
     for (const f of e.fields!) expect(f.value.length).toBeLessThanOrEqual(1_024);
     expect(e.title.length + e.description!.length + e.fields!.reduce((n, f) => n + f.name.length + f.value.length, 0)).toBeLessThanOrEqual(6_000);

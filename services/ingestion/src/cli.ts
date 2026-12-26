@@ -580,7 +580,7 @@ program
       }
 
       // En dernier : le site a déjà ses données du jour pendant le contrôle qualité.
-      if (nuit) await conclureLaNuit(prisma, nuit, finDeSynchro);
+      if (nuit) await conclureLaNuit(prisma, nuit, { fin: finDeSynchro, aLaUne: une?.aLaUne.map((s) => s.intitule) ?? null });
 
       // Code de sortie : non nul UNIQUEMENT si tout a échoué.
       //
@@ -2038,7 +2038,7 @@ program
       if (!passage) throw new Error('Aucun passage enregistré dans sync_logs');
       const qualite = await controlerLaQualite(prisma);
       const resumes = await controlerLesResumes(prisma);
-      const message = messageDuBilan(await composerBilan(prisma, { ...passage, interrompu: null, erreurs: [], qualite, resumes }));
+      const message = messageDuBilan(await composerBilan(prisma, { ...passage, interrompu: null, erreurs: [], qualite, resumes, aLaUne: null }));
       console.log(JSON.stringify(message, null, 2));
       if (options.envoyer) {
         const webhook = process.env.CLAIR_NUIT_DISCORD_WEBHOOK_URL;

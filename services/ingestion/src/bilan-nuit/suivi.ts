@@ -10,8 +10,8 @@
 // CLI journalise ses propres erreurs. Seule la production écrit dans le salon.
 
 import type { Prisma, PrismaClient } from '@prisma/client';
-import { runDataQualityChecks } from '../checks/data-quality.js';
-import { runIAQualityChecks } from '../checks/ia-quality.js';
+import { printReport, runDataQualityChecks, type QualityReport } from '../checks/data-quality.js';
+import { printIAQualityReport, runIAQualityChecks, type IAQualityReport } from '../checks/ia-quality.js';
 import { envoyerDiscord } from '../utils/discord';
 import { erreursJournalisees, type ErreurJournalisee } from '../utils/erreurs-journalisees';
 import { errorMessage } from '../utils/errors';
@@ -19,7 +19,7 @@ import { logger } from '../utils/logger';
 import type { BilanCitations } from '../workers/citations-amendements';
 import type { BilanGardeFou } from '../workers/garde-fou-citations';
 import { A_RELIRE, A_VERIFIER } from '../workers/preuves-lobbying';
-import { messageDAnomalie, messageDEchec, messageDuBilan, type Anomalie, type BilanLobbying, type BilanQualite, type BilanResumes, type DonneesBilan, type SourceEnEchec } from './message';
+import { messageDAnomalie, messageDEchec, messageDuBilan, type Anomalie, type BilanLobbying, type BilanQualite, type BilanResumes, type ControleRate, type DonneesBilan, type SourceEnEchec } from './message';
 
 const LIGNE = { source: 'clair', dataType: 'bilan_nuit' } as const;
 
@@ -41,9 +41,11 @@ export interface Nuit {
   interrompu: Date | null;
 }
 
+const enProduction = (env: NodeJS.ProcessEnv): boolean => env.NODE_ENV === 'production';
+
 /** L'adresse du salon, ou `null` hors production ou sans variable : un essai local n'écrit pas dans le salon. */
 export function webhookDuBilan(env: NodeJS.ProcessEnv = process.env): string | null {
-  if (env.NODE_ENV !== 'production') return null;
+  if (!enProduction(env)) return null;
   return env.CLAIR_NUIT_DISCORD_WEBHOOK_URL?.trim() || null;
 }
 
@@ -104,7 +106,7 @@ async function lireLobbying(prisma: PrismaClient, citations: Prisma.JsonValue | 
 /** Ce que sync_logs dit d'un passage, complété des erreurs et du contrôle qualité. */
 export async function composerBilan(
   prisma: PrismaClient,
-  passage: { debut: Date; fin: Date; interrompu: Date | null; erreurs: ErreurJournalisee[]; qualite: BilanQualite; resumes: BilanResumes },
+  passage: { debut: Date; fin: Date; interrompu: Date | null; erreurs: ErreurJournalisee[]; qualite: BilanQualite; resumes: BilanResumes; aLaUne: string[] | null },
 ): Promise<DonneesBilan> {
   const journal = (
     await prisma.syncLog.findMany({
@@ -141,6 +143,7 @@ export async function composerBilan(
     lobbying: await lireLobbying(prisma, reussie('citations')?.metadata, reussie('garde_fou_citations')?.metadata),
     qualite: passage.qualite,
     resumes: passage.resumes,
+    aLaUne: passage.aLaUne,
     interrompu: passage.interrompu,
   };
 }
@@ -162,35 +165,72 @@ async function borner<T>(controle: () => Promise<T>, maxMs: number): Promise<T |
   }
 }
 
-/** `check-quality` */
+/** Les cas d'un contrôle raté, quand le rapport les donne. */
+function precisions(cle: string, r: QualityReport): Pick<ControleRate, 'exemples' | 'correction'> {
+  if (cle === 'photos_adresses_mortes') return { exemples: r.photos?.mortes.map((m) => `${m.statut} ${m.url}`) };
+  if (cle !== 'interventions_orateur_contredit') return {};
+  return {
+    exemples: r.orateursContredits.map((p) => `${`${p.orateurPrenom ?? ''} ${p.orateurNom ?? ''}`.trim()} → fiche de ${p.fichePrenom} ${p.ficheNom} (${p.interventions})`),
+    correction: 'corriger-orateurs-an',
+  };
+}
+
+/** Ce que `check-quality` relève sans en faire un échec. */
+function indicatifQualite({ multiAmendment: m, sujetLiens }: QualityReport): string[] {
+  const morts = sujetLiens.deadLinks;
+  return [
+    ...(m.incorrect > 0 ? [`Scrutins sur plusieurs amendements incomplets : ${m.incorrect} sur ${m.total}`] : []),
+    ...(morts && morts.dead > 0 ? [`Liens de sujets morts : ${morts.dead} sur ${morts.checked} tirés au sort`] : []),
+  ];
+}
+
+function indicatifResumes({ fichesParlementaires: f, predictionsMesure, referencesNonConfirmees, referencesLues }: IAQualityReport): string[] {
+  return [
+    ...(f.avecDefauts.length > 0 ? [`Fiches d'élus à reprendre : ${f.avecDefauts.length} sur ${f.total}`] : []),
+    ...(predictionsMesure.length > 0 ? [`Phrases qui prédisent le sort d'une mesure : ${predictionsMesure.length}`] : []),
+    ...(referencesNonConfirmees.length > 0 ? [`Références au droit absentes de la source : ${referencesNonConfirmees.length} sur ${referencesLues}`] : []),
+  ];
+}
+
+/** `check-quality`. Le rapport entier va dans les logs, le bilan n'en garde que l'essentiel. */
 export async function controlerLaQualite(prisma: PrismaClient, maxMs = QUALITE_MAX_MS): Promise<BilanQualite> {
   const depart = Date.now();
   return borner(async () => {
-    const { results } = await runDataQualityChecks(prisma, { checkSujetLinksHttp: true, checkPhotosHttp: true });
+    const rapport = await runDataQualityChecks(prisma, { checkSujetLinksHttp: true, checkPhotosHttp: true });
+    printReport(rapport);
     return {
-      total: results.length,
-      rates: results.filter((r) => !r.passed).map(({ label, actual, expected }) => ({ label, actual, expected })),
+      total: rapport.results.length,
+      rates: rapport.results.filter((r) => !r.passed).map(({ key, label, actual, expected }) => ({ label, actual, expected, ...precisions(key, rapport) })),
       dureeMs: Date.now() - depart,
+      indicatif: indicatifQualite(rapport),
     };
   }, maxMs);
 }
 
 /** `check-ia-quality` */
 export async function controlerLesResumes(prisma: PrismaClient, maxMs = RESUMES_MAX_MS): Promise<BilanResumes> {
-  return borner(async () => ({ regles: (await runIAQualityChecks(prisma)).seuils }), maxMs);
+  return borner(async () => {
+    const rapport = await runIAQualityChecks(prisma);
+    printIAQualityReport(rapport);
+    return { regles: rapport.seuils, indicatif: indicatifResumes(rapport) };
+  }, maxMs);
 }
 
-/** Fin normale : contrôle la qualité, envoie le bilan, clôt la ligne. `fin` : la fin de la synchronisation elle-même. */
-export async function conclureLaNuit(prisma: PrismaClient, nuit: Nuit, fin: Date): Promise<void> {
+/**
+ * Fin normale : contrôle la qualité, envoie le bilan, clôt la ligne. Sans adresse de
+ * salon, les contrôles tournent quand même et leurs rapports restent dans les logs.
+ * `fin` : la fin de la synchronisation elle-même.
+ */
+export async function conclureLaNuit(prisma: PrismaClient, nuit: Nuit, { fin, aLaUne }: { fin: Date; aLaUne: string[] | null }): Promise<void> {
   try {
     const webhook = webhookDuBilan();
     let metadata: Prisma.InputJsonObject = { envoye: false };
-    if (webhook) {
+    if (enProduction(process.env)) {
       // L'un après l'autre : tous deux lisent la base entière.
       const qualite = await controlerLaQualite(prisma);
       const resumes = await controlerLesResumes(prisma);
-      const bilan = await composerBilan(prisma, { ...nuit, fin, qualite, resumes, erreurs: erreursJournalisees() });
-      const envoye = await envoyerDiscord(webhook, messageDuBilan(bilan));
+      const bilan = await composerBilan(prisma, { ...nuit, fin, qualite, resumes, aLaUne, erreurs: erreursJournalisees() });
+      const envoye = webhook ? await envoyerDiscord(webhook, messageDuBilan(bilan)) : false;
       metadata = { envoye, qualite: qualite as unknown as Prisma.InputJsonObject, resumes: resumes as unknown as Prisma.InputJsonObject };
     }
     if (nuit.id) await prisma.syncLog.update({ where: { id: nuit.id }, data: { statut: 'completed', completedAt: new Date(), metadata } });

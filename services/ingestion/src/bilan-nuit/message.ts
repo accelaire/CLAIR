@@ -23,15 +23,18 @@ export interface ControleRate {
   label: string;
   actual: number;
   expected: string;
+  /** Les premiers cas, et la commande qui les corrige, quand le contrôle les donne. */
+  exemples?: string[];
+  correction?: string;
 }
 
 export type BilanQualite =
-  | { total: number; rates: ControleRate[]; dureeMs: number }
+  | { total: number; rates: ControleRate[]; dureeMs: number; indicatif: string[] }
   | { erreur: string };
 
 /** `check-ia-quality` : des soupçons, à comparer à un seuil. `nombre` sous le seuil ne veut pas dire zéro erreur. */
 export type BilanResumes =
-  | { regles: Array<{ label: string; nombre: number; maximum: number }> }
+  | { regles: Array<{ label: string; nombre: number; maximum: number }>; indicatif: string[] }
   | { erreur: string };
 
 export interface BilanLobbying {
@@ -59,6 +62,8 @@ export interface DonneesBilan {
   apresSourcesMs: number | null;
   erreurs: ErreurJournalisee[];
   lobbying: BilanLobbying | null;
+  /** Intitulés des sujets à la une ; `null` si le passage n'a pas eu lieu. */
+  aLaUne: string[] | null;
   qualite: BilanQualite;
   resumes: BilanResumes;
   /** Début d'un passage précédent de la même nuit, interrompu sans prévenir. */
@@ -74,9 +79,11 @@ const COULEURS: Record<Niveau, number> = { vert: 0x22c55e, orange: 0xf59e0b, rou
 const PASTILLES: Record<Niveau, string> = { vert: '🟢', orange: '🟠', rouge: '🔴' };
 /** Limites de Discord : 1 024 caractères par champ, 6 000 pour l'encadré entier. */
 const CHAMP_MAX = 1_000;
+const ENCADRE_MAX = 5_900;
 const DETAIL_MAX = 160;
 const ETAPES_AFFICHEES = 3;
 const MISES_DE_COTE_AFFICHEES = 5;
+const EXEMPLES_AFFICHES = 5;
 
 /** La relecture des citations est hebdomadaire : au-delà, le bilan la rappelle. */
 const JOURS_AVANT_RAPPEL = 7;
@@ -165,7 +172,11 @@ export function messageDuBilan(d: DonneesBilan): MessageDiscord {
       name: 'Qualité des données',
       value: lignes([
         `${nombre(total - rates.length)} contrôles réussis sur ${nombre(total)} (${duree(dureeMs)})`,
-        ...rates.map((r) => `❌ ${detail(r.label)} : ${nombre(r.actual)} (attendu ${r.expected})`),
+        ...rates.flatMap((r) => [
+          `❌ ${detail(r.label)} : ${nombre(r.actual)} (attendu ${r.expected})${r.correction ? `, à corriger avec \`${r.correction}\`` : ''}`,
+          ...(r.exemples ?? []).slice(0, EXEMPLES_AFFICHES).map((e) => `• ${detail(e)}`),
+        ]),
+        ...d.qualite.indicatif.map((t) => `ℹ️ ${detail(t)}`),
       ]),
     });
   }
@@ -175,7 +186,10 @@ export function messageDuBilan(d: DonneesBilan): MessageDiscord {
     const vues = d.resumes.regles.filter((r) => r.nombre > 0);
     champs.push({
       name: 'Résumés IA',
-      value: vues.length === 0 ? 'Rien à signaler' : lignes(vues.map((r) => `${r.nombre > r.maximum ? '❌' : '✅'} ${detail(r.label)} : ${nombre(r.nombre)} (${r.maximum === 0 ? 'aucun toléré' : `seuil ${nombre(r.maximum)}`})`)),
+      value: lignes([
+        ...(vues.length === 0 ? ['Rien à signaler'] : vues.map((r) => `${r.nombre > r.maximum ? '❌' : '✅'} ${detail(r.label)} : ${nombre(r.nombre)} (${r.maximum === 0 ? 'aucun toléré' : `seuil ${nombre(r.maximum)}`})`)),
+        ...d.resumes.indicatif.map((t) => `ℹ️ ${detail(t)}`),
+      ]),
     });
   }
   if (d.lobbying) {
@@ -198,22 +212,33 @@ export function messageDuBilan(d: DonneesBilan): MessageDiscord {
       value: lignes(erreurs.map((e) => `${detail(e.message)}${e.detail ? ` : ${detail(e.detail)}` : ''}${e.fois > 1 ? ` (${nombre(e.fois)} fois)` : ''}`)),
     });
   }
+  if (d.aLaUne) champs.push({ name: 'À la une', value: d.aLaUne.length > 0 ? lignes(d.aLaUne.map((t) => `• ${detail(t)}`)) : 'Aucun sujet' });
   const longues = [...d.etapes].sort((a, b) => b.ms - a.ms).slice(0, ETAPES_AFFICHEES).filter((e) => e.ms >= 60_000);
   const temps = longues.map((e) => `\`${e.nom}\` ${duree(e.ms)}`);
   if (d.apresSourcesMs !== null && d.apresSourcesMs >= 60_000) temps.push(`Rattachements, statistiques et IA ${duree(d.apresSourcesMs)}`);
   if (temps.length > 0) champs.push({ name: 'Le plus long', value: lignes(temps) });
 
+  const title = `${PASTILLES[niveau]} Nuit du ${jour(d.debut)} : ${soucis.length > 0 ? soucis.join(', ') : 'tout est passé'}`;
+  const description = `Synchronisation en ${duree(d.fin.getTime() - d.debut.getTime())}, de ${heure(d.debut)} à ${heure(d.fin)}. ${pluriel(synchronisees, 'source synchronisée', 'sources synchronisées')}, ${pluriel(inchangees, 'inchangée')}.`;
   return {
     alerte: niveau === 'rouge',
-    embeds: [
-      {
-        title: `${PASTILLES[niveau]} Nuit du ${jour(d.debut)} : ${soucis.length > 0 ? soucis.join(', ') : 'tout est passé'}`,
-        description: `Synchronisation en ${duree(d.fin.getTime() - d.debut.getTime())}, de ${heure(d.debut)} à ${heure(d.fin)}. ${pluriel(synchronisees, 'source synchronisée', 'sources synchronisées')}, ${pluriel(inchangees, 'inchangée')}.`,
-        color: COULEURS[niveau],
-        fields: champs,
-      },
-    ],
+    embeds: [{ title, description, color: COULEURS[niveau], fields: tenirDans(champs, ENCADRE_MAX - title.length - description.length) }],
   };
+}
+
+type Champ = { name: string; value: string; inline?: boolean };
+
+/** Discord refuse le message entier s'il est trop long : les derniers champs, les moins urgents, cèdent leur place. */
+function tenirDans(champs: readonly Champ[], place: number): Champ[] {
+  const gardes: Champ[] = [];
+  let reste = place;
+  for (const c of champs) {
+    const taille = c.name.length + c.value.length;
+    if (taille > reste) continue;
+    gardes.push(c);
+    reste -= taille;
+  }
+  return gardes;
 }
 
 function alerte(titre: string, description: string): MessageDiscord {

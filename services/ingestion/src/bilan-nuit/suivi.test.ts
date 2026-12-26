@@ -5,8 +5,8 @@ const envoyerDiscord = vi.hoisted(() => vi.fn(async () => true));
 const runDataQualityChecks = vi.hoisted(() => vi.fn());
 const runIAQualityChecks = vi.hoisted(() => vi.fn());
 vi.mock('../utils/discord', async (original) => ({ ...(await original<object>()), envoyerDiscord }));
-vi.mock('../checks/data-quality.js', () => ({ runDataQualityChecks }));
-vi.mock('../checks/ia-quality.js', () => ({ runIAQualityChecks }));
+vi.mock('../checks/data-quality.js', () => ({ runDataQualityChecks, printReport: vi.fn() }));
+vi.mock('../checks/ia-quality.js', () => ({ runIAQualityChecks, printIAQualityReport: vi.fn() }));
 
 import { chercherUneAnomalie, composerBilan, conclureLaNuit, controlerLaQualite, nuitsDEchec, ouvrirLaNuit, signalerLEchec, surveillerLaNuit, webhookDuBilan } from './suivi';
 
@@ -61,10 +61,13 @@ const ligne = (cle: string, statut: string, debut: Date, x: Partial<Ligne> = {})
 };
 const message = (appel = 0) => (envoyerDiscord.mock.calls as unknown[][])[appel]![1] as { alerte: boolean; embeds: Array<{ title: string }> };
 
+const RAPPORT = { multiAmendment: { total: 50, correct: 50, incorrect: 0 }, sujetLiens: { deadLinks: { sampled: 40, checked: 38, dead: 0 } }, photos: null, orateursContredits: [] };
+const RAPPORT_IA = { fichesParlementaires: { total: 1_027, avecDefauts: [] }, predictionsMesure: [], referencesNonConfirmees: [], referencesLues: 2_305 };
+
 beforeEach(() => {
   envoyerDiscord.mockClear().mockResolvedValue(true);
-  runDataQualityChecks.mockReset().mockResolvedValue({ results: [{ label: 'a', actual: 0, expected: '= 0', passed: true }] });
-  runIAQualityChecks.mockReset().mockResolvedValue({ seuils: [{ label: 'b', nombre: 3, maximum: 35 }] });
+  runDataQualityChecks.mockReset().mockResolvedValue({ ...RAPPORT, results: [{ key: 'a', label: 'a', actual: 0, expected: '= 0', passed: true }] });
+  runIAQualityChecks.mockReset().mockResolvedValue({ ...RAPPORT_IA, seuils: [{ label: 'b', nombre: 3, maximum: 35 }] });
   vi.stubEnv('NODE_ENV', 'production');
   vi.stubEnv('CLAIR_NUIT_DISCORD_WEBHOOK_URL', 'https://discord.com/api/webhooks/1/x');
 });
@@ -119,7 +122,7 @@ describe('composerBilan', () => {
       ligne('clair:citations', 'completed', t('04:50'), { metadata: { sources: { crees: 12, retires: 3, misesEnAttente: 5 } } }),
       ligne('clair:garde_fou_citations', 'completed', t('04:51'), { metadata: { publiees: 4, misesDeCote: 1, reportees: 0, detail: [] } }),
     ]);
-    const b = await composerBilan(prisma, { debut: t('04:00'), fin: t('05:30'), interrompu: null, erreurs: [], qualite: { erreur: '-' }, resumes: { erreur: '-' } });
+    const b = await composerBilan(prisma, { debut: t('04:00'), fin: t('05:30'), interrompu: null, erreurs: [], qualite: { erreur: '-' }, resumes: { erreur: '-' }, aLaUne: null });
     expect(b.sources).toEqual({ synchronisees: 3, inchangees: 1, enEchec: [{ source: 'senat:fonctions', erreur: 'Table vide', nuits: 2 }] });
     expect(b.lobbying).toEqual({
       ajoutees: 7, retirees: 3, publiees: 100, aVerifier: 5, aRelire: 2, aRelireDepuis: new Date('2026-12-24T04:00:00Z'),
@@ -132,7 +135,7 @@ describe('composerBilan', () => {
 describe('conclureLaNuit', () => {
   it('envoie le bilan puis clôt la ligne', async () => {
     const { prisma, lignes } = fausseBase([ligne('clair:bilan_nuit', 'started', t('04:00'), { id: 'n' }), ligne('senat:senateurs', 'completed', t('04:01'))]);
-    await conclureLaNuit(prisma, { id: 'n', debut: t('04:00'), interrompu: null }, t('05:30'));
+    await conclureLaNuit(prisma, { id: 'n', debut: t('04:00'), interrompu: null }, { fin: t('05:30'), aLaUne: ['PLF 2027'] });
     expect(message().embeds[0]!.title).toContain('27 décembre');
     expect(lignes[0]).toMatchObject({ statut: 'completed', metadata: { envoye: true, qualite: { total: 1, rates: [] }, resumes: { regles: [{ nombre: 3 }] } } });
   });
@@ -140,10 +143,37 @@ describe('conclureLaNuit', () => {
   it('hors production, clôt la ligne sans contrôle ni message', async () => {
     vi.stubEnv('NODE_ENV', 'development');
     const { prisma, lignes } = fausseBase([ligne('clair:bilan_nuit', 'started', t('04:00'), { id: 'n' })]);
-    await conclureLaNuit(prisma, { id: 'n', debut: t('04:00'), interrompu: null }, t('05:30'));
+    await conclureLaNuit(prisma, { id: 'n', debut: t('04:00'), interrompu: null }, { fin: t('05:30'), aLaUne: ['PLF 2027'] });
     expect(lignes[0]!.statut).toBe('completed');
     expect(runDataQualityChecks).not.toHaveBeenCalled();
     expect(envoyerDiscord).not.toHaveBeenCalled();
+  });
+
+  it('en production sans adresse de salon, contrôle quand même et n’envoie rien', async () => {
+    vi.stubEnv('CLAIR_NUIT_DISCORD_WEBHOOK_URL', '');
+    const { prisma, lignes } = fausseBase([ligne('clair:bilan_nuit', 'started', t('04:00'), { id: 'n' })]);
+    await conclureLaNuit(prisma, { id: 'n', debut: t('04:00'), interrompu: null }, { fin: t('05:30'), aLaUne: null });
+    expect(runDataQualityChecks).toHaveBeenCalled();
+    expect(envoyerDiscord).not.toHaveBeenCalled();
+    expect(lignes[0]).toMatchObject({ statut: 'completed', metadata: { envoye: false, qualite: { total: 1 } } });
+  });
+
+  it('joint les cas d’un contrôle raté et les chiffres indicatifs', async () => {
+    runDataQualityChecks.mockResolvedValueOnce({
+      multiAmendment: { total: 50, correct: 47, incorrect: 3 },
+      sujetLiens: { deadLinks: { sampled: 40, checked: 38, dead: 2 } },
+      photos: { mortes: [{ statut: 404, url: 'https://exemple.fr/a.jpg' }] },
+      orateursContredits: [{ orateurPrenom: 'Anne', orateurNom: 'Durand', fichePrenom: 'Paul', ficheNom: 'Durand', interventions: 4 }],
+      results: ['photos_adresses_mortes', 'interventions_orateur_contredit', 'autre'].map((key) => ({ key, label: key, actual: 1, expected: '= 0', passed: false })),
+    });
+    expect(await controlerLaQualite({} as PrismaClient)).toMatchObject({
+      rates: [
+        { exemples: ['404 https://exemple.fr/a.jpg'] },
+        { exemples: ['Anne Durand → fiche de Paul Durand (4)'], correction: 'corriger-orateurs-an' },
+        { label: 'autre' },
+      ],
+      indicatif: ['Scrutins sur plusieurs amendements incomplets : 3 sur 50', 'Liens de sujets morts : 2 sur 38 tirés au sort'],
+    });
   });
 
   it('un contrôle qualité en panne ou muet n’empêche pas le message', async () => {
