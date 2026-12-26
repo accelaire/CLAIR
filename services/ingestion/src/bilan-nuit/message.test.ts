@@ -1,0 +1,111 @@
+import { describe, expect, it } from 'vitest';
+import { duree, lignes, messageDAnomalie, messageDEchec, messageDuBilan, niveauDuBilan, type DonneesBilan } from './message';
+
+const bilan = (x: Partial<DonneesBilan> = {}): DonneesBilan => ({
+  debut: new Date('2026-12-27T04:04:00Z'),
+  fin: new Date('2026-12-27T05:52:00Z'),
+  sources: { synchronisees: 34, inchangees: 6, enEchec: [] },
+  etapes: [
+    { nom: 'assemblee_nationale:interventions', ms: 33 * 60_000 },
+    { nom: 'clair:petitions_parcours', ms: 400 },
+  ],
+  apresSourcesMs: 20 * 60_000,
+  erreurs: [],
+  lobbying: { ajoutees: 866, retirees: 4, total: 15_880 },
+  qualite: { total: 228, rates: [], dureeMs: 300_000 },
+  interrompu: null,
+  ...x,
+});
+const enEchec = (nuits: number | null, synchronisees = 33) => ({
+  synchronisees,
+  inchangees: 6,
+  enEchec: [{ source: 'senat:fonctions', erreur: 'Table sen vide', nuits }],
+});
+const champ = (d: DonneesBilan, nom: string) => messageDuBilan(d).embeds[0]!.fields!.find((f) => f.name === nom)?.value;
+
+describe('niveauDuBilan', () => {
+  it.each<[string, Partial<DonneesBilan>, string]>([
+    ['tout est passé', {}, 'vert'],
+    ['une source en échec, première nuit', { sources: enEchec(1) }, 'orange'],
+    ['une source en échec, deuxième nuit', { sources: enEchec(2) }, 'orange'],
+    ['une source en échec, troisième nuit', { sources: enEchec(3) }, 'rouge'],
+    ['une source en échec, durée inconnue', { sources: enEchec(null) }, 'orange'],
+    ['aucune source synchronisée', { sources: enEchec(1, 0) }, 'rouge'],
+    ['une étape en erreur après les sources', { erreurs: [{ message: 'Stats', detail: null, fois: 1 }] }, 'orange'],
+    ['un contrôle raté', { qualite: { total: 228, rates: [{ label: 'x', actual: 1, expected: '= 0' }], dureeMs: 1 } }, 'rouge'],
+    ['contrôle qualité non fait', { qualite: { erreur: 'délai' } }, 'orange'],
+    ['passage interrompu', { interrompu: new Date('2026-12-27T04:00:00Z') }, 'rouge'],
+  ])('%s', (_, x, niveau) => {
+    expect(niveauDuBilan(bilan(x))).toBe(niveau);
+    expect(messageDuBilan(bilan(x)).alerte).toBe(niveau === 'rouge');
+  });
+});
+
+describe('messageDuBilan', () => {
+  it('nuit sans souci, à l’heure de Paris', () => {
+    const [encadre] = messageDuBilan(bilan()).embeds;
+    expect(encadre!.title).toBe('🟢 Nuit du 27 décembre : tout est passé');
+    expect(encadre!.description).toBe('Synchronisation en 1 h 48, de 5 h 04 à 6 h 52. 34 sources synchronisées, 6 inchangées.');
+    expect(champ(bilan(), 'Qualité des données')).toBe('228 contrôles réussis sur 228 (5 min)');
+    expect(champ(bilan(), 'Lobbying')).toBe('866 citations ajoutées, 4 retirées · 15 880 au total');
+    expect(champ(bilan(), 'Le plus long')).toBe('`assemblee_nationale:interventions` 33 min\nRattachements, statistiques et IA 20 min');
+  });
+
+  it('dit la source, la nuit et la raison d’un échec, sans le répéter dans les erreurs', () => {
+    const d = bilan({ sources: enEchec(2), erreurs: [{ message: 'Error syncing source', detail: 'Table sen vide', fois: 1 }] });
+    expect(messageDuBilan(d).embeds[0]!.title).toBe('🟠 Nuit du 27 décembre : 1 source en échec');
+    expect(champ(d, 'Sources en échec')).toBe('`senat:fonctions`, 2e nuit de suite : Table sen vide');
+    expect(champ(d, 'Erreurs journalisées')).toBeUndefined();
+  });
+
+  it('donne le détail des contrôles ratés', () => {
+    const d = bilan({ qualite: { total: 228, rates: [{ label: 'Photos mortes', actual: 1_234, expected: '= 0' }], dureeMs: 1_000 } });
+    expect(messageDuBilan(d).embeds[0]!.title).toContain('1 contrôle raté');
+    expect(champ(d, 'Qualité des données')).toContain('❌ Photos mortes : 1 234 (attendu = 0)');
+  });
+
+  it('ne laisse sortir aucun secret', () => {
+    const d = bilan({ erreurs: [{ message: 'Base', detail: 'postgresql://u:mdp@hote/db', fois: 3 }] });
+    expect(champ(d, 'Erreurs journalisées')).toBe('Base : postgresql://\\*\\*\\* (3 fois)');
+  });
+
+  it('garde les noms de fichiers entiers', () => {
+    const d = bilan({ erreurs: [{ message: 'Fichier absent', detail: '1_infos_generales.csv', fois: 1 }] });
+    expect(champ(d, 'Erreurs journalisées')).toBe('Fichier absent : 1\\_infos\\_generales.csv');
+  });
+
+  it('reste sous les limites de Discord quand tout va mal', () => {
+    const long = 'x'.repeat(5_000);
+    const d = bilan({
+      interrompu: new Date(),
+      sources: { synchronisees: 0, inchangees: 0, enEchec: Array.from({ length: 40 }, (_, i) => ({ source: `source:${i}`, erreur: long, nuits: 9 })) },
+      erreurs: Array.from({ length: 200 }, (_, i) => ({ message: `${i} ${long}`, detail: long, fois: 2 })),
+      qualite: { total: 228, rates: Array.from({ length: 228 }, () => ({ label: long, actual: 1, expected: '= 0' })), dureeMs: 1 },
+    });
+    const e = messageDuBilan(d).embeds[0]!;
+    expect(e.title.length).toBeLessThanOrEqual(256);
+    for (const f of e.fields!) expect(f.value.length).toBeLessThanOrEqual(1_024);
+    expect(e.title.length + e.description!.length + e.fields!.reduce((n, f) => n + f.name.length + f.value.length, 0)).toBeLessThanOrEqual(6_000);
+  });
+});
+
+describe('alertes', () => {
+  const midi = new Date('2027-01-01T11:00:00Z');
+  it('préviennent toutes le salon', () => {
+    for (const m of [
+      messageDEchec(midi, 'boum'),
+      messageDAnomalie({ type: 'pas_partie' }, midi),
+      messageDAnomalie({ type: 'pas_finie', debut: midi }, midi),
+      messageDAnomalie({ type: 'base_injoignable', erreur: 'x' }, midi),
+    ]) expect(m.alerte).toBe(true);
+    expect(messageDAnomalie({ type: 'pas_partie' }, midi).embeds[0]!.title).toBe("🔴 Nuit du 1er janvier : la synchronisation n'est pas partie");
+  });
+});
+
+describe('mise en forme', () => {
+  it.each([[59_000, '59 s'], [90_000, '2 min'], [3_599_000, '1 h 00'], [6_480_000, '1 h 48']])('duree(%i)', (ms, texte) => expect(duree(ms)).toBe(texte));
+  it('compte les lignes coupées', () => {
+    const texte = lignes(Array.from({ length: 30 }, () => 'y'.repeat(100)));
+    expect(texte).toMatch(/… et 21 de plus$/u);
+  });
+});

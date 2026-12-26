@@ -18,7 +18,7 @@ L'ingestion est une CLI Node.js (`services/ingestion/src/cli.ts`, bâtie sur com
 
 Railway exprime ses crons en UTC, sans changement d'heure : à Paris, ajouter une heure en hiver et deux en été. Les deux services sont construits depuis `services/ingestion/Dockerfile`, seul à installer `pdftotext`.
 
-Le passage **intraday** ne rafraîchit que ce qui change dans la journée : l'agenda du Sénat (de J-2 à J+2), les vidéos du Sénat (séances et commissions) et celles de l'Assemblée. Il recalcule aussi les membres du Gouvernement entendus en commission (`auditions_gouvernement`), quelques secondes, pour les réunions du Sénat ajoutées dans la journée. Chaque étape est isolée : un échec est journalisé et les suivantes tournent quand même. Il ne touche ni aux scrutins, ni aux amendements, ni aux dossiers, ni aux statistiques. Il se termine par un passage d'[« À la une »](/donnees/a-la-une) (presse, agenda, chaleur des sujets ; mode fantôme), qui tourne même si le rafraîchissement a échoué et ne fait jamais échouer le passage.
+Le passage **intraday** ne rafraîchit que ce qui change dans la journée : l'agenda du Sénat (de J-2 à J+2), les vidéos du Sénat (séances et commissions) et celles de l'Assemblée. Il recalcule aussi les membres du Gouvernement entendus en commission (`auditions_gouvernement`), quelques secondes, pour les réunions du Sénat ajoutées dans la journée. Chaque étape est isolée : un échec est journalisé et les suivantes tournent quand même. Il ne touche ni aux scrutins, ni aux amendements, ni aux dossiers, ni aux statistiques. Il se termine par un passage d'[« À la une »](/donnees/a-la-une) (presse, agenda, chaleur des sujets ; mode fantôme), qui tourne même si le rafraîchissement a échoué et ne fait jamais échouer le passage. Avant tout, le passage intraday vérifie dans `sync_logs` que la synchronisation de nuit est partie (à partir de 6 h UTC) et qu'elle est finie (au bout de 5 h) : sinon il prévient une seule fois sur Discord. Il prévient aussi si la base ne répond pas.
 
 ---
 
@@ -39,6 +39,7 @@ Le passage **intraday** ne rafraîchit que ce qui change dans la journée : l'ag
     H --> I[Statut des sujets]
     I --> J[Enrichissement IA]
     J --> K[Pause de 120 s, puis reconstruction<br/>du cache de la page d'accueil]
+    K --> L[Contrôle qualité et bilan de nuit<br/>sur Discord]
 `}
 />
 
@@ -138,12 +139,24 @@ Un passage d'[« À la une »](/donnees/a-la-une) (mode fantôme), avec les vote
 
 En fin de batch, la CLI attend 120 s, puis appelle `POST /api/v1/homepage/warm` (invalidation) et `GET /api/v1/homepage` (reconstruction), authentifiée par `CLAIR_INTERNAL_SECRET` ; chaque appel est borné à 120 s. Sans ce secret, l'étape est sautée. Les autres entrées du cache Redis de l'API ne sont pas invalidées : elles expirent selon leur durée de vie (voir [Limites & Cache](/guide/api-reference/authentification-et-limites)).
 
+### 7. Bilan de nuit
+
+Avec `--all` seulement, et en dernier : le site sert déjà les données du jour pendant le contrôle qualité. En production (`NODE_ENV=production`), si `CLAIR_NUIT_DISCORD_WEBHOOK_URL` est définie, le batch lance `check-quality` (liens et photos testés en HTTP compris, 45 minutes au plus), puis envoie un bilan dans un salon Discord : durée, sources synchronisées et inchangées, sources en échec avec la raison et le nombre de nuits d'affilée, contrôles ratés, citations du lobbying ajoutées et retirées, erreurs journalisées par les étapes suivantes, étapes les plus longues.
+
+| Niveau | Quand | Notification |
+| :--- | :--- | :--- |
+| 🟢 Vert | Tout est passé | Aucune |
+| 🟠 Orange | Source en échec depuis une ou deux nuits, erreur journalisée, contrôle qualité non fait | Aucune |
+| 🔴 Rouge | Contrôle qualité raté, source en échec depuis trois nuits, aucune source synchronisée, passage interrompu ou arrêté par une erreur | `@everyone` |
+
+Les adresses de base, les webhooks et les clés sont retirés des messages d'erreur avant l'envoi. Un bilan qui ne part pas est journalisé et ne fait pas échouer le batch.
+
 ---
 
 ## 🧾 Traçabilité
 
 - `source_states` : une ligne par source, avec l'URL de la ressource, le dernier `ETag`, le dernier `Last-Modified`, la date de dernière synchronisation réussie et celle de dernière vérification. S'y ajoute la ligne `clair` / `textes_sans_article` : la date de chaque page de texte de l'Assemblée servie sans article lisible.
-- `sync_logs` : une ligne par source et par passage, avec le statut (`started`, `completed`, `failed`, `skipped`), les compteurs (traités, créés, mis à jour, erreurs) et l'erreur éventuelle.
+- `sync_logs` : une ligne par source et par passage, avec le statut (`started`, `completed`, `failed`, `skipped`), les compteurs (traités, créés, mis à jour, erreurs) et l'erreur éventuelle. S'y ajoute une ligne `clair` / `bilan_nuit` par synchronisation de nuit : ouverte au départ de `smart-sync --all`, close une fois le bilan envoyé. Restée ouverte, elle signale un passage coupé.
 - `pnpm ingestion:status` affiche la fraîcheur de toutes les sources.
 
 ---
@@ -184,5 +197,6 @@ En fin de batch, la CLI attend 120 s, puis appelle `POST /api/v1/homepage/warm` 
 | `renvois-legi.ts` | Renvois au droit en vigueur dans le dispositif et l'exposé des amendements, et dans le titre des scrutins, rattachés à l'index LEGI (grammaire de `@tricoteuses/tisseuse`) |
 | `evenements.ts` | Liste curée des événements institutionnels |
 | `petitions.ts` | Pétitions citoyennes : ingestion des jeux data.gouv.fr par différence, relevés de signatures, parcours (agenda des commissions, dossiers « Pétitions », pages officielles), rattrapage des relevés depuis les archives |
+| `../bilan-nuit/` | Bilan de nuit : `suivi.ts` (suivi dans `sync_logs`, contrôle qualité, surveillance de journée), `message.ts` (contenu du message). L'envoi est dans `utils/discord.ts` |
 
 La commande `schedule` (fichier `src/scheduler.ts`) lance un planificateur `node-cron` dans le processus. Elle n'est **pas** utilisée en production, où la planification est confiée à Railway.

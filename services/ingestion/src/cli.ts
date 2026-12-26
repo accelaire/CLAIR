@@ -434,6 +434,11 @@ program
   .option('--skip-stats', 'Ne pas recalculer les stats parlementaires après le sync')
   .option('--skip-ia', 'Aucun appel à Mistral ni à Tavily : ni enrichissement IA, ni liens « contexte » des sujets')
   .action(async (options) => {
+    // Bilan de nuit : seul le passage complet est suivi. Aucune de ses étapes ne lève.
+    const { PrismaClient } = await import('@prisma/client');
+    const { ouvrirLaNuit, conclureLaNuit, signalerLEchec } = await import('./bilan-nuit/suivi.js');
+    const prisma = new PrismaClient();
+    const nuit = options.all ? await ouvrirLaNuit(prisma) : null;
     try {
       logger.info({ options }, 'Starting smart sync command');
 
@@ -473,6 +478,7 @@ program
         skipStatsCalculation: options.skipStats,
         skipIAEnrichment: options.skipIa,
       });
+      const finDeSynchro = new Date();
 
       const syncSummary = {
         duration: result.duration,
@@ -573,6 +579,9 @@ program
         console.log('\n⚠️  CLAIR_INTERNAL_SECRET non configuré — cache homepage non rechargé');
       }
 
+      // En dernier : le site a déjà ses données du jour pendant le contrôle qualité.
+      if (nuit) await conclureLaNuit(prisma, nuit, finDeSynchro);
+
       // Code de sortie : non nul UNIQUEMENT si tout a échoué.
       //
       // Le cron Railway est aujourd'hui en politique NEVER (relevé le
@@ -591,6 +600,7 @@ program
       process.exit(toutAEchoue ? 1 : 0);
     } catch (error) {
       logger.error({ error: errorMessage(error) }, 'Smart sync failed');
+      if (nuit) await signalerLEchec(prisma, nuit, errorMessage(error));
       process.exit(1);
     }
   });
@@ -2012,6 +2022,38 @@ program
   });
 
 // =============================================================================
+// COMMANDE: bilan-nuit
+// =============================================================================
+program
+  .command('bilan-nuit')
+  .description('Recomposer le bilan du dernier passage nocturne et l\'afficher (sans les erreurs journalisées, que seul le passage connaît)')
+  .option('--envoyer', 'L\'envoyer aussi dans le salon Discord (CLAIR_NUIT_DISCORD_WEBHOOK_URL), depuis n\'importe quel environnement')
+  .action(async (options: { envoyer?: boolean }) => {
+    try {
+      const { PrismaClient } = await import('@prisma/client');
+      const { composerBilan, controlerLaQualite, dernierPassage } = await import('./bilan-nuit/suivi.js');
+      const { messageDuBilan } = await import('./bilan-nuit/message.js');
+      const prisma = new PrismaClient();
+      const passage = await dernierPassage(prisma);
+      if (!passage) throw new Error('Aucun passage enregistré dans sync_logs');
+      const qualite = await controlerLaQualite(prisma);
+      const message = messageDuBilan(await composerBilan(prisma, { ...passage, interrompu: null, erreurs: [], qualite }));
+      console.log(JSON.stringify(message, null, 2));
+      if (options.envoyer) {
+        const webhook = process.env.CLAIR_NUIT_DISCORD_WEBHOOK_URL;
+        if (!webhook) throw new Error('CLAIR_NUIT_DISCORD_WEBHOOK_URL non définie');
+        const { envoyerDiscord } = await import('./utils/discord.js');
+        if (!(await envoyerDiscord(webhook, message))) throw new Error('Message refusé par Discord');
+        console.log('\n✅ Bilan envoyé');
+      }
+      process.exit(0);
+    } catch (error) {
+      logger.error({ error: errorMessage(error) }, 'bilan-nuit failed');
+      process.exit(1);
+    }
+  });
+
+// =============================================================================
 // COMMANDE: check-ia-quality
 // =============================================================================
 program
@@ -2293,6 +2335,10 @@ program
     // Chaque étape journalise son propre échec et laisse tourner la suite ;
     // À la une passe même si le rafraîchissement a échoué en entier.
     let code = 0;
+    // D'abord : une panne plus loin ne doit pas taire celle de la nuit.
+    const { PrismaClient } = await import('@prisma/client');
+    const { surveillerLaNuit } = await import('./bilan-nuit/suivi.js');
+    await surveillerLaNuit(new PrismaClient());
     try {
       const { syncIntraday } = await import('./workers/sync.js');
       const r = await syncIntraday();

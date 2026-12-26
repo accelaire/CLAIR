@@ -1,0 +1,197 @@
+// =============================================================================
+// Bilan de nuit : ce que dit le message
+// =============================================================================
+//
+// Fonctions pures. Trois niveaux :
+//  - vert : tout est passé, sans notification ;
+//  - orange : à regarder dans la journée, sans notification ;
+//  - rouge : @everyone. Contrôle qualité raté, source en échec plusieurs nuits de
+//    suite, synchronisation interrompue.
+
+import type { ErreurJournalisee } from '../utils/erreurs-journalisees';
+import { expurger, type MessageDiscord } from '../utils/discord';
+
+export interface SourceEnEchec {
+  source: string;
+  erreur: string;
+  /** Nuits d'échec d'affilée, celle-ci comprise ; `null` si le journal ne le dit pas. */
+  nuits: number | null;
+}
+
+export interface ControleRate {
+  label: string;
+  actual: number;
+  expected: string;
+}
+
+export type BilanQualite =
+  | { total: number; rates: ControleRate[]; dureeMs: number }
+  | { erreur: string };
+
+export interface DonneesBilan {
+  debut: Date;
+  fin: Date;
+  sources: { synchronisees: number; inchangees: number; enEchec: SourceEnEchec[] };
+  /** Durée de chaque source, dans n'importe quel ordre. */
+  etapes: Array<{ nom: string; ms: number }>;
+  /** Rattachements, statistiques et IA : de la dernière source à la fin. */
+  apresSourcesMs: number | null;
+  erreurs: ErreurJournalisee[];
+  lobbying: { ajoutees: number; retirees: number; total: number } | null;
+  qualite: BilanQualite;
+  /** Début d'un passage précédent de la même nuit, interrompu sans prévenir. */
+  interrompu: Date | null;
+}
+
+export type Niveau = 'vert' | 'orange' | 'rouge';
+
+/** Une source tombe souvent une nuit ou deux chez l'éditeur ; à la troisième, il faut regarder. */
+export const NUITS_AVANT_ALERTE = 3;
+
+const COULEURS: Record<Niveau, number> = { vert: 0x22c55e, orange: 0xf59e0b, rouge: 0xef4444 };
+const PASTILLES: Record<Niveau, string> = { vert: '🟢', orange: '🟠', rouge: '🔴' };
+/** Limites de Discord : 1 024 caractères par champ, 6 000 pour l'encadré entier. */
+const CHAMP_MAX = 1_000;
+const DETAIL_MAX = 160;
+const ETAPES_AFFICHEES = 3;
+
+/** Déjà dits par la liste des sources en échec. */
+const ERREURS_DEJA_DITES = new Set(['Error syncing source', 'Smart sync completed with failures', 'Smart sync failed']);
+
+const FUSEAU = 'Europe/Paris';
+const jour = (d: Date) => {
+  const texte = d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: FUSEAU });
+  return texte.startsWith('1 ') ? texte.replace('1 ', '1er ') : texte;
+};
+const heure = (d: Date) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: FUSEAU }).replace(/^0/u, '').replace(':', ' h ');
+const nombre = (n: number) => n.toLocaleString('fr-FR').replace(/[\u202f\u00a0]/gu, ' ');
+const pluriel = (n: number, un: string, plusieurs = `${un}s`) => `${nombre(n)} ${n > 1 ? plusieurs : un}`;
+
+export function duree(ms: number): string {
+  const secondes = Math.round(ms / 1_000);
+  if (secondes < 60) return `${secondes} s`;
+  const minutes = Math.round(secondes / 60);
+  if (minutes < 60) return `${minutes} min`;
+  return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`;
+}
+
+/** Un message d'erreur sur une ligne, sans secret, coupé s'il est long, où Discord ne voit pas de mise en forme. */
+function detail(texte: string): string {
+  const net = expurger(texte).replace(/\s+/gu, ' ').trim();
+  const court = net.length > DETAIL_MAX ? `${net.slice(0, DETAIL_MAX - 1)}…` : net;
+  return court.replace(/[\\`*_~|]/gu, '\\$&');
+}
+
+/** Autant de lignes que le champ en accepte, puis le compte du reste. */
+export function lignes(toutes: readonly string[]): string {
+  let texte = '';
+  for (const [i, ligne] of toutes.entries()) {
+    const reste = toutes.length - i;
+    if (texte.length + ligne.length + 1 > CHAMP_MAX - 20) return `${texte}\n… et ${reste} de plus`.trim();
+    texte += `${i > 0 ? '\n' : ''}${ligne}`;
+  }
+  return texte;
+}
+
+const erreursAMontrer = (d: DonneesBilan) => d.erreurs.filter((e) => !ERREURS_DEJA_DITES.has(e.message));
+
+export function niveauDuBilan(d: DonneesBilan): Niveau {
+  const qualiteRatee = 'rates' in d.qualite && d.qualite.rates.length > 0;
+  const sourceDurable = d.sources.enEchec.some((s) => (s.nuits ?? 1) >= NUITS_AVANT_ALERTE);
+  const rienNePasse = d.sources.enEchec.length > 0 && d.sources.synchronisees === 0;
+  if (qualiteRatee || sourceDurable || rienNePasse || d.interrompu) return 'rouge';
+  if (d.sources.enEchec.length > 0 || erreursAMontrer(d).length > 0 || 'erreur' in d.qualite) return 'orange';
+  return 'vert';
+}
+
+export function messageDuBilan(d: DonneesBilan): MessageDiscord {
+  const niveau = niveauDuBilan(d);
+  const erreurs = erreursAMontrer(d);
+  const { synchronisees, inchangees, enEchec } = d.sources;
+
+  const soucis: string[] = [];
+  if (d.interrompu) soucis.push('un passage interrompu');
+  if (enEchec.length > 0) soucis.push(`${pluriel(enEchec.length, 'source')} en échec`);
+  if ('rates' in d.qualite && d.qualite.rates.length > 0) soucis.push(pluriel(d.qualite.rates.length, 'contrôle raté', 'contrôles ratés'));
+  if ('erreur' in d.qualite) soucis.push('contrôle qualité non fait');
+  if (soucis.length === 0 && erreurs.length > 0) soucis.push(pluriel(erreurs.length, 'erreur journalisée', 'erreurs journalisées'));
+
+  const champs: Array<{ name: string; value: string; inline?: boolean }> = [];
+  if (d.interrompu) {
+    champs.push({ name: 'Passage interrompu', value: `Celui de ${heure(d.interrompu)} s'est arrêté sans prévenir. Railway a relancé la synchronisation.` });
+  }
+  if (enEchec.length > 0) {
+    champs.push({
+      name: 'Sources en échec',
+      value: lignes(enEchec.map((s) => `\`${s.source}\`${s.nuits && s.nuits > 1 ? `, ${s.nuits}e nuit de suite` : ''} : ${detail(s.erreur)}`)),
+    });
+  }
+  if ('erreur' in d.qualite) {
+    champs.push({ name: 'Qualité des données', value: `Contrôle non fait : ${detail(d.qualite.erreur)}` });
+  } else {
+    const { total, rates, dureeMs } = d.qualite;
+    champs.push({
+      name: 'Qualité des données',
+      value: lignes([
+        `${nombre(total - rates.length)} contrôles réussis sur ${nombre(total)} (${duree(dureeMs)})`,
+        ...rates.map((r) => `❌ ${detail(r.label)} : ${nombre(r.actual)} (attendu ${r.expected})`),
+      ]),
+    });
+  }
+  if (d.lobbying) {
+    const { ajoutees, retirees, total } = d.lobbying;
+    champs.push({
+      name: 'Lobbying',
+      value: `${pluriel(ajoutees, 'citation ajoutée', 'citations ajoutées')}, ${pluriel(retirees, 'retirée')} · ${nombre(total)} au total`,
+    });
+  }
+  if (erreurs.length > 0) {
+    champs.push({
+      name: 'Erreurs journalisées',
+      value: lignes(erreurs.map((e) => `${detail(e.message)}${e.detail ? ` : ${detail(e.detail)}` : ''}${e.fois > 1 ? ` (${nombre(e.fois)} fois)` : ''}`)),
+    });
+  }
+  const longues = [...d.etapes].sort((a, b) => b.ms - a.ms).slice(0, ETAPES_AFFICHEES).filter((e) => e.ms >= 60_000);
+  const temps = longues.map((e) => `\`${e.nom}\` ${duree(e.ms)}`);
+  if (d.apresSourcesMs !== null && d.apresSourcesMs >= 60_000) temps.push(`Rattachements, statistiques et IA ${duree(d.apresSourcesMs)}`);
+  if (temps.length > 0) champs.push({ name: 'Le plus long', value: lignes(temps) });
+
+  return {
+    alerte: niveau === 'rouge',
+    embeds: [
+      {
+        title: `${PASTILLES[niveau]} Nuit du ${jour(d.debut)} : ${soucis.length > 0 ? soucis.join(', ') : 'tout est passé'}`,
+        description: `Synchronisation en ${duree(d.fin.getTime() - d.debut.getTime())}, de ${heure(d.debut)} à ${heure(d.fin)}. ${pluriel(synchronisees, 'source synchronisée', 'sources synchronisées')}, ${pluriel(inchangees, 'inchangée')}.`,
+        color: COULEURS[niveau],
+        fields: champs,
+      },
+    ],
+  };
+}
+
+function alerte(titre: string, description: string): MessageDiscord {
+  return { alerte: true, embeds: [{ title: `🔴 ${titre}`, description, color: COULEURS.rouge }] };
+}
+
+export function messageDEchec(debut: Date, erreur: string): MessageDiscord {
+  return alerte(
+    `Nuit du ${jour(debut)} : la synchronisation s'est arrêtée`,
+    `Partie à ${heure(debut)}, elle a échoué : ${detail(erreur)}\nRailway la relance de lui-même.`,
+  );
+}
+
+export type Anomalie = { type: 'pas_partie' } | { type: 'pas_finie'; debut: Date } | { type: 'base_injoignable'; erreur: string };
+
+export function messageDAnomalie(anomalie: Anomalie, maintenant: Date): MessageDiscord {
+  switch (anomalie.type) {
+    case 'pas_partie':
+      return alerte(`Nuit du ${jour(maintenant)} : la synchronisation n'est pas partie`, `Aucun passage n'est enregistré à ${heure(maintenant)}. Regarder le service « Ingestion nightly » sur Railway.`);
+    case 'pas_finie':
+      return alerte(
+        `Nuit du ${jour(anomalie.debut)} : la synchronisation n'est pas finie`,
+        `Partie à ${heure(anomalie.debut)}, elle n'a toujours pas rendu son bilan à ${heure(maintenant)}. Elle tourne encore ou a été coupée : regarder le service « Ingestion nightly » sur Railway.`,
+      );
+    case 'base_injoignable':
+      return alerte('La base de données ne répond pas', `Constaté à ${heure(maintenant)} : ${detail(anomalie.erreur)}`);
+  }
+}
