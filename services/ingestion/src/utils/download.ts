@@ -28,7 +28,7 @@ import axios from 'axios';
 
 import { logger } from './logger.js';
 import { errorMessage, httpStatus } from './errors.js';
-import { fraicheur, urlAJourAN, urlSansCacheAN, versionContredite, type EnTetesFraicheur } from './cdn-an.js';
+import { cacheSertLaVersion, fraicheur, urlAJourAN, urlSansCacheAN, versionContredite, type EnTetesFraicheur } from './cdn-an.js';
 
 export interface DownloadOptions {
   /**
@@ -52,6 +52,18 @@ export interface DownloadOptions {
   backoffMs?: number;
   userAgent?: string;
   accept?: string;
+  /** Reprises après coupure, au-delà des tentatives. Défaut : 60. */
+  reprisesMax?: number;
+  /**
+   * Version de la partie déjà présente à `destPath`, tenue à jour au fil du
+   * téléchargement. Passée à l'appel suivant, elle lui fait reprendre ce qu'un
+   * appel échoué a reçu (utils/archives-an.ts).
+   */
+  partie?: PartieRecue;
+}
+
+export interface PartieRecue {
+  version: EnTetesFraicheur | null;
 }
 
 export interface DownloadResult {
@@ -95,6 +107,7 @@ const DEFAULTS = {
   backoffMs: 30_000,
   userAgent: 'CLAIR-Bot/1.0 (https://github.com/clair)',
   accept: 'application/zip, application/octet-stream',
+  reprisesMax: REPRISES_MAX,
 };
 
 /** Espace libre sur le système de fichiers contenant `p`, en octets. */
@@ -167,16 +180,28 @@ export async function downloadWithRetry(
   let lastDiagnostic = '';
   // Version de la partie déjà reçue : une reprise ne colle jamais deux
   // versions de l'archive bout à bout (`If-Range` sur son ETag).
-  let versionPartielle: EnTetesFraicheur | null = null;
+  const partie: PartieRecue = options.partie ?? { version: null };
   let reprises = 0;
+
+  // Après une coupure à l'origine, le cache a pu recevoir la version du jour.
+  // Il faut alors y finir : à l'origine, une plage au milieu du fichier ne
+  // reçoit rien, parce que le cache relit l'archive depuis son début avant de
+  // servir la suite, et se fait couper avant d'y arriver. Mesuré le 25 décembre
+  // 2026 à 60 Mo du début : 0 octet par l'origine, 2,3 Mo/s par le cache.
+  const revenirAuCache = async () => {
+    if (!cible.origine || !cible.version || !(await cacheSertLaVersion(url, cible.version))) return;
+    logger.info({ url, version: cible.version }, "Le cache du portail AN sert maintenant la version de l'origine : suite depuis le cache");
+    cible = { url, origine: false, version: cible.version };
+    timeoutMs = opts.timeoutMs;
+  };
 
   for (let attempt = 1; attempt <= opts.maxAttempts; attempt++) {
     const attemptStart = Date.now();
     let expected: number | null = null;
     let received = 0;
 
-    const dejaRecus = versionPartielle?.etag ? await tailleDe(destPath) : 0;
-    const reprise = dejaRecus > 0 && !(cible.version && versionContredite(versionPartielle!, cible.version));
+    const dejaRecus = partie.version?.etag ? await tailleDe(destPath) : 0;
+    const reprise = dejaRecus > 0 && !(cible.version && versionContredite(partie.version!, cible.version));
 
     try {
       const response = await axios({
@@ -187,7 +212,7 @@ export async function downloadWithRetry(
         headers: {
           'User-Agent': opts.userAgent,
           Accept: opts.accept,
-          ...(reprise ? { Range: `bytes=${dejaRecus}-`, 'If-Range': versionPartielle!.etag! } : {}),
+          ...(reprise ? { Range: `bytes=${dejaRecus}-`, 'If-Range': partie.version!.etag! } : {}),
         },
       });
 
@@ -205,8 +230,8 @@ export async function downloadWithRetry(
         );
         cible = { url: urlSansCacheAN(url), origine: true, version: cible.version };
         timeoutMs = Math.max(opts.timeoutMs, TIMEOUT_ORIGINE_AN_MS);
-        // Tentative non comptée : rien n'a échoué. Une seule fois, puisque
-        // `cible.origine` est désormais vrai.
+        // Tentative non comptée : rien n'a échoué. On ne revient au cache
+        // qu'après une coupure, qui consomme une reprise ou une tentative.
         attempt--;
         continue;
       }
@@ -218,7 +243,7 @@ export async function downloadWithRetry(
       if (response.status === 206 && !ajout) {
         // Plage incohérente : on repart de zéro plutôt que de reprendre en boucle.
         response.data.destroy();
-        versionPartielle = null;
+        partie.version = null;
         await fs.promises.rm(destPath, { force: true });
         throw new Error(`reprise refusée : Content-Range ${String(response.headers['content-range'])} pour ${dejaRecus} octets reçus`);
       }
@@ -226,7 +251,7 @@ export async function downloadWithRetry(
       expected = ajout
         ? plage!.total
         : Number.isFinite(declared) && declared > 0 ? declared : null;
-      versionPartielle = fraicheur(response.headers);
+      partie.version = fraicheur(response.headers);
 
       const writer = createWriteStream(destPath, { flags: ajout ? 'a' : 'w' });
       await pipeline(response.data, writer);
@@ -267,6 +292,15 @@ export async function downloadWithRetry(
       };
       lastDiagnostic = JSON.stringify(diagnostic);
 
+      // Plage au-delà de la fin : la partie gardée ne correspond à rien. On
+      // repart de zéro, une tentative consommée.
+      if (httpStatus(error) === 416 && reprise && attempt < opts.maxAttempts) {
+        logger.warn(diagnostic, 'Reprise hors du fichier : téléchargement repris depuis le début');
+        partie.version = null;
+        await fs.promises.rm(destPath, { force: true });
+        continue;
+      }
+
       // On relance TOUJOURS l'erreur d'origine, jamais une Error enveloppée :
       // des appelants s'appuient sur `httpStatus(error)` pour décider quoi
       // faire — scrutins-client bascule sur un autre nom d'archive quand il
@@ -278,12 +312,13 @@ export async function downloadWithRetry(
 
       // Une partie de l'archive est reçue, sur une version identifiée : on
       // reprend là où on s'est arrêté, sans consommer de tentative.
-      const enReprise = received > 0 && !!versionPartielle?.etag;
-      if (enReprise && reprises < REPRISES_MAX) {
+      const enReprise = received > 0 && !!partie.version?.etag;
+      if (enReprise && reprises < opts.reprisesMax) {
         reprises++;
         logger.warn({ ...diagnostic, reprise: reprises }, 'Download cut, resuming');
         attempt--;
         await sleep(Math.min(ATTENTE_REPRISE_MS, opts.backoffMs));
+        await revenirAuCache();
         continue;
       }
 
@@ -295,6 +330,7 @@ export async function downloadWithRetry(
       const wait = opts.backoffMs * 2 ** (attempt - 1);
       logger.warn({ ...diagnostic, retryInMs: wait }, 'Download failed, retrying');
       await sleep(wait);
+      await revenirAuCache();
     }
   }
 

@@ -16,7 +16,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { logger } from '../../utils/logger';
 import { errorMessage } from '../../utils/errors';
-import { downloadWithRetry } from '../../utils/download';
+import { telechargerArchiveAN } from '../../utils/archives-an';
 import { parseCompteRendu, type SeanceSyceron } from './syceron-parser';
 
 const BASE_URL = 'https://data.assemblee-nationale.fr/static/openData/repository';
@@ -24,9 +24,10 @@ const BASE_URL = 'https://data.assemblee-nationale.fr/static/openData/repository
 // Dernière archive décompressée par ce processus, par législature.
 //
 // Le batch de nuit lit l'archive trois fois : la moisson, la seconde lecture
-// et le rattachement aux scrutins. Chaque lecture la retélécharge, pour voir
-// une version publiée entre-temps, mais l'origine du portail coupe souvent :
-// le 2026-10-12, le rattachement est tombé sur trois échecs dix-sept minutes
+// et le rattachement aux scrutins. Chaque lecture demande la version publiée,
+// et ne retélécharge que si elle a changé (utils/archives-an.ts). Ce
+// téléchargement-là peut échouer, l'origine du portail coupe souvent : le
+// 2026-10-12, le rattachement est tombé sur trois échecs dix-sept minutes
 // après une moisson réussie, et les séances relues cette nuit-là sont restées
 // sans lien vers leurs scrutins. Faute de mieux, on relit la dernière archive
 // obtenue : celle-là même dont viennent les débats en base.
@@ -145,7 +146,7 @@ export class SyceronClient {
     try {
       const zip = path.join(temp, 'syceron.zip');
       logger.info({ url: this.url }, 'Téléchargement de l’archive des comptes rendus...');
-      await downloadWithRetry(this.url, zip);
+      await telechargerArchiveAN(this.url, zip);
 
       const extrait = path.join(temp, 'extrait');
       await fs.promises.mkdir(extrait, { recursive: true });
