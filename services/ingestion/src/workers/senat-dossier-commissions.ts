@@ -23,11 +23,20 @@
 // =============================================================================
 
 import { PrismaClient } from '@prisma/client';
+import pLimit from 'p-limit';
 import { SenatDossierCommissionsClient } from '../sources/senat/dossier-commissions-client';
 import { logger } from '../utils/logger';
 import { errorMessage } from '../utils/errors';
 
 const prisma = new PrismaClient();
+
+/**
+ * Pages lues en même temps. Chacune garde sa pause de 400 ms (cf.
+ * SenatDossierCommissionsClient), qui faisait l'essentiel des 9 min de cette
+ * étape. Mesuré le 25/12/2026 sur 90 pages : même temps de réponse (0,15 s)
+ * qu'une par une, aucun refus.
+ */
+export const PAGES_SIMULTANEES = 3;
 
 export interface SenatDossierCommissionsResult {
   dossiersScanned: number;
@@ -43,8 +52,8 @@ export interface SenatDossierCommissionsOptions {
   limit?: number;
   /**
    * Retraiter les dossiers qui ont déjà au moins un lien. Par défaut on les
-   * saute : sur ~10 000 pages à 400 ms, un run complet coûte plus d'une heure,
-   * et une saisine ne change plus une fois la lecture engagée.
+   * saute : un run complet lit ~10 000 pages, une demi-heure environ, et une
+   * saisine ne change plus une fois la lecture engagée.
    */
   force?: boolean;
   /**
@@ -102,17 +111,15 @@ export async function syncSenatDossierCommissions(
 
   const client = new SenatDossierCommissionsClient();
 
-  for (const dossier of dossiers) {
-    result.dossiersScanned++;
-
+  const lireDossier = async (dossier: (typeof dossiers)[number]): Promise<void> => {
     try {
       const saisines = await client.fetchSaisines(dossier.urlSenat!);
 
       if (saisines === null) {
         result.pagesUnreachable++;
-        continue;
+        return;
       }
-      if (saisines.length === 0) continue;
+      if (saisines.length === 0) return;
 
       result.dossiersWithSaisine++;
 
@@ -146,12 +153,17 @@ export async function syncSenatDossierCommissions(
         'Failed to scrape dossier commissions'
       );
       result.pagesUnreachable++;
+    } finally {
+      result.dossiersScanned++;
+      if (result.dossiersScanned % 250 === 0) {
+        logger.info(result, 'Sénat dossier commissions progress');
+      }
     }
+  };
 
-    if (result.dossiersScanned % 250 === 0) {
-      logger.info(result, 'Sénat dossier commissions progress');
-    }
-  }
+  // La file garde l'ordre de la requête : les plus récents partent d'abord.
+  const file = pLimit(PAGES_SIMULTANEES);
+  await Promise.all(dossiers.map((dossier) => file(() => lireDossier(dossier))));
 
   logger.info(result, 'Sénat dossier commissions sync completed');
   return result;

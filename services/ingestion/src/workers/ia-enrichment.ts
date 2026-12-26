@@ -29,10 +29,15 @@ import {
 import { articleKeyFromArticleVise } from '../sources/assemblee-nationale/textes-client.js';
 import { logger } from '../utils/logger.js';
 import { errorMessage } from '../utils/errors.js';
-import { groupeDuVote, ordrePeriode } from '../utils/groupe-epoque.js';
+import { groupeDuVote } from '../utils/groupe-epoque.js';
 import { voteSurLEnsemble } from '../utils/vote-ensemble.js';
 import { parcoursDossier } from '../sources/assemblee-nationale/dossiers-client.js';
 import { dossierANClosAvant } from '../utils/legislatures-dossier.js';
+import {
+  choisirAmendementsParDossier,
+  choisirAmendementsParGroupe,
+  lireTextesAmendements,
+} from './amendements-des-prompts.js';
 
 const prisma = new PrismaClient();
 
@@ -47,26 +52,6 @@ const MOTION_CENSURE = /motion de censure/i;
 
 /** Groupe d'époque d'un vote : attend les alias `v` (votes) et `s` (scrutins), expose `gp`. */
 const GROUPE_DU_VOTE = groupeDuVote('v', 's');
-
-/** Groupe d'époque de l'auteur d'un amendement (alias `a`), à son dépôt. Expose `gp`. */
-const GROUPE_DE_L_AMENDEMENT = Prisma.sql`
-  JOIN LATERAL (
-    SELECT m.groupe_id
-    FROM mandats_parlementaires m
-    WHERE m.personne_id = a.parlementaire_id
-      AND m.chambre = a.chambre
-      AND m.groupe_id IS NOT NULL
-      AND (
-        (a.chambre = 'assemblee' AND a.legislature IS NOT NULL AND m.legislature = a.legislature)
-        OR (a.chambre = 'senat' AND a.date_depot IS NOT NULL
-            AND m.date_debut <= a.date_depot AND (m.date_fin IS NULL OR m.date_fin >= a.date_depot))
-      )
-    -- AN : la période du dépôt (cf. ordrePeriode) ; sans date de dépôt, la plus ancienne.
-    ORDER BY ${ordrePeriode(Prisma.raw('m'), Prisma.raw('a.date_depot'))}, m.id
-    LIMIT 1
-  ) groupe_epoque ON TRUE
-  JOIN groupes_politiques gp ON gp.id = groupe_epoque.groupe_id
-`;
 
 // =============================================================================
 // RATTACHEMENT D'UN SCRUTIN AU TEXTE DE SON ARTICLE
@@ -539,6 +524,7 @@ export async function enrichDossiersIA(options: EnrichmentOptions = {}): Promise
   // donc pas de dépassement malgré la parallélisation).
   let budget = limit ?? Infinity;
   let offset = 0;
+  const amendementsParDossier = await choisirAmendementsParDossier(prisma);
 
   while (budget > 0) {
     const dossiers = await prisma.dossierLegislatif.findMany({
@@ -665,12 +651,7 @@ export async function enrichDossiersIA(options: EnrichmentOptions = {}): Promise
           }
 
           // Amendements clés : adoptés en priorité, puis rejetés, avec exposé sommaire
-          const amendementsClefs = await prisma.amendement.findMany({
-            where: { dossierId: dossier.id, exposeSommaire: { not: null } },
-            select: { numero: true, exposeSommaire: true, auteurLibelle: true, sort: true },
-            orderBy: [{ sort: 'asc' }, { dateDepot: 'desc' }, { id: 'asc' }],
-            take: 8,
-          });
+          const amendementsClefs = amendementsParDossier.get(dossier.id) ?? [];
 
           // Articles de la Constitution cités par les titres des votes du
           // prompt (votes clés et motions de censure), expliqués au modèle.
@@ -750,6 +731,7 @@ export async function enrichDossiersIA(options: EnrichmentOptions = {}): Promise
           }));
 
           const chambre = dossier.uid.startsWith('SENAT') ? 'senat' : 'assemblee';
+          const textes = await lireTextesAmendements(prisma, amendementsClefs.map((a) => a.id));
           const userPrompt = buildDossierResumePrompt({
             titre: dossier.titre,
             titreCourt: dossier.titreCourt,
@@ -768,10 +750,7 @@ export async function enrichDossiersIA(options: EnrichmentOptions = {}): Promise
               sort: va.sort,
               groupes: toGroupeArray(va.groupes),
             })),
-            amendementsClefs: amendementsClefs.map(a => ({
-              numero: a.numero, exposeSommaire: a.exposeSommaire,
-              auteurLibelle: a.auteurLibelle, sort: a.sort,
-            })),
+            amendementsClefs: amendementsClefs.flatMap((a) => textes.get(a.id) ?? []),
             articlesConstitution,
           });
 
@@ -1172,6 +1151,7 @@ export async function enrichSujetGroupeAmendements(options: EnrichmentOptions = 
   // donc pas de dépassement malgré la parallélisation).
   let budget = limit ?? Infinity;
   let offset = 0;
+  const groupesParSujet = await choisirAmendementsParGroupe(prisma);
 
   while (budget > 0) {
     const sujets = await prisma.sujet.findMany({
@@ -1191,73 +1171,14 @@ export async function enrichSujetGroupeAmendements(options: EnrichmentOptions = 
     const tasks = sujets.map(sujet =>
       limiter(async () => {
         try {
-          const amendements = await prisma.$queryRaw<Array<{
-            groupe_nom: string;
-            groupe_slug: string;
-            groupe_chambre: string;
-            numero: string;
-            expose_sommaire: string | null;
-            sort: string | null;
-          }>>`
-            SELECT
-              gp.nom as groupe_nom,
-              gp.slug as groupe_slug,
-              gp.chambre as groupe_chambre,
-              a.numero,
-              a.expose_sommaire,
-              a.sort
-            FROM amendements a
-            JOIN dossiers_legislatifs dl ON a.dossier_id = dl.id
-            ${GROUPE_DE_L_AMENDEMENT}
-            WHERE dl.sujet_id = ${sujet.id}
-              AND a.expose_sommaire IS NOT NULL
-              AND a.expose_sommaire != ''
-            -- a.id départage : les 8 premiers amendements de chaque groupe
-            -- alimentent le prompt et le hash, deux dépôts du même jour qui
-            -- permutent suffiraient à régénérer la description.
-            ORDER BY gp.slug, gp.chambre, a.date_depot DESC NULLS LAST, a.id
-          `;
-
-          if (amendements.length === 0) {
-            result.skipped++;
-            return;
-          }
-
-          const groupeMap = new Map<string, {
-            nom: string;
-            slug: string;
-            chambre: string;
-            amendements: Array<{ numero: string; exposeSommaire: string; sort: string | null }>;
-          }>();
-
-          for (const a of amendements) {
-            const key = `${a.groupe_slug}-${a.groupe_chambre}`;
-            if (!groupeMap.has(key)) {
-              groupeMap.set(key, {
-                nom: a.groupe_nom,
-                slug: a.groupe_slug,
-                chambre: a.groupe_chambre,
-                amendements: [],
-              });
-            }
-            const group = groupeMap.get(key)!;
-            if (group.amendements.length < 8) {
-              group.amendements.push({
-                numero: a.numero,
-                exposeSommaire: a.expose_sommaire!,
-                sort: a.sort,
-              });
-            }
-          }
-
-          const groupes = [...groupeMap.values()].filter(g => g.amendements.length > 0);
+          const groupes = groupesParSujet.get(sujet.id) ?? [];
           if (groupes.length === 0) {
             result.skipped++;
             return;
           }
 
           const hashParts = groupes.map(g =>
-            `${g.slug}-${g.chambre}:${g.amendements.map(a => a.numero).join(',')}`
+            `${g.slug}-${g.chambre}:${g.numeros.join(',')}`
           );
           const contentHash = computeContentHash(sujet.id, ...hashParts);
 
@@ -1275,9 +1196,15 @@ export async function enrichSujetGroupeAmendements(options: EnrichmentOptions = 
             return;
           }
 
+          const textes = await lireTextesAmendements(prisma, groupes.flatMap((g) => g.ids));
           const userPrompt = buildGroupeAmendementPrompt({
             sujetLabel: sujet.label,
-            groupes,
+            groupes: groupes.map((g) => ({
+              nom: g.nom,
+              slug: g.slug,
+              chambre: g.chambre,
+              amendements: g.ids.flatMap((id) => textes.get(id) ?? []),
+            })),
           });
 
           const response = await mistral.complete(SYSTEM_PROMPT_SUJET_GROUPES, userPrompt, { maxTokens: 1500 });

@@ -80,6 +80,7 @@ import {
 import { ajouterIdentifiantsConserves, ficheDeLAutreChambre, rattacherDeputeElu } from './changement-chambre';
 import { cloreOrganesANHorsMandat, cloturerDeputesSortants } from './mandats-an-sortants';
 import { ecrireVotesDuScrutin } from './ecriture-votes';
+import { prechargerArchiveAN } from '../utils/archives-an';
 import { alignerLiens, differencier, tranches } from '../utils/synchro-differentielle';
 import { syncLobbyistes } from './registre-lobbying';
 import { dossiersDuJourDeVote, type ScrutinSansDossier } from '../utils/dossier-du-jour-de-vote';
@@ -3728,6 +3729,27 @@ export interface SmartSyncResult {
 }
 
 /**
+ * Sources dont l'archive se fait attendre certaines nuits : jusqu'à 54 min pour
+ * les débats (20 décembre 2026) et 8 min pour les questions écrites, quand le
+ * cache du portail AN garde la version de la veille. Leur étape vient dix à
+ * vingt minutes après le début du batch : autant de temps gagné à les
+ * télécharger en fond, sans changer l'ordre des étapes.
+ */
+const SOURCES_A_PRECHARGER = ['assemblee_nationale:interventions', 'assemblee_nationale:questions'];
+
+/** Lance en fond les archives lentes qui ont changé. Ne lève jamais : l'étape les téléchargerait. */
+export async function prechargerArchivesLentes(sources: readonly string[], force: boolean): Promise<void> {
+  for (const sourceKey of SOURCES_A_PRECHARGER) {
+    if (!sources.includes(sourceKey)) continue;
+    try {
+      if (force || (await checkSourceFreshness(sourceKey)).hasChanged) prechargerArchiveAN(SOURCES[sourceKey]!.url);
+    } catch (error) {
+      logger.warn({ sourceKey, error: errorMessage(error) }, 'Téléchargement en fond non lancé');
+    }
+  }
+}
+
+/**
  * Smart sync - Vérifie la fraîcheur des sources avant de synchroniser
  * Ne télécharge que les sources qui ont changé depuis le dernier sync
  */
@@ -3913,6 +3935,8 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
       ...(options.includePetitions ? ['datagouv:petitions_an', 'datagouv:petitions_senat', 'clair:petitions_parcours', 'clair:petitions_textes'] : []),
     ];
   }
+
+  await prechargerArchivesLentes(sourcesToCheck, options.force ?? false);
 
   for (const sourceKey of sourcesToCheck) {
     results.sourcesChecked.push(sourceKey);
@@ -4636,12 +4660,17 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
   // des saisines du Sénat traîne déjà — 5 995 pages par nuit pour zéro trouvaille.
   const hasReunionsChanged = results.sourcesChanged.some((s) => s.includes('reunions'));
   if (hasReunionsChanged) {
+    // Les deux étapes cherchent dans les mêmes PDF : chacun n'est lu qu'une fois.
+    // Tous sont rouverts chaque nuit dans la fenêtre, exprès : le site ne dit pas
+    // quand un compte rendu est republié (ni ETag ni Last-Modified).
+    const { ComptesRendusCommissionClient } = await import('../sources/assemblee-nationale/comptes-rendus-commission-client.js');
+    const client = new ComptesRendusCommissionClient({ garderTextes: true });
     try {
       const depuis = new Date();
       depuis.setDate(depuis.getDate() - FENETRE_COMPTES_RENDUS_COMMISSION_JOURS);
       logger.info({ depuis }, 'Ingestion des débats de commission AN...');
       const { syncInterventionsCommission } = await import('./interventions-commission.js');
-      const commissionResult = await syncInterventionsCommission({ depuis });
+      const commissionResult = await syncInterventionsCommission({ depuis, client });
       logger.info(commissionResult, 'Ingestion des débats de commission AN terminée');
     } catch (error) {
       logger.error(
@@ -4661,7 +4690,7 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
       depuis.setDate(depuis.getDate() - FENETRE_COMPTES_RENDUS_COMMISSION_JOURS);
       logger.info({ depuis }, 'Ingestion des avis de commission...');
       const { syncAvisCommission } = await import('./avis-commission.js');
-      const avisResult = await syncAvisCommission({ depuis });
+      const avisResult = await syncAvisCommission({ depuis, client });
       logger.info(avisResult, 'Ingestion des avis de commission terminée');
     } catch (error) {
       logger.error(
@@ -4892,9 +4921,9 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
   }
 
   // Le texte des articles des nouvelles versions de textes AN. Une version déjà
-  // ingérée est sautée sans requête : elle ne bouge plus une fois publiée. Ne
-  // repartent chaque nuit que les textes que la source ne sert pas ou dont le
-  // gabarit n'est pas couvert (budgets), ~70 requêtes espacées, ~100 s.
+  // ingérée est sautée sans requête : elle ne bouge plus une fois publiée. Les
+  // textes sans article (non servis, ou au gabarit non couvert des budgets) sont
+  // redemandés chaque nuit, mais téléchargés seulement si l'AN les a modifiés.
   // Placé après le rattachement aux dossiers, dont il recopie le `dossier_id`,
   // et avant l'IA, qui met l'article dans le prompt des scrutins.
   if (hasAmendementsChanged) {
@@ -4906,6 +4935,7 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
         articlesEcrits: textesResult.articlesEcrits,
         textesNonServis: textesResult.textesNonServis,
         textesGabaritInconnu: textesResult.textesGabaritInconnu,
+        pagesInchangees: textesResult.pagesInchangees,
       }, 'Textes-articles sync completed');
     } catch (error) {
       logger.error({ error: errorMessage(error) }, 'Textes-articles sync failed (non-blocking)');
@@ -7300,32 +7330,47 @@ export async function linkAmendementsToDossiers(): Promise<{ linked: number }> {
 export async function linkAmendementsToDossiersByTexteRef(): Promise<{ linked: number; corriges: number }> {
   logger.info('Linking amendements to dossiers by texte_ref...');
 
-  const [{ corriges }] = await prisma.$queryRaw<[{ corriges: bigint }]>`
-    WITH ${CTE_TEXTE_DU_DOSSIER}
-    SELECT count(*) AS corriges
-    FROM amendements a
-    JOIN texte_du_dossier t ON t.texte_ref = a.texte_ref
-    WHERE a.chambre = 'assemblee'
-      AND a.dossier_id IS NOT NULL
-      AND a.dossier_id <> t.dossier_id
+  // Les écarts d'abord, par texte : une seule lecture des dossiers et des
+  // amendements, là où compter puis réécrire refaisait deux fois la jointure.
+  // Une nuit ordinaire n'en trouve aucun et n'écrit rien.
+  const ecarts = await prisma.$queryRaw<Array<{ texte_ref: string; voulu: string; corriges: bigint }>>`
+    WITH ${CTE_TEXTE_DU_DOSSIER},
+    ranges AS MATERIALIZED (
+      SELECT texte_ref, dossier_id, count(*) AS n
+      FROM amendements
+      WHERE chambre = 'assemblee' AND texte_ref IS NOT NULL
+      GROUP BY texte_ref, dossier_id
+    )
+    SELECT t.texte_ref,
+           t.dossier_id AS voulu,
+           COALESCE(sum(r.n) FILTER (WHERE r.dossier_id IS NOT NULL), 0)::bigint AS corriges
+    FROM ranges r
+    JOIN texte_du_dossier t ON t.texte_ref = r.texte_ref
+    WHERE r.dossier_id IS DISTINCT FROM t.dossier_id
+    GROUP BY t.texte_ref, t.dossier_id
+    ORDER BY t.texte_ref
   `;
-  const convergesAN = await prisma.$executeRaw`
-    WITH ${CTE_TEXTE_DU_DOSSIER}
-    UPDATE amendements a
-    SET dossier_id = t.dossier_id
-    FROM texte_du_dossier t
-    WHERE t.texte_ref = a.texte_ref
-      AND a.chambre = 'assemblee'
-      AND a.dossier_id IS DISTINCT FROM t.dossier_id
-  `;
-  if (Number(corriges) > 0) {
-    logger.warn({ corriges: Number(corriges) }, 'Amendements AN rattachés à un autre dossier que celui de leur texte : corrigés');
+  const corriges = ecarts.reduce((n, e) => n + Number(e.corriges), 0);
+  let convergesAN = 0;
+  // Un texte par instruction : des écritures courtes. Si l'une échoue, les
+  // précédentes restent acquises et la nuit suivante reprend les autres.
+  for (const e of ecarts) {
+    convergesAN += await prisma.$executeRaw`
+      UPDATE amendements
+      SET dossier_id = ${e.voulu}
+      WHERE chambre = 'assemblee'
+        AND texte_ref = ${e.texte_ref}
+        AND dossier_id IS DISTINCT FROM ${e.voulu}
+    `;
+  }
+  if (corriges > 0) {
+    logger.warn({ corriges }, 'Amendements AN rattachés à un autre dossier que celui de leur texte : corrigés');
   }
 
   const senat = await rattacherAmendementsSenatAuDossierDuTexte();
 
   const linked = convergesAN + senat.poses + senat.corriges + senat.retires;
-  const corrigesTotal = Number(corriges) + senat.corriges + senat.retires;
+  const corrigesTotal = corriges + senat.corriges + senat.retires;
   logger.info({ linked, corriges: corrigesTotal }, 'Amendements-dossiers texteRef linking completed');
   return { linked, corriges: corrigesTotal };
 }
@@ -7340,23 +7385,34 @@ export async function linkAmendementsToDossiersByTexteRef(): Promise<{ linked: n
 export async function propagateDossierIdBySiblingTexteRef(): Promise<{ linked: number }> {
   logger.info('Propagating dossier_id between sibling amendments on same texte_ref (safe mode)...');
 
+  // On part des amendements sans dossier, peu nombreux. Joindre directement
+  // `amendements` aux textes unanimes faisait parcourir un index entier pour
+  // chaque texte : 9,5 millions de pages lues pour ne rien écrire.
   const linked = await prisma.$executeRaw`
-    WITH ${CTE_LEGISLATURES_DOSSIER}, ${CTE_DOSSIER_DU_TEXTE_SENAT}
-    UPDATE amendements a
-    SET dossier_id = sibling.dossier_id
-    FROM (
-      SELECT texte_ref, MIN(dossier_id) as dossier_id
+    WITH ${CTE_LEGISLATURES_DOSSIER}, ${CTE_DOSSIER_DU_TEXTE_SENAT},
+    orphelins AS MATERIALIZED (
+      SELECT id, texte_ref, chambre, legislature, date_depot
       FROM amendements
-      WHERE dossier_id IS NOT NULL AND texte_ref IS NOT NULL
+      WHERE dossier_id IS NULL AND texte_ref IS NOT NULL
+    ),
+    unanimes AS MATERIALIZED (
+      SELECT texte_ref, MIN(dossier_id) AS dossier_id
+      FROM amendements
+      WHERE dossier_id IS NOT NULL
+        AND texte_ref IN (SELECT texte_ref FROM orphelins)
       GROUP BY texte_ref
       HAVING COUNT(DISTINCT dossier_id) = 1
-    ) sibling
-    JOIN dossiers_legislatifs d ON d.id = sibling.dossier_id
-    WHERE a.texte_ref = sibling.texte_ref
+    )
+    UPDATE amendements a
+    SET dossier_id = u.dossier_id
+    FROM orphelins o
+    JOIN unanimes u ON u.texte_ref = o.texte_ref
+    JOIN dossiers_legislatifs d ON d.id = u.dossier_id
+    WHERE a.id = o.id
       AND a.dossier_id IS NULL
-      AND ${DOSSIER_DE_MEME_LEGISLATURE}
-      AND (a.chambre <> 'senat' OR NOT ${texteSenatCouvert('a')})
-      AND ${dossierSenatPossiblePour('d', 'a')}
+      AND ${dossierValantPour('d', 'o.legislature')}
+      AND (o.chambre <> 'senat' OR NOT ${texteSenatCouvert('o')})
+      AND ${dossierSenatPossiblePour('d', 'o')}
   `;
 
   logger.info({ linked }, 'Sibling texte_ref dossier propagation completed (safe mode)');

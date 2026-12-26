@@ -87,6 +87,15 @@ export function versionContredite(servie: EnTetesFraicheur, attendue: EnTetesFra
   return false;
 }
 
+/** Le cache sert-il cette version ? Faux s'il ne répond pas. */
+export async function cacheSertLaVersion(url: string, version: EnTetesFraicheur): Promise<boolean> {
+  try {
+    return memeVersion(fraicheur((await lireEnTetesParGet(url)).headers), version);
+  } catch {
+    return false;
+  }
+}
+
 export interface CibleAN {
   url: string;
   /** L'URL force-t-elle l'origine ? */

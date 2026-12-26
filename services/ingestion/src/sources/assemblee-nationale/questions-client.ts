@@ -26,7 +26,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { promisify } from 'util';
-import { downloadWithRetry } from '../../utils/download';
+import { telechargerArchiveAN } from '../../utils/archives-an';
 import { texteSource } from '../../utils/html-texte';
 import { objetsDuTableau } from '../../utils/json-flux';
 import { logger } from '../../utils/logger';
@@ -288,7 +288,7 @@ export async function lireArchiveQuestionsAN(
       zip = path.join(racine, 'archive.zip');
       // Les archives figées sont servies par un CDN qui coupe souvent : la
       // reprise (Range) ne perd rien, il faut seulement la laisser insister.
-      const { bytes } = await downloadWithRetry(archive.url, zip, { maxAttempts: 8, backoffMs: 10_000 });
+      const { bytes } = await telechargerArchiveAN(archive.url, zip, { maxAttempts: 8, backoffMs: 10_000 });
       logger.info({ url: archive.url, mo: (bytes / 1024 / 1024).toFixed(1) }, 'Archive de questions AN téléchargée');
     }
     const extrait = path.join(racine, 'extrait');

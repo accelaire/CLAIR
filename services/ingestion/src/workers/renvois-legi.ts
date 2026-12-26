@@ -60,6 +60,13 @@ const JOURS_RECALCUL_RECENTS = 45;
 const TAILLE_LOT = 500;
 
 /**
+ * Identifiants choisis par lecture de la table. Une nuit ordinaire (16 000
+ * amendements en décembre 2026) tient dans une seule ; la borne ne sert qu'à
+ * `--tout`, pour ne pas garder un million d'identifiants en mémoire.
+ */
+const TAILLE_CHOIX = 50_000;
+
+/**
  * Amendements calculés par une version antérieure de la détection, et qui
  * n'ont pas d'autre raison d'être recalculés, repris par un passage sans
  * `--tout`. Une nouvelle version recalcule ainsi toute la base en quelques
@@ -370,7 +377,7 @@ interface AmendementATraiter {
 }
 
 /**
- * Quels amendements un lot ramène :
+ * Quels amendements un passage reprend :
  *  - `courant` : jamais traités, modifiés depuis, dont le texte amendé a reçu
  *    ses articles depuis, ou trop récents pour que la DILA ait tout
  *    consolidé ;
@@ -381,39 +388,58 @@ interface AmendementATraiter {
 type Selection = 'courant' | 'rattrapage' | 'tout';
 
 /**
- * Amendements à (re)calculer, selon la sélection.
+ * Identifiants des amendements à (re)calculer, selon la sélection, dans l'ordre.
  *
- * Le passage courant ramène aussi, sans dispositif, les amendements calculés
- * dont le dispositif a disparu depuis (107 à l'Assemblée le 11/11/2026) :
- * leurs renvois pointent dans un texte qui n'existe plus, la ligne est
- * effacée.
+ * Choisis d'un coup, puis lus lot par lot (`lireLot`) : chercher chaque lot de
+ * 500 dans la table la reparcourait en entier au fil des lots, dans l'ordre
+ * des identifiants, donc page par page au hasard (390 000 pages de la table
+ * lues pour 11 000 amendements, contre 135 000 ; mesuré en local le
+ * 25/12/2026). Le `MATERIALIZED` est un garde-fou : il interdit à
+ * Postgres de revenir à ce parcours pour servir l'`ORDER BY … LIMIT`, ce que
+ * ses estimations peuvent lui faire préférer sur une autre base.
+ *
+ * Le passage courant ramène aussi les amendements calculés dont le dispositif
+ * a disparu depuis (107 à l'Assemblée le 11/11/2026) : leurs renvois pointent
+ * dans un texte qui n'existe plus, la ligne est effacée.
  */
-async function lireLot(apres: string, selection: Selection, uid?: string): Promise<AmendementATraiter[]> {
+async function choisirAmendements(
+  apres: string, selection: Selection, limite: number, uid?: string,
+): Promise<string[]> {
   const tout = selection === 'tout';
   const rattrapage = selection === 'rattrapage';
+  const choisis = await prisma.$queryRaw<Array<{ id: string }>>`
+    WITH choisis AS MATERIALIZED (
+      SELECT a.id
+      FROM amendements a
+      LEFT JOIN amendements_renvois r ON r.amendement_id = a.id
+      WHERE a.id > ${apres}
+        AND (${uid ?? null}::text IS NULL OR a.uid = ${uid ?? null})
+        AND (
+          NOT ${rattrapage} AND (a.dispositif IS NULL OR a.date_depot IS NULL) AND r.amendement_id IS NOT NULL
+          OR a.dispositif IS NOT NULL AND a.date_depot IS NOT NULL AND (
+            ${tout}
+            OR ${rattrapage} AND r.version < ${VERSION_DETECTION}
+            OR NOT ${rattrapage} AND (
+              r.amendement_id IS NULL
+              OR a.updated_at > r.calcule_le
+              OR a.date_depot > now() - make_interval(days => ${JOURS_RECALCUL_RECENTS}::int)
+              OR EXISTS (
+                SELECT 1 FROM textes_articles ta WHERE ta.texte_ref = a.texte_ref AND ta.created_at > r.calcule_le)
+            )
+          )
+        )
+    )
+    SELECT id FROM choisis ORDER BY id LIMIT ${limite}`;
+  return choisis.map((a) => a.id);
+}
+
+async function lireLot(ids: string[]): Promise<AmendementATraiter[]> {
   return prisma.$queryRaw<AmendementATraiter[]>`
     SELECT a.id, a.dispositif, a.expose_sommaire AS expose, a.date_depot::date::text AS date,
       a.texte_ref AS "texteRef", a.article_vise AS "articleVise"
     FROM amendements a
-    LEFT JOIN amendements_renvois r ON r.amendement_id = a.id
-    WHERE a.id > ${apres}
-      AND (${uid ?? null}::text IS NULL OR a.uid = ${uid ?? null})
-      AND (
-        NOT ${rattrapage} AND (a.dispositif IS NULL OR a.date_depot IS NULL) AND r.amendement_id IS NOT NULL
-        OR a.dispositif IS NOT NULL AND a.date_depot IS NOT NULL AND (
-          ${tout}
-          OR ${rattrapage} AND r.version < ${VERSION_DETECTION}
-          OR NOT ${rattrapage} AND (
-            r.amendement_id IS NULL
-            OR a.updated_at > r.calcule_le
-            OR a.date_depot > now() - make_interval(days => ${JOURS_RECALCUL_RECENTS}::int)
-            OR EXISTS (
-              SELECT 1 FROM textes_articles ta WHERE ta.texte_ref = a.texte_ref AND ta.created_at > r.calcule_le)
-          )
-        )
-      )
-    ORDER BY a.id
-    LIMIT ${TAILLE_LOT}`;
+    WHERE a.id = ANY(${ids}::text[])
+    ORDER BY a.id`;
 }
 
 interface LigneRenvois {
@@ -1091,13 +1117,21 @@ export async function synchroniserRenvoisLegi(options: RenvoisLegiOptions = {}):
   /** Un passage sur la sélection, `limite` amendements au plus. */
   const passer = async (selection: Selection, limite: number): Promise<number> => {
     let traites = 0;
-    let apres = '';
+    let choisis: string[] = [];
+    let rang = 0;
     for (;;) {
       const restant = Math.min(limite - traites, (options.limite ?? Infinity) - resultat.amendements);
       if (restant <= 0) break;
-      const lus = (await lireLot(apres, selection, options.uid)).slice(0, restant);
-      if (lus.length === 0) break;
-      apres = lus.at(-1)!.id;
+      if (rang === choisis.length) {
+        // Un choix incomplet est le dernier.
+        if (choisis.length > 0 && choisis.length < TAILLE_CHOIX) break;
+        choisis = await choisirAmendements(choisis.at(-1) ?? '', selection, TAILLE_CHOIX, options.uid);
+        rang = 0;
+        if (choisis.length === 0) break;
+      }
+      const ids = choisis.slice(rang, rang + Math.min(TAILLE_LOT, restant));
+      rang += ids.length;
+      const lus = await lireLot(ids);
       const aEffacer = lus.filter((a) => a.dispositif === null || a.date === null).map((a) => a.id);
       const lot = lus.filter((a): a is AmendementATraiter & { dispositif: string; date: string } =>
         a.dispositif !== null && a.date !== null);
@@ -1136,7 +1170,7 @@ export async function synchroniserRenvoisLegi(options: RenvoisLegiOptions = {}):
       }
       resultat.effaces += aEffacer.length;
       resultat.amendements += lot.length;
-      traites += lus.length;
+      traites += ids.length;
       if (selection === 'rattrapage') resultat.rattrapes += lot.length;
       if (resultat.amendements % 10_000 < TAILLE_LOT) {
         logger.info({ ...resultat, ms: Date.now() - debut }, 'Renvois LEGI : avancement');

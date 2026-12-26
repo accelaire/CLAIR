@@ -167,6 +167,8 @@ export class SenatDossierCommissionsClient {
    *
    * La temporisation est interne car cette méthode est enchaînée sur des
    * milliers de dossiers : sans elle, le flux de requêtes serait trop violent.
+   * Elle vaut pour chaque appel : c'est l'appelant qui borne les appels
+   * simultanés.
    */
   async fetchSaisines(url: string): Promise<SaisineMapped[] | null> {
     await sleep(REQUEST_DELAY_MS);

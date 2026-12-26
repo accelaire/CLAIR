@@ -116,11 +116,11 @@ export interface ResultatOrdreDuJour {
 
 /**
  * Rattache les prises de parole sans numéro de texte au dossier du point
- * d'ordre du jour où elles tombent. `correspondance` est la requête
+ * d'ordre du jour où elles tombent. `correspondance` est la liste
  * (législature, numéro) → dossier de `link-interventions-dossiers.ts`.
  */
 export async function lierParOrdreDuJour(
-  correspondance: Prisma.Sql,
+  correspondance: ReadonlyArray<{ legislature: string; numero: string; dossier_id: string }>,
   options: {
     dryRun?: boolean;
     /** Reçoit chaque décision, pour l'auditer (scripts de contrôle). */
@@ -147,10 +147,7 @@ export async function lierParOrdreDuJour(
 
   // Le dossier de chaque numéro cité, législature comprise.
   const parCle = new Map<string, string>();
-  const correspondances = await prisma.$queryRaw<Array<{ legislature: string; numero: string; dossier_id: string }>>`
-    ${correspondance}
-  `;
-  for (const c of correspondances) parCle.set(`${c.legislature}/${Number(c.numero)}`, c.dossier_id);
+  for (const c of correspondance) parCle.set(`${c.legislature}/${Number(c.numero)}`, c.dossier_id);
 
   const resultat: ResultatOrdreDuJour = {
     points: annonces.length,

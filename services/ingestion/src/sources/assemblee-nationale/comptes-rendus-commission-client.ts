@@ -23,6 +23,7 @@
 // =============================================================================
 
 import axios, { AxiosInstance } from 'axios';
+import pLimit from 'p-limit';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -31,6 +32,39 @@ import { errorMessage, httpStatus } from '../../utils/errors';
 
 const BASE_URL = 'https://www.assemblee-nationale.fr';
 const DELAI_ENTRE_REQUETES_MS = 350;
+const ATTENTE_SECONDE_CHANCE_MS = 2_000;
+
+/**
+ * Comptes rendus lus en même temps. Le temps d'une lecture est presque tout
+ * entier de l'attente (la conversion d'un PDF prend 0,1 s) : la synchro de nuit
+ * en relit plus de deux cents, un par un, en 11 à 60 minutes selon l'humeur du
+ * site (décembre 2026).
+ */
+const LECTURES_SIMULTANEES = 4;
+
+/**
+ * Lit les réunions par quatre, mais une par une et dans l'ordre donné quand
+ * elles partagent un compte rendu. L'Assemblée garde la référence d'une réunion
+ * annulée sur celle qui la remplace (4 cas en décembre 2026) : leurs prises de
+ * parole ont le même `source_uid`, et c'est la première écrite qui les porte.
+ * Sans cet ordre, la réunion retenue changerait d'une nuit à l'autre.
+ */
+export async function lireParCompteRendu<T extends { compteRenduRef: string | null }>(
+  reunions: readonly T[],
+  lire: (reunion: T) => Promise<void>,
+): Promise<void> {
+  const parRef = new Map<string, T[]>();
+  for (const reunion of reunions) {
+    const ref = reunion.compteRenduRef ?? '';
+    const memes = parRef.get(ref);
+    if (memes) memes.push(reunion);
+    else parRef.set(ref, [reunion]);
+  }
+  const limite = pLimit(LECTURES_SIMULTANEES);
+  await Promise.all([...parRef.values()].map((memes) => limite(async () => {
+    for (const reunion of memes) await lire(reunion);
+  })));
+}
 
 /** Le lien vers le PDF, tel qu'il est écrit dans la page de notice. */
 const LIEN_PDF = /href="(\/dyn\/[^"]*_compte-rendu\.pdf)"/u;
@@ -44,8 +78,16 @@ export interface CompteRenduTelecharge {
 
 export class ComptesRendusCommissionClient {
   private readonly http: AxiosInstance;
+  private readonly textes: Map<string, CompteRenduTelecharge> | null;
 
-  constructor() {
+  /**
+   * `garderTextes` : ne lire qu'une fois chaque compte rendu pendant la vie du
+   * client. La synchro de nuit cherche dans les mêmes PDF d'abord les débats,
+   * puis les tableaux d'avis. Un compte rendu absent ou illisible n'est jamais
+   * retenu : la seconde étape le redemande.
+   */
+  constructor(options: { garderTextes?: boolean } = {}) {
+    this.textes = options.garderTextes ? new Map() : null;
     this.http = axios.create({
       baseURL: BASE_URL,
       timeout: 60_000,
@@ -62,13 +104,27 @@ export class ComptesRendusCommissionClient {
   }
 
   /**
+   * Une seconde chance quand le site coupe, tarde ou répond en erreur : sans
+   * elle, un compte rendu paru ce jour attendrait la nuit suivante. Un refus
+   * net (404) n'est pas rejoué.
+   */
+  private async demander<T>(url: string, responseType: 'text' | 'arraybuffer'): Promise<T> {
+    try {
+      return (await this.http.get<T>(url, { responseType })).data;
+    } catch (err) {
+      const status = httpStatus(err);
+      if (status !== undefined && status !== 429 && status < 500) throw err;
+      await new Promise((r) => setTimeout(r, ATTENTE_SECONDE_CHANCE_MS));
+      return (await this.http.get<T>(url, { responseType })).data;
+    }
+  }
+
+  /**
    * L'URL du PDF d'un compte rendu, ou `null` quand rien n'est publié.
    */
   async urlDuPdf(compteRenduRef: string): Promise<string | null> {
     try {
-      const { data } = await this.http.get<string>(`/dyn/docs/${compteRenduRef}.html`, {
-        responseType: 'text',
-      });
+      const data = await this.demander<string>(`/dyn/docs/${compteRenduRef}.html`, 'text');
       const lien = LIEN_PDF.exec(data);
       return lien ? `${BASE_URL}${lien[1]}` : null;
     } catch (err) {
@@ -88,6 +144,14 @@ export class ComptesRendusCommissionClient {
    * les en-têtes d'orateur coupés sur deux lignes deviennent introuvables.
    */
   async texteDuCompteRendu(compteRenduRef: string): Promise<CompteRenduTelecharge | null> {
+    const connu = this.textes?.get(compteRenduRef);
+    if (connu) return connu;
+    const lu = await this.telechargerTexte(compteRenduRef);
+    if (lu) this.textes?.set(compteRenduRef, lu);
+    return lu;
+  }
+
+  private async telechargerTexte(compteRenduRef: string): Promise<CompteRenduTelecharge | null> {
     const url = await this.urlDuPdf(compteRenduRef);
     if (!url) return null;
     await this.pause();
@@ -96,9 +160,7 @@ export class ComptesRendusCommissionClient {
     const pdf = path.join(dossier, 'cr.pdf');
     const txt = path.join(dossier, 'cr.txt');
     try {
-      const { data } = await this.http.get<ArrayBuffer>(url.slice(BASE_URL.length), {
-        responseType: 'arraybuffer',
-      });
+      const data = await this.demander<ArrayBuffer>(url.slice(BASE_URL.length), 'arraybuffer');
       await fs.promises.writeFile(pdf, Buffer.from(data));
 
       const { execFile } = await import('child_process');

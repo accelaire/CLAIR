@@ -5,7 +5,7 @@ import * as os from 'os';
 import * as path from 'path';
 
 const { downloadMock } = vi.hoisted(() => ({ downloadMock: vi.fn() }));
-vi.mock('../../utils/download', () => ({ downloadWithRetry: downloadMock }));
+vi.mock('../../utils/archives-an', () => ({ telechargerArchiveAN: downloadMock }));
 
 import { SyceronClient, oublierArchivesSyceron } from './syceron-client';
 
