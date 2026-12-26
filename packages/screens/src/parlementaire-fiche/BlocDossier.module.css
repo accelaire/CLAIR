@@ -1,0 +1,171 @@
+/* Teintes des barres d'apps/web : des aplats, toujours doublés d'une légende écrite. */
+.barre {
+  --teinte-verte: var(--clair-teinte-vert-500);
+  --teinte-rouge: var(--clair-teinte-rouge-500);
+  --teinte-jaune: var(--clair-teinte-jaune-400);
+  --teinte-grise: var(--clair-teinte-ardoise-400);
+  --teinte-bleue: var(--clair-teinte-azur-400);
+
+  display: flex;
+  height: calc(var(--clair-espacement-1v) * 1.5);
+  margin-top: calc(var(--clair-espacement-1v) * 2.5);
+  overflow: hidden;
+  border-radius: var(--clair-rayon-pilule);
+  background: var(--clair-fond-neutre);
+}
+
+.barre [data-teinte="pour"],
+.barre [data-teinte="adopte"] {
+  background: var(--teinte-verte);
+}
+
+.barre [data-teinte="contre"],
+.barre [data-teinte="rejete"] {
+  background: var(--teinte-rouge);
+}
+
+.barre [data-teinte="abstention"] {
+  background: var(--teinte-jaune);
+}
+
+.barre [data-teinte="absent"],
+.barre [data-teinte="non_vote"] {
+  background: var(--teinte-grise);
+}
+
+.barre [data-teinte="attente"] {
+  background: var(--teinte-bleue);
+}
+
+.bloc {
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: var(--clair-fond-surface);
+}
+
+/* Toute la zone d'en-tête ouvre le bloc : le bouton du titre s'étire dessous. */
+.entete {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--clair-espacement-3v);
+  padding: var(--clair-espacement-4v);
+}
+
+.texte {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Deux lignes au plus. La coupe est dans le bouton : sur le titre, elle l'ignorerait. */
+.intitule {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.titre {
+  margin: 0;
+  font-size: var(--clair-texte-md-taille);
+  line-height: 1.375;
+  font-weight: 500;
+  color: var(--clair-texte-defaut);
+}
+
+.titre[data-sans-dossier] {
+  color: var(--clair-texte-mention);
+}
+
+.bascule {
+  display: block;
+  width: 100%;
+}
+
+.volume {
+  margin: var(--clair-espacement-1v) 0 0;
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.contenu {
+  border-top: var(--clair-trait-defaut);
+}
+
+.contenu[hidden] {
+  display: none;
+}
+
+.lienDossier {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-1v);
+  padding: var(--clair-espacement-3v) var(--clair-espacement-4v) 0;
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  color: var(--clair-texte-action);
+  text-decoration: none;
+}
+
+.lienDossier:hover {
+  text-decoration: underline;
+}
+
+.lienDossier svg {
+  width: var(--clair-espacement-3v);
+  height: var(--clair-espacement-3v);
+}
+
+.message {
+  margin: 0;
+  padding: var(--clair-espacement-3v) var(--clair-espacement-4v);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.reessayer {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--clair-texte-action);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.lignes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lignes > li + li {
+  border-top: var(--clair-trait-defaut);
+}
+
+.suivants {
+  width: 100%;
+  padding: var(--clair-espacement-3v) var(--clair-espacement-4v);
+  border: 0;
+  border-top: var(--clair-trait-defaut);
+  background: none;
+  color: var(--clair-texte-action);
+  font: inherit;
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+}
+
+.suivants:hover {
+  text-decoration: underline;
+}
+
+.suivants:disabled {
+  color: var(--clair-texte-mention);
+}

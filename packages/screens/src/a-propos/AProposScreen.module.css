@@ -1,0 +1,22 @@
+.accent {
+  color: var(--clair-fond-action);
+}
+
+.offre {
+  display: flex;
+  gap: var(--clair-espacement-4v);
+  align-items: flex-start;
+}
+
+.offre .pastille {
+  padding: var(--clair-espacement-3v);
+}
+
+.offre .pastille svg {
+  width: var(--clair-espacement-6v);
+  height: var(--clair-espacement-6v);
+}
+
+.valeurs[data-columns] {
+  gap: var(--clair-espacement-8v);
+}

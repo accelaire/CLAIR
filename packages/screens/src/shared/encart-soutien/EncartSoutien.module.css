@@ -1,0 +1,51 @@
+.encart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-4v);
+  padding: calc(var(--clair-espacement-1v) * 5);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-xl);
+  background: color-mix(in srgb, var(--clair-fond-neutre) 30%, var(--clair-fond-page));
+}
+
+.espace {
+  margin-top: var(--clair-espacement-12v);
+}
+
+.icone {
+  display: none;
+  width: calc(var(--clair-espacement-1v) * 5);
+  height: calc(var(--clair-espacement-1v) * 5);
+  flex-shrink: 0;
+  color: var(--clair-decor-coeur);
+}
+
+.texte {
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.fort {
+  font-weight: 500;
+  color: var(--clair-texte-defaut);
+}
+
+/* Bouton de 36 px, sans bordure, comme l'actuel. */
+.encart > a.bouton {
+  border: 0;
+}
+
+@media (min-width: 640px) {
+  .encart {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .icone {
+    display: block;
+  }
+}

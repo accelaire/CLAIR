@@ -1,0 +1,115 @@
+/* Contenu à gauche, décompte et sort à droite (dessous sur mobile), comme dans apps/web. */
+.carte {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+.carte > :last-child {
+  display: contents;
+}
+
+.numero {
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  font-weight: 500;
+  color: var(--clair-texte-mention);
+}
+
+/* Titre coupé à deux lignes à l'écran (apps/web : `line-clamp-2`) ; le lien garde le titre entier. */
+.titre {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  font-size: var(--clair-texte-lg-taille);
+  line-height: 1.25;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--clair-espacement-3v);
+  margin: var(--clair-espacement-2v) 0 0;
+  color: var(--clair-texte-mention);
+}
+
+.item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--clair-espacement-1v);
+}
+
+.type {
+  padding: 2px var(--clair-espacement-2v);
+  border-radius: var(--clair-rayon-sm);
+  background: var(--clair-fond-neutre);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+}
+
+.icon {
+  flex-shrink: 0;
+  width: var(--clair-espacement-4v);
+  height: var(--clair-espacement-4v);
+}
+
+.iconTag {
+  flex-shrink: 0;
+  width: var(--clair-espacement-3v);
+  height: var(--clair-espacement-3v);
+}
+
+.resultat {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-4v);
+  margin-top: var(--clair-espacement-4v);
+}
+
+.resultat svg {
+  width: var(--clair-espacement-4v);
+  height: var(--clair-espacement-4v);
+}
+
+.counts {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-3v);
+  margin: 0;
+}
+
+.counts dd {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-1v);
+  margin: 0;
+  white-space: nowrap;
+}
+
+.pour {
+  color: var(--clair-statut-succes);
+}
+
+.contre {
+  color: var(--clair-decompte-contre);
+}
+
+.abstention {
+  color: var(--clair-texte-mention);
+}
+
+@media (min-width: 640px) {
+  .carte {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--clair-espacement-4v);
+  }
+
+  .resultat {
+    grid-area: 1 / 2 / span 2 / 3;
+    align-self: start;
+    margin-top: 0;
+  }
+}

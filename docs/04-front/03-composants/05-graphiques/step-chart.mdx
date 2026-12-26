@@ -1,0 +1,56 @@
+---
+title: "StepChart"
+sidebar_label: "StepChart"
+sidebar_icon: "chart-line"
+description: "Courbe en marches d'un compteur relevé de loin en loin (Recharts) : la valeur tient jusqu'au relevé suivant, avec une date de référence facultative."
+---
+
+import { StepChart } from "@clair/ui";
+
+Courbe d'un compteur relevé de loin en loin, comme les signatures d'une pétition. La valeur tient jusqu'au relevé suivant : une ligne tirée d'un point à l'autre inventerait une progression régulière. Le dessin est une image, nommée par `label` ; donnez aussi les valeurs en tableau à côté de la courbe. Un point avec `marked: false` prolonge la dernière valeur sans être un relevé : il n'a pas de marque. [Toutes les variantes dans l'atelier Storybook](https://storybook.clair.vote/?path=/docs/composants-graphiques-stepchart--docs)
+
+## Import
+
+```tsx
+import { StepChart } from "@clair/ui";
+```
+
+## Utilisation de base
+
+<Preview>
+  <StepChart
+    label="1 200 réponses en janvier, 4 100 en avril."
+    points={[
+      { time: Date.UTC(2026, 0, 5), value: 1200 },
+      { time: Date.UTC(2026, 1, 9), value: 2600 },
+      { time: Date.UTC(2026, 3, 6), value: 4100 },
+    ]}
+    timeTicks={[Date.UTC(2026, 1, 1), Date.UTC(2026, 2, 1), Date.UTC(2026, 3, 1)]}
+    formatTime={(time) => new Date(time).toLocaleDateString("fr-FR", { month: "short" })}
+    valueTicks={[0, 1000, 2000, 3000, 4000, 5000]}
+    renderTooltip={({ value }) => `${value} réponses`}
+  />
+</Preview>
+
+```tsx
+<StepChart
+  label="1 200 réponses en janvier, 4 100 en avril."
+  points={[
+    { time: Date.UTC(2026, 0, 5), value: 1200 },
+    { time: Date.UTC(2026, 1, 9), value: 2600 },
+    { time: Date.UTC(2026, 3, 6), value: 4100 },
+  ]}
+  timeTicks={[Date.UTC(2026, 1, 1), Date.UTC(2026, 2, 1), Date.UTC(2026, 3, 1)]}
+  formatTime={(time) => new Date(time).toLocaleDateString("fr-FR", { month: "short" })}
+  valueTicks={[0, 1000, 2000, 3000, 4000, 5000]}
+  renderTooltip={({ value }) => `${value} réponses`}
+/>
+```
+
+## Avec une date de référence
+
+`reference` marque une date d'un trait en pointillés ; l'axe du temps va au moins jusque-là.
+
+```tsx
+<StepChart {...props} reference={{ time: Date.UTC(2026, 4, 20), label: "Fin de la collecte" }} />
+```

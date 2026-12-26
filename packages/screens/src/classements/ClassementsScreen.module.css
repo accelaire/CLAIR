@@ -1,0 +1,144 @@
+.page {
+  padding-block: var(--clair-espacement-8v);
+}
+
+/* 32 px entre l'en-tête de page et les onglets, comme dans apps/web. */
+.entete {
+  margin-bottom: var(--clair-espacement-8v);
+  color: var(--clair-texte-mention);
+}
+
+.titre {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--clair-espacement-4v);
+}
+
+.titre > span {
+  flex-shrink: 0;
+}
+
+.titre h1 {
+  margin: 0;
+  font-size: var(--clair-texte-h2-taille);
+  line-height: var(--clair-texte-h2-interligne);
+  font-weight: var(--clair-texte-h1-graisse);
+  color: var(--clair-texte-titre);
+}
+
+.lead {
+  margin: var(--clair-espacement-2v) 0 0;
+}
+
+.sources {
+  margin: var(--clair-espacement-1v) 0 0;
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+}
+
+.sources a {
+  color: inherit;
+}
+
+.sources a:hover {
+  color: var(--clair-texte-defaut);
+}
+
+.onglet {
+  min-width: 0;
+}
+
+.topFlop {
+  margin-bottom: var(--clair-espacement-8v);
+}
+
+.count {
+  margin: 0 0 var(--clair-espacement-4v);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  color: var(--clair-texte-mention);
+}
+
+/* Ce que mesure le taux classé, et sur quelle période. */
+.note {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-1v);
+  margin-bottom: var(--clair-espacement-4v);
+  padding: var(--clair-espacement-3v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: color-mix(in srgb, var(--clair-fond-neutre) 40%, transparent);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.note p {
+  margin: 0;
+}
+
+.pages {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--clair-espacement-2v);
+  margin-top: var(--clair-espacement-6v);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+.lienPage {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--clair-espacement-1v);
+  padding: var(--clair-espacement-2v) var(--clair-espacement-3v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  color: inherit;
+  text-decoration: none;
+}
+
+.lienPage:hover {
+  background: var(--clair-fond-neutre);
+}
+
+.lienPage:focus-visible {
+  outline: var(--clair-focus-contour);
+  outline-offset: var(--clair-focus-decalage);
+}
+
+.lienPage[aria-disabled] {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.lienPage svg {
+  width: var(--clair-espacement-4v);
+  height: var(--clair-espacement-4v);
+}
+
+.numero {
+  color: var(--clair-texte-mention);
+}
+
+/* Mobile : chevrons seuls, le mot reste lu. */
+@media (max-width: 639.98px) {
+  .pages {
+    position: relative;
+  }
+
+  .lienPage {
+    padding-block: 10px;
+  }
+
+  .lienPage span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

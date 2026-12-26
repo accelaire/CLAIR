@@ -1,0 +1,83 @@
+.carte {
+  display: block;
+  padding: var(--clair-espacement-4v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: var(--clair-fond-surface);
+  color: var(--clair-texte-defaut);
+  text-decoration: none;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.carte:hover {
+  border-color: var(--clair-fond-action);
+  box-shadow: var(--clair-ombre-md);
+}
+
+.etiquettes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--clair-espacement-2v);
+  margin-bottom: var(--clair-espacement-2v);
+}
+
+.etiquettes abbr {
+  text-decoration: none;
+}
+
+.titre {
+  margin: 0;
+  font-size: var(--clair-texte-md-taille);
+  font-weight: 600;
+  letter-spacing: normal;
+  line-height: 1.375;
+}
+
+.extrait {
+  display: -webkit-box;
+  margin: var(--clair-espacement-1v) 0 0;
+  overflow: hidden;
+  color: var(--clair-texte-mention);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.precisions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--clair-espacement-1v) var(--clair-espacement-4v);
+  margin-top: var(--clair-espacement-3v);
+  color: var(--clair-texte-mention);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+}
+
+.precisions span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--clair-espacement-1v);
+}
+
+.precisions svg {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+}
+
+.precisions .signatures {
+  color: var(--clair-texte-defaut);
+  font-weight: 500;
+}
+
+.precisions .commission {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

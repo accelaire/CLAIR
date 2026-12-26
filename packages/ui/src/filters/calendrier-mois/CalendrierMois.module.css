@@ -1,0 +1,133 @@
+.root {
+  width: 100%;
+}
+
+.entete {
+  align-items: center;
+  justify-content: space-between;
+  max-width: none;
+  margin-bottom: var(--clair-espacement-4v);
+}
+
+.niveau {
+  flex: 0 1 auto;
+  height: auto;
+  font-size: var(--clair-texte-md-taille);
+  line-height: var(--clair-texte-md-interligne);
+  font-weight: 600;
+  color: var(--clair-texte-titre);
+}
+
+.niveau::first-letter {
+  text-transform: uppercase;
+}
+
+.niveau:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.controle {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--clair-rayon-lg);
+  color: var(--clair-texte-mention);
+}
+
+.controle:hover {
+  background: var(--clair-fond-neutre);
+  color: var(--clair-texte-defaut);
+}
+
+.entete .controle svg {
+  width: 20px;
+  height: 20px;
+}
+
+.jourSemaine {
+  padding: 0 0 var(--clair-espacement-1v);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: 24px;
+  font-weight: 500;
+  color: var(--clair-texte-mention);
+  text-transform: capitalize;
+}
+
+.cellule {
+  padding: 0 1px 1px 0;
+}
+
+.contenu {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.numero {
+  font-size: var(--clair-texte-sm-taille);
+  line-height: 24px;
+  font-variant-numeric: tabular-nums;
+}
+
+.marques {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 6px;
+  margin-top: 2px;
+}
+
+.jour {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: auto;
+  padding: var(--clair-espacement-1v) 0 var(--clair-espacement-2v);
+  border-radius: var(--clair-rayon-md);
+  color: var(--clair-texte-defaut);
+}
+
+.jour:hover:not(:disabled) {
+  background: var(--clair-fond-neutre);
+}
+
+.jour:disabled {
+  opacity: 0.3;
+}
+
+.jour:focus-visible {
+  outline: var(--clair-focus-contour);
+  outline-offset: var(--clair-focus-decalage);
+}
+
+/* `:where` : le gris du week-end cède à aujourd'hui et au jour choisi, comme sur apps/web. */
+.jour[data-weekend]:where(:not(:disabled)) {
+  color: var(--clair-texte-mention);
+}
+
+.jour[aria-current="date"] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--clair-fond-action) 40%, transparent);
+  color: var(--clair-texte-action);
+  font-weight: 600;
+}
+
+.jour[data-selected],
+.jour[data-selected]:hover {
+  box-shadow: none;
+  background: var(--clair-fond-action);
+  color: var(--clair-texte-sur-action);
+}
+
+/* Trait de période : il se raccorde d'un jour au suivant et dessine la durée. */
+.jour[data-periode]::after {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 1px;
+  background: color-mix(in srgb, var(--clair-texte-mention) 30%, transparent);
+  content: "";
+}

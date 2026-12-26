@@ -1,0 +1,95 @@
+.bloc {
+  padding: var(--clair-espacement-2v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-xl);
+  background: var(--clair-fond-surface);
+}
+
+.titre {
+  margin: 0;
+  padding: calc(var(--clair-espacement-1v) * 1.5) var(--clair-espacement-2v)
+    var(--clair-espacement-1v);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--clair-texte-mention);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-2v);
+}
+
+.action {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--clair-espacement-3v);
+  padding: calc(var(--clair-espacement-1v) * 2.5);
+  border-radius: var(--clair-rayon-lg);
+  color: var(--clair-texte-defaut);
+  text-decoration: none;
+}
+
+.action:hover {
+  background: var(--clair-fond-neutre);
+}
+
+.icone {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--clair-espacement-1v) * 9);
+  height: calc(var(--clair-espacement-1v) * 9);
+  border-radius: var(--clair-rayon-pilule);
+  background: color-mix(in srgb, var(--clair-fond-action) 10%, transparent);
+  color: var(--clair-fond-action);
+}
+
+.icone svg {
+  width: calc(var(--clair-espacement-1v) * 5);
+  height: calc(var(--clair-espacement-1v) * 5);
+}
+
+.texte {
+  flex: 1;
+  min-width: 0;
+}
+
+.libelle,
+.description {
+  display: block;
+}
+
+.libelle {
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  font-weight: 600;
+}
+
+.action:hover .libelle {
+  color: var(--clair-texte-action);
+}
+
+.description {
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.fleche {
+  flex-shrink: 0;
+  width: var(--clair-espacement-4v);
+  height: var(--clair-espacement-4v);
+  color: var(--clair-texte-mention);
+}
+
+@media (min-width: 640px) {
+  .actions {
+    flex-direction: row;
+  }
+}

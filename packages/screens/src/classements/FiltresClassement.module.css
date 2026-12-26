@@ -1,0 +1,180 @@
+.panneau {
+  margin-bottom: var(--clair-espacement-6v);
+  padding: var(--clair-espacement-3v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-xl);
+  background: color-mix(in srgb, var(--clair-fond-neutre) 30%, transparent);
+}
+
+.titre {
+  margin: 0 0 var(--clair-espacement-2v);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--clair-texte-mention);
+}
+
+.rangee {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-2v);
+}
+
+/* `position: relative` : contient les libellés masqués, qui sinon élargiraient la page. */
+.choix,
+.groupes {
+  position: relative;
+  display: flex;
+  align-items: center;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.choix {
+  flex-shrink: 0;
+  gap: var(--clair-espacement-2v);
+}
+
+.groupes {
+  gap: calc(var(--clair-espacement-3v) / 2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.separateur {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .panneau {
+    padding: var(--clair-espacement-4v);
+  }
+
+  .rangee {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .separateur {
+    display: block;
+    flex-shrink: 0;
+    width: 1px;
+    height: 20px;
+    background: var(--clair-bordure-defaut);
+  }
+}
+
+.chambres {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  margin: 0;
+  padding: var(--clair-espacement-1v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: var(--clair-fond-neutre);
+}
+
+.chambre {
+  position: relative;
+  padding: calc(var(--clair-espacement-3v) / 2) var(--clair-espacement-3v);
+  border-radius: var(--clair-rayon-md);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--clair-texte-mention);
+  cursor: pointer;
+}
+
+.chambre:hover {
+  color: var(--clair-texte-defaut);
+}
+
+.chambre:has(:checked) {
+  background: var(--clair-fond-page);
+  box-shadow: var(--clair-ombre-sm);
+  color: var(--clair-texte-defaut);
+}
+
+/* Anneau vers l'intérieur : la rangée défile et couperait un anneau extérieur. */
+.chambre:has(:focus-visible),
+.groupe:focus-visible,
+.liste select:focus-visible {
+  outline: var(--clair-focus-contour);
+  outline-offset: calc(-1 * var(--clair-focus-epaisseur));
+}
+
+.liste {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.liste select {
+  padding: var(--clair-espacement-2v) var(--clair-espacement-10v) var(--clair-espacement-2v)
+    var(--clair-espacement-4v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: var(--clair-fond-page);
+  color: inherit;
+  font: inherit;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  appearance: none;
+}
+
+.liste svg {
+  position: absolute;
+  top: 50%;
+  right: var(--clair-espacement-3v);
+  width: var(--clair-espacement-4v);
+  height: var(--clair-espacement-4v);
+  color: var(--clair-texte-mention);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.groupe {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: calc(var(--clair-espacement-3v) / 2);
+  padding: var(--clair-espacement-1v) var(--clair-espacement-3v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-pilule);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.groupe:hover {
+  border-color: color-mix(in srgb, var(--clair-fond-action) 40%, transparent);
+  background: var(--clair-fond-neutre);
+}
+
+.groupe[aria-pressed="true"] {
+  border-color: var(--clair-fond-action);
+  background: var(--clair-fond-action);
+  color: var(--clair-texte-sur-action);
+}
+
+.groupe[aria-pressed="true"]:focus-visible {
+  outline-color: var(--clair-texte-sur-action);
+  outline-offset: calc(-2 * var(--clair-focus-epaisseur));
+}
+
+.pastille {
+  flex-shrink: 0;
+  width: var(--clair-espacement-2v);
+  height: var(--clair-espacement-2v);
+  border-radius: var(--clair-rayon-pilule);
+  background: var(--groupe-couleur);
+}

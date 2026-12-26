@@ -1,0 +1,152 @@
+.footer {
+  border-top: var(--clair-trait-defaut);
+  background: color-mix(in srgb, var(--clair-fond-neutre) 30%, transparent);
+}
+
+.inner {
+  max-width: var(--clair-largeur-contenu);
+  margin-inline: auto;
+  padding: var(--clair-espacement-12v) var(--clair-espacement-4v);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--clair-espacement-4v);
+}
+
+.brand {
+  display: block;
+  width: fit-content;
+  line-height: 32px;
+  font-size: var(--clair-texte-h3-taille);
+  font-weight: var(--clair-texte-h1-graisse);
+  color: var(--clair-fond-action);
+  text-decoration: none;
+}
+
+.tagline {
+  max-width: calc(var(--clair-espacement-16v) * 5);
+  margin: var(--clair-espacement-2v) 0 0;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.social {
+  display: flex;
+  gap: var(--clair-espacement-3v);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.socialLink {
+  display: inline-flex;
+  line-height: 0;
+  padding: var(--clair-espacement-2v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  color: var(--clair-texte-mention);
+}
+
+.socialLink:hover {
+  color: var(--clair-texte-defaut);
+}
+
+.socialLink svg {
+  width: var(--clair-texte-md-taille);
+  height: var(--clair-texte-md-taille);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--clair-espacement-4v);
+  margin-top: var(--clair-espacement-8v);
+}
+
+/* Toujours trois colonnes, y compris sur mobile, comme dans apps/web. */
+@media (min-width: 768px) {
+  .columns {
+    gap: var(--clair-espacement-8v);
+  }
+}
+
+.columnTitle {
+  margin: 0;
+  font-size: var(--clair-texte-sm-taille);
+  font-weight: var(--clair-texte-h6-graisse);
+  line-height: var(--clair-texte-sm-interligne);
+  color: var(--clair-texte-titre);
+}
+
+.links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-2v);
+  margin: var(--clair-espacement-3v) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.links li {
+  line-height: var(--clair-texte-md-interligne);
+}
+
+.link {
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  color: var(--clair-texte-mention);
+  text-decoration: none;
+}
+
+.link:hover {
+  color: var(--clair-texte-defaut);
+}
+
+/* Seul lien de don présent sur toutes les pages : en couleur d'action, comme dans apps/web. */
+.link[data-accent] {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: top;
+  gap: calc(var(--clair-espacement-1v) * 1.5);
+  color: var(--clair-texte-action);
+  font-weight: 500;
+}
+
+.link[data-accent]:hover {
+  text-decoration: underline;
+}
+
+.link svg {
+  width: var(--clair-texte-sm-taille);
+  height: var(--clair-texte-sm-taille);
+}
+
+.bottom {
+  margin: var(--clair-espacement-8v) 0 0;
+  padding-top: var(--clair-espacement-6v);
+  border-top: var(--clair-trait-defaut);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  color: var(--clair-texte-mention);
+  text-align: center;
+}
+
+@media (min-width: 768px) {
+  .bottom {
+    text-align: left;
+  }
+}
+
+.source {
+  color: var(--clair-texte-mention);
+}
+
+/* Pas d'icône « nouvel onglet » dans le pied de page ; la mention reste lue par les lecteurs d'écran. */
+.link > svg,
+.source > svg {
+  display: none;
+}

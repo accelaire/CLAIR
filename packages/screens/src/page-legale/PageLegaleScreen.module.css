@@ -1,0 +1,24 @@
+.section {
+  margin-top: var(--clair-espacement-12v);
+  scroll-margin-top: calc(var(--clair-espacement-10v) * 2);
+}
+
+.body {
+  --blocs-ecart: var(--clair-espacement-4v);
+  --sous-partie-ecart: var(--clair-espacement-1v);
+  --texte-fort: var(--clair-texte-titre);
+
+  margin-top: var(--clair-espacement-4v);
+  color: var(--clair-texte-mention);
+  line-height: var(--clair-texte-md-interligne);
+}
+
+.body[data-ecart="serre"] {
+  --blocs-ecart: var(--clair-espacement-2v);
+}
+
+.body[data-ecart="large"] {
+  --blocs-ecart: var(--clair-espacement-6v);
+  --sous-partie-ecart: var(--clair-espacement-2v);
+  --liste-ecart: var(--clair-espacement-1v);
+}

@@ -1,0 +1,99 @@
+.nav {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--clair-espacement-8v);
+}
+
+.list {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--clair-espacement-1v);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+/* Apps/web écarte les numéros des deux liens de 12 px. */
+.list > :first-child {
+  margin-right: var(--clair-espacement-2v);
+}
+
+.list > :last-child {
+  margin-left: var(--clair-espacement-2v);
+}
+
+.control,
+.page {
+  display: block;
+  padding: var(--clair-espacement-1v) var(--clair-espacement-3v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-sm);
+  background: none;
+  color: var(--clair-texte-defaut);
+  font: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.page {
+  color: var(--clair-texte-mention);
+}
+
+.control:hover:not([data-disabled], :disabled),
+.page:hover:not([aria-current="page"]) {
+  border-color: var(--clair-fond-action);
+  color: var(--clair-texte-defaut);
+}
+
+.control:focus-visible,
+.page:focus-visible {
+  outline: var(--clair-focus-contour);
+  outline-offset: var(--clair-focus-decalage);
+}
+
+.control[data-disabled],
+.control:disabled {
+  color: var(--clair-texte-mention);
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.page[aria-current="page"] {
+  border-color: var(--clair-fond-action);
+  background: var(--clair-fond-action);
+  color: var(--clair-texte-sur-action);
+}
+
+.dots {
+  padding-inline: var(--clair-espacement-2v);
+  color: var(--clair-texte-mention);
+}
+
+/* Écran étroit : « Précédent », « Page n sur N », « Suivant » (les numéros déborderaient). */
+.pageItem,
+.dots {
+  display: none;
+}
+
+.summary {
+  padding-inline: var(--clair-espacement-1v);
+  color: var(--clair-texte-mention);
+}
+
+@media (min-width: 640px) {
+  .pageItem {
+    display: list-item;
+  }
+
+  .dots {
+    display: list-item;
+  }
+
+  .summary {
+    display: none;
+  }
+}

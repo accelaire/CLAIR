@@ -1,0 +1,113 @@
+.hemicycle {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-3v);
+  color: var(--clair-texte-defaut);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--clair-texte-h6-taille);
+  line-height: var(--clair-texte-h6-interligne);
+  font-weight: var(--clair-texte-h6-graisse);
+  color: var(--clair-texte-titre);
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.seat {
+  fill: var(--siege-couleur);
+  transition: fill 150ms ease;
+}
+
+.seat[data-vacant] {
+  fill: none;
+  stroke: var(--clair-bordure-forte);
+  stroke-width: 1;
+}
+
+.seat[data-dimmed] {
+  fill: var(--clair-fond-neutre);
+}
+
+.total {
+  fill: var(--clair-texte-mention);
+  font-family: var(--clair-police-interface);
+  font-size: var(--clair-texte-sm-taille);
+  font-weight: 500;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--clair-espacement-1v);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--clair-espacement-1v);
+  padding: var(--clair-espacement-1v) 6px;
+  border: 1px solid transparent;
+  border-radius: var(--clair-rayon-pilule);
+  font-size: 10px;
+  line-height: var(--clair-texte-xs-interligne);
+}
+
+.legendItem[data-active] {
+  border-color: var(--clair-bordure-forte);
+  background: var(--clair-fond-neutre);
+}
+
+.legendLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--clair-espacement-1v);
+  color: inherit;
+}
+
+.legendLink:not(:hover) {
+  text-decoration: none;
+}
+
+.swatch {
+  flex-shrink: 0;
+  width: var(--clair-espacement-3v);
+  height: var(--clair-espacement-3v);
+  border-radius: var(--clair-rayon-pilule);
+  background: var(--siege-couleur);
+}
+
+.sigle {
+  color: var(--clair-texte-mention);
+  text-decoration: none;
+}
+
+.count {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 640px) {
+  .legend {
+    gap: var(--clair-espacement-2v);
+  }
+
+  .legendItem {
+    padding: 6px 10px;
+    font-size: var(--clair-texte-xs-taille);
+  }
+
+  .legendItem,
+  .legendLink {
+    gap: 6px;
+  }
+}

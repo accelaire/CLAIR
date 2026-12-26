@@ -1,0 +1,229 @@
+.liste {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.amendement {
+  padding-bottom: var(--clair-espacement-4v);
+}
+
+.amendement + .amendement {
+  border-top: var(--clair-trait-defaut);
+}
+
+/* Toute la ligne d'en-tête déplie le texte : le bouton s'étire dessous. */
+.entete {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--clair-espacement-4v);
+  padding-block: var(--clair-espacement-4v);
+}
+
+.identite {
+  flex: 1;
+  min-width: 0;
+  color: var(--clair-texte-mention);
+}
+
+.numero {
+  display: inline;
+  margin: 0;
+  font-size: var(--clair-texte-md-taille);
+  line-height: var(--clair-texte-md-interligne);
+  font-weight: 600;
+  color: var(--clair-texte-defaut);
+}
+
+.visee {
+  margin-left: var(--clair-espacement-2v);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+.auteur {
+  margin: calc(var(--clair-espacement-1v) / 2) 0 0;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+.bascule {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--clair-espacement-1v);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--clair-texte-mention);
+  font: inherit;
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  cursor: pointer;
+}
+
+.bascule::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.bascule:focus-visible {
+  outline: none;
+}
+
+.bascule:focus-visible::after {
+  border-radius: var(--clair-rayon-md);
+  outline: var(--clair-focus-contour);
+  outline-offset: calc(-1 * var(--clair-focus-epaisseur));
+}
+
+.bascule svg {
+  width: 20px;
+  height: 20px;
+}
+
+.bascule[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.contexte {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-3v);
+}
+
+/* L'écart vient de la colonne : l'encadré d'origine y perd sa propre marge. */
+.contexte.contexte > * + * {
+  margin-top: 0;
+}
+
+.defenseLiens svg {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+}
+
+.lien,
+.lienDossier {
+  color: var(--clair-texte-action);
+  text-decoration: none;
+}
+
+.lien:hover,
+.lienDossier:hover {
+  text-decoration: underline;
+}
+
+.defense {
+  padding: var(--clair-espacement-3v);
+  border: 1px solid color-mix(in srgb, var(--clair-fond-action) 20%, transparent);
+  border-radius: var(--clair-rayon-lg);
+  background: color-mix(in srgb, var(--clair-fond-action) 5%, transparent);
+}
+
+.defenseTitre {
+  margin: 0 0 var(--clair-espacement-2v);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  color: var(--clair-texte-action);
+}
+
+.defenseLiens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--clair-espacement-1v) var(--clair-espacement-4v);
+  margin: var(--clair-espacement-2v) 0 0;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  font-weight: 500;
+}
+
+.defenseLiens a {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--clair-espacement-1v) * 1.5);
+}
+
+.contenu {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--clair-espacement-4v);
+  padding-top: var(--clair-espacement-4v);
+}
+
+.contenu[hidden] {
+  display: none;
+}
+
+.lienDossier {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--clair-espacement-1v);
+  /* La hauteur d'une ligne de texte courant (24 px), comme sur le site actuel. */
+  margin-block: 5px 3px;
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+}
+
+.lienDossier svg {
+  width: var(--clair-espacement-3v);
+  height: var(--clair-espacement-3v);
+}
+
+.intitule {
+  margin: 0 0 var(--clair-espacement-1v);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  font-weight: 600;
+  color: var(--clair-texte-defaut);
+}
+
+.intitule > span {
+  font-weight: 400;
+  color: var(--clair-texte-mention);
+}
+
+.signatairesBloc {
+  margin: 0;
+}
+
+.dispositif {
+  padding: var(--clair-espacement-3v);
+  border-radius: var(--clair-rayon-lg);
+  background: color-mix(in srgb, var(--clair-fond-neutre) 50%, transparent);
+}
+
+/* L'exposé suit le texte de plus près que les autres blocs. */
+.dispositifBloc + .expose:not(.signatairesBloc) {
+  margin-top: calc(-1 * var(--clair-espacement-1v));
+}
+
+.expose,
+.sansTexte {
+  color: var(--clair-texte-mention);
+}
+
+.sansTexte,
+.signataires {
+  margin: 0;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: 1.625;
+}
+
+.sansTexte {
+  font-style: italic;
+}
+
+@media (min-width: 640px) {
+  .defense {
+    padding: var(--clair-espacement-4v);
+  }
+}

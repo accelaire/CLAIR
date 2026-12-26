@@ -1,0 +1,49 @@
+.portrait {
+  --cote: calc(var(--clair-espacement-1v) * 9);
+
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  width: var(--cote);
+  height: var(--cote);
+  border-radius: var(--clair-rayon-pilule);
+  background: var(--clair-fond-neutre);
+  color: var(--clair-texte-mention);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: 1;
+  font-weight: 600;
+}
+
+.portrait[data-taille="md"] {
+  --cote: var(--clair-espacement-12v);
+
+  font-size: var(--clair-texte-sm-taille);
+}
+
+.portrait[data-taille="carte"] {
+  --cote: var(--clair-espacement-16v);
+
+  font-size: var(--clair-texte-h5-taille);
+}
+
+.portrait[data-taille="lg"] {
+  --cote: calc(var(--clair-espacement-1v) * 20);
+
+  font-size: var(--clair-texte-h4-taille);
+}
+
+.portrait[data-taille="xl"] {
+  --cote: calc(var(--clair-espacement-1v) * 48);
+
+  font-size: var(--clair-espacement-12v);
+}
+
+/* Les portraits sont plus hauts que larges : on cadre sur le haut, pas sur le centre. */
+.portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 20%;
+}

@@ -1,0 +1,149 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-6v);
+  padding-block: var(--clair-espacement-8v);
+}
+
+/* La barre du comparateur est fixée en bas de l'écran : elle ne doit pas masquer la fin de liste. */
+.page[data-selection] {
+  padding-bottom: calc(var(--clair-espacement-16v) * 2);
+}
+
+.entete {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-4v);
+  margin-bottom: var(--clair-espacement-2v);
+}
+
+.entete h1 {
+  margin: 0;
+  font-size: var(--clair-texte-h2-taille);
+  line-height: var(--clair-texte-h2-interligne);
+  font-weight: 700;
+}
+
+.entete p {
+  margin-top: var(--clair-espacement-1v);
+}
+
+.entete .phrase {
+  margin: var(--clair-espacement-2v) 0 0;
+  color: var(--clair-texte-mention);
+}
+
+.grille {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--clair-espacement-4v);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.carte {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-4v);
+  box-sizing: border-box;
+  height: 100%;
+  padding: var(--clair-espacement-4v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: var(--clair-fond-surface);
+  color: var(--clair-texte-defaut);
+  text-decoration: none;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.carte:hover {
+  border-color: var(--clair-fond-action);
+  box-shadow: var(--clair-ombre-md);
+}
+
+a.carte:hover .nom {
+  color: var(--clair-texte-action);
+}
+
+.aCocher > button {
+  align-items: center;
+  gap: var(--clair-espacement-4v);
+  height: 100%;
+}
+
+.aCocher .texte {
+  padding-inline-end: var(--clair-espacement-6v);
+}
+
+.texte {
+  flex: 1;
+  min-width: 0;
+}
+
+.texte > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nom {
+  font-size: var(--clair-texte-md-taille);
+  line-height: var(--clair-texte-md-interligne);
+  font-weight: 600;
+}
+
+.poste,
+.periode {
+  margin-top: var(--clair-espacement-1v);
+  color: var(--clair-texte-mention);
+}
+
+.poste {
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+.periode {
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+}
+
+.vide {
+  margin: 0;
+  padding: var(--clair-espacement-6v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: var(--clair-fond-surface);
+  color: var(--clair-texte-mention);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  text-align: center;
+}
+
+@media (min-width: 640px) {
+  .entete {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+
+  .grille {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .grille {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1280px) {
+  .grille {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

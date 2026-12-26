@@ -1,0 +1,166 @@
+/* États de apps/web : phrase grise centrée, cadre rouge d'une ligne, cartes fantômes grises. */
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--clair-espacement-2v);
+  padding: var(--clair-espacement-12v) 0;
+  color: var(--clair-texte-mention);
+  text-align: center;
+}
+
+.state[data-variant="skeleton"],
+.state[data-variant="cards"] {
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  text-align: start;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--clair-espacement-2v);
+}
+
+.spinner {
+  width: 20px;
+  height: 20px;
+  animation: tourner 1s linear infinite;
+}
+
+.fantomes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-4v);
+  animation: pulser 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.state[data-variant="skeleton"] .fantomes {
+  gap: var(--clair-espacement-2v);
+}
+
+.barre {
+  height: 20px;
+  border-radius: var(--clair-rayon-sm);
+  background: var(--clair-fond-neutre);
+}
+
+.fantomes > .barre:last-child:not(:first-child) {
+  width: 60%;
+}
+
+.carteFantome {
+  padding: var(--clair-espacement-4v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: var(--clair-fond-surface);
+}
+
+.carteFantome .barre:first-child {
+  width: 75%;
+  margin-bottom: var(--clair-espacement-2v);
+}
+
+.carteFantome .barre:last-child {
+  width: 50%;
+  height: var(--clair-espacement-4v);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--clair-espacement-1v);
+}
+
+.iconWrapper {
+  margin-bottom: var(--clair-espacement-3v);
+  opacity: 0.5;
+}
+
+.iconWrapper svg {
+  display: block;
+  width: var(--clair-espacement-12v);
+  height: var(--clair-espacement-12v);
+}
+
+.title {
+  margin: 0;
+}
+
+.title > p {
+  margin: 0;
+}
+
+.description {
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+.description > p {
+  margin: 0;
+}
+
+.state[data-state="error"] {
+  flex-flow: row wrap;
+  align-items: baseline;
+  gap: var(--clair-espacement-1v) var(--clair-espacement-3v);
+  padding: var(--clair-espacement-4v);
+  border: 1px solid color-mix(in srgb, var(--clair-statut-erreur) 50%, transparent);
+  border-radius: var(--clair-rayon-lg);
+  background: color-mix(in srgb, var(--clair-statut-erreur) 10%, transparent);
+  color: var(--clair-statut-erreur);
+  text-align: start;
+}
+
+.action {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--clair-espacement-2v);
+}
+
+/* Relance : apps/web n'en a pas ; un lien discret dans la phrase de l'erreur. */
+.button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.button:hover {
+  text-decoration-thickness: 2px;
+}
+
+.button:focus-visible {
+  outline: var(--clair-focus-contour);
+  outline-offset: var(--clair-focus-decalage);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 3s;
+  }
+
+  .fantomes {
+    animation: none;
+  }
+}
+
+@keyframes tourner {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pulser {
+  50% {
+    opacity: 0.5;
+  }
+}

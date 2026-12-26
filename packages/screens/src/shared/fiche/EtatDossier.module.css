@@ -1,0 +1,29 @@
+.etat {
+  display: inline-flex;
+}
+
+.etat.etat > * {
+  border-radius: var(--clair-rayon-pilule);
+}
+
+.etat.etat[data-size="sm"] > * {
+  font-weight: 400;
+}
+
+.etat.etat[data-size="xs"] > * {
+  padding: 2px calc(var(--clair-espacement-1v) * 1.5);
+  border-radius: var(--clair-rayon-sm);
+  font-size: 10px;
+  line-height: 15px;
+}
+
+/* Vert d'apps/web pour « Promulgué » (4,6:1). */
+.etat.etat[data-statut="promulgue"] > * {
+  color: var(--clair-ecart-haut);
+}
+
+/* Orange d'apps/web pour un dossier retiré, distinct de l'ambre « En cours ». */
+.etat.etat[data-statut="retire"] > * {
+  background: var(--clair-amendement-tombe-fond);
+  color: var(--clair-ecart-bas);
+}

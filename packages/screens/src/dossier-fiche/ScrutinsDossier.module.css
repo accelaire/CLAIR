@@ -1,0 +1,146 @@
+/* Objets du vote : une rangée qui défile jusqu'aux bords sur mobile, à la ligne ensuite. */
+.natures {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-2v);
+  min-width: 0;
+  margin: 0 calc(-1 * var(--clair-espacement-4v)) var(--clair-espacement-6v);
+  padding: 0 var(--clair-espacement-4v);
+  overflow-x: auto;
+  border: 0;
+  scrollbar-width: none;
+}
+
+.liste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-3v);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scrutin {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-3v);
+  padding: var(--clair-espacement-4v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: var(--clair-fond-surface);
+  color: inherit;
+  text-decoration: none;
+}
+
+.scrutin:hover {
+  border-color: var(--clair-fond-action);
+  box-shadow: var(--clair-ombre-md);
+}
+
+.corps {
+  flex: 1;
+  min-width: 0;
+}
+
+.reperes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--clair-espacement-2v);
+  margin-bottom: var(--clair-espacement-1v);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.reperes > :not(time, .numero) {
+  padding-inline: var(--clair-espacement-2v);
+}
+
+.numero {
+  font-weight: 500;
+}
+
+.titre {
+  display: -webkit-box;
+  margin: 0 0 var(--clair-espacement-2v);
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: var(--clair-texte-md-taille);
+  line-height: 1.25;
+  font-weight: 500;
+  color: var(--clair-texte-titre);
+}
+
+.barre {
+  display: flex;
+  max-width: 448px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--clair-rayon-pilule);
+  background: var(--clair-fond-neutre);
+}
+
+.partPour {
+  background: var(--clair-teinte-vert-500);
+}
+
+.partContre {
+  background: var(--clair-teinte-rouge-500);
+}
+
+.issue {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-2v);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+.pour,
+.contre {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-1v);
+}
+
+.pour {
+  color: var(--clair-decompte-pour);
+}
+
+.contre {
+  color: var(--clair-decompte-contre);
+}
+
+.issue svg {
+  width: var(--clair-espacement-4v);
+  height: var(--clair-espacement-4v);
+}
+
+.sort {
+  display: flex;
+  margin-left: var(--clair-espacement-1v);
+}
+
+.sort.sort > * {
+  padding: var(--clair-espacement-1v) var(--clair-espacement-2v);
+  border-radius: var(--clair-rayon-pilule);
+}
+
+@media (min-width: 640px) {
+  .scrutin {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+@media (min-width: 768px) {
+  .natures {
+    flex-wrap: wrap;
+    margin-inline: 0;
+    padding: 0;
+    overflow: visible;
+  }
+}

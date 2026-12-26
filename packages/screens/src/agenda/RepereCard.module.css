@@ -1,0 +1,142 @@
+.carte {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--clair-espacement-3v);
+  padding: var(--clair-espacement-4v);
+  border: 1px solid var(--ton-bordure);
+  border-radius: var(--clair-rayon-lg);
+  background: var(--ton-fond);
+  color: var(--ton-texte);
+}
+
+.carte[data-lien]:hover {
+  box-shadow: var(--clair-ombre-sm);
+}
+
+.icone {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+}
+
+.corps {
+  flex: 1;
+  min-width: 0;
+}
+
+.entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--clair-espacement-1v) var(--clair-espacement-2v);
+}
+
+.titre,
+.titreActe {
+  margin: 0;
+  font-size: var(--clair-texte-md-taille);
+  line-height: 1.25;
+  font-weight: 600;
+  color: inherit;
+}
+
+.titreActe {
+  margin-top: var(--clair-espacement-1v);
+  line-height: 1.375;
+}
+
+.chambre {
+  padding: 2px 6px;
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: var(--clair-rayon-sm);
+  font-size: 11px;
+  line-height: 16.5px;
+  font-weight: 500;
+}
+
+.date,
+.description,
+.detail,
+.sources,
+.surtitre {
+  margin: 0;
+}
+
+.date,
+.description,
+.detail {
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+.date,
+.detail {
+  margin-top: 2px;
+}
+
+.date {
+  font-weight: 500;
+}
+
+.nonFixee {
+  font-weight: 400;
+}
+
+.description {
+  margin-top: var(--clair-espacement-2v);
+  line-height: 1.625;
+}
+
+.page {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--clair-espacement-3v);
+  padding: var(--clair-espacement-1v) 10px;
+  border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+  border-radius: var(--clair-rayon-md);
+  color: inherit;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.page:hover {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  color: inherit;
+}
+
+.page svg {
+  width: 14px;
+  height: 14px;
+}
+
+.sources {
+  margin-top: var(--clair-espacement-2v);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+}
+
+.sources a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.surtitre {
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+}
+
+.etale {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: var(--clair-rayon-lg);
+}

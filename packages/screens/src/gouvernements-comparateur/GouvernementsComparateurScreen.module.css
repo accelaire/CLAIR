@@ -1,0 +1,9 @@
+.page {
+  padding-block: var(--clair-espacement-8v);
+}
+
+.blocs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-8v);
+}

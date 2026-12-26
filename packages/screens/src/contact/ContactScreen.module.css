@@ -1,0 +1,75 @@
+.canaux {
+  margin-top: var(--clair-espacement-12v);
+}
+
+.canal {
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: var(--clair-fond-surface);
+}
+
+.canalTete {
+  padding: var(--clair-espacement-4v);
+  border-bottom: var(--clair-trait-defaut);
+}
+
+.canalTitre {
+  display: flex;
+  gap: var(--clair-espacement-2v);
+  align-items: center;
+  margin: 0;
+  font-size: var(--clair-texte-h6-taille);
+  font-weight: var(--clair-texte-h6-graisse);
+  line-height: var(--clair-texte-h6-interligne);
+}
+
+.canalTitre svg {
+  width: calc(var(--clair-espacement-1v) * 5);
+  height: calc(var(--clair-espacement-1v) * 5);
+}
+
+.canalSousTitre,
+.canalCorps > p,
+.delai {
+  margin: 0;
+  color: var(--clair-texte-mention);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+.canalSousTitre {
+  margin-top: var(--clair-espacement-1v);
+}
+
+.canalCorps {
+  padding: var(--clair-espacement-4v);
+}
+
+.canalAction {
+  display: flex;
+  margin-top: var(--clair-espacement-4v);
+}
+
+/* apps/web y laisse une ligne vide : les boutons d'une rangée s'alignent. */
+.canalAction[data-canal="x"],
+.canalAction[data-canal="idee"] {
+  margin-top: var(--clair-espacement-10v);
+}
+
+.contribuer {
+  flex-wrap: nowrap;
+}
+
+.contribuer > li {
+  display: flex;
+}
+
+.boutonPlein {
+  height: 100%;
+}
+
+.delai {
+  max-width: 48rem;
+  margin: var(--clair-espacement-12v) auto 0;
+  text-align: center;
+}

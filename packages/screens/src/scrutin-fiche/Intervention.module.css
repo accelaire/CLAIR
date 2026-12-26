@@ -1,0 +1,186 @@
+.prise {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--clair-espacement-3v);
+}
+
+.portrait {
+  position: relative;
+  flex-shrink: 0;
+  width: var(--clair-espacement-10v);
+  height: var(--clair-espacement-10v);
+  overflow: hidden;
+  border-radius: var(--clair-rayon-pilule);
+  background: var(--clair-fond-neutre);
+}
+
+.portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.portrait svg {
+  position: absolute;
+  inset: 0;
+  width: 20px;
+  height: 20px;
+  margin: auto;
+  color: var(--clair-texte-mention);
+}
+
+.corps {
+  flex: 1;
+  min-width: 0;
+}
+
+.orateur {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--clair-espacement-1v) var(--clair-espacement-2v);
+  margin: 0 0 calc(var(--clair-espacement-1v) * 1.5);
+}
+
+.nom {
+  font-weight: 500;
+  color: var(--clair-texte-defaut);
+  text-decoration: none;
+}
+
+a.nom:hover {
+  color: var(--clair-texte-action);
+  text-decoration: underline;
+}
+
+.groupe,
+.nature,
+.defense {
+  padding: calc(var(--clair-espacement-1v) / 2) var(--clair-espacement-2v);
+  border-radius: var(--clair-rayon-pilule);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  font-weight: 500;
+}
+
+.nature {
+  background: var(--clair-fond-neutre);
+  color: var(--clair-texte-mention);
+}
+
+.defense {
+  background: color-mix(in srgb, var(--clair-fond-action) 10%, transparent);
+  color: var(--clair-texte-action);
+}
+
+.qualite {
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  font-style: italic;
+  color: var(--clair-texte-mention);
+}
+
+.qualite::first-letter {
+  text-transform: uppercase;
+}
+
+.bulle {
+  padding: var(--clair-espacement-3v);
+  border-radius: var(--clair-rayon-lg);
+  background: color-mix(in srgb, var(--clair-fond-neutre) 50%, transparent);
+}
+
+.bulle[data-defense] {
+  border: 1px solid color-mix(in srgb, var(--clair-fond-action) 20%, transparent);
+  background: color-mix(in srgb, var(--clair-fond-action) 5%, transparent);
+}
+
+/* Défense rappelée sous l'amendement : déjà dans un encadré. */
+.prise[data-encadree] .portrait {
+  width: 36px;
+  height: 36px;
+}
+
+.prise[data-encadree] .portrait svg {
+  width: var(--clair-espacement-4v);
+  height: var(--clair-espacement-4v);
+}
+
+.prise[data-encadree] .orateur {
+  gap: var(--clair-espacement-2v);
+  margin-bottom: var(--clair-espacement-1v);
+}
+
+.prise[data-encadree] .nom {
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+.prise[data-encadree] .bulle {
+  padding: 0;
+  background: none;
+}
+
+/* Interruption : une incise du propos qu'elle coupe, en retrait et sans bulle. */
+.prise[data-genre="interruption"] {
+  gap: var(--clair-espacement-2v);
+  padding-left: calc(var(--clair-espacement-1v) * 13);
+}
+
+.prise[data-genre="interruption"] .portrait {
+  width: var(--clair-espacement-6v);
+  height: var(--clair-espacement-6v);
+}
+
+.prise[data-genre="interruption"] .portrait svg {
+  width: 14px;
+  height: 14px;
+}
+
+.prise[data-genre="interruption"] .orateur {
+  row-gap: calc(var(--clair-espacement-1v) / 2);
+  margin: 0;
+}
+
+.prise[data-genre="interruption"] .nom {
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+}
+
+.prise[data-genre="interruption"] .bulle {
+  padding: 0;
+  background: none;
+  font-style: italic;
+}
+
+.marteau {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: center;
+  width: var(--clair-espacement-10v);
+  padding-top: calc(var(--clair-espacement-1v) / 2);
+  color: var(--clair-texte-mention);
+}
+
+.marteau svg {
+  width: 14px;
+  height: 14px;
+}
+
+.fauteuil {
+  margin: 0;
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.fauteuil .nom {
+  font-weight: inherit;
+  color: inherit;
+}
+
+.mot {
+  font-weight: 500;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+}

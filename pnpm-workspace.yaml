@@ -1,4 +1,99 @@
 packages:
   - 'apps/*'
+  - 'packages/*'
   - 'services/*'
   - 'docs'
+
+
+# Versions des paquets du nouveau front, épinglées exactement (`"react": "catalog:"`).
+# apps/web garde ses propres versions (Next 14, React 18) jusqu'à sa suppression.
+# Mise à jour : skill clair-deps.
+catalog:
+  "@axe-core/playwright": 4.14.1
+  "@biomejs/biome": 2.6.12
+  "@commitlint/cli": 21.3.0
+  "@commitlint/config-conventional": 21.3.0
+  "@fontsource-variable/inter": 5.3.2
+  "@mantine/charts": 9.9.1
+  "@mantine/core": 9.9.1
+  "@mantine/dates": 9.9.1
+  "@mantine/hooks": 9.9.1
+  "@playwright/test": 1.66.1
+  "@storybook/addon-a11y": 10.6.11
+  "@storybook/addon-docs": 10.6.11
+  "@storybook/addon-links": 10.6.11
+  "@storybook/addon-mcp": 10.6.11
+  "@storybook/addon-themes": 10.6.11
+  "@storybook/addon-vitest": 10.6.11
+  "@storybook/react-vite": 10.6.11
+  "@tanstack/react-query": 5.108.9
+  "@testing-library/jest-dom": 7.0.1
+  "@testing-library/react": 16.3.3
+  "@testing-library/user-event": 14.6.15
+  "@types/node": 24.19.5
+  "@types/react": 19.3.4
+  "@types/react-dom": 19.3.0
+  "@vitejs/plugin-react": 6.4.0
+  "@vitest/browser": 5.1.2
+  "@vitest/browser-playwright": 5.1.2
+  "@vitest/coverage-v8": 5.1.2
+  dayjs: 1.11.23
+  happy-dom: 21.0.4
+  lefthook: 2.3.3
+  lucide-react: 1.96.0
+  next: 16.5.3
+  openapi-typescript: 7.13.0
+  postcss: 8.5.35
+  postcss-preset-mantine: 1.18.0
+  postcss-simple-vars: 7.0.1
+  react: 19.3.1
+  react-dom: 19.3.1
+  recharts: 3.11.3
+  storybook: 10.6.11
+  tsafe: 1.8.12
+  typescript: 6.0.3
+  vite: 8.4.5
+  vitest: 5.1.2
+
+# lucide-react et @types/react existent en deux versions (apps/web en React 18, le nouveau front en
+# React 19). Hissée dans node_modules/.pnpm/node_modules, c'est la version du nouveau front que
+# apps/web trouvait : lucide 1.x sans les icônes de marque (Github…) pour l'optimisation des imports
+# de Next 14, @types/react 19 pour les bibliothèques qui ne déclarent pas leurs types (type-check du
+# build en échec). Aucune des deux n'est hissée : chacun garde la sienne.
+hoistPattern:
+  - '*'
+  - '!lucide-react'
+  - '!@types/react'
+  - '!@types/react-dom'
+
+# Bibliothèques d'apps/web qui importent les types de React sans déclarer @types/react : ce pair
+# optionnel leur donne le @types/react 18 de apps/web, à la place du @types/react hissé. Versions
+# exactes, pour ne rien changer au nouveau front. styled-jsx est exclu : le réécrire ferait aussi
+# brancher son pair optionnel @babel/core.
+packageExtensions:
+  "@tanstack/react-query@5.90.16": &typesReact18
+    peerDependencies:
+      "@types/react": "*"
+    peerDependenciesMeta:
+      "@types/react":
+        optional: true
+  "framer-motion@10.18.0": *typesReact18
+  "lucide-react@0.298.0": *typesReact18
+  "next-themes@0.4.6": *typesReact18
+  "next@14.0.4": *typesReact18
+  "react-dom@18.3.1": *typesReact18
+  "react-smooth@4.0.4": *typesReact18
+  "react-transition-group@4.4.5": *typesReact18
+  "recharts@2.15.4": *typesReact18
+  "use-debounce@10.0.6": *typesReact18
+  "use-sync-external-store@1.6.0": *typesReact18
+
+# Scripts d'installation autorisés (pnpm 12 refuse les autres en CI et en Docker).
+allowBuilds:
+  lefthook: true
+  "@prisma/client": true
+  "@prisma/engines": true
+  prisma: true
+  esbuild: true
+  # Binaire natif de secours d'eslint-import-resolver (apps/web) : inutile, ignoré explicitement.
+  unrs-resolver: false

@@ -1,0 +1,3381 @@
+{
+  "00-commun": {
+    "titre": "Sur toutes les pages",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "avant": "Les textes secondaires sont en gris clair.",
+        "apres": "Le même gris, un peu plus foncé en thème clair ; rien ne change en thème sombre.",
+        "pourquoi": "Sur les fonds gris du site, le gris de l'actuel est sous le contraste minimal de lecture (4,3 pour 4,5 demandés) ; le nouveau site n'utilise qu'un gris, lisible partout.",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "avant": "Les petits textes bleus et les liens sont en bleu vif.",
+        "apres": "Le même bleu, un peu plus foncé en thème clair et plus clair en thème sombre.",
+        "pourquoi": "En thème sombre, le bleu vif est sous le contraste minimal de lecture (4,2 pour 4,5 demandés), et il ne l'atteint que de justesse en thème clair.",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "avant": "Le texte d'invite des champs de recherche est gris pâle.",
+        "apres": "Il est en gris plus foncé.",
+        "pourquoi": "Un texte d'invite doit se lire comme les autres : le gris pâle est trop peu contrasté.",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "avant": "Le petit « ? » qui explique un chiffre est très pâle, et sa zone à toucher est minuscule.",
+        "apres": "Il est plus foncé.",
+        "pourquoi": "C'est un bouton : il doit se repérer aussi bien que les autres.",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "avant": "La flèche « → » entre deux dates est petite et fine : elle vient d'une police de secours.",
+        "apres": "Elle est un peu plus grande : elle vient de la même police que le reste du texte.",
+        "pourquoi": "La police du nouveau site contient ce signe ; celle que charge l'actuel ne le contient pas.",
+        "type": "technique"
+      },
+      {
+        "vue": "les deux",
+        "avant": "Sur téléphone, le bas des listes montre un numéro par page entre « Précédent » et « Suivant ».",
+        "apres": "« Page 1 sur 3 » entre les deux liens, sur une seule ligne.",
+        "pourquoi": "Dès que les pages sont nombreuses, les numéros ne tiennent plus sur un téléphone.",
+        "type": "choix"
+      }
+    ]
+  },
+  "01-accueil": {
+    "titre": "Accueil",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "ul[aria-label='Chiffres clés'] >> text=/au total/ >> nth=0",
+        "avant": "« 1 234 au total » est en blanc à demi transparent sur le bleu.",
+        "apres": "Il est en blanc plein.",
+        "pourquoi": "À demi transparent, ce texte de 11 px est trop pâle pour être lu (contraste de 3,3 pour 4,5 demandés).",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "ul[aria-label='Chiffres clés'] >> text=/^Nouveau$/ >> nth=0",
+        "avant": "En thème sombre, le petit fond de « Nouveau » est un voile blanc sur le bleu.",
+        "apres": "En thème sombre, le voile est noir ; rien ne change en thème clair.",
+        "pourquoi": "Le blanc sur ce bleu éclairci est sous le contraste minimal de lecture (4 pour 4,5 demandés).",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "ul[aria-label='Chiffres clés'] a >> nth=0",
+        "avant": "Les chiffres comptent de zéro à leur valeur à l'arrivée sur la page.",
+        "apres": "La valeur s'affiche tout de suite.",
+        "pourquoi": "Le chiffre est déjà dans la page envoyée par le serveur : il est juste dès le premier instant, y compris pour les lecteurs d'écran et les moteurs de recherche.",
+        "type": "technique"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "ul[aria-label='Chiffres clés'] li >> nth=0",
+        "avant": "Pour un visiteur qui a demandé moins d'animations, le fondu du bord gauche cache une partie du premier chiffre.",
+        "apres": "Pour lui seul, le fondu ne reste qu'à droite ; pour les autres, le bandeau défile comme avant.",
+        "pourquoi": "Sans défilement, le premier chiffre resterait caché pour toujours.",
+        "type": "correction"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "section[aria-label='Jours à venir'] a[href^='/reunions/'] >> nth=0",
+        "avant": "Un clic sur une réunion ouvre l'agenda du jour, où il faut la retrouver.",
+        "apres": "Il ouvre la page de la réunion elle-même.",
+        "pourquoi": "La réunion a sa propre page : le lien mène à ce qui est annoncé.",
+        "type": "choix"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "role=button[name='Donner mon avis sur CLAIR']",
+        "avant": "Dans la fenêtre d'avis, le choix sélectionné se distingue par un léger fond gris et un contour pâle.",
+        "apres": "Son contour est foncé.",
+        "pourquoi": "Un choix sélectionné doit se voir sans effort : un fond et un contour pâles sont trop proches du blanc.",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "role=button[name='Donner mon avis sur CLAIR']",
+        "avant": "Tant que rien n'est rempli dans la fenêtre d'avis, « Envoyer » ne répond pas.",
+        "apres": "Il est toujours estompé, mais un clic dit ce qui manque.",
+        "pourquoi": "Un bouton muet n'explique pas pourquoi il refuse ; un lecteur d'écran l'ignore même tout à fait.",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "role=button[name='Donner mon avis sur CLAIR']",
+        "avant": "Quand on ferme la fenêtre d'avis, le clavier repart du début de la page.",
+        "apres": "Il revient au bouton d'avis.",
+        "pourquoi": "Au clavier, on doit pouvoir fermer une fenêtre et reprendre où on en était.",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "mobile",
+        "selecteur": "header button[aria-label='Ouvrir le menu']",
+        "avant": "Dans le menu du téléphone, les intitulés sont en gris clair et « nouveau » en bleu vif.",
+        "apres": "Mêmes rubriques, même ordre, mêmes étiquettes « nouveau », avec un gris et un bleu plus foncés.",
+        "pourquoi": "Le petit « nouveau » bleu vif sur fond bleu pâle est sous le contraste minimal de lecture.",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "mobile",
+        "selecteur": "header button[aria-label='Ouvrir le menu']",
+        "avant": "Pour un lecteur d'écran, le bouton du menu s'appelle toujours « Ouvrir le menu », même une fois le menu ouvert.",
+        "apres": "Il annonce « Ouvrir le menu » ou « Fermer le menu », et son état.",
+        "pourquoi": "Sans cela, une personne aveugle ne sait pas ce que son clic a fait.",
+        "type": "accessibilite"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "section[aria-label='Jours à venir'] a:has-text('En cours') >> nth=0",
+        "constat": "Une réunion qui se tenait au moment de la visite portait l'étiquette « En cours » et un fond bleu.",
+        "devenu": "Comme sur le site actuel, seule la bordure change très légèrement de couleur. Les mots « En cours » ne sont lus que par les lecteurs d'écran.",
+        "pourquoi": "Le visiteur saurait tout de suite ce qui se passe maintenant au Parlement, même sans vidéo en direct.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "ul[aria-label='Chiffres clés']",
+        "constat": "Les huit chiffres étaient rangés dans une grille blanche.",
+        "devenu": "Le bandeau bleu qui défile est revenu.",
+        "pourquoi": "La grille prenait quatre rangées sur téléphone et repoussait l'agenda plus bas.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "section[aria-labelledby='accueil-dossiers'] ul >> nth=0",
+        "constat": "Six dossiers étaient affichés dans une grille fixe.",
+        "devenu": "Les dossiers sont de nouveau sur une seule rangée qui défile.",
+        "pourquoi": "La page est plus courte et retrouve l'allure du site actuel.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "section[aria-labelledby='accueil-open-source']",
+        "constat": "Le bloc sur le code ouvert avait un fond pâle.",
+        "devenu": "Le fond bleu foncé est revenu.",
+        "pourquoi": "Le bloc se distingue de nouveau du reste de la page.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "02-recherche": {
+    "titre": "Recherche",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "role=searchbox[name='Rechercher sur CLAIR']",
+        "avant": "Le curseur se place d'office dans le champ à l'ouverture de la page, qui a donc un cadre bleu.",
+        "apres": "Le champ attend un clic.",
+        "pourquoi": "Prendre le curseur d'office ouvre le clavier du téléphone par-dessus les résultats et fait sauter le début de la page aux lecteurs d'écran.",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "role=button[name=/^Personnes/] >> nth=0",
+        "avant": "Le filtre choisi disparaît si on recharge la page ou si on partage son adresse.",
+        "apres": "Le filtre et le rôle sont dans l'adresse de la page.",
+        "pourquoi": "Une recherche filtrée se partage et se retrouve avec le bouton « Précédent ».",
+        "type": "choix"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "role=button[name=/^Personnes/] >> span >> nth=0",
+        "avant": "Le nombre entre parenthèses, dans les filtres, est à demi transparent.",
+        "apres": "Il est de la même couleur que le filtre.",
+        "pourquoi": "À demi transparent, ce petit nombre est trop pâle pour être lu.",
+        "type": "accessibilite"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "fieldset:has(button:has-text('Députés'))",
+        "constat": "Les députés et les sénateurs avaient chacun leur filtre.",
+        "devenu": "Un seul filtre, « Personnes », les réunit, comme sur le site actuel.",
+        "pourquoi": "On peut chercher un nom sans savoir dans quelle chambre la personne siège.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=Inclure les anciens parlementaires et commissions",
+        "constat": "Il fallait cocher une option pour trouver les anciens parlementaires.",
+        "devenu": "Ils sont trouvés sans rien cocher.",
+        "pourquoi": "Une personne qui n'est plus élue ne semble plus absente du site.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "section[aria-labelledby='recherche-scrutins'] li a >> nth=0",
+        "constat": "Le titre de chaque scrutin était écrit en entier.",
+        "devenu": "Il est coupé à deux lignes, comme sur le site actuel.",
+        "pourquoi": "La liste se parcourt plus vite. Le titre entier est sur la page du scrutin.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "10-deputes-liste": {
+    "titre": "Liste des députés",
+    "reperes": [],
+    "beta1": [
+      {
+        "vue": "desktop",
+        "selecteur": "select:has(option:text('Loyauté au groupe'))",
+        "constat": "Un menu « Trier » rangeait la liste par nom, présence, loyauté, amendements ou interventions.",
+        "devenu": "Le menu n'est plus là, comme sur le site actuel. La bêta sait encore trier si l'adresse de la page le demande.",
+        "pourquoi": "Le visiteur pourrait ranger les députés qu'il a filtrés sans passer par la page Classements. Il ne manque que le menu.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main li:has(input[type=checkbox]) >> nth=1 >> text=/2e circonscription/",
+        "constat": "La carte disait le numéro de la circonscription : « 2e circonscription ».",
+        "devenu": "La carte écrit de nouveau la circonscription telle que la source la nomme : « 09 - Circonscription 2 (09) ».",
+        "pourquoi": "C'est le texte du site actuel, et le numéro y est.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main li:has(input[type=checkbox]) >> nth=0",
+        "constat": "Chaque carte avait de petites initiales et une case « Comparer » toujours visible.",
+        "devenu": "La photo est plus grande. La case a laissé la place au bouton « Comparer des députés », en haut de la liste, comme sur le site actuel.",
+        "pourquoi": "La liste sert d'abord à trouver quelqu'un. La comparaison s'ouvre quand on la demande.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "role=radiogroup[name='Chambre affichée']",
+        "constat": "Un bouton en haut de la liste passait de l'Assemblée au Sénat.",
+        "devenu": "Il n'existe plus. On change de chambre par le menu, comme sur le site actuel.",
+        "pourquoi": "Le menu fait déjà ce travail, sur toutes les pages.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "10b-deputes-sans-resultat": {
+    "titre": "Liste des députés, recherche sans résultat",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "text=Aucun député trouvé",
+        "avant": "Quand la recherche ne donne rien, la page reste vide ou presque.",
+        "apres": "La page écrit « Aucun député trouvé » et propose le bouton « Effacer les filtres ».",
+        "pourquoi": "Sans phrase, on ne sait pas si la page est en panne ou s'il n'y a pas de résultat.",
+        "type": "choix"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "button[aria-label*='ffacer'] >> nth=0",
+        "avant": "Pour vider le champ de recherche, il faut effacer le texte à la main.",
+        "apres": "Une petite croix apparaît dans le champ dès qu'on y écrit.",
+        "pourquoi": "Le champ de recherche est le même sur toutes les pages, et la croix évite d'effacer lettre par lettre.",
+        "type": "choix"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "text=Aucun député trouvé",
+        "constat": "La page disait « Aucun député trouvé » et proposait d'effacer les filtres.",
+        "devenu": "La bêta a gardé ce message et ce bouton.",
+        "pourquoi": "Le visiteur comprend ce qui se passe et repart en un clic.",
+        "suite": "garde"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "ul[aria-label='Filtres actifs']",
+        "constat": "Le mot cherché était répété sous les filtres, avec une croix pour l'enlever.",
+        "devenu": "La croix est maintenant dans le champ de recherche.",
+        "pourquoi": "Le mot est déjà écrit dans le champ. Le répéter n'apportait rien.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "10c-deputes-selection": {
+    "titre": "Liste des députés, mode comparaison",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "main li:has(input[type=checkbox]) >> nth=0",
+        "avant": "Quand quatre cartes sont choisies, en choisir une cinquième retire la première sans le dire.",
+        "apres": "Le cinquième clic ne fait rien tant qu'une place n'est pas libérée.",
+        "pourquoi": "Retirer un choix sans prévenir le fait perdre : la personne qui compare décide elle-même de ce qu'elle enlève.",
+        "type": "choix"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main li:has(input[type=checkbox]) >> nth=1",
+        "avant": "L'adresse de la page ne dit pas quels députés sont choisis : la partager les perd.",
+        "apres": "Les députés choisis sont dans l'adresse de la page.",
+        "pourquoi": "Une sélection se partage et se retrouve avec le bouton « Précédent ».",
+        "type": "choix"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "text=/Cochez « Comparer »/",
+        "constat": "Il n'y avait pas de mode comparaison : une phrase demandait de cocher des cases.",
+        "devenu": "Un bandeau annonce la comparaison et toute la carte se clique, comme sur le site actuel.",
+        "pourquoi": "Le geste est plus simple, surtout au doigt.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "11-depute-fiche-votes": {
+    "titre": "Fiche d'un député, votes récents",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "text=/XVIe législature/ >> nth=0",
+        "avant": "Les mandats terminés sont estompés : tout leur texte est pâle.",
+        "apres": "Leur texte garde le gris normal ; seuls le titre et la pastille restent un peu estompés.",
+        "pourquoi": "Estompé, ce petit texte passe sous le contraste minimal de lecture.",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=/^Fiche parlementaire$/ >> nth=0 >> xpath=..",
+        "avant": "L'icône à étincelles est la version d'origine du jeu d'icônes.",
+        "apres": "La même icône, légèrement redessinée.",
+        "pourquoi": "Le nouveau site utilise une version plus récente du même jeu d'icônes.",
+        "type": "technique"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main >> text=/dissidents?$/ >> visible=true >> nth=-1",
+        "avant": "Les nombres de votes pour et contre, « dissidents » et « contre la majorité de son groupe » sont en vert, rouge et orange vifs.",
+        "apres": "En thème clair, le vert et l'orange sont plus foncés ; en thème sombre, le rouge est plus clair. Les autres couleurs ne changent pas.",
+        "pourquoi": "En thème clair, le vert (3,3) et l'orange (3,3 à 3,6) sont sous le contraste minimal de 4,5. En thème sombre, c'est le rouge (3,8).",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "desktop",
+        "selecteur": "role=button[name=/Votes dissidents/]",
+        "avant": "Le champ de période et les menus ont chacun leurs dimensions.",
+        "apres": "Leur largeur et la place de leur icône changent de quelques pixels.",
+        "pourquoi": "Ce sont les champs communs du nouveau site, les mêmes sur toutes les pages.",
+        "type": "technique"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "role=tab[name='Votes récents']",
+        "avant": "L'onglet ouvert et ses filtres ne sont pas gardés dans l'adresse : recharger la page ramène au premier onglet.",
+        "apres": "L'onglet et les filtres sont dans l'adresse de la page.",
+        "pourquoi": "Une liste filtrée se recharge, se partage et se retrouve avec le bouton « Précédent ».",
+        "type": "choix"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "li:has(dt:has-text('Amendements déposés'))",
+        "constat": "Une carte donnait les amendements déposés et, juste dessous, combien ont été adoptés.",
+        "devenu": "Cette carte n'existe plus, comme sur le site actuel. L'onglet Amendements donne le nombre déposé, mais pas le total adopté.",
+        "pourquoi": "Le visiteur verrait d'un coup d'œil le travail sur les textes, à côté des votes et des interventions.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "li:has(dt:has-text('Présence'))",
+        "constat": "De longues explications en petits caractères remplissaient la carte Présence.",
+        "devenu": "Elles s'ouvrent avec le bouton « ? », comme sur le site actuel.",
+        "pourquoi": "Le chiffre se lit d'abord. L'explication reste à un clic.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "section[aria-label='Mandat et déclarations']",
+        "constat": "Un résumé montrait le mandat en cours. Le reste était dans un onglet « Mandats ».",
+        "devenu": "Tous les mandats sont de nouveau visibles sur la page.",
+        "pourquoi": "Le parcours se lit sans changer d'onglet.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "role=tabpanel >> article >> nth=0",
+        "constat": "Les votes étaient présentés un par un, dans l'ordre des dates.",
+        "devenu": "Ils sont de nouveau regroupés par dossier. L'ordre des dates reste proposé.",
+        "pourquoi": "Un même texte donne lieu à beaucoup de votes. Les regrouper raccourcit la lecture.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=Générée par IA, à vérifier",
+        "constat": "Une étiquette orange « Générée par IA, à vérifier » accompagnait la présentation.",
+        "devenu": "Une mention grise « Généré par IA » l'a remplacée, comme sur le site actuel.",
+        "pourquoi": "L'information reste écrite, sans prendre le pas sur le texte.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "12-depute-fiche-interventions": {
+    "titre": "Fiche d'un député, interventions",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "role=tab[name='Interventions']",
+        "avant": "L'onglet ouvert et ses filtres ne sont pas gardés dans l'adresse : recharger la page ramène au premier onglet.",
+        "apres": "L'onglet et les filtres sont dans l'adresse de la page.",
+        "pourquoi": "Une liste filtrée se recharge, se partage et se retrouve avec le bouton « Précédent ».",
+        "type": "choix"
+      }
+    ],
+    "voir": "11-depute-fiche-votes",
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "text=Compte rendu intégral >> nth=0",
+        "constat": "Chaque prise de parole avait son lien vers le compte rendu officiel.",
+        "devenu": "Le lien n'apparaît qu'après un clic sur « Voir plus ». Une prise de parole courte n'a pas ce bouton, donc pas de lien.",
+        "pourquoi": "Le visiteur pourrait vérifier chaque citation à la source, même la plus courte.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=/Scrutin n° 4243/",
+        "constat": "Les votes liés à la séance étaient écrits « Scrutin n° 4243 », suivi du titre.",
+        "devenu": "La bêta reprend l'étiquette du site actuel : le numéro du vote et son résultat.",
+        "pourquoi": "Le résultat se lit tout de suite.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "13-depute-fiche-amendements": {
+    "titre": "Fiche d'un député, amendements",
+    "reperes": [
+      {
+        "vue": "desktop",
+        "selecteur": "role=button[name=/Votes publics/]",
+        "avant": "Le champ de période et les menus ont chacun leurs dimensions.",
+        "apres": "Leur largeur et la place de leur icône changent de quelques pixels.",
+        "pourquoi": "Ce sont les champs communs du nouveau site, les mêmes sur toutes les pages.",
+        "type": "technique"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "role=tab[name='Amendements']",
+        "avant": "L'onglet ouvert et ses filtres ne sont pas gardés dans l'adresse : recharger la page ramène au premier onglet.",
+        "apres": "L'onglet et les filtres sont dans l'adresse de la page.",
+        "pourquoi": "Une liste filtrée se recharge, se partage et se retrouve avec le bouton « Précédent ».",
+        "type": "choix"
+      }
+    ],
+    "voir": "11-depute-fiche-votes",
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "role=tabpanel >> article >> nth=0",
+        "constat": "Les amendements se suivaient un par un, avec leur texte.",
+        "devenu": "Ils sont regroupés par dossier, avec une barre qui montre leur sort.",
+        "pourquoi": "On voit d'abord sur quels textes la personne a travaillé.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "13b-depute-fiche-questions": {
+    "titre": "Fiche d'un député, questions posées",
+    "reperes": [],
+    "voir": "11-depute-fiche-votes",
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "role=tablist",
+        "constat": "Il n'y avait pas d'onglet pour les questions. Seul leur nombre était donné, plus haut dans la page.",
+        "devenu": "L'onglet est là, comme sur le site actuel.",
+        "pourquoi": "On peut de nouveau lire les questions posées.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "13c-depute-ministre-fiche": {
+    "titre": "Fiche d'une députée membre du Gouvernement",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "text=/XVIe législature/ >> nth=0",
+        "avant": "Les mandats terminés sont estompés : tout leur texte est pâle.",
+        "apres": "Leur texte garde le gris normal ; seuls le titre et la pastille restent un peu estompés.",
+        "pourquoi": "Estompé, ce petit texte passe sous le contraste minimal de lecture.",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=/^Ministre · Exemples/ >> nth=1",
+        "avant": "En thème sombre, le petit carré des fonctions ministérielles est bleu marine et se voit à peine sur le fond noir.",
+        "apres": "En thème sombre, il est bleu clair ; rien ne change en thème clair.",
+        "pourquoi": "Un repère doit se voir dans les deux thèmes.",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main >> text=/dissidents?$/ >> visible=true >> nth=-1",
+        "avant": "Les nombres de votes pour et contre, « dissidents » et « contre la majorité de son groupe » sont en vert, rouge et orange vifs.",
+        "apres": "En thème clair, le vert et l'orange sont plus foncés ; en thème sombre, le rouge est plus clair. Les autres couleurs ne changent pas.",
+        "pourquoi": "En thème clair, le vert (3,3) et l'orange (3,3 à 3,6) sont sous le contraste minimal de 4,5. En thème sombre, c'est le rouge (3,8).",
+        "type": "accessibilite"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "section[aria-labelledby='statistiques'] ul",
+        "constat": "La page ne montrait que les chiffres du député, pas ceux du ministre.",
+        "devenu": "Les textes portés, les questions reçues et l'application des lois sont affichés, comme sur le site actuel.",
+        "pourquoi": "La personne est au gouvernement : ces chiffres décrivent son travail d'aujourd'hui.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "13d-depute-ministre-questions-recues": {
+    "titre": "Fiche d'une députée ministre, questions reçues",
+    "reperes": [
+      {
+        "vue": "desktop",
+        "selecteur": "select:has(option:text('Les deux chambres')) >> visible=true >> nth=0",
+        "avant": "Le choix « Les deux chambres » est coupé net (« Les deux chamb »).",
+        "apres": "Il se lit en entier.",
+        "pourquoi": "Le menu était trop étroit pour son propre texte.",
+        "type": "correction"
+      }
+    ],
+    "voir": "13c-depute-ministre-fiche",
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "role=tablist",
+        "constat": "Il n'y avait pas d'onglet pour les questions reçues. La page s'ouvrait sur les votes.",
+        "devenu": "L'onglet est là, comme sur le site actuel.",
+        "pourquoi": "La première bêta avait perdu ce contenu. La bêta l'a remis.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "13e-depute-ministre-auditions": {
+    "titre": "Fiche d'une députée ministre, auditions",
+    "reperes": [],
+    "voir": "13c-depute-ministre-fiche",
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "role=tablist",
+        "constat": "Il n'y avait pas d'onglet pour les auditions. La page s'ouvrait sur les votes.",
+        "devenu": "L'onglet est là, comme sur le site actuel.",
+        "pourquoi": "La première bêta avait perdu ce contenu. La bêta l'a remis.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "13f-depute-ministre-ses-lois": {
+    "titre": "Fiche d'une députée ministre, ses lois",
+    "reperes": [],
+    "voir": "13c-depute-ministre-fiche",
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "role=tablist",
+        "constat": "Il n'y avait pas d'onglet pour les lois du ministre. La page s'ouvrait sur les votes.",
+        "devenu": "L'onglet est là, comme sur le site actuel.",
+        "pourquoi": "La première bêta avait perdu ce contenu. La bêta l'a remis.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "13g-depute-fiche-declarations": {
+    "titre": "Fiche d'un député, déclarations à la HATVP",
+    "reperes": [],
+    "voir": "11-depute-fiche-votes",
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "li:has-text('Consulter sur hatvp.fr') >> nth=0",
+        "constat": "L'onglet ne donnait que des liens vers le site de la Haute Autorité.",
+        "devenu": "Les intérêts déclarés se lisent directement sur la page, comme sur le site actuel.",
+        "pourquoi": "Le visiteur n'a plus à ouvrir un autre site pour connaître le contenu.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "14-deputes-comparer": {
+    "titre": "Comparaison de députés",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "main table >> nth=0",
+        "avant": "La valeur la plus haute est en vert et la plus basse en orange, sans rien d'autre pour les signaler.",
+        "apres": "Mêmes couleurs ; un lecteur d'écran entend en plus « valeur la plus haute » ou « la plus basse ».",
+        "pourquoi": "Une information ne doit pas tenir à la seule couleur.",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=Ajouter un député",
+        "avant": "« Ajouter un député » ne garde que la première personne comparée : il faut choisir les autres à nouveau.",
+        "apres": "Toutes les personnes déjà comparées restent choisies.",
+        "pourquoi": "On ajoute quelqu'un à une comparaison, on ne la recommence pas.",
+        "type": "correction"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=/adoptés?$/ >> visible=true >> nth=0",
+        "avant": "Dans le bilan des amendements, « adoptés » est en vert vif.",
+        "apres": "Il est en vert plus foncé, en thème clair seulement.",
+        "pourquoi": "Le vert vif sur blanc est sous le contraste minimal de lecture (3,3 pour 4,5 demandés).",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "mobile",
+        "selecteur": "main table th:has-text('Alex Fictif') >> nth=0",
+        "avant": "En haut du tableau, un nom court est toujours coupé en deux lignes (« Alex » puis « Fictif »).",
+        "apres": "Il tient sur une ligne quand il y a la place.",
+        "pourquoi": "Le prénom et le nom sont un seul texte, lu d'un trait par un lecteur d'écran.",
+        "type": "technique"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "section[aria-labelledby='statistiques-comparees'] table",
+        "constat": "Les chiffres comparés étaient tous de la même couleur.",
+        "devenu": "Comme sur le site actuel, le plus haut est en vert et le plus bas en orange, même pour un nombre d'interventions.",
+        "pourquoi": "Le vert et l'orange laissent croire à un bon et à un mauvais élève. Sans couleur, le tableau reste neutre.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "mobile",
+        "selecteur": "section[aria-labelledby='votes-compares'] tbody tr >> nth=1 >> a",
+        "constat": "Le titre de chaque scrutin comparé était écrit en entier.",
+        "devenu": "Sur téléphone, il est coupé à deux lignes, comme sur le site actuel. Plusieurs lignes commencent pareil et se ressemblent.",
+        "pourquoi": "Le visiteur saurait sur quoi porte chaque vote sans ouvrir la page du scrutin. En contrepartie, la page serait plus longue.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "tr:has-text('Questions posées')",
+        "constat": "Le tableau avait une ligne « Questions posées ».",
+        "devenu": "Cette ligne n'existe plus, comme sur le site actuel.",
+        "pourquoi": "Poser des questions au gouvernement fait partie du travail d'un parlementaire. Le visiteur aurait une comparaison plus complète.",
+        "suite": "reprendre"
+      }
+    ]
+  },
+  "15-senateurs-liste": {
+    "titre": "Liste des sénateurs",
+    "reperes": [],
+    "beta1": [
+      {
+        "vue": "desktop",
+        "selecteur": "select:has(option:text('Loyauté au groupe'))",
+        "constat": "Un menu « Trier » rangeait la liste par nom, présence, loyauté, amendements ou interventions.",
+        "devenu": "Le menu n'est plus là, comme sur le site actuel. La bêta sait encore trier si l'adresse de la page le demande.",
+        "pourquoi": "Le visiteur pourrait ranger les sénateurs qu'il a filtrés sans passer par la page Classements. Il ne manque que le menu.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main li:has(input[type=checkbox]) >> nth=0",
+        "constat": "Chaque carte avait de petites initiales et une case « Comparer » toujours visible.",
+        "devenu": "La photo est plus grande. La case a laissé la place au bouton « Comparer des sénateurs », en haut de la liste, comme sur le site actuel.",
+        "pourquoi": "La liste sert d'abord à trouver quelqu'un. La comparaison s'ouvre quand on la demande.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "16-senateur-fiche-votes": {
+    "titre": "Fiche d'un sénateur",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "text=/^Fiche parlementaire$/ >> nth=0 >> xpath=..",
+        "avant": "L'icône à étincelles est la version d'origine du jeu d'icônes.",
+        "apres": "La même icône, légèrement redessinée.",
+        "pourquoi": "Le nouveau site utilise une version plus récente du même jeu d'icônes.",
+        "type": "technique"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main >> text=/dissidents?$/ >> visible=true >> nth=-1",
+        "avant": "Les nombres de votes pour et contre, « dissidents » et « contre la majorité de son groupe » sont en vert, rouge et orange vifs.",
+        "apres": "En thème clair, le vert et l'orange sont plus foncés ; en thème sombre, le rouge est plus clair. Les autres couleurs ne changent pas.",
+        "pourquoi": "En thème clair, le vert (3,3) et l'orange (3,3 à 3,6) sont sous le contraste minimal de 4,5. En thème sombre, c'est le rouge (3,8).",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "role=tab[name='Votes récents']",
+        "avant": "L'onglet ouvert et ses filtres ne sont pas gardés dans l'adresse : recharger la page ramène au premier onglet.",
+        "apres": "L'onglet et les filtres sont dans l'adresse de la page.",
+        "pourquoi": "Une liste filtrée se recharge, se partage et se retrouve avec le bouton « Précédent ».",
+        "type": "choix"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "li:has(dt:has-text('Amendements déposés'))",
+        "constat": "Une carte donnait les amendements déposés et, juste dessous, combien ont été adoptés.",
+        "devenu": "Cette carte n'existe plus, comme sur le site actuel. L'onglet Amendements donne le nombre déposé, mais pas le total adopté.",
+        "pourquoi": "Le visiteur verrait d'un coup d'œil le travail sur les textes, à côté des votes et des interventions.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=/Au Sénat, un scrutin ordinaire/",
+        "constat": "Un paragraphe expliquait, au milieu de la page, comment vote le Sénat.",
+        "devenu": "L'explication s'ouvre avec le bouton « ? », comme sur le site actuel.",
+        "pourquoi": "Le paragraphe était très long sur téléphone. Il reste à un clic.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "role=tabpanel >> article >> nth=0",
+        "constat": "Les votes étaient présentés un par un, dans l'ordre des dates.",
+        "devenu": "Ils sont de nouveau regroupés par dossier. L'ordre des dates reste proposé.",
+        "pourquoi": "Un même texte donne lieu à beaucoup de votes. Les regrouper raccourcit la lecture.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=Générée par IA, à vérifier",
+        "constat": "Une étiquette orange « Générée par IA, à vérifier » accompagnait la présentation.",
+        "devenu": "Une mention grise « Généré par IA » l'a remplacée, comme sur le site actuel.",
+        "pourquoi": "L'information reste écrite, sans prendre le pas sur le texte.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "17-senateur-fiche-interventions": {
+    "titre": "Fiche d'un sénateur, interventions",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "role=tab[name='Interventions']",
+        "avant": "L'onglet ouvert et ses filtres ne sont pas gardés dans l'adresse : recharger la page ramène au premier onglet.",
+        "apres": "L'onglet et les filtres sont dans l'adresse de la page.",
+        "pourquoi": "Une liste filtrée se recharge, se partage et se retrouve avec le bouton « Précédent ».",
+        "type": "choix"
+      }
+    ],
+    "voir": "16-senateur-fiche-votes",
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "text=Compte rendu intégral >> nth=0",
+        "constat": "Chaque prise de parole avait son lien vers le compte rendu officiel.",
+        "devenu": "Le lien n'apparaît qu'après un clic sur « Voir plus ». Une prise de parole courte n'a pas ce bouton, donc pas de lien.",
+        "pourquoi": "Le visiteur pourrait vérifier chaque citation à la source, même la plus courte.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=/Scrutin n° 4243/",
+        "constat": "Les votes liés à la séance étaient écrits « Scrutin n° 4243 », suivi du titre.",
+        "devenu": "La bêta reprend l'étiquette du site actuel : le numéro du vote et son résultat.",
+        "pourquoi": "Le résultat se lit tout de suite.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "18-senateurs-comparer": {
+    "titre": "Comparaison de sénateurs",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "main table >> nth=0",
+        "avant": "La valeur la plus haute est en vert et la plus basse en orange, sans rien d'autre pour les signaler.",
+        "apres": "Mêmes couleurs ; un lecteur d'écran entend en plus « valeur la plus haute » ou « la plus basse ».",
+        "pourquoi": "Une information ne doit pas tenir à la seule couleur.",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=Ajouter un sénateur",
+        "avant": "« Ajouter un sénateur » ne garde que la première personne comparée : il faut choisir les autres à nouveau.",
+        "apres": "Toutes les personnes déjà comparées restent choisies.",
+        "pourquoi": "On ajoute quelqu'un à une comparaison, on ne la recommence pas.",
+        "type": "correction"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=/adoptés?$/ >> visible=true >> nth=0",
+        "avant": "Dans le bilan des amendements, « adoptés » est en vert vif.",
+        "apres": "Il est en vert plus foncé, en thème clair seulement.",
+        "pourquoi": "Le vert vif sur blanc est sous le contraste minimal de lecture (3,3 pour 4,5 demandés).",
+        "type": "accessibilite"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "text=/un scrutin ordinaire se vote par groupe/",
+        "constat": "Une phrase expliquait qu'au Sénat, un scrutin ordinaire se vote par groupe.",
+        "devenu": "Sur cette page, seuls les lecteurs d'écran la lisent encore.",
+        "pourquoi": "Sans elle, le visiteur ne sait pas pourquoi le tableau sépare la participation et la présence aux scrutins solennels.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "section[aria-labelledby='statistiques-comparees'] table",
+        "constat": "Les chiffres comparés étaient tous de la même couleur.",
+        "devenu": "Comme sur le site actuel, le plus haut est en vert et le plus bas en orange, même pour un nombre d'interventions.",
+        "pourquoi": "Le vert et l'orange laissent croire à un bon et à un mauvais élève. Sans couleur, le tableau reste neutre.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "tr:has-text('Questions posées')",
+        "constat": "Le tableau avait une ligne « Questions posées ».",
+        "devenu": "Cette ligne n'existe plus, comme sur le site actuel.",
+        "pourquoi": "Poser des questions au gouvernement fait partie du travail d'un parlementaire. Le visiteur aurait une comparaison plus complète.",
+        "suite": "reprendre"
+      }
+    ]
+  },
+  "19-groupes-liste": {
+    "titre": "Groupes parlementaires",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "main h2 >> nth=0 >> xpath=preceding::*[name()='svg'][1]",
+        "avant": "L'icône d'immeuble est la version d'origine du jeu d'icônes.",
+        "apres": "Le même immeuble, redessiné : la porte est arrondie et les fenêtres sont décalées.",
+        "pourquoi": "Le nouveau site utilise une version plus récente du même jeu d'icônes.",
+        "type": "technique"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main ul li:has-text('EXA') >> nth=0",
+        "avant": "Sous l'hémicycle, le nombre de sièges est écrit dans la couleur du groupe.",
+        "apres": "Il est écrit dans la couleur du texte ; la pastille du groupe garde sa couleur.",
+        "pourquoi": "Certaines couleurs de groupe sont trop pâles pour qu'on lise un petit chiffre ; le nom et la pastille suffisent à reconnaître le groupe.",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "mobile",
+        "selecteur": "main select >> visible=true >> nth=0",
+        "avant": "Sur téléphone, la flèche du menu des chambres est loin du menu, au bord droit de l'écran.",
+        "apres": "Elle est dans le cadre du menu.",
+        "pourquoi": "La flèche doit montrer où toucher.",
+        "type": "correction"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "main svg[role=img] >> nth=0",
+        "constat": "L'hémicycle occupait toute la largeur de la page.",
+        "devenu": "Il a retrouvé sa taille du site actuel.",
+        "pourquoi": "La liste des groupes arrive plus vite sous les yeux.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main li:has-text('12 membres') >> nth=0",
+        "constat": "Les cartes des groupes étaient sans couleur de fond ni carré au sigle du groupe.",
+        "devenu": "Les cartes aux couleurs des groupes sont revenues.",
+        "pourquoi": "On repère un groupe plus vite, et son nom reste écrit.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "20-groupe-fiche-assemblee": {
+    "titre": "Fiche d'un groupe, Assemblée nationale",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "text=/^Alliés/",
+        "avant": "Les nombres de votes et les taux sont en vert, jaune, orange et bleu vifs ; en thème sombre, le rouge et le bleu sont foncés.",
+        "apres": "Mêmes couleurs, plus foncées en thème clair quand il le faut ; le rouge et le bleu sont plus clairs en thème sombre.",
+        "pourquoi": "Ces teintes sont sous le contraste minimal de lecture : 3,3 pour le vert, 2,9 pour le jaune et 3,6 pour l'orange sur blanc, 3,5 pour le bleu sur noir, pour 4,5 demandés.",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=/^Abst/ >> nth=0",
+        "avant": "Dans les étiquettes du vote global, le mot et le nombre entre parenthèses sont à demi transparents.",
+        "apres": "Ils sont de la même couleur que le pourcentage.",
+        "pourquoi": "À demi transparents, ils sont trop pâles pour ce petit texte (contraste de 2,3 à 3,7 pour 4,5 demandés).",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=Radar de cohésion",
+        "avant": "Le radar se dessine en une à deux secondes ; sur téléphone, un thème long est coupé (« Environneme »).",
+        "apres": "Il s'affiche tout de suite, avec le nom entier, et ses graduations sont plus foncées.",
+        "pourquoi": "Le graphique est déjà dans la page envoyée par le serveur, et un nom coupé ne se comprend pas.",
+        "type": "correction"
+      },
+      {
+        "vue": "mobile",
+        "selecteur": "main select >> visible=true >> nth=0",
+        "avant": "Sur téléphone, la flèche du menu de tri est loin du menu, au bord droit de l'écran.",
+        "apres": "Elle est dans le cadre du menu.",
+        "pourquoi": "La flèche doit montrer où toucher.",
+        "type": "correction"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "section[aria-labelledby='alliances']",
+        "constat": "Le titre était « Proximité de vote avec les autres groupes », avec une phrase qui expliquait le calcul.",
+        "devenu": "Comme sur le site actuel, la page parle d'« Alliés » et d'« Opposés », avec des pouces vert et rouge.",
+        "pourquoi": "Voter souvent pareil n'est pas être allié. Les mots de la première bêta disent seulement ce que les chiffres mesurent.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=Répartition des votes exprimés >> nth=0",
+        "constat": "La répartition des votes était une barre.",
+        "devenu": "L'anneau du site actuel est revenu.",
+        "pourquoi": "On retrouve la présentation déjà connue.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "section[aria-labelledby='thematiques']",
+        "constat": "Les thèmes étaient montrés par des barres.",
+        "devenu": "Le graphique en étoile et sa liste de chiffres sont revenus.",
+        "pourquoi": "On retrouve la présentation déjà connue, et les chiffres restent écrits.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "section[aria-labelledby='membres'] table",
+        "constat": "Les membres étaient dans un tableau.",
+        "devenu": "Ils sont de nouveau sur des cartes.",
+        "pourquoi": "Sur téléphone, le tableau dépassait de l'écran.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "21-classements": {
+    "titre": "Classements des parlementaires",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "text=/^Top 5/",
+        "avant": "Les taux et l'icône du « Top 5 » sont en vert émeraude vif.",
+        "apres": "Même vert émeraude, plus foncé, en thème clair seulement.",
+        "pourquoi": "Le vert vif sur blanc est trop peu contrasté pour être lu par tous (3,8 pour 4,5 demandés).",
+        "type": "accessibilite"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "h2:has-text('Les plus élevés')",
+        "constat": "Les deux listes s'appelaient « Les plus élevés » et « Les moins élevés », sans vert ni rouge.",
+        "devenu": "Les titres « Top 5 » et « Flop 5 » du site actuel sont revenus, avec leurs couleurs.",
+        "pourquoi": "« Flop » est un jugement. Les mots de la première bêta donnent la même information et restent neutres.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=/« n.c. »/",
+        "constat": "Une phrase sous le tableau expliquait ce que veut dire « n.c. ».",
+        "devenu": "L'explication n'apparaît qu'en passant la souris. Sur téléphone, on ne la voit pas.",
+        "pourquoi": "Le visiteur comprendrait qu'il manque une donnée, et que ce n'est pas un zéro.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main table >> nth=0",
+        "constat": "Le classement était un tableau serré, sans photo.",
+        "devenu": "Les photos et les barres sont revenues, avec des cartes sur téléphone.",
+        "pourquoi": "Sur téléphone, le tableau dépassait de l'écran.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "21b-classements-groupes": {
+    "titre": "Classements des groupes",
+    "reperes": [],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "text=/Au Sénat, la présence moyenne/",
+        "constat": "Une phrase disait ce que mesure la présence au Sénat.",
+        "devenu": "Seuls les lecteurs d'écran la lisent encore.",
+        "pourquoi": "La page classe ensemble des groupes des deux chambres. Le visiteur doit savoir ce que le chiffre du Sénat mesure.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main table",
+        "constat": "Les groupes étaient dans un tableau.",
+        "devenu": "Ils sont de nouveau sur des cartes.",
+        "pourquoi": "Sur téléphone, les taux étaient hors de l'écran.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "22-gouvernements-liste": {
+    "titre": "Liste des gouvernements",
+    "reperes": [
+      {
+        "vue": "mobile",
+        "selecteur": "main h1 >> xpath=preceding::*[name()='svg'][1]",
+        "avant": "L'icône à côté du titre est écrasée sur téléphone, faute de place.",
+        "apres": "Elle garde sa taille.",
+        "pourquoi": "L'icône rétrécissait pour laisser la place au texte : c'était un défaut d'affichage.",
+        "type": "correction"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "text=/sont comptés par CLAIR/",
+        "constat": "Un paragraphe en haut de page détaillait l'origine des chiffres.",
+        "devenu": "Une ligne courte cite les sources et renvoie à la page Méthodologie, comme sur le site actuel.",
+        "pourquoi": "La liste arrive plus vite, et le détail reste à un clic.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "23-gouvernement-fiche": {
+    "titre": "Fiche d'un gouvernement en fonction",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "text=changements de poste",
+        "avant": "Le signe « ↔ » est petit et fin : il vient d'une police de secours.",
+        "apres": "Il est un peu plus grand : il vient de la même police que le reste du texte.",
+        "pourquoi": "La police du nouveau site contient ce signe ; celle que charge l'actuel ne le contient pas.",
+        "type": "technique"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "text=/Bilan \\(calculé par CLAIR\\)/i",
+        "constat": "Le titre disait « Bilan (calculé par CLAIR) ».",
+        "devenu": "Comme sur le site actuel, il dit seulement « Bilan », sous une ligne qui cite des sources officielles.",
+        "pourquoi": "Le visiteur saurait que ce compte est fait par CLAIR, et non publié par l'État.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "section[aria-labelledby^='domaine-'] >> nth=0",
+        "constat": "Les ministres étaient rangés par domaine, sans cadre autour.",
+        "devenu": "Chaque domaine a retrouvé son cadre.",
+        "pourquoi": "Les domaines se distinguent mieux les uns des autres.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main footer",
+        "constat": "De longues notes sur les sources fermaient la page.",
+        "devenu": "Elles sont sur la page Méthodologie, comme pour le site actuel.",
+        "pourquoi": "La page est plus courte, et le détail reste à un clic.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "24-gouvernement-questions": {
+    "titre": "Fiche d'un gouvernement, questions reçues",
+    "reperes": [
+      {
+        "vue": "desktop",
+        "selecteur": "select:has(option:text('Les deux chambres')) >> visible=true >> nth=0",
+        "avant": "Le choix « Les deux chambres » est coupé net (« Les deux chamb »).",
+        "apres": "Il se lit en entier.",
+        "pourquoi": "Le menu était trop étroit pour son propre texte.",
+        "type": "correction"
+      }
+    ],
+    "voir": "23-gouvernement-fiche",
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "role=tablist",
+        "constat": "Il n'y avait pas d'onglet pour les questions. La page s'ouvrait sur la composition.",
+        "devenu": "L'onglet est là, comme sur le site actuel.",
+        "pourquoi": "La première bêta avait perdu ce contenu. La bêta l'a remis.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "25-gouvernement-application-lois": {
+    "titre": "Fiche d'un gouvernement, application des lois",
+    "reperes": [],
+    "voir": "23-gouvernement-fiche",
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "role=tablist",
+        "constat": "Il n'y avait pas d'onglet pour l'application des lois. La page s'ouvrait sur la composition.",
+        "devenu": "L'onglet est là, comme sur le site actuel.",
+        "pourquoi": "La première bêta avait perdu ce contenu. La bêta l'a remis.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "26-gouvernements-comparer": {
+    "titre": "Comparaison de gouvernements",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "text=3 ans et 11 mois >> nth=0",
+        "avant": "La valeur la plus haute d'une ligne est en bleu vif sur bleu pâle, sans rien d'autre pour la signaler.",
+        "apres": "Le bleu est un peu plus foncé (plus clair en thème sombre), et un lecteur d'écran entend « valeur la plus haute ».",
+        "pourquoi": "Une information ne doit pas tenir à la seule couleur, et le bleu vif sur bleu pâle est sous le contraste minimal.",
+        "type": "accessibilite"
+      }
+    ],
+    "beta1": "absente"
+  },
+  "27-ministres-liste": {
+    "titre": "Liste des ministres",
+    "reperes": [],
+    "beta1": "absente"
+  },
+  "28-ministre-fiche": {
+    "titre": "Page d'un ministre",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "text=Parcours >> nth=0",
+        "avant": "En thème sombre, les pastilles du parcours sont bleu marine et se voient à peine sur le fond noir.",
+        "apres": "En thème sombre, elles sont bleu clair ; rien ne change en thème clair.",
+        "pourquoi": "Un repère doit se voir dans les deux thèmes.",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=/Pas de données de bilan avant octobre 1977/",
+        "avant": "Les postes terminés sont estompés : tout leur texte est pâle.",
+        "apres": "Leur texte garde le gris normal ; seuls le titre et la pastille restent un peu estompés.",
+        "pourquoi": "Estompé, ce petit texte passe sous le contraste minimal de lecture.",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "role=tab[name='Auditions']",
+        "avant": "L'onglet ouvert est noté après un « # » dans l'adresse.",
+        "apres": "Il est noté en clair (« ?onglet=auditions ») ; les anciens liens ouvrent toujours le bon onglet.",
+        "pourquoi": "Le serveur peut alors préparer directement le bon onglet, sans montrer d'abord le premier.",
+        "type": "technique"
+      },
+      {
+        "vue": "desktop",
+        "selecteur": "select:has(option:text('Les deux chambres')) >> nth=0",
+        "avant": "Le choix « Les deux chambres » est coupé net (« Les deux chamb »).",
+        "apres": "Il se lit en entier.",
+        "pourquoi": "Le menu était trop étroit pour son propre texte.",
+        "type": "correction"
+      }
+    ],
+    "beta1": "absente"
+  },
+  "29-ministres-comparer": {
+    "titre": "Comparaison de ministres",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "text=3 ans et 11 mois >> nth=0",
+        "avant": "La valeur la plus haute d'une ligne est en bleu vif sur bleu pâle, sans rien d'autre pour la signaler.",
+        "apres": "Le bleu est un peu plus foncé (plus clair en thème sombre), et un lecteur d'écran entend « valeur la plus haute ».",
+        "pourquoi": "Une information ne doit pas tenir à la seule couleur, et le bleu vif sur bleu pâle est sous le contraste minimal.",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=Ministre déléguée · Potagers >> nth=0",
+        "avant": "Un poste sans gouvernement connu commence par un point isolé (« · 9 janvier 2024 → … »).",
+        "apres": "La ligne commence par la date.",
+        "pourquoi": "Ce point séparait le gouvernement de la date ; sans gouvernement, il n'a rien à séparer.",
+        "type": "correction"
+      }
+    ],
+    "beta1": "absente"
+  },
+  "30-scrutins-liste": {
+    "titre": "Liste des scrutins",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "text=/^200$/ >> nth=0",
+        "avant": "Le nombre de votes pour est en vert vif.",
+        "apres": "Il est en vert plus foncé, en thème clair seulement. Le rouge et les étiquettes « Adopté » et « Rejeté » ne changent pas.",
+        "pourquoi": "Le vert vif sur blanc est sous le contraste minimal pour un petit texte (3,3 pour 4,5 demandés).",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "desktop",
+        "selecteur": "main select:has(option:text('Motions de ce')) >> visible=true",
+        "avant": "Un intitulé de filtre trop long est coupé net, au milieu d'une lettre (« Motions de cens »).",
+        "apres": "Il se termine par des points de suspension (« Motions de ce… »).",
+        "pourquoi": "Les points de suspension disent que le texte continue.",
+        "type": "correction"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "main section[aria-labelledby='dossiers-en-cours'] ul",
+        "constat": "Les dossiers en cours étaient six cartes posées en grille, l'une sous l'autre sur téléphone. Le site actuel les met sur une seule ligne qui défile de côté.",
+        "devenu": "La ligne qui défile est revenue.",
+        "pourquoi": "La liste des scrutins est le sujet de la page. Sur téléphone, les six cartes prenaient plus d'un écran avant elle.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main li:has-text('Contre') >> visible=true >> nth=0",
+        "constat": "Chaque carte écrivait les voix en toutes lettres (« Pour : 200, Contre : 80 »), en noir, et mettait « Adopté » ou « Rejeté » en haut à droite.",
+        "devenu": "Les nombres sont de nouveau en vert et en rouge avec leur icône, à côté du résultat.",
+        "pourquoi": "Le résultat et les voix se lisent d'un même coup d'œil. L'icône garde le sens pour qui ne distingue pas les couleurs.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=Important · calculé par CLAIR >> visible=true >> nth=0",
+        "constat": "L'étiquette disait « Important · calculé par CLAIR ». Le site actuel dit seulement « Important ».",
+        "devenu": "L'étiquette dit de nouveau « Important ». La précision existe encore, mais seuls les lecteurs d'écran la donnent.",
+        "pourquoi": "Ce classement est automatique, il ne vient pas du Parlement. Le visiteur doit pouvoir faire la différence entre un fait officiel et un calcul du site. L'étiquette peut rester courte, si une bulle d'aide le dit.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "desktop",
+        "selecteur": "main label:has-text('Mode de scrutin')",
+        "constat": "Chaque filtre avait son nom écrit au-dessus. Le site actuel écrit ce nom dans le champ lui-même.",
+        "devenu": "Le nom est de nouveau dans le champ. Une fois le filtre choisi, une étiquette sous les filtres le rappelle (« Mode : … ») et permet de le retirer.",
+        "pourquoi": "On gagne une ligne de hauteur sans perdre l'information, grâce à ces étiquettes.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "31-scrutin-fiche-vote": {
+    "titre": "Page d'un scrutin, votes",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "text=/^Résumé généré par IA$/ >> nth=0",
+        "avant": "« Résumé généré par IA » et « Sources officielles » sont en gris très pâle.",
+        "apres": "Ils sont dans le gris des autres textes secondaires.",
+        "pourquoi": "Dire qu'un résumé vient d'une IA ne sert que si on peut le lire : ce gris était loin sous le contraste minimal.",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=/Voir qui a voté/ >> nth=0",
+        "avant": "Sous le titre, les nombres de voix pour, contre et abstention sont en couleurs vives.",
+        "apres": "En thème clair, le vert et l'orange sont plus foncés ; en thème sombre, le rouge est plus clair. Les autres couleurs ne changent pas.",
+        "pourquoi": "Le vert (3,3) et l'orange (3,2) sur blanc, et le rouge sur noir (4,0), sont sous le contraste minimal de 4,5.",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "role=link[name='Groupe Exemple'] >> nth=0",
+        "avant": "Un groupe cité dans « Vote demandé par » n'est cliquable que si son nom complet figure dans une liste écrite dans le code.",
+        "apres": "Il est cliquable, et souligné, dès que c'est un groupe de la période du vote.",
+        "pourquoi": "Une liste écrite à la main oublie les anciens groupes et les nouveaux ; le nouveau site prend ceux de la base de données.",
+        "type": "correction"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=/^280$/ >> nth=1",
+        "avant": "Sur la barre des votes, les nombres sont en blanc.",
+        "apres": "Ils sont en noir.",
+        "pourquoi": "Le blanc sur ce vert ou ce rouge est trop pâle pour être lu (contraste de 2,3 sur le vert).",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=/^30 pour$/ >> nth=0",
+        "avant": "Les nombres de voix pour, contre et abstention sont en vert, rouge et orange vifs.",
+        "apres": "En thème clair, le vert et l'orange sont plus foncés ; en thème sombre, le rouge est plus clair. Les autres couleurs ne changent pas.",
+        "pourquoi": "En thème clair, le vert (3,3) et l'orange (3,2) sont sous le contraste minimal de 4,5. En thème sombre, c'est le rouge (3,8).",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "role=button[name=/140.*contre/] >> nth=0",
+        "avant": "Sous la barre des votes, le nombre de voix contre est en rouge vif.",
+        "apres": "Il est d'un rouge plus foncé en thème clair, et plus clair en thème sombre.",
+        "pourquoi": "Ce rouge passe sous le contraste minimal de 4,5 quand on survole le bouton (4,4) ou qu'on le choisit (4,0), et sur fond sombre (4,0).",
+        "type": "accessibilite"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "main header >> visible=true",
+        "constat": "Le haut de page donnait le numéro, la chambre et le résultat, mais pas le nombre de voix. Le site actuel l'écrit sous le titre.",
+        "devenu": "« 280 pour, 140 contre, 31 abstentions » et le lien « Voir qui a voté » sont revenus sous le titre.",
+        "pourquoi": "C'est la première chose qu'on vient chercher sur cette page.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "section[aria-labelledby='votes-par-groupe'] table",
+        "constat": "Les votes par groupe étaient un tableau que l'on pouvait trier. Sur téléphone, il dépassait de l'écran.",
+        "devenu": "Ce sont de nouveau des lignes avec une barre. Toucher un groupe montre les votes de ses élus.",
+        "pourquoi": "Le tableau se lisait mal sur téléphone. La ligne qui filtre mène directement au détail.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "section[aria-labelledby='votes-par-elu']",
+        "constat": "Tous les votants se suivaient sur la page, rangés par position, avec deux menus pour les filtrer. Il n'y avait pas de recherche par nom.",
+        "devenu": "Les positions sont de nouveau des onglets, et le champ « Trouver un député » est revenu.",
+        "pourquoi": "On cherche le plus souvent un seul élu. La page est aussi plus courte d'un quart environ.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=/Générée par IA/ >> visible=true",
+        "constat": "La mention « Générée par IA, à vérifier » était en couleur, à côté du titre du résumé. Le site actuel l'écrit sous le texte.",
+        "devenu": "La mention « Résumé généré par IA » est de nouveau sous le texte, en gris lisible. Elle mène toujours à la méthodologie.",
+        "pourquoi": "L'information reste affichée et se lit mieux que sur le site actuel, sans prendre le pas sur le résumé.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "32-scrutin-fiche-debats": {
+    "titre": "Page d'un scrutin, débat",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "text=/^Résumé généré par IA$/ >> nth=0",
+        "avant": "« Résumé généré par IA » et « Sources officielles » sont en gris très pâle.",
+        "apres": "Ils sont dans le gris des autres textes secondaires.",
+        "pourquoi": "Dire qu'un résumé vient d'une IA ne sert que si on peut le lire : ce gris était loin sous le contraste minimal.",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=/Voir qui a voté/ >> nth=0",
+        "avant": "Sous le titre, les nombres de voix pour, contre et abstention sont en couleurs vives.",
+        "apres": "En thème clair, le vert et l'orange sont plus foncés ; en thème sombre, le rouge est plus clair. Les autres couleurs ne changent pas.",
+        "pourquoi": "Le vert (3,3) et l'orange (3,2) sur blanc, et le rouge sur noir (4,0), sont sous le contraste minimal de 4,5.",
+        "type": "accessibilite"
+      }
+    ],
+    "voir": "31-scrutin-fiche-vote",
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "main label:has-text('Chercher dans les débats')",
+        "constat": "La recherche, le type de prise de parole et l'ordre étaient trois champs toujours ouverts. Sur téléphone, ils prenaient trois lignes.",
+        "devenu": "Tout tient de nouveau sur une ligne. La recherche s'ouvre en touchant la loupe.",
+        "pourquoi": "Sur téléphone, le débat commence plus haut dans l'écran.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "role=tabpanel >> visible=true >> ol",
+        "constat": "Les prises de parole se suivaient sur la page. Le rappel de ce qui était discuté (« Article 2, amendement n° 7 ») manquait.",
+        "devenu": "Les bulles avec portrait et couleur du groupe sont revenues, avec ce rappel, dans un cadre qui défile.",
+        "pourquoi": "Sans l'article discuté, on ne sait pas de quoi parle l'orateur.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "32b-scrutin-sur-amendement": {
+    "titre": "Page d'un scrutin sur un amendement",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "text=/^Résumé généré par IA$/ >> nth=0",
+        "avant": "« Résumé généré par IA » et « Sources officielles » sont en gris très pâle.",
+        "apres": "Ils sont dans le gris des autres textes secondaires.",
+        "pourquoi": "Dire qu'un résumé vient d'une IA ne sert que si on peut le lire : ce gris était loin sous le contraste minimal.",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=/Voir qui a voté/ >> nth=0",
+        "avant": "Sous le titre, les nombres de voix pour, contre et abstention sont en couleurs vives.",
+        "apres": "En thème clair, le vert et l'orange sont plus foncés ; en thème sombre, le rouge est plus clair. Les autres couleurs ne changent pas.",
+        "pourquoi": "Le vert (3,3) et l'orange (3,2) sur blanc, et le rouge sur noir (4,0), sont sous le contraste minimal de 4,5.",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "role=link[name='Groupe Exemple'] >> nth=0",
+        "avant": "Un groupe cité dans « Vote demandé par » n'est cliquable que si son nom complet figure dans une liste écrite dans le code.",
+        "apres": "Il est cliquable, et souligné, dès que c'est un groupe de la période du vote.",
+        "pourquoi": "Une liste écrite à la main oublie les anciens groupes et les nouveaux ; le nouveau site prend ceux de la base de données.",
+        "type": "correction"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "role=button[name=/Lire le texte/] >> nth=0",
+        "avant": "Les paragraphes d'un amendement sont collés l'un à l'autre (« ainsi rédigé :« Les jardins… »).",
+        "apres": "Chaque paragraphe commence à la ligne, comme dans le texte officiel ; la carte peut donc être un peu plus haute.",
+        "pourquoi": "Les retours à la ligne étaient perdus à l'affichage, ce qui rendait le texte difficile à lire.",
+        "type": "correction"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "role=tabpanel >> li:has-text('Amendement n° 7') >> nth=0",
+        "constat": "Chaque amendement était une grande carte, avec le début de ses deux textes déjà ouvert. Le site actuel montre une ligne à déplier.",
+        "devenu": "La ligne et le bouton « Lire le texte » sont revenus, avec les amendements liés et l'encart « D'où vient ce texte ? ».",
+        "pourquoi": "La page est plus courte. La première bêta ne montrait ni les amendements identiques, ni l'origine du texte.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text='Dispositif' >> visible=true >> nth=0",
+        "constat": "Le texte de l'amendement gardait ses retours à la ligne. Le site actuel colle les paragraphes l'un à l'autre.",
+        "devenu": "Chaque paragraphe commence toujours à la ligne.",
+        "pourquoi": "C'est l'une des améliorations de la première bêta conservées : le texte se lit comme dans la version officielle.",
+        "suite": "garde"
+      }
+    ]
+  },
+  "33-votes-archives": {
+    "titre": "Archives des votes par année",
+    "reperes": [],
+    "beta1": []
+  },
+  "34-votes-annee": {
+    "titre": "Archives des votes d'une année",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "text=/^200$/ >> nth=0",
+        "avant": "Le nombre de votes pour est en vert vif.",
+        "apres": "Il est en vert plus foncé, en thème clair seulement. Le rouge et les étiquettes « Adopté » et « Rejeté » ne changent pas.",
+        "pourquoi": "Le vert vif sur blanc est sous le contraste minimal pour un petit texte (3,3 pour 4,5 demandés).",
+        "type": "accessibilite"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "main nav:has-text('Janvier') >> visible=true",
+        "constat": "Les mois étaient de simples liens bleus soulignés. Sur le site actuel, ce sont des boutons.",
+        "devenu": "Les boutons sont revenus.",
+        "pourquoi": "Un bouton se touche plus facilement du doigt qu'un petit lien.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main li:has-text('Contre') >> visible=true >> nth=0",
+        "constat": "Les cartes écrivaient les voix en toutes lettres et en noir.",
+        "devenu": "Elles sont de nouveau en vert et en rouge avec leur icône, comme dans la liste des scrutins.",
+        "pourquoi": "Une seule carte de scrutin pour tout le site : on la reconnaît d'une page à l'autre.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "35-votes-mois": {
+    "titre": "Archives des votes d'un mois",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "text=/^200$/ >> nth=0",
+        "avant": "Le nombre de votes pour est en vert vif.",
+        "apres": "Il est en vert plus foncé, en thème clair seulement. Le rouge et les étiquettes « Adopté » et « Rejeté » ne changent pas.",
+        "pourquoi": "Le vert vif sur blanc est sous le contraste minimal pour un petit texte (3,3 pour 4,5 demandés).",
+        "type": "accessibilite"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "main li:has-text('Contre') >> visible=true >> nth=0",
+        "constat": "Les cartes écrivaient les voix en toutes lettres et en noir.",
+        "devenu": "Elles sont de nouveau en vert et en rouge avec leur icône, comme dans la liste des scrutins.",
+        "pourquoi": "Une seule carte de scrutin pour tout le site : on la reconnaît d'une page à l'autre.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "36-dossiers-liste": {
+    "titre": "Liste des dossiers législatifs",
+    "reperes": [],
+    "beta1": [
+      {
+        "vue": "desktop",
+        "selecteur": "text='Date de dépôt' >> visible=true",
+        "constat": "Le filtre de date s'appelait « Date de dépôt ». Le site actuel dit seulement « Période ».",
+        "devenu": "On lit de nouveau « Période ».",
+        "pourquoi": "Les cartes montrent surtout la date du dernier vote, alors que ce filtre porte sur la date de dépôt. Avec « Période », on peut croire filtrer les votes et se tromper de résultats. Il suffit de changer le mot.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "mobile",
+        "selecteur": "main li:has(h2) >> visible=true >> nth=2",
+        "constat": "Sur téléphone, le titre du dossier s'affichait en entier. Le site actuel le coupe après deux lignes.",
+        "devenu": "Il est de nouveau coupé après deux lignes.",
+        "pourquoi": "Les titres officiels sont parfois très longs. Coupés, ils gardent des cartes de hauteur proche, et le titre entier est sur la page du dossier.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main nav[aria-label='Pages de dossiers']",
+        "constat": "Les dossiers se lisaient page par page, avec des boutons.",
+        "devenu": "La suite se charge de nouveau en faisant défiler. Les boutons de page restent en bas quand aucun filtre n'est choisi.",
+        "pourquoi": "On retrouve l'habitude du site actuel, et une page précise peut toujours se partager.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "37-dossier-fiche-parcours": {
+    "titre": "Page d'un dossier législatif",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "text=/^Résumé généré par IA$/ >> nth=0",
+        "avant": "« Résumé généré par IA » est en gris très pâle.",
+        "apres": "Il est dans le gris des autres textes secondaires.",
+        "pourquoi": "Dire qu'un résumé vient d'une IA ne sert que si on peut le lire : ce gris était loin sous le contraste minimal.",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=/^Adoptés$/ >> nth=0",
+        "avant": "Les nombres de votes adoptés et rejetés sont en vert et rouge vifs.",
+        "apres": "Le vert est plus foncé en thème clair, et le rouge plus clair en thème sombre.",
+        "pourquoi": "Le vert sur blanc a un contraste de 3,3 et le rouge sur fond sombre de 3,8, pour 4,5 demandés.",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "role=link[name=/Texte de loi/]",
+        "avant": "Le bouton « Texte de loi » est vert vif, et en thème clair « Loi promulguée » est vert clair.",
+        "apres": "Ils sont d'un vert plus foncé ; « Loi promulguée » ne change pas en thème sombre.",
+        "pourquoi": "Le blanc sur ce vert a un contraste de 3,3, et « Loi promulguée » de 2,2, pour 4,5 demandés.",
+        "type": "accessibilite"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "main header span:has-text('Sources officielles') >> visible=true",
+        "constat": "Le haut de page donnait les liens vers le dossier de l'Assemblée et vers celui du Sénat. Le site actuel ne donne que celui de la chambre du dossier.",
+        "devenu": "Il ne reste que le lien de la chambre du dossier.",
+        "pourquoi": "Un texte passe souvent par les deux chambres. Sans ce second lien, le visiteur doit chercher lui-même la page de l'autre. L'adresse est déjà connue du site.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main header nav",
+        "constat": "En haut de page, on lisait « Dossiers législatifs > Jardins partagés ». Le site actuel affiche le code du dossier.",
+        "devenu": "On lit de nouveau le code : « Dossiers / DLR5L17NEXEMPLE3 ».",
+        "pourquoi": "Ce code ne dit rien au visiteur. Le nom court lui confirme où il est. S'il manque, un simple « Dossier » suffit.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main ul:has-text('Scrutins adoptés')",
+        "constat": "Les quatre chiffres étaient en noir, avec leur nom au-dessus.",
+        "devenu": "Ils sont de nouveau en couleur et centrés, avec leur nom en dessous.",
+        "pourquoi": "C'est la présentation que les visiteurs connaissent. Le nom sous chaque chiffre suffit à le comprendre sans la couleur.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main article:has-text('publiée au Journal officiel')",
+        "constat": "La loi promulguée était une carte blanche avec deux liens. L'application de la loi n'y figurait pas.",
+        "devenu": "L'encart vert et ses boutons sont revenus, avec le nombre de mesures déjà appliquées.",
+        "pourquoi": "La promulgation est l'aboutissement du texte : elle doit se voir. Le suivi des mesures dit si la loi s'applique vraiment.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "38-dossier-fiche-amendements": {
+    "titre": "Page d'un dossier, amendements",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "text=/insérer un alinéa ainsi/ >> nth=0",
+        "avant": "Les paragraphes d'un amendement sont collés l'un à l'autre (« ainsi rédigé :« Les jardins… »).",
+        "apres": "Chaque paragraphe commence à la ligne, comme dans le texte officiel ; la carte peut donc être un peu plus haute.",
+        "pourquoi": "Les retours à la ligne étaient perdus à l'affichage, ce qui rendait le texte difficile à lire.",
+        "type": "correction"
+      },
+      {
+        "vue": "desktop",
+        "selecteur": "role=button[name=/Votes publics/]",
+        "avant": "Le champ de période et les menus ont chacun leurs dimensions.",
+        "apres": "Leur largeur et la place de leur icône changent de quelques pixels.",
+        "pourquoi": "Ce sont les champs communs du nouveau site, les mêmes sur toutes les pages.",
+        "type": "technique"
+      },
+      {
+        "vue": "mobile",
+        "selecteur": "text=/Robin Maquette, Camille Exemple/ >> nth=0",
+        "avant": "Sur téléphone, la liste des auteurs reste coupée même quand on ouvre l'amendement.",
+        "apres": "Elle s'affiche en entier dès qu'on touche « Lire en entier ».",
+        "pourquoi": "Sur téléphone, rien d'autre ne permettait de lire les noms coupés.",
+        "type": "choix"
+      }
+    ],
+    "voir": "37-dossier-fiche-parcours",
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "summary >> visible=true >> nth=0",
+        "constat": "Les auteurs étaient résumés : « Robin Maquette et 3 cosignataires », avec la liste complète à déplier. Le site actuel écrit tous les noms à la suite.",
+        "devenu": "Les noms sont de nouveau écrits à la suite, et coupés au bout d'une ligne.",
+        "pourquoi": "Un amendement peut porter des dizaines de noms. Une fois la ligne coupée, on ne sait pas combien d'élus l'ont signé. La page d'un scrutin utilise déjà cette formule.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "role=tabpanel >> li:has-text('Amendement n° 7') >> nth=0",
+        "constat": "Les raisons données par l'auteur venaient avant le texte de l'amendement, sans titre visible.",
+        "devenu": "Le texte vient de nouveau en premier, puis les raisons. Chaque partie a son titre et une courte explication.",
+        "pourquoi": "On ne risque plus de confondre ce que l'amendement change et les arguments de son auteur.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text='Sous-amendement' >> visible=true >> nth=0",
+        "constat": "Chaque sous-amendement avait sa propre carte dans la liste.",
+        "devenu": "Il se lit de nouveau sous l'amendement qu'il modifie, derrière un bouton « 2 sous-amendements ».",
+        "pourquoi": "Un sous-amendement ne se comprend qu'avec le texte qu'il modifie.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "39-dossier-fiche-scrutins": {
+    "titre": "Page d'un dossier, scrutins",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "main >> text=/280/ >> visible=true >> nth=0",
+        "avant": "Les nombres de voix pour et contre sont en vert et rouge vifs.",
+        "apres": "Le vert est plus foncé en thème clair, et le rouge plus clair en thème sombre.",
+        "pourquoi": "Le vert sur blanc a un contraste de 3,3 et le rouge sur fond sombre de 3,8, pour 4,5 demandés.",
+        "type": "accessibilite"
+      }
+    ],
+    "voir": "37-dossier-fiche-parcours",
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "role=tabpanel >> li:has-text('Contre') >> visible=true >> nth=0",
+        "constat": "Les votes reprenaient la grande carte de la liste des scrutins, sans la barre verte et rouge du site actuel.",
+        "devenu": "Les lignes courtes avec leur barre sont revenues.",
+        "pourquoi": "La barre montre tout de suite si un vote était serré, et on compare les votes d'un même texte sans lire les nombres.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "mobile",
+        "selecteur": "role=combobox[name='Objet du vote']",
+        "constat": "Sur téléphone, le choix du type de vote était un menu. Le site actuel montre des boutons à faire défiler de côté.",
+        "devenu": "Les boutons sont revenus.",
+        "pourquoi": "Ils montrent les choix possibles et leur nombre sans rien ouvrir.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "39b-dossier-fiche-application": {
+    "titre": "Page d'un dossier, application de la loi",
+    "reperes": [],
+    "voir": "37-dossier-fiche-parcours",
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "role=tablist",
+        "constat": "La première bêta n'avait que trois onglets : parcours, amendements et scrutins. L'onglet « Application » du site actuel manquait.",
+        "devenu": "L'onglet est là, avec chaque mesure attendue et son état.",
+        "pourquoi": "Il répond à une question simple : la loi votée est-elle appliquée ?",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "40-sujets-liste": {
+    "titre": "Sujets parlementaires",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "text=/^En cours$/ >> nth=0",
+        "avant": "En thème sombre, le mot « En cours » est orange foncé et se lit mal ; « Rejeté » et « Adopté » aussi sont foncés.",
+        "apres": "En thème sombre, ces mots sont plus clairs ; rien ne change en thème clair, et les pastilles gardent leurs couleurs.",
+        "pourquoi": "Un petit texte foncé sur fond noir est sous le contraste minimal de lecture.",
+        "type": "accessibilite"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "main ul >> visible=true >> nth=0",
+        "constat": "Les lois récemment promulguées étaient des cartes blanches en grille. Le site actuel les montre sur une ligne verte qui défile de côté.",
+        "devenu": "La ligne verte est revenue.",
+        "pourquoi": "Elle tient moins de place, et les sujets en discussion remontent, surtout sur téléphone.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main li:has-text('En cours') >> visible=true >> nth=0",
+        "constat": "Les cartes étaient plus serrées, avec l'état du texte dans une étiquette de couleur.",
+        "devenu": "Les cartes ont retrouvé leur taille et leur point de couleur.",
+        "pourquoi": "C'est la présentation du site actuel, sans perte d'information. L'état reste écrit en toutes lettres.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "41-sujet-fiche": {
+    "titre": "Sujet, loi promulguée",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "text=/Résumé généré par IA/",
+        "avant": "« Généré par IA » et la source de la presse sont en gris très pâle.",
+        "apres": "Ils sont dans le gris des autres textes secondaires.",
+        "pourquoi": "Dire qu'un texte vient d'une IA ne sert que si on peut le lire : ce gris était loin sous le contraste minimal (2,3 pour 4,5 demandés).",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main strong:has-text('280') >> visible=true >> nth=0",
+        "avant": "Les nombres de voix pour sont en vert vif ; en thème sombre, les voix contre sont en rouge vif.",
+        "apres": "Le vert est plus foncé en thème clair, et le rouge plus clair en thème sombre ; le reste ne change pas.",
+        "pourquoi": "Ces deux teintes sont sous le contraste minimal de lecture (3,3 pour le vert sur blanc, 3,8 pour le rouge sur noir, pour 4,5 demandés).",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=Stats par groupe politique",
+        "avant": "Dans les statistiques par groupe, la chambre s'écrit « Assemblée Nationale ».",
+        "apres": "Elle s'écrit « Assemblée nationale ».",
+        "pourquoi": "C'est le nom officiel, déjà écrit ainsi partout ailleurs sur le site.",
+        "type": "correction"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=/^Loi promulguée/ >> nth=0",
+        "avant": "« Loi promulguée » est en vert clair sur vert pâle, et le bouton « Texte de loi » est en blanc sur vert vif.",
+        "apres": "Les deux verts sont plus foncés.",
+        "pourquoi": "Le vert clair sur vert pâle se lit mal (contraste de 2,2 pour 4,5 demandés), comme le blanc sur ce vert vif (3,3).",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=/^Promulgué le 2 juillet/",
+        "avant": "En thème sombre, « Promulgué » et le numéro de la loi sont en vert foncé.",
+        "apres": "Ils sont en vert clair ; rien ne change en thème clair.",
+        "pourquoi": "Ce vert foncé sur fond noir est sous le contraste minimal de lecture (3,6 pour 4,5 demandés).",
+        "type": "accessibilite"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "mobile",
+        "selecteur": "main section:has(ol):has-text('Parcours législatif')",
+        "constat": "Sur téléphone, les étapes du texte se lisaient de haut en bas, toutes visibles. Sur le site actuel, il faut faire défiler la frise de côté.",
+        "devenu": "La frise à faire défiler est revenue : on voit deux étapes et demie sur six.",
+        "pourquoi": "À reprendre sur téléphone : ici, la promulgation est cachée hors de l'écran, alors que c'est l'étape la plus importante. De haut en bas, tout se voit sans geste. L'ordinateur garde sa frise.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "section[aria-labelledby='scrutins-sujet']",
+        "constat": "Les votes du sujet étaient de grandes cartes, dix par page. La page était bien plus longue que celle du site actuel.",
+        "devenu": "Les lignes courtes avec leur barre sont revenues, dans un cadre qui défile.",
+        "pourquoi": "Tout le sujet se parcourt sans traverser une longue liste de votes.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "section[aria-labelledby='groupes-sujet']",
+        "constat": "La liste s'arrêtait à six groupes, avec un bouton pour voir les autres.",
+        "devenu": "Tous les groupes sont de nouveau dans la liste, qui défile dans son cadre.",
+        "pourquoi": "Aucun groupe n'est mis à l'écart derrière un bouton : c'est plus équitable.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "mobile",
+        "selecteur": "text=Documents officiels >> visible=true",
+        "constat": "Sur téléphone, les documents, les lectures conseillées et la presse formaient trois blocs l'un sous l'autre.",
+        "devenu": "Ce sont de nouveau des onglets.",
+        "pourquoi": "La page est plus courte, et on ouvre seulement ce qu'on cherche.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "41b-sujet-en-cours": {
+    "titre": "Sujet en cours d'examen",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "text=/Résumé généré par IA/",
+        "avant": "« Généré par IA » et la source de la presse sont en gris très pâle.",
+        "apres": "Ils sont dans le gris des autres textes secondaires.",
+        "pourquoi": "Dire qu'un texte vient d'une IA ne sert que si on peut le lire : ce gris était loin sous le contraste minimal (2,3 pour 4,5 demandés).",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main strong:has-text('280') >> visible=true >> nth=0",
+        "avant": "Les nombres de voix pour sont en vert vif ; en thème sombre, les voix contre sont en rouge vif.",
+        "apres": "Le vert est plus foncé en thème clair, et le rouge plus clair en thème sombre ; le reste ne change pas.",
+        "pourquoi": "Ces deux teintes sont sous le contraste minimal de lecture (3,3 pour le vert sur blanc, 3,8 pour le rouge sur noir, pour 4,5 demandés).",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=Stats par groupe politique",
+        "avant": "Dans les statistiques par groupe, la chambre s'écrit « Assemblée Nationale ».",
+        "apres": "Elle s'écrit « Assemblée nationale ».",
+        "pourquoi": "C'est le nom officiel, déjà écrit ainsi partout ailleurs sur le site.",
+        "type": "correction"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=Adoption définitive >> visible=true >> nth=0",
+        "avant": "Les étapes à venir sont estompées : leur nom et leur chambre se lisent à peine.",
+        "apres": "Elles sont en gris normal, en lettres un peu plus fines que les étapes franchies.",
+        "pourquoi": "Estompées, elles sont loin sous le contraste minimal (1,5 à 1,7 pour 4,5 demandés).",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=Dossier Sénat",
+        "avant": "En thème sombre, les liens vers les dossiers officiels sont en violet et bleu foncés.",
+        "apres": "Ils sont en violet et bleu plus clairs ; rien ne change en thème clair.",
+        "pourquoi": "Ces teintes foncées sur fond noir sont sous le contraste minimal de lecture (3,4 et 3,5 pour 4,5 demandés).",
+        "type": "accessibilite"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "text=/^Étape en cours : CMP/ >> visible=true",
+        "constat": "Une phrase en tête du parcours disait où en est le texte : « Étape en cours : CMP, depuis le 5 mai 2026 ». Le site actuel ne l'a pas.",
+        "devenu": "La phrase existe encore, mais seuls les lecteurs d'écran la lisent. À l'écran, il ne reste que la frise.",
+        "pourquoi": "C'est la première question sur un texte en discussion. La phrase y répond sans avoir à déchiffrer la frise. Il suffit de la rendre visible.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "mobile",
+        "selecteur": "main section:has(ol):has-text('Parcours législatif')",
+        "constat": "Sur téléphone, les étapes se lisaient de haut en bas, avec des traits pointillés pour celles à venir.",
+        "devenu": "La frise à faire défiler de côté est revenue. L'étape en cours est hors de l'écran à l'ouverture.",
+        "pourquoi": "À reprendre sur téléphone, comme sur la page d'une loi promulguée : on voit d'un coup ce qui est fait et ce qui reste à faire.",
+        "suite": "reprendre"
+      }
+    ]
+  },
+  "50-commissions-liste": {
+    "titre": "Liste des commissions",
+    "reperes": [
+      {
+        "vue": "mobile",
+        "selecteur": "main h1 >> xpath=preceding::*[name()='svg'][1]",
+        "avant": "L'icône à côté du titre est écrasée sur téléphone, faute de place.",
+        "apres": "Elle garde sa taille.",
+        "pourquoi": "L'icône rétrécissait pour laisser la place au texte : c'était un défaut d'affichage.",
+        "type": "correction"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main h1 >> xpath=preceding::*[name()='svg'][1]",
+        "avant": "L'icône d'immeuble est la version d'origine du jeu d'icônes.",
+        "apres": "Le même immeuble, redessiné : la porte est arrondie et les fenêtres sont décalées.",
+        "pourquoi": "Le nouveau site utilise une version plus récente du même jeu d'icônes.",
+        "type": "technique"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=/^Depuis / >> nth=0",
+        "avant": "La date « Depuis juillet 2024 » et le code de la commission sont en gris très pâle.",
+        "apres": "Ils sont dans le gris des autres textes secondaires.",
+        "pourquoi": "Ce gris très pâle est illisible pour beaucoup de personnes : il est loin sous le contraste minimal.",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=/^0 réunion$/ >> nth=0",
+        "avant": "« 0 réunions »",
+        "apres": "« 0 réunion »",
+        "pourquoi": "En français, zéro est au singulier.",
+        "type": "correction"
+      },
+      {
+        "vue": "desktop",
+        "selecteur": "text=Inclure les passées",
+        "avant": "La case « Inclure les passées » fait 16 pixels, celle du navigateur.",
+        "apres": "Elle fait 20 pixels, avec la couleur du site une fois cochée ; le champ de recherche perd 4 pixels.",
+        "pourquoi": "C'est la case à cocher commune du nouveau site : la même dans tous les navigateurs, et plus facile à viser.",
+        "type": "technique"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "role=searchbox",
+        "avant": "Ce qu'on cherche n'est pas gardé dans l'adresse de la page : la recharger ou la partager le perd.",
+        "apres": "La recherche est dans l'adresse, comme les filtres.",
+        "pourquoi": "Une recherche se partage et se retrouve avec le bouton « Précédent », comme dans les autres listes.",
+        "type": "choix"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "nav[aria-labelledby='sommaire-types']",
+        "constat": "Un sommaire ouvrait la liste : chaque type de commission, son nombre, et un lien pour y aller. Le site actuel n'en a pas.",
+        "devenu": "Le sommaire a disparu. Pour atteindre un type, il faut faire défiler la page ou ouvrir le filtre.",
+        "pourquoi": "Surtout utile sur téléphone : le visiteur voit tout de suite quels types existent et y va en un geste. Les listes, elles, peuvent rester ouvertes comme aujourd'hui.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main p:has-text('data.senat.fr') >> visible=true",
+        "constat": "La page citait deux sources : l'Assemblée et le Sénat. Le site actuel ne cite que l'Assemblée.",
+        "devenu": "Seule l'Assemblée est citée, alors que la liste contient aussi des commissions du Sénat.",
+        "pourquoi": "À reprendre, en corrigeant l'adresse : le visiteur doit pouvoir vérifier aussi les commissions du Sénat. Ces données viennent du site senat.fr, et non de data.senat.fr comme l'écrivait la première bêta.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "button:has-text(\"Commissions d'enquête\")",
+        "constat": "Seules les commissions permanentes étaient ouvertes. Les autres types étaient repliés.",
+        "devenu": "Toutes les listes sont de nouveau ouvertes.",
+        "pourquoi": "Repliées, les commissions d'enquête pouvaient passer inaperçues, et la recherche du navigateur ne les trouvait pas.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "51-commission-fiche": {
+    "titre": "Fiche d'une commission, membres",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "role=button[name=/Anciens membres/]",
+        "avant": "Une fois dépliés, les anciens membres sont estompés.",
+        "apres": "Leur texte garde sa couleur normale.",
+        "pourquoi": "Estompé, ce petit texte passe sous le contraste minimal de lecture.",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main h1 >> xpath=../..",
+        "avant": "L'icône d'immeuble est la version d'origine du jeu d'icônes.",
+        "apres": "Le même immeuble, redessiné : la porte est arrondie et les fenêtres sont décalées.",
+        "pourquoi": "Le nouveau site utilise une version plus récente du même jeu d'icônes.",
+        "type": "technique"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "desktop",
+        "selecteur": "role=tabpanel >> visible=true >> ul",
+        "constat": "Sur ordinateur, les membres étaient rangés sur trois colonnes. Le site actuel met un seul nom par ligne, sur toute la largeur.",
+        "devenu": "La liste est revenue à un nom par ligne.",
+        "pourquoi": "À reprendre sur ordinateur : ici, 24 membres tiennent en 740 pixels de haut, soit moins d'un écran. Une commission peut compter plus de 70 membres : la liste serait alors plus de deux fois plus courte.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main header >> visible=true",
+        "constat": "Le haut de page était un texte suivi, sans icône, avec la source officielle et un lien pour comprendre les commissions.",
+        "devenu": "L'icône, les chiffres avec leurs pictogrammes et l'étiquette de la présidence sont revenus.",
+        "pourquoi": "Les chiffres se repèrent plus vite que dans une phrase.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "52-reunion-seance": {
+    "titre": "Séance publique, sommaire",
+    "reperes": [],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "main header >> visible=true",
+        "constat": "Quand une réunion est annulée, la première bêta l'écrivait ici, à côté de la chambre : « Annulée ». Cette séance d'exemple ne l'est pas. Le site actuel ne le dit pas sur cette page.",
+        "devenu": "Le mot « Annulée » n'est lu que par les lecteurs d'écran. À l'écran, rien ne le signale.",
+        "pourquoi": "Qui arrive par un lien ou un moteur de recherche peut croire que la réunion a lieu. L'agenda, lui, le signale déjà.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main ul:has-text('Scrutin n° 7000') >> visible=true >> nth=0",
+        "constat": "Les votes de la séance étaient de longs liens soulignés. Sur téléphone, leur titre tenait dans une colonne très étroite.",
+        "devenu": "Les titres courts sont revenus (« Amendement I-200 · Mme Exemple · art. 3 »), sur toute la largeur.",
+        "pourquoi": "La version de la première bêta était presque illisible sur téléphone.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=/Débat : 64/",
+        "constat": "Le débat entier suivait le sommaire sur la même page. Celle-ci était environ sept fois plus haute que le site actuel sur ordinateur.",
+        "devenu": "Le sommaire et le débat sont de nouveau deux onglets.",
+        "pourquoi": "On trouve d'abord ce qui a été voté, puis on ouvre le débat si on le souhaite.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "52b-reunion-seance-debat": {
+    "titre": "Séance publique, débat",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "text=/98 pour/ >> visible=true >> nth=0",
+        "avant": "Le nombre de voix pour, sous chaque vote, est en vert vif.",
+        "apres": "Il est d'un vert plus foncé en thème clair ; rien ne change en thème sombre.",
+        "pourquoi": "Le vert vif sur ce fond clair est sous le contraste minimal de lecture (3,1 pour 4,5 demandés).",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main h3 a >> visible=true >> nth=0",
+        "avant": "Dans le titre d'un passage, le lien vers le dossier est bleu ; il ne se souligne qu'au survol.",
+        "apres": "Il est toujours souligné, d'un trait pâle.",
+        "pourquoi": "Il est suivi d'un texte (« · Article 1 ») : la couleur ne doit pas être le seul signe du lien.",
+        "type": "accessibilite"
+      }
+    ],
+    "voir": "52-reunion-seance",
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "main article >> visible=true >> nth=1",
+        "constat": "Toutes les prises de parole avaient la même forme : ni portrait, ni couleur de groupe. Une interruption pesait autant qu'un discours.",
+        "devenu": "Portraits et couleurs sont revenus. Les interruptions sont en retrait, et la présidence tient sur une ligne discrète.",
+        "pourquoi": "On suit qui parle, et on distingue un discours d'une remarque.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=Compte rendu officiel >> visible=true >> nth=0",
+        "constat": "Un lien « Compte rendu officiel » était répété sous chaque prise de parole.",
+        "devenu": "Le lien apparaît quand on ouvre une prise de parole avec « Voir plus ». Le compte rendu entier reste en haut de page.",
+        "pourquoi": "Répété cinquante fois, le lien alourdissait la lecture. La source reste à portée de main.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main a:has-text('Scrutin n° 7000') >> visible=true >> nth=1",
+        "constat": "Le résultat d'un vote était un bandeau bleu sans barre, à sa place dans le débat.",
+        "devenu": "Il est toujours à sa place, et la barre verte et rouge est revenue.",
+        "pourquoi": "Le vote ressort dans le fil du débat, et son résultat se voit aussitôt.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "52c-reunion-commission": {
+    "titre": "Réunion de commission",
+    "reperes": [],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "main h1",
+        "constat": "La page d'une réunion de commission ne s'ouvrait pas : elle affichait « Une erreur est survenue ».",
+        "devenu": "La page s'ouvre, avec l'ordre du jour, les avis sur les amendements et les participants.",
+        "pourquoi": "C'était un vrai défaut de la première bêta, pas un choix. Il est corrigé.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "53-agenda": {
+    "titre": "Agenda",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "text=/réunions? en décembre/",
+        "avant": "Le nombre d'événements du mois compte aussi ceux du mois voisin, dont les derniers jours dépassent dans le calendrier.",
+        "apres": "Il ne compte que les événements du mois affiché.",
+        "pourquoi": "La phrase annonce le mois : le compte doit porter sur lui seul.",
+        "type": "correction"
+      },
+      {
+        "vue": "desktop",
+        "selecteur": "role=button[name=/^mercredi 23 décembre/i] >> visible=true",
+        "avant": "Un jour sans réunion ne se choisit pas dans le calendrier.",
+        "apres": "Il se choisit, et la page dit qu'il n'y a rien ce jour-là.",
+        "pourquoi": "Un jour grisé qui ne répond pas laisse penser à une panne ; savoir que rien n'est prévu est aussi une réponse.",
+        "type": "choix"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "h3:has-text('Matin') >> nth=0",
+        "avant": "Le nombre de réunions de chaque moment de la journée est à demi transparent.",
+        "apres": "Il est de la même couleur que son titre.",
+        "pourquoi": "À demi transparent, ce petit nombre est trop pâle pour être lu.",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "desktop",
+        "selecteur": "main select >> visible=true >> nth=0",
+        "avant": "Un intitulé de filtre trop long est coupé net, au milieu d'une lettre (« Toutes les chambre »).",
+        "apres": "Il se termine par des points de suspension (« Toutes les chamb… »).",
+        "pourquoi": "Les points de suspension disent que le texte continue.",
+        "type": "correction"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "ul[aria-label='Réunions du jour']",
+        "constat": "Les réunions du jour formaient une seule longue liste. La réunion annulée y figurait comme les autres, sans mention.",
+        "devenu": "Elles sont de nouveau rangées par matin, après-midi et soir. Les réunions annulées sont à part.",
+        "pourquoi": "On trouve plus vite ce qui a lieu maintenant, et on ne se déplace pas pour une réunion annulée.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "mobile",
+        "selecteur": "section[aria-label='Calendrier']",
+        "constat": "Sur téléphone, le mois entier s'affichait avant les réunions.",
+        "devenu": "La bande des sept jours est revenue. Le mois s'ouvre avec « Voir le mois ».",
+        "pourquoi": "Le programme du jour arrive dès le premier écran.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "ul[aria-label='Légende du calendrier']",
+        "constat": "Les points du calendrier disaient combien de réunions avaient lieu chaque jour. Sur le site actuel, ils disent quelle chambre se réunit.",
+        "devenu": "Les points indiquent de nouveau l'Assemblée et le Sénat, chacun avec sa couleur.",
+        "pourquoi": "Savoir quelle chambre se réunit aide plus à choisir un jour que le nombre de réunions.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main p:has-text('data.senat.fr') >> visible=true",
+        "constat": "La page citait ses sources, l'Assemblée et le Sénat, sous le titre. Le site actuel ne les cite pas.",
+        "devenu": "Les sources ne sont plus citées en tête de page.",
+        "pourquoi": "Les listes de scrutins et de dossiers citent leurs sources, pas l'agenda. Une ligne suffit pour que le visiteur puisse vérifier une date. Pour le Sénat, il faut citer senat.fr, d'où viennent ces réunions, et non data.senat.fr comme l'écrivait la première bêta.",
+        "suite": "reprendre"
+      }
+    ]
+  },
+  "54-petitions-liste": {
+    "titre": "Liste des pétitions",
+    "reperes": [],
+    "beta1": "absente"
+  },
+  "55-petition-fiche": {
+    "titre": "Fiche d'une pétition, signatures ouvertes",
+    "reperes": [
+      {
+        "vue": "mobile",
+        "selecteur": "main a[href^='/commissions/'] >> visible=true >> nth=0",
+        "avant": "Sur téléphone, l'icône devant le nom de la commission est écrasée, faute de place.",
+        "apres": "Elle garde sa taille.",
+        "pourquoi": "Une icône ne doit pas se déformer quand le texte voisin est long.",
+        "type": "correction"
+      }
+    ],
+    "beta1": "absente"
+  },
+  "60-lobbying": {
+    "titre": "Lobbying",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "section[aria-labelledby='lobbying-representants'] li:has(h3) >> nth=0",
+        "avant": "Le logo de l'organisation est demandé à un service de Google ; s'il n'en a pas, une image générique de globe s'affiche.",
+        "apres": "Une icône d'immeuble remplace le logo.",
+        "pourquoi": "Demander le logo à Google lui signale quelles organisations le visiteur consulte. Le composant accepte un logo dès que CLAIR les hébergera.",
+        "type": "choix"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=Tous les lobbyistes ont été chargés",
+        "avant": "Quand la liste tient sur une seule page, un bloc de pagination vide laisse 32 px de blanc avant le pied de page.",
+        "apres": "Le bloc n'est pas rendu quand il est vide : le pied de page arrive 32 px plus haut.",
+        "pourquoi": "Ce blanc ne sert à rien. Il se voit surtout ici, avec les données d'exemple, car la vraie liste compte plusieurs pages.",
+        "type": "technique"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "main li:has-text('Budget total déclaré') >> nth=0",
+        "constat": "La première bêta affichait une quatrième carte, « Budget total déclaré ». Le site actuel n'a que trois cartes.",
+        "devenu": "La bêta a les trois cartes de l'actuel. Les dépenses se lisent organisation par organisation, sous forme de tranche.",
+        "pourquoi": "La HATVP publie des tranches, pas des montants exacts. Un total donnerait une précision que la source n'a pas.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main >> text=Dernières actions déclarées",
+        "constat": "Les cartes des dernières actions indiquaient « Parlementaire rencontré », avec un lien vers sa fiche. Le mot employé était « actions », alors que l'actuel dit « activités ».",
+        "devenu": "La carte dit « Vise : Parlement, Gouvernement… », sans nom de personne, et parle d'« activités ».",
+        "pourquoi": "Le répertoire de la HATVP ne demande pas le nom de la personne visée. L'actuel est donc plus exact.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main li:has-text('Organisations inscrites au répertoire') >> nth=0",
+        "constat": "Chaque chiffre avait sa phrase d'explication toujours visible, et une étiquette « Calculée par CLAIR · HATVP » suivait les cartes.",
+        "devenu": "L'explication s'ouvre avec le bouton « ? » à côté du libellé, comme sur l'actuel.",
+        "pourquoi": "L'explication reste à portée de main et les cartes sont plus courtes, surtout sur téléphone.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main li:has(h3:has-text('Cabinet Conseil Exemple')) >> nth=-1",
+        "constat": "Dans la liste, un carré avec deux initiales remplaçait le logo de l'organisation. Les chiffres étaient sous le nom.",
+        "devenu": "Une icône d'immeuble remplace les initiales. Sur ordinateur, les chiffres sont de nouveau alignés à droite.",
+        "pourquoi": "Les initiales n'aidaient pas à reconnaître une organisation. Des chiffres alignés se comparent plus vite d'une ligne à l'autre.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "61-lobbyiste-fiche": {
+    "titre": "Fiche d'une organisation (lobbying)",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "h1 >> xpath=../..",
+        "avant": "Le logo de l'organisation est demandé à un service de Google ; s'il n'en a pas, une image générique de globe s'affiche.",
+        "apres": "Une icône d'immeuble remplace le logo.",
+        "pourquoi": "Demander le logo à Google lui signale quelles organisations le visiteur consulte. Le composant accepte un logo dès que CLAIR les hébergera.",
+        "type": "choix"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=Sa page sur hatvp.fr",
+        "avant": "Le lien vers la page de la HATVP n'est souligné qu'au survol.",
+        "apres": "Il est toujours souligné.",
+        "pourquoi": "Au milieu d'une phrase, la couleur seule ne suffit pas à reconnaître un lien.",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "role=tab[name=/^Amendements qui la citent/]",
+        "avant": "L'onglet ouvert s'écrit après un # dans l'adresse (…#citants).",
+        "apres": "Il s'écrit dans l'adresse elle-même (…?onglet=citants) ; les anciennes adresses marchent toujours.",
+        "pourquoi": "Toutes les fiches du nouveau site font ainsi : le serveur envoie directement le bon onglet.",
+        "type": "technique"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "main >> text=/^Actions de lobbying/ >> nth=0",
+        "constat": "La fiche n'avait qu'une liste d'actions. Le site actuel a depuis des onglets : activités déclarées, amendements qui citent l'organisation, clients, etc.",
+        "devenu": "La bêta a tous les onglets de l'actuel.",
+        "pourquoi": "L'actuel s'est enrichi après la première bêta. La bêta suit cette version plus complète.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main >> text=Budget annuel déclaré",
+        "constat": "Le budget s'affichait comme un montant simple : « 50 k € ».",
+        "devenu": "La fiche donne la tranche et l'année : « entre 50 000 € et 75 000 € », exercice 2025.",
+        "pourquoi": "La HATVP ne publie qu'une tranche. L'afficher telle quelle est plus juste.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main >> text=/Donnée officielle/ >> nth=0",
+        "constat": "Une étiquette bleue disait « Donnée officielle · répertoire de la HATVP ».",
+        "devenu": "Une phrase dit que l'organisation est inscrite au répertoire, avec un lien vers sa page sur hatvp.fr.",
+        "pourquoi": "L'idée reste : dire d'où vient l'information. Le lien direct permet en plus de vérifier à la source.",
+        "suite": "garde"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main >> text=SIREN >> nth=0",
+        "constat": "Un bloc « Informations » donnait l'adresse, le site web et le numéro SIREN en trois colonnes.",
+        "devenu": "Les trois informations sont là : le SIREN dans l'en-tête, l'adresse et le site dans le bloc « Informations ».",
+        "pourquoi": "Rien n'est perdu, et la disposition est celle de l'actuel.",
+        "suite": "garde"
+      }
+    ]
+  },
+  "62-lobbying-actions": {
+    "titre": "Activités de lobbying",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "a[href='/lobbying/00000000-0000-4000-8000-000000000001'] >> nth=0",
+        "avant": "Le logo de l'organisation est demandé à un service de Google ; s'il n'en a pas, une image générique de globe s'affiche.",
+        "apres": "Une icône d'immeuble remplace le logo.",
+        "pourquoi": "Demander le logo à Google lui signale quelles organisations le visiteur consulte. Le composant accepte un logo dès que CLAIR les hébergera.",
+        "type": "choix"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "main nav[aria-label*='ages']",
+        "constat": "La liste se parcourait avec des pages numérotées. Le site actuel charge la suite au fil du défilement.",
+        "devenu": "La suite se charge au fil du défilement, comme sur l'actuel.",
+        "pourquoi": "C'est l'habitude des visiteurs du site actuel.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main li:has(h2, h3) >> nth=0",
+        "constat": "Chaque carte montrait l'essentiel : le thème, l'objet, puis le texte ou les responsables visés.",
+        "devenu": "La carte reprend tout ce que montre l'actuel : clients, responsables publics, décisions visées et actions menées.",
+        "pourquoi": "L'actuel donne plus de faits sans ouvrir la fiche.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main p:has-text('Source') >> nth=0",
+        "constat": "Sous le titre, une ligne « Source » menait à hatvp.fr et à la page « Comprendre le lobbying ».",
+        "devenu": "La phrase cite la HATVP, sans lien. Ces liens sont sur la page Lobbying, à un clic par « Retour au lobbying ».",
+        "pourquoi": "Les liens restent faciles à trouver. Les répéter ici n'est pas indispensable.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "70-senatoriales-2026": {
+    "titre": "Sénatoriales 2026",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "text=/^En direct$/ >> nth=0",
+        "avant": "« En direct » est en rouge vif sur rose pâle.",
+        "apres": "Il est d'un rouge un peu plus foncé en thème clair.",
+        "pourquoi": "Le rouge vif sur ce rose est juste sous le contraste minimal de lecture (4,4 pour 4,5 demandés).",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=/^Survolez ou touchez un état/",
+        "avant": "L'aide « Survolez ou touchez un état » est en gris pâle.",
+        "apres": "Elle est dans le gris des autres textes secondaires.",
+        "pourquoi": "Ce gris est sous le contraste minimal de lecture (3,3 pour 4,5 demandés).",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "desktop",
+        "selecteur": "main select:has(option:text('Tous les départements')) >> visible=true",
+        "avant": "Un intitulé de filtre trop long est coupé net, au milieu d'une lettre (« Tous les départeme »).",
+        "apres": "Il se termine par des points de suspension (« Tous les départe… »).",
+        "pourquoi": "Les points de suspension disent que le texte continue.",
+        "type": "correction"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "mobile",
+        "selecteur": "button:has-text('Afficher les 15 circonscriptions')",
+        "constat": "Sur téléphone, la liste des circonscriptions était repliée derrière un bouton « Afficher les 15 circonscriptions ». Le site actuel la montre en entier.",
+        "devenu": "La liste est de nouveau entièrement dépliée.",
+        "pourquoi": "L'exemple n'a que 15 circonscriptions, le vrai scrutin en compte 64. Une par ligne, cela fait plus de deux écrans de téléphone à faire défiler avant les graphiques. Replié, le bloc tient en une ligne.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main >> text=/^Calculée par CLAIR/ >> nth=0",
+        "constat": "Une étiquette « Calculée par CLAIR » suivait le titre du graphique et menait à la méthodologie. Le site actuel ne le dit pas.",
+        "devenu": "L'étiquette a disparu : la page ne signale plus que ces chiffres sont calculés par CLAIR.",
+        "pourquoi": "Le visiteur sait d'un coup d'œil si un chiffre vient d'une source officielle ou d'un calcul de CLAIR. C'est aussi une règle du projet. Une mention discrète sous le titre suffirait.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main summary:has-text('Afficher les données') >> nth=0",
+        "constat": "Un bouton « Afficher les données » dépliait un tableau des chiffres sous le graphique. Le site actuel n'en a pas.",
+        "devenu": "Le tableau existe toujours dans la page, mais il est invisible à l'écran : seuls les lecteurs d'écran le lisent.",
+        "pourquoi": "Dans cette page déjà très longue, un bouton par graphique alourdit la lecture. La proposition de le reprendre porte sur les pages d'un seul graphique.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "71-senatoriales-departement": {
+    "titre": "Sénatoriales : Ain (résultats, deux tours)",
+    "reperes": [],
+    "beta1": [
+      {
+        "vue": "mobile",
+        "selecteur": "main table >> nth=0",
+        "constat": "Sur téléphone, les colonnes « % des exprimés », « Voix » et « Élu » étaient séparées par un espace. Sur le site actuel, elles se touchent presque.",
+        "devenu": "Les colonnes sont de nouveau collées : on lit « 52,5 %610élu ».",
+        "pourquoi": "C'est le tableau des résultats, la première chose qu'on vient chercher. Quelques points d'espace évitent de confondre le pourcentage et le nombre de voix.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main a:has-text('départements concernés')",
+        "constat": "Le lien vers les autres départements était bleu et souligné.",
+        "devenu": "Il est gris et sans trait, comme sur l'actuel.",
+        "pourquoi": "Le lien est seul sur sa ligne et son texte dit où il mène. Le retour en haut de page mène au même endroit.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "72-senatoriales-graphique-carte": {
+    "titre": "Sénatoriales, graphique : carte du renouvellement",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "main h1 >> visible=true >> nth=0",
+        "avant": "Aucun tableau ne reprend les chiffres du graphique.",
+        "apres": "Le dessin est le même ; un tableau des mêmes données, invisible à l'écran, l'accompagne.",
+        "pourquoi": "Une personne aveugle doit pouvoir lire les chiffres du graphique.",
+        "type": "accessibilite"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "main button:has-text('Français établis'), main a:has-text('Français établis'), main li:has-text('Français établis')",
+        "constat": "Hors métropole, le nom des territoires pouvait passer sur deux lignes. Sur le site actuel, il est coupé après quelques lettres.",
+        "devenu": "Les noms sont de nouveau coupés : « Françai… », « Saint-B… », « Polyné… » sur téléphone.",
+        "pourquoi": "Un visiteur d'outre-mer ou de l'étranger doit pouvoir lire le nom de son territoire. Il reste à aller plus loin que la première bêta, qui coupait encore certains noms sur téléphone.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main summary:has-text('Afficher les données') >> nth=0",
+        "constat": "Un bouton « Afficher les données » dépliait un tableau des chiffres sous le graphique. Le site actuel n'en a pas.",
+        "devenu": "Le tableau existe toujours dans la page, mais il est invisible à l'écran : seuls les lecteurs d'écran le lisent.",
+        "pourquoi": "Sur la carte, le nombre exact de sièges d'un département ne se lit qu'en le survolant ou en le touchant. Le tableau donne tous les chiffres d'un coup, sans viser un petit département du doigt.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main >> text=/^Calculée par CLAIR/ >> nth=0",
+        "constat": "Une étiquette « Calculée par CLAIR » suivait le titre du graphique et menait à la méthodologie. Le site actuel ne le dit pas.",
+        "devenu": "L'étiquette a disparu : la page ne signale plus que ces chiffres sont calculés par CLAIR.",
+        "pourquoi": "Le visiteur sait d'un coup d'œil si un chiffre vient d'une source officielle ou d'un calcul de CLAIR. C'est aussi une règle du projet. Une mention discrète sous le titre suffirait.",
+        "suite": "reprendre"
+      }
+    ]
+  },
+  "73-senatoriales-graphique-groupes": {
+    "titre": "Sénatoriales, graphique : groupes",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "main h1, main h2 >> visible=true >> nth=1",
+        "avant": "Aucun tableau ne reprend les chiffres du graphique.",
+        "apres": "Le dessin est le même ; un tableau des mêmes données, invisible à l'écran, l'accompagne.",
+        "pourquoi": "Une personne aveugle doit pouvoir lire les chiffres du graphique.",
+        "type": "accessibilite"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "main >> text=/^Calculée par CLAIR/ >> nth=0",
+        "constat": "Une étiquette « Calculée par CLAIR » suivait le titre du graphique et menait à la méthodologie. Le site actuel ne le dit pas.",
+        "devenu": "L'étiquette a disparu : la page ne signale plus que ces chiffres sont calculés par CLAIR.",
+        "pourquoi": "Le visiteur sait d'un coup d'œil si un chiffre vient d'une source officielle ou d'un calcul de CLAIR. C'est aussi une règle du projet. Une mention discrète sous le titre suffirait.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main summary:has-text('Afficher les données') >> nth=0",
+        "constat": "Un bouton « Afficher les données » dépliait un tableau des chiffres sous le graphique. Le site actuel n'en a pas.",
+        "devenu": "Le tableau existe toujours dans la page, mais il est invisible à l'écran : seuls les lecteurs d'écran le lisent.",
+        "pourquoi": "Ici, chaque barre porte déjà son nombre de sièges et son pourcentage. Le tableau n'apprendrait rien de plus à l'écran.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "74-senatoriales-graphique-presence": {
+    "titre": "Sénatoriales, graphique : présence",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "main h1, main h2 >> visible=true >> nth=1",
+        "avant": "Aucun tableau ne reprend les chiffres du graphique.",
+        "apres": "Le dessin est le même ; un tableau des mêmes données, invisible à l'écran, l'accompagne.",
+        "pourquoi": "Une personne aveugle doit pouvoir lire les chiffres du graphique.",
+        "type": "accessibilite"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "main a[href^='/senateurs/'] >> nth=0",
+        "constat": "Dans « Les cinq taux les plus bas », les noms étaient bleus et soulignés. Sur le site actuel, ils ressemblent à du texte simple.",
+        "devenu": "Les noms sont toujours des liens vers la fiche, mais rien ne le montre avant de les survoler.",
+        "pourquoi": "Sur téléphone, le survol n'existe pas : le visiteur ne peut pas deviner que le nom s'ouvre. Or la fiche donne le contexte d'un taux bas.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main summary:has-text('Afficher les données') >> nth=0",
+        "constat": "Un bouton « Afficher les données » dépliait un tableau des chiffres sous le graphique. Le site actuel n'en a pas.",
+        "devenu": "Le tableau existe toujours dans la page, mais il est invisible à l'écran : seuls les lecteurs d'écran le lisent.",
+        "pourquoi": "Chaque barre porte déjà son effectif. Le tableau n'apprendrait rien de plus à l'écran.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main >> text=/^Calculée par CLAIR/ >> nth=0",
+        "constat": "Une étiquette « Calculée par CLAIR » suivait le titre.",
+        "devenu": "Elle a disparu, mais le lien « Comment ce taux est calculé » est sous chaque graphique, comme sur l'actuel.",
+        "pourquoi": "Sur cette page, le lien dit déjà que le taux est un calcul, et il l'explique.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "75-senatoriales-graphique-activite": {
+    "titre": "Sénatoriales, graphique : interventions et amendements",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "main h1 >> visible=true >> nth=0",
+        "avant": "Aucun tableau ne reprend les chiffres du graphique.",
+        "apres": "Le dessin est le même ; un tableau des mêmes données, invisible à l'écran, l'accompagne.",
+        "pourquoi": "Une personne aveugle doit pouvoir lire les chiffres du graphique.",
+        "type": "accessibilite"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "main summary:has-text('Afficher les données') >> nth=0",
+        "constat": "Un bouton « Afficher les données » dépliait un tableau des chiffres sous le graphique. Il donnait le nom de chaque sortant, son groupe et ses deux chiffres par mois. Le site actuel n'en a pas.",
+        "devenu": "Le tableau existe toujours dans la page, mais il est invisible à l'écran : seuls les lecteurs d'écran le lisent.",
+        "pourquoi": "Le graphique est un nuage de points sans noms : il faut survoler ou toucher chaque point pour savoir de qui il s'agit. Sur téléphone, les points sont minuscules. Le tableau permet de trouver un sénateur par son nom et de lire ses deux chiffres.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main >> text=/^Calculée par CLAIR/ >> nth=0",
+        "constat": "Une étiquette « Calculée par CLAIR » suivait le titre du graphique et menait à la méthodologie. Le site actuel ne le dit pas.",
+        "devenu": "L'étiquette a disparu : la page ne signale plus que ces chiffres sont calculés par CLAIR.",
+        "pourquoi": "Le visiteur sait d'un coup d'œil si un chiffre vient d'une source officielle ou d'un calcul de CLAIR. C'est aussi une règle du projet. Une mention discrète sous le titre suffirait.",
+        "suite": "reprendre"
+      }
+    ]
+  },
+  "76-senatoriales-graphique-ages": {
+    "titre": "Sénatoriales, graphique : âge des sortants",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "main h1, main h2 >> visible=true >> nth=1",
+        "avant": "Aucun tableau ne reprend les chiffres du graphique.",
+        "apres": "Le dessin est le même ; un tableau des mêmes données, invisible à l'écran, l'accompagne.",
+        "pourquoi": "Une personne aveugle doit pouvoir lire les chiffres du graphique.",
+        "type": "accessibilite"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "main summary:has-text('Afficher les données') >> nth=0",
+        "constat": "Un bouton « Afficher les données » dépliait un tableau des chiffres sous le graphique. Le site actuel n'en a pas.",
+        "devenu": "Le tableau existe toujours dans la page, mais il est invisible à l'écran : seuls les lecteurs d'écran le lisent.",
+        "pourquoi": "Les barres ne portent aucun nombre : il faut les survoler ou les toucher pour savoir combien d'élus compte une tranche d'âge. Le tableau le dit directement.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main >> text=/^Calculée par CLAIR/ >> nth=0",
+        "constat": "Une étiquette « Calculée par CLAIR » suivait le titre du graphique et menait à la méthodologie. Le site actuel ne le dit pas.",
+        "devenu": "L'étiquette a disparu : la page ne signale plus que ces chiffres sont calculés par CLAIR.",
+        "pourquoi": "Le visiteur sait d'un coup d'œil si un chiffre vient d'une source officielle ou d'un calcul de CLAIR. C'est aussi une règle du projet. Une mention discrète sous le titre suffirait.",
+        "suite": "reprendre"
+      }
+    ]
+  },
+  "77-senatoriales-graphique-commissions": {
+    "titre": "Sénatoriales, graphique : commissions",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "main h1, main h2 >> visible=true >> nth=1",
+        "avant": "Aucun tableau ne reprend les chiffres du graphique.",
+        "apres": "Le dessin est le même ; un tableau des mêmes données, invisible à l'écran, l'accompagne.",
+        "pourquoi": "Une personne aveugle doit pouvoir lire les chiffres du graphique.",
+        "type": "accessibilite"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "main >> text=/^Calculée par CLAIR/ >> nth=0",
+        "constat": "Une étiquette « Calculée par CLAIR » suivait le titre du graphique et menait à la méthodologie. Le site actuel ne le dit pas.",
+        "devenu": "L'étiquette a disparu : la page ne signale plus que ces chiffres sont calculés par CLAIR.",
+        "pourquoi": "Le visiteur sait d'un coup d'œil si un chiffre vient d'une source officielle ou d'un calcul de CLAIR. C'est aussi une règle du projet. Une mention discrète sous le titre suffirait.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main summary:has-text('Afficher les données') >> nth=0",
+        "constat": "Un bouton « Afficher les données » dépliait un tableau des chiffres sous le graphique. Le site actuel n'en a pas.",
+        "devenu": "Le tableau existe toujours dans la page, mais il est invisible à l'écran : seuls les lecteurs d'écran le lisent.",
+        "pourquoi": "Chaque barre porte déjà son nombre et son pourcentage. Le tableau n'apprendrait rien de plus à l'écran.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "78-senatoriales-graphique-professions": {
+    "titre": "Sénatoriales, graphique : professions",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "main h1, main h2 >> visible=true >> nth=1",
+        "avant": "Aucun tableau ne reprend les chiffres du graphique.",
+        "apres": "Le dessin est le même ; un tableau des mêmes données, invisible à l'écran, l'accompagne.",
+        "pourquoi": "Une personne aveugle doit pouvoir lire les chiffres du graphique.",
+        "type": "accessibilite"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "main >> text=/^Calculée par CLAIR/ >> nth=0",
+        "constat": "Une étiquette « Calculée par CLAIR » suivait le titre du graphique et menait à la méthodologie. Le site actuel ne le dit pas.",
+        "devenu": "L'étiquette a disparu : la page ne signale plus que ces chiffres sont calculés par CLAIR.",
+        "pourquoi": "Le visiteur sait d'un coup d'œil si un chiffre vient d'une source officielle ou d'un calcul de CLAIR. C'est aussi une règle du projet. Une mention discrète sous le titre suffirait.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main summary:has-text('Afficher les données') >> nth=0",
+        "constat": "Un bouton « Afficher les données » dépliait un tableau des chiffres sous le graphique. Le site actuel n'en a pas.",
+        "devenu": "Le tableau existe toujours dans la page, mais il est invisible à l'écran : seuls les lecteurs d'écran le lisent.",
+        "pourquoi": "Chaque barre porte déjà son nombre et son pourcentage. Le tableau n'apprendrait rien de plus à l'écran.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "80-a-propos": {
+    "titre": "À propos, avec l'en-tête et le pied de page",
+    "reperes": [
+      {
+        "vue": "mobile",
+        "selecteur": "header button[aria-label='Ouvrir le menu']",
+        "avant": "L'icône du menu est la version d'origine du jeu d'icônes.",
+        "apres": "Les mêmes trois traits, légèrement redessinés.",
+        "pourquoi": "Le nouveau site utilise une version plus récente du même jeu d'icônes.",
+        "type": "technique"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "main h1",
+        "constat": "Le titre et le texte d'introduction étaient alignés à gauche, dans une colonne plus étroite.",
+        "devenu": "Le titre est de nouveau centré, en plus grand, et la colonne a sa largeur d'origine.",
+        "pourquoi": "C'est la présentation du site actuel.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main li:has(h3:has-text('Neutralité')) >> nth=0",
+        "constat": "Les trois valeurs étaient chacune dans un cadre.",
+        "devenu": "Elles sont de nouveau sans cadre, comme sur l'actuel.",
+        "pourquoi": "Un cadre fait penser à un bloc cliquable, ce que ces textes ne sont pas.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main a:has-text('Voir sur GitHub') >> nth=0",
+        "constat": "Dans « Projet open source », les boutons étaient collés au texte qui les précède.",
+        "devenu": "L'espace entre le texte et les boutons est revenu.",
+        "pourquoi": "C'était un défaut de la première bêta.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "81-methodologie": {
+    "titre": "Méthodologie",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "main p a >> nth=0",
+        "avant": "Un lien placé dans une phrase est bleu, sans trait ; il ne se souligne qu'au survol.",
+        "apres": "Il est toujours souligné.",
+        "pourquoi": "Une personne qui distingue mal les couleurs ne le voyait pas dans la phrase : la couleur ne doit pas être le seul signe.",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=/^Enrichissement par intelligence/",
+        "avant": "L'icône à étincelles est la version d'origine du jeu d'icônes.",
+        "apres": "La même icône, légèrement redessinée.",
+        "pourquoi": "Le nouveau site utilise une version plus récente du même jeu d'icônes.",
+        "type": "technique"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "main nav:has-text('Sommaire')",
+        "constat": "Un sommaire cliquable listait les six parties de la page en haut de la page. Le site actuel n'en a pas.",
+        "devenu": "Le sommaire a disparu. La page, elle, a beaucoup grandi : elle compte maintenant quatorze parties.",
+        "pourquoi": "C'est ici que le sommaire sert le plus. Sur ordinateur, la page fait plus de seize écrans de haut. Un visiteur qui cherche comment un chiffre est calculé doit tout faire défiler. Chaque partie a déjà son adresse : il ne manque que la liste.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main a:has-text('data.assemblee-nationale.fr') >> nth=0",
+        "constat": "L'adresse de chaque source était écrite en toutes lettres au bas de sa carte.",
+        "devenu": "Une icône à côté du nom de la source ouvre le même site, comme sur l'actuel.",
+        "pourquoi": "Le lien est le même, et la carte est plus courte.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main >> text=Note sur le comptage",
+        "constat": "Les encadrés jaune et bleu avaient un fond plus soutenu et une icône.",
+        "devenu": "Ils ont retrouvé les teintes claires de l'actuel, avec un texte complété depuis.",
+        "pourquoi": "Le contenu de l'actuel est plus précis que celui de la première bêta.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "82-api": {
+    "titre": "L'API ouverte",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "main p a >> nth=0",
+        "avant": "Un lien placé dans une phrase est bleu, sans trait ; il ne se souligne qu'au survol.",
+        "apres": "Il est toujours souligné.",
+        "pourquoi": "Une personne qui distingue mal les couleurs ne le voyait pas dans la phrase : la couleur ne doit pas être le seul signe.",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "text=\"/api/v1/deputes\" >> nth=0",
+        "avant": "Les adresses comme « /api/v1/deputes » sont en bleu à demi transparent.",
+        "apres": "Elles sont en bleu plein.",
+        "pourquoi": "À demi transparentes, elles sont trop pâles pour ce petit texte (contraste de 2,9 pour 4,5 demandés).",
+        "type": "accessibilite"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "main button:has-text('Copier')",
+        "constat": "Le bloc d'exemples avait un bouton « Copier ». Le site actuel n'en a pas.",
+        "devenu": "Le bouton a disparu : il faut sélectionner le texte à la main.",
+        "pourquoi": "Ces lignes sont faites pour être collées ailleurs. Un clic évite d'en oublier un morceau, surtout sur téléphone.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "mobile",
+        "selecteur": "main pre",
+        "constat": "Sur téléphone, les lignes d'exemple allaient à la ligne et se lisaient en entier. Sur le site actuel, elles sont coupées au bord du cadre.",
+        "devenu": "Les adresses sont de nouveau coupées : « …/api/v1/scrutins ». Il faut faire glisser le bloc pour voir la fin.",
+        "pourquoi": "La fin de la ligne est justement la partie utile : c'est elle qui dit combien de résultats demander ou quel nom chercher.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main h1",
+        "constat": "Le titre était à gauche, sur fond blanc, avec les boutons à droite sur ordinateur.",
+        "devenu": "Le titre est de nouveau centré, sur le dégradé bleu de l'actuel.",
+        "pourquoi": "C'est la présentation du site actuel.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main >> text=Construisons ensemble la transparence",
+        "constat": "L'appel final était un encadré gris pâle. Sur le site actuel, c'est un grand bandeau bleu.",
+        "devenu": "Le bandeau bleu est revenu.",
+        "pourquoi": "Il se remarque mieux et conclut la page comme sur l'actuel.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "83-comprendre": {
+    "titre": "Comprendre la politique",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "text=Découvrir le guide pratique",
+        "avant": "Un lien placé dans une phrase est bleu, sans trait ; il ne se souligne qu'au survol.",
+        "apres": "Il est toujours souligné.",
+        "pourquoi": "Une personne qui distingue mal les couleurs ne le voyait pas dans la phrase : la couleur ne doit pas être le seul signe.",
+        "type": "accessibilite"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "main h1",
+        "constat": "Le titre et le texte étaient alignés à gauche.",
+        "devenu": "Ils sont de nouveau centrés, avec un titre plus grand.",
+        "pourquoi": "C'est la présentation du site actuel.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main li:has-text('Le Parlement') >> nth=0",
+        "constat": "Les cartes étaient plus serrées, avec une icône plus grande.",
+        "devenu": "Les cartes ont retrouvé la taille et les espaces de l'actuel.",
+        "pourquoi": "Le contenu est le même : la première bêta n'apportait rien de plus au visiteur.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "84-comprendre-parlement": {
+    "titre": "Comprendre : le Parlement",
+    "reperes": [],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "nav[aria-label='Autres fiches Comprendre']",
+        "constat": "Au bas de la page, la première bêta proposait un lien vers la fiche suivante et un lien « Toutes les fiches Comprendre ». Le site actuel n'a rien à cet endroit.",
+        "devenu": "La bêta s'arrête au bouton d'exploration, comme l'actuel. Aucun lien de la page ne mène aux autres pages de la rubrique : il faut passer par le menu ou le pied de page.",
+        "pourquoi": "Le visiteur qui finit une page peut lire la suivante en un clic. Il découvre aussi que la rubrique en compte sept. Le bloc est placé après le contenu : il ne change rien au reste de la page.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main ol > li:has(h2, h3) >> nth=0",
+        "constat": "Les numéros d'étape étaient en bleu foncé. Sur le site actuel, ils sont en bleu très pâle.",
+        "devenu": "Ils sont de nouveau en bleu très pâle, comme sur l'actuel.",
+        "pourquoi": "À cette pâleur, le numéro se distingue à peine du fond blanc (contraste d'environ 1,3 pour 3 demandés à cette taille). Un numéro foncé aide à suivre l'ordre des étapes et à retrouver où l'on en est.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main nav:has(a:text-is('Accueil'))",
+        "constat": "Au-dessus du titre, une ligne « Accueil > Comprendre > … » situait la page. Le site actuel n'en a pas ici.",
+        "devenu": "Cette ligne a disparu, comme sur l'actuel.",
+        "pourquoi": "Elle fait descendre le titre. Le lien vers la rubrique, au bas de la page, rendrait le même service.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "85-comprendre-parlementaire": {
+    "titre": "Comprendre : le parlementaire",
+    "reperes": [],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "nav[aria-label='Autres fiches Comprendre']",
+        "constat": "Au bas de la page, la première bêta proposait un lien vers la fiche précédente, un lien vers la suivante et un lien « Toutes les fiches Comprendre ». Le site actuel n'a rien à cet endroit.",
+        "devenu": "La bêta s'arrête au bouton d'exploration, comme l'actuel. Aucun lien de la page ne mène aux autres pages de la rubrique : il faut passer par le menu ou le pied de page.",
+        "pourquoi": "Le visiteur qui finit une page peut lire la suivante en un clic. Il découvre aussi que la rubrique en compte sept. Le bloc est placé après le contenu : il ne change rien au reste de la page.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main nav:has(a:text-is('Accueil'))",
+        "constat": "Au-dessus du titre, une ligne « Accueil > Comprendre > … » situait la page. Le site actuel n'en a pas ici.",
+        "devenu": "Cette ligne a disparu, comme sur l'actuel.",
+        "pourquoi": "Elle fait descendre le titre. Le lien vers la rubrique, au bas de la page, rendrait le même service.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "86-comprendre-scrutin": {
+    "titre": "Comprendre : le scrutin public",
+    "reperes": [],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "nav[aria-label='Autres fiches Comprendre']",
+        "constat": "Au bas de la page, la première bêta proposait un lien vers la fiche précédente, un lien vers la suivante et un lien « Toutes les fiches Comprendre ». Le site actuel n'a rien à cet endroit.",
+        "devenu": "La bêta s'arrête au bouton d'exploration, comme l'actuel. Aucun lien de la page ne mène aux autres pages de la rubrique : il faut passer par le menu ou le pied de page.",
+        "pourquoi": "Le visiteur qui finit une page peut lire la suivante en un clic. Il découvre aussi que la rubrique en compte sept. Le bloc est placé après le contenu : il ne change rien au reste de la page.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main li:has-text('Le parlementaire approuve') >> nth=0",
+        "constat": "Chaque position de vote avait une icône : pouce levé, pouce baissé, trait, silhouette.",
+        "devenu": "Les étiquettes ont de nouveau la couleur et le mot, sans icône.",
+        "pourquoi": "Le mot suffit à comprendre sans la couleur.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main nav:has(a:text-is('Accueil'))",
+        "constat": "Au-dessus du titre, une ligne « Accueil > Comprendre > … » situait la page. Le site actuel n'en a pas ici.",
+        "devenu": "Cette ligne a disparu, comme sur l'actuel.",
+        "pourquoi": "Elle fait descendre le titre. Le lien vers la rubrique, au bas de la page, rendrait le même service.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "87-comprendre-dossier-legislatif": {
+    "titre": "Comprendre : le dossier législatif",
+    "reperes": [],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "nav[aria-label='Autres fiches Comprendre']",
+        "constat": "Au bas de la page, la première bêta proposait un lien vers la fiche précédente, un lien vers la suivante et un lien « Toutes les fiches Comprendre ». Le site actuel n'a rien à cet endroit.",
+        "devenu": "La bêta s'arrête au bouton d'exploration, comme l'actuel. Aucun lien de la page ne mène aux autres pages de la rubrique : il faut passer par le menu ou le pied de page.",
+        "pourquoi": "Le visiteur qui finit une page peut lire la suivante en un clic. Il découvre aussi que la rubrique en compte sept. Le bloc est placé après le contenu : il ne change rien au reste de la page.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main ol > li:has(h2, h3) >> nth=0",
+        "constat": "Les numéros d'étape étaient en bleu foncé. Sur le site actuel, ils sont en bleu très pâle.",
+        "devenu": "Ils sont de nouveau en bleu très pâle, comme sur l'actuel.",
+        "pourquoi": "À cette pâleur, le numéro se distingue à peine du fond blanc (contraste d'environ 1,3 pour 3 demandés à cette taille). Un numéro foncé aide à suivre l'ordre des étapes et à retrouver où l'on en est.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main li:has-text('en cours d') >> nth=-1",
+        "constat": "Les états d'un dossier avaient d'autres couleurs : « En cours » en bleu et « Adopté » en vert.",
+        "devenu": "« En cours » est de nouveau jaune et « Adopté » bleu ; seul « Promulgué » est vert.",
+        "pourquoi": "Le vert reste réservé à la loi promulguée, qui est l'étape finale. Un texte adopté ne l'est pas encore.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "88-comprendre-groupes-politiques": {
+    "titre": "Comprendre : les groupes politiques",
+    "reperes": [],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "nav[aria-label='Autres fiches Comprendre']",
+        "constat": "Au bas de la page, la première bêta proposait un lien vers la fiche précédente, un lien vers la suivante et un lien « Toutes les fiches Comprendre ». Le site actuel n'a rien à cet endroit.",
+        "devenu": "La bêta s'arrête au bouton d'exploration, comme l'actuel. Aucun lien de la page ne mène aux autres pages de la rubrique : il faut passer par le menu ou le pied de page.",
+        "pourquoi": "Le visiteur qui finit une page peut lire la suivante en un clic. Il découvre aussi que la rubrique en compte sept. Le bloc est placé après le contenu : il ne change rien au reste de la page.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main nav:has(a:text-is('Accueil'))",
+        "constat": "Au-dessus du titre, une ligne « Accueil > Comprendre > … » situait la page. Le site actuel n'en a pas ici.",
+        "devenu": "Cette ligne a disparu, comme sur l'actuel.",
+        "pourquoi": "Elle fait descendre le titre. Le lien vers la rubrique, au bas de la page, rendrait le même service.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "89-comprendre-commissions": {
+    "titre": "Comprendre : les commissions",
+    "reperes": [
+      {
+        "vue": "mobile",
+        "selecteur": "main h1",
+        "avant": "Sur téléphone, l'icône du titre est écrasée, faute de place.",
+        "apres": "Elle garde sa taille.",
+        "pourquoi": "Une icône ne doit pas se déformer quand le texte voisin est long.",
+        "type": "correction"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "nav[aria-label='Autres fiches Comprendre']",
+        "constat": "Au bas de la page, la première bêta proposait un lien vers la fiche précédente et un lien « Toutes les fiches Comprendre ». Le site actuel n'a rien à cet endroit.",
+        "devenu": "La bêta s'arrête au bouton d'exploration, comme l'actuel. Aucun lien de la page ne mène aux autres pages de la rubrique : il faut passer par le menu ou le pied de page.",
+        "pourquoi": "Le visiteur qui finit une page peut lire la suivante en un clic. Il découvre aussi que la rubrique en compte sept. Le bloc est placé après le contenu : il ne change rien au reste de la page.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main >> text=Explorez les données en temps réel >> nth=0",
+        "constat": "L'encart « Explorez les données en temps réel » était gris, avec une icône à étincelles.",
+        "devenu": "Il est de nouveau bleu clair, sans cette icône.",
+        "pourquoi": "Les étincelles signalent ailleurs un contenu écrit par une IA, ce qui n'est pas le cas ici.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main nav:has(a:text-is('Accueil'))",
+        "constat": "Au-dessus du titre, une ligne « Accueil > Comprendre > … » situait la page. Le site actuel n'en a pas ici.",
+        "devenu": "Cette ligne a disparu, comme sur l'actuel.",
+        "pourquoi": "Elle fait descendre le titre. Le lien vers la rubrique, au bas de la page, rendrait le même service.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "90-comprendre-lobbying": {
+    "titre": "Comprendre : le lobbying",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "text=Organisations inscrites",
+        "avant": "L'icône d'immeuble est la version d'origine du jeu d'icônes.",
+        "apres": "Le même immeuble, redessiné : la porte est arrondie et les fenêtres sont décalées.",
+        "pourquoi": "Le nouveau site utilise une version plus récente du même jeu d'icônes.",
+        "type": "technique"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "nav[aria-label='Autres fiches Comprendre']",
+        "constat": "Au bas de la page, la première bêta proposait un lien vers la fiche précédente, un lien vers la suivante et un lien « Toutes les fiches Comprendre ». Le site actuel n'a rien à cet endroit.",
+        "devenu": "La bêta s'arrête au bouton d'exploration, comme l'actuel. Aucun lien de la page ne mène aux autres pages de la rubrique : il faut passer par le menu ou le pied de page.",
+        "pourquoi": "Le visiteur qui finit une page peut lire la suivante en un clic. Il découvre aussi que la rubrique en compte sept. Le bloc est placé après le contenu : il ne change rien au reste de la page.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main >> text=Cibles >> nth=0",
+        "constat": "La fiche disait que CLAIR relie les actions de lobbying aux élus contactés, et parlait d'un budget total.",
+        "devenu": "Le texte est celui de l'actuel : le répertoire ne demande pas le nom de la personne contactée, et CLAIR ne calcule aucun total.",
+        "pourquoi": "L'actuel a été corrigé depuis. Il décrit plus justement ce que publie la HATVP.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main nav:has(a:text-is('Accueil'))",
+        "constat": "Au-dessus du titre, une ligne « Accueil > Comprendre > … » situait la page. Le site actuel n'en a pas ici.",
+        "devenu": "Cette ligne a disparu, comme sur l'actuel.",
+        "pourquoi": "Elle fait descendre le titre. Le lien vers la rubrique, au bas de la page, rendrait le même service.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "91-guide": {
+    "titre": "Guide pratique",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "text=Consultez nos pages pédagogiques",
+        "avant": "Un lien placé dans une phrase est bleu, sans trait ; il ne se souligne qu'au survol.",
+        "apres": "Il est toujours souligné.",
+        "pourquoi": "Une personne qui distingue mal les couleurs ne le voyait pas dans la phrase : la couleur ne doit pas être le seul signe.",
+        "type": "accessibilite"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "main h1",
+        "constat": "Le titre et le texte étaient alignés à gauche.",
+        "devenu": "Ils sont de nouveau centrés, avec un titre plus grand.",
+        "pourquoi": "C'est la présentation du site actuel.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main li:has-text('Découvrir mon député') >> nth=0",
+        "constat": "Les cartes étaient plus serrées, avec une icône plus grande.",
+        "devenu": "Les cartes ont retrouvé la taille et les espaces de l'actuel.",
+        "pourquoi": "Le contenu est le même : la première bêta n'apportait rien de plus au visiteur.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "92-guide-decouvrir-mon-depute": {
+    "titre": "Guide : découvrir mon député",
+    "reperes": [],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "nav[aria-label='Autres parcours du guide']",
+        "constat": "Au bas de la page, la première bêta proposait un lien vers le parcours suivant et un lien « Tous les parcours du guide ». Le site actuel n'a rien à cet endroit.",
+        "devenu": "La bêta s'arrête au bouton d'exploration, comme l'actuel. Aucun lien de la page ne mène aux autres pages de la rubrique : il faut passer par le menu ou le pied de page.",
+        "pourquoi": "Le visiteur qui finit une page peut lire la suivante en un clic. Il découvre aussi que la rubrique en compte cinq. Le bloc est placé après le contenu : il ne change rien au reste de la page.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main ol > li:has(h2, h3) >> nth=0",
+        "constat": "Les numéros d'étape étaient en bleu foncé. Un trait bleu bordait chaque étape. Sur le site actuel, ils sont en bleu très pâle.",
+        "devenu": "Ils sont de nouveau en bleu très pâle, comme sur l'actuel.",
+        "pourquoi": "À cette pâleur, le numéro se distingue à peine du fond blanc (contraste d'environ 1,3 pour 3 demandés à cette taille). Un numéro foncé aide à suivre l'ordre des étapes et à retrouver où l'on en est.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main nav:has(a:text-is('Accueil'))",
+        "constat": "Au-dessus du titre, une ligne « Accueil > Guide pratique > … » situait la page. Le site actuel n'en a pas ici.",
+        "devenu": "Cette ligne a disparu, comme sur l'actuel.",
+        "pourquoi": "Elle fait descendre le titre. Le lien vers la rubrique, au bas de la page, rendrait le même service.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "93-guide-decrypter-un-scrutin": {
+    "titre": "Guide : décrypter un scrutin",
+    "reperes": [],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "nav[aria-label='Autres parcours du guide']",
+        "constat": "Au bas de la page, la première bêta proposait un lien vers le parcours précédent et un lien « Tous les parcours du guide ». Le site actuel n'a rien à cet endroit.",
+        "devenu": "La bêta s'arrête au bouton d'exploration, comme l'actuel. Aucun lien de la page ne mène aux autres pages de la rubrique : il faut passer par le menu ou le pied de page.",
+        "pourquoi": "Le visiteur qui finit une page peut lire la suivante en un clic. Il découvre aussi que la rubrique en compte cinq. Le bloc est placé après le contenu : il ne change rien au reste de la page.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main li:has-text('Lire les informations') >> nth=0",
+        "constat": "Le guide nommait les choses comme à l'écran : « Lire les informations », onglet « Vote ». Le site actuel dit « Lire la sidebar » et parle d'un onglet « Votes ».",
+        "devenu": "Le texte de l'actuel est revenu, avec « sidebar » et « Votes ». Sur la fiche d'un scrutin, l'onglet s'appelle pourtant « Vote ».",
+        "pourquoi": "Un guide pour débutants doit éviter un mot anglais de technicien et employer les mots affichés à l'écran. Il s'agit de reprendre ces mots, pas tout le texte : la fiche a changé depuis.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main ol > li:has(h2, h3) >> nth=0",
+        "constat": "Les numéros d'étape étaient en bleu foncé. Un trait bleu bordait chaque étape. Sur le site actuel, ils sont en bleu très pâle.",
+        "devenu": "Ils sont de nouveau en bleu très pâle, comme sur l'actuel.",
+        "pourquoi": "À cette pâleur, le numéro se distingue à peine du fond blanc (contraste d'environ 1,3 pour 3 demandés à cette taille). Un numéro foncé aide à suivre l'ordre des étapes et à retrouver où l'on en est.",
+        "suite": "reprendre"
+      }
+    ]
+  },
+  "94-guide-suivre-un-sujet": {
+    "titre": "Guide : suivre un sujet",
+    "reperes": [],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "nav[aria-label='Autres parcours du guide']",
+        "constat": "Au bas de la page, la première bêta proposait un lien vers le parcours précédent, un lien vers le suivant et un lien « Tous les parcours du guide ». Le site actuel n'a rien à cet endroit.",
+        "devenu": "La bêta s'arrête au bouton d'exploration, comme l'actuel. Aucun lien de la page ne mène aux autres pages de la rubrique : il faut passer par le menu ou le pied de page.",
+        "pourquoi": "Le visiteur qui finit une page peut lire la suivante en un clic. Il découvre aussi que la rubrique en compte cinq. Le bloc est placé après le contenu : il ne change rien au reste de la page.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main ol > li:has(h2, h3) >> nth=0",
+        "constat": "Les numéros d'étape étaient en bleu foncé. Un trait bleu bordait chaque étape. Sur le site actuel, ils sont en bleu très pâle.",
+        "devenu": "Ils sont de nouveau en bleu très pâle, comme sur l'actuel.",
+        "pourquoi": "À cette pâleur, le numéro se distingue à peine du fond blanc (contraste d'environ 1,3 pour 3 demandés à cette taille). Un numéro foncé aide à suivre l'ordre des étapes et à retrouver où l'on en est.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main li:has-text('Voir qui a voté quoi') >> nth=0",
+        "constat": "Les étapes décrivaient en détail la page Sujet de la première bêta : votes à déplier, tri par amendements ou par chambre.",
+        "devenu": "Le texte de l'actuel est revenu.",
+        "pourquoi": "La page Sujet est elle aussi revenue à la présentation de l'actuel. Le guide doit décrire ce qui est à l'écran.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "95-guide-comparer-des-elus": {
+    "titre": "Guide : comparer des élus",
+    "reperes": [],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "nav[aria-label='Autres parcours du guide']",
+        "constat": "Au bas de la page, la première bêta proposait un lien vers le parcours précédent, un lien vers le suivant et un lien « Tous les parcours du guide ». Le site actuel n'a rien à cet endroit.",
+        "devenu": "La bêta s'arrête au bouton d'exploration, comme l'actuel. Aucun lien de la page ne mène aux autres pages de la rubrique : il faut passer par le menu ou le pied de page.",
+        "pourquoi": "Le visiteur qui finit une page peut lire la suivante en un clic. Il découvre aussi que la rubrique en compte cinq. Le bloc est placé après le contenu : il ne change rien au reste de la page.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main >> text=/deux à quatre parlementaires/ >> nth=0",
+        "constat": "Le guide disait qu'on peut comparer « de deux à quatre parlementaires ». Le site actuel dit « deux ».",
+        "devenu": "Le guide dit de nouveau « deux ». Le comparateur de la bêta accepte pourtant jusqu'à quatre élus.",
+        "pourquoi": "Le visiteur ne sait pas que cette possibilité existe. Il suffit de corriger quelques mots.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main li:has-text('Cocher « Comparer »') >> nth=0",
+        "constat": "Les étapes décrivaient une case « Comparer » sur chaque carte de la liste.",
+        "devenu": "Les étapes partent de nouveau de la fiche d'un élu et de son bouton « Comparer avec un autre… ».",
+        "pourquoi": "C'est le parcours de l'actuel, et la bêta a bien ce bouton.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main ol > li:has(h2, h3) >> nth=0",
+        "constat": "Les numéros d'étape étaient en bleu foncé. Un trait bleu bordait chaque étape. Sur le site actuel, ils sont en bleu très pâle.",
+        "devenu": "Ils sont de nouveau en bleu très pâle, comme sur l'actuel.",
+        "pourquoi": "À cette pâleur, le numéro se distingue à peine du fond blanc (contraste d'environ 1,3 pour 3 demandés à cette taille). Un numéro foncé aide à suivre l'ordre des étapes et à retrouver où l'on en est.",
+        "suite": "reprendre"
+      }
+    ]
+  },
+  "96-guide-comprendre-le-lobbying": {
+    "titre": "Guide : comprendre le lobbying",
+    "reperes": [],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "nav[aria-label='Autres parcours du guide']",
+        "constat": "Au bas de la page, la première bêta proposait un lien vers le parcours précédent, un lien vers le suivant et un lien « Tous les parcours du guide ». Le site actuel n'a rien à cet endroit.",
+        "devenu": "La bêta s'arrête au bouton d'exploration, comme l'actuel. Aucun lien de la page ne mène aux autres pages de la rubrique : il faut passer par le menu ou le pied de page.",
+        "pourquoi": "Le visiteur qui finit une page peut lire la suivante en un clic. Il découvre aussi que la rubrique en compte cinq. Le bloc est placé après le contenu : il ne change rien au reste de la page.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main ol > li:has(h2, h3) >> nth=0",
+        "constat": "Les numéros d'étape étaient en bleu foncé. Un trait bleu bordait chaque étape. Sur le site actuel, ils sont en bleu très pâle.",
+        "devenu": "Ils sont de nouveau en bleu très pâle, comme sur l'actuel.",
+        "pourquoi": "À cette pâleur, le numéro se distingue à peine du fond blanc (contraste d'environ 1,3 pour 3 demandés à cette taille). Un numéro foncé aide à suivre l'ordre des étapes et à retrouver où l'on en est.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main li:has-text('Croiser avec les parlementaires') >> nth=0",
+        "constat": "La dernière étape proposait de cliquer sur le nom du parlementaire ciblé.",
+        "devenu": "Elle explique que la HATVP ne demande pas ce nom, et que la date affichée est celle de la publication.",
+        "pourquoi": "L'actuel a été corrigé depuis. L'étape de la première bêta décrivait un lien qui n'existe plus.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "97-soutenir": {
+    "titre": "Soutenir CLAIR",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "main a:has-text('Notre feuille de route')",
+        "avant": "Un lien placé dans une phrase est bleu, sans trait ; il ne se souligne qu'au survol.",
+        "apres": "Il est toujours souligné.",
+        "pourquoi": "Une personne qui distingue mal les couleurs ne le voyait pas dans la phrase : la couleur ne doit pas être le seul signe.",
+        "type": "accessibilite"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main svg.lucide-coins",
+        "avant": "L'icône des pièces, à côté de « Zéro frais sur votre don », est la version d'origine du jeu d'icônes.",
+        "apres": "Les mêmes pièces, dessinées en miroir : la plus haute est à droite.",
+        "pourquoi": "Le nouveau site utilise une version plus récente du même jeu d'icônes.",
+        "type": "technique"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "main h1",
+        "constat": "Le titre était à gauche, sur fond blanc.",
+        "devenu": "Le titre est de nouveau centré, sur le dégradé de l'actuel, avec les boutons au centre.",
+        "pourquoi": "L'appel au don se remarque mieux, comme sur l'actuel.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "mobile",
+        "selecteur": "main li:has-text('scrutins analysés'), main div:has(> :text('scrutins analysés')) >> nth=0",
+        "constat": "Sur téléphone, les quatre chiffres s'empilaient l'un sous l'autre.",
+        "devenu": "Ils sont de nouveau deux par deux.",
+        "pourquoi": "La page est plus courte et le formulaire de don arrive plus tôt.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main >> text=Derrière le projet",
+        "constat": "L'équipe était dans un encadré gris, avec un titre à gauche.",
+        "devenu": "La section occupe de nouveau toute la largeur, sur un fond très clair, avec un titre centré.",
+        "pourquoi": "C'est la présentation du site actuel.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "98-contact": {
+    "titre": "Contact",
+    "reperes": [
+      {
+        "vue": "mobile",
+        "selecteur": "main a:has-text('Voir le code sur GitHub')",
+        "avant": "Sur téléphone, l'icône du bouton GitHub est écrasée, faute de place.",
+        "apres": "Elle garde sa taille.",
+        "pourquoi": "Une icône ne doit pas se déformer quand le texte voisin est long.",
+        "type": "correction"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "main li:has-text('X (Twitter)') >> nth=0",
+        "constat": "La carte « X (Twitter) » portait le logo X. Le site actuel montre encore l'oiseau de Twitter.",
+        "devenu": "L'oiseau est revenu. Dans le pied de la même page, c'est pourtant le logo X.",
+        "pourquoi": "Un même réseau doit avoir le même signe partout. Le logo X est celui que le visiteur reconnaîtra en ouvrant le lien.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main >> text=Contribuer au projet",
+        "constat": "Le titre de l'encadré était à gauche et son texte centré. Les boutons touchaient le texte.",
+        "devenu": "Tout est de nouveau centré, avec un espace avant les boutons.",
+        "pourquoi": "C'était un défaut de la première bêta.",
+        "suite": "revenu"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main h1",
+        "constat": "Le titre et le texte étaient alignés à gauche.",
+        "devenu": "Ils sont de nouveau centrés.",
+        "pourquoi": "C'est la présentation du site actuel.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "99-cgu": {
+    "titre": "Conditions générales d'utilisation",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "main a:has-text('Politique de confidentialité')",
+        "avant": "Un lien placé dans une phrase est bleu, sans trait ; il ne se souligne qu'au survol.",
+        "apres": "Il est toujours souligné.",
+        "pourquoi": "Une personne qui distingue mal les couleurs ne le voyait pas dans la phrase : la couleur ne doit pas être le seul signe.",
+        "type": "accessibilite"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "main nav:has-text('Sommaire')",
+        "constat": "Un sommaire cliquable listait les onze articles en haut de la page. Le site actuel n'en a pas.",
+        "devenu": "Le sommaire a disparu : la page commence par l'article 1, comme sur l'actuel.",
+        "pourquoi": "Peu de visiteurs cherchent un article précis ici. Si le sommaire revient sur la politique de confidentialité, il peut revenir aussi sur cette page : elles ont la même présentation.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "99b-confidentialite": {
+    "titre": "Politique de confidentialité",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "main a:has-text('Plausible Analytics')",
+        "avant": "Un lien placé dans une phrase est bleu, sans trait ; il ne se souligne qu'au survol.",
+        "apres": "Il est toujours souligné.",
+        "pourquoi": "Une personne qui distingue mal les couleurs ne le voyait pas dans la phrase : la couleur ne doit pas être le seul signe.",
+        "type": "accessibilite"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "main nav:has-text('Sommaire')",
+        "constat": "Un sommaire cliquable listait les treize parties en haut de la page. Le site actuel n'en a pas.",
+        "devenu": "Le sommaire a disparu : la page commence par l'introduction, comme sur l'actuel.",
+        "pourquoi": "On vient ici avec une question précise : les cookies, ses droits, la durée de conservation. Sur téléphone, la page fait environ huit écrans. Le sommaire mène droit à la réponse. Chaque partie a déjà son adresse.",
+        "suite": "reprendre"
+      }
+    ]
+  },
+  "99c-mentions-legales": {
+    "titre": "Mentions légales",
+    "reperes": [
+      {
+        "vue": "les deux",
+        "selecteur": "main a:has-text('contact@clair.vote') >> nth=0",
+        "avant": "Un lien placé dans une phrase est bleu, sans trait ; il ne se souligne qu'au survol.",
+        "apres": "Il est toujours souligné.",
+        "pourquoi": "Une personne qui distingue mal les couleurs ne le voyait pas dans la phrase : la couleur ne doit pas être le seul signe.",
+        "type": "accessibilite"
+      }
+    ],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "main nav:has-text('Sommaire')",
+        "constat": "Un sommaire cliquable listait les huit parties en haut de la page. Le site actuel n'en a pas.",
+        "devenu": "Le sommaire a disparu, comme sur l'actuel.",
+        "pourquoi": "Les parties sont courtes et leurs titres se repèrent en faisant défiler. Le sommaire repoussait le nom de l'éditeur plus bas.",
+        "suite": "revenu"
+      }
+    ]
+  },
+  "99d-page-introuvable": {
+    "titre": "Page introuvable (404)",
+    "reperes": [],
+    "beta1": [
+      {
+        "vue": "les deux",
+        "selecteur": "main search, main form",
+        "constat": "La page proposait un champ de recherche : « Rechercher un élu, un scrutin, un texte… ». Le site actuel n'a qu'un bouton de retour à l'accueil.",
+        "devenu": "Il ne reste que le bouton « Retour à l'accueil ».",
+        "pourquoi": "Un visiteur qui arrive par un vieux lien cherche un élu ou un texte. Il peut le retrouver tout de suite, sans repasser par l'accueil.",
+        "suite": "reprendre"
+      },
+      {
+        "vue": "les deux",
+        "selecteur": "main >> text=404",
+        "constat": "Le « 404 » était petit et le titre plus grand.",
+        "devenu": "Le « 404 » est de nouveau très grand, comme sur l'actuel.",
+        "pourquoi": "C'est la présentation du site actuel, et le message reste clair.",
+        "suite": "revenu"
+      }
+    ]
+  }
+}

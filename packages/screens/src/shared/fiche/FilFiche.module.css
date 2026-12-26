@@ -1,0 +1,90 @@
+.fil {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-2v);
+  min-width: 0;
+  margin-bottom: var(--clair-espacement-6v);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.retour {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: calc(var(--clair-espacement-1v) * 1.5);
+  border: 0;
+  border-radius: var(--clair-rayon-lg);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.retour:hover {
+  background: var(--clair-fond-neutre);
+}
+
+.retour svg {
+  width: var(--clair-espacement-4v);
+  height: var(--clair-espacement-4v);
+}
+
+.niveaux {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-2v);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.niveau {
+  display: inline-flex;
+  gap: var(--clair-espacement-2v);
+  min-width: 0;
+}
+
+.niveau:first-child,
+.niveaux[data-complet] .niveau {
+  flex-shrink: 0;
+}
+
+.lien {
+  overflow: hidden;
+  color: inherit;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Un intitulé intermédiaire trop long (commission, dossier) se coupe, comme dans apps/web. */
+.niveau:not(:first-child) .lien {
+  max-width: 16rem;
+}
+
+@media (min-width: 768px) {
+  .niveau:not(:first-child) .lien {
+    max-width: 24rem;
+  }
+}
+
+.lien:hover {
+  color: var(--clair-texte-defaut);
+}
+
+.courant {
+  overflow: hidden;
+  font-weight: 500;
+  color: var(--clair-texte-defaut);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Sur mobile, une page parente et la page courante suffisent (apps/web). */
+@media (max-width: 639px) {
+  .niveaux:not([data-complet])[data-parent-mobile="liste"] .niveau:not(:first-child),
+  .niveaux:not([data-complet])[data-parent-mobile="proche"] .niveau:not(:nth-last-child(2)) {
+    display: none;
+  }
+}

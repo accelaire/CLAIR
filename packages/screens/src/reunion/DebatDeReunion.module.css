@@ -1,0 +1,135 @@
+.attente {
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  padding-block: var(--clair-espacement-10v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: var(--clair-fond-surface);
+  color: var(--clair-texte-mention);
+}
+
+.attente svg {
+  width: 20px;
+  height: 20px;
+  animation: tourner 1s linear infinite;
+}
+
+.erreur {
+  margin: 0;
+  padding: var(--clair-espacement-6v) var(--clair-espacement-4v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: var(--clair-fond-surface);
+  text-align: center;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.reessayer {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--clair-texte-action);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.debut {
+  margin: 0 0 var(--clair-espacement-4v);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+.debut a,
+.intertitre a {
+  color: var(--clair-texte-action);
+  text-decoration: none;
+}
+
+.debut a {
+  font-weight: 500;
+}
+
+.debut a:hover,
+.intertitre a:hover {
+  text-decoration: underline;
+}
+
+/* Souligné, discrètement : la couleur seule ne distingue pas un lien du texte qui l'entoure. */
+.intertitre a {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 2px;
+}
+
+.passages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-6v);
+}
+
+/* Collé sous l'en-tête du site : il dit où l'on en est dans un long passage. */
+.intertitre {
+  position: sticky;
+  top: var(--clair-espacement-16v);
+  z-index: 10;
+  margin: 0 calc(-1 * var(--clair-espacement-1v)) var(--clair-espacement-3v);
+  padding: var(--clair-espacement-2v) var(--clair-espacement-1v);
+  background: color-mix(in srgb, var(--clair-fond-page) 95%, transparent);
+  backdrop-filter: blur(8px);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  color: var(--clair-texte-mention);
+}
+
+.prises {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-4v);
+}
+
+.cadre[data-suivi] {
+  margin-inline: calc(-1 * var(--clair-espacement-2v));
+  padding: var(--clair-espacement-2v);
+  border-radius: var(--clair-rayon-lg);
+}
+
+.cadre[data-suivi="vote"] {
+  background: color-mix(in srgb, var(--clair-teinte-indigo-50) 60%, transparent);
+}
+
+.cadre[data-suivi="elu"] {
+  background: color-mix(in srgb, var(--clair-teinte-ambre-50) 70%, transparent);
+}
+
+:global([data-mantine-color-scheme="dark"]) .cadre[data-suivi="vote"] {
+  background: color-mix(in srgb, var(--clair-teinte-indigo-950) 20%, transparent);
+}
+
+:global([data-mantine-color-scheme="dark"]) .cadre[data-suivi="elu"] {
+  background: color-mix(in srgb, var(--clair-teinte-ambre-950) 20%, transparent);
+}
+
+/* Le bloc partagé laisse 16 px de plus que la fin du débat d'apps/web. */
+.suite {
+  margin-top: calc(-1 * var(--clair-espacement-4v));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .attente svg {
+    animation-duration: 3s;
+  }
+}
+
+@keyframes tourner {
+  to {
+    transform: rotate(360deg);
+  }
+}

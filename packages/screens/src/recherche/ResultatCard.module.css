@@ -1,0 +1,169 @@
+.carte {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--clair-espacement-4v);
+  padding: var(--clair-espacement-4v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: var(--clair-fond-surface);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.carte[data-en-avant] {
+  border-color: color-mix(in srgb, var(--clair-fond-action) 40%, transparent);
+  background: color-mix(in srgb, var(--clair-fond-action) 5%, transparent);
+}
+
+.carte:hover {
+  border-color: var(--clair-fond-action);
+  box-shadow: var(--clair-ombre-md);
+}
+
+.photo {
+  flex-shrink: 0;
+}
+
+.vignette {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--clair-rayon-lg);
+}
+
+.vignette svg {
+  width: 20px;
+  height: 20px;
+}
+
+.corps {
+  flex: 1;
+  min-width: 0;
+}
+
+.titre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--clair-espacement-1v) var(--clair-espacement-2v);
+  margin: 0;
+  color: var(--clair-texte-titre);
+  font-size: var(--clair-texte-md-taille);
+  line-height: var(--clair-texte-md-interligne);
+  font-weight: 600;
+}
+
+.lien {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Toute la carte se clique, sans allonger le nom du lien. */
+.lien::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: "";
+}
+
+.lien:focus-visible {
+  outline: none;
+}
+
+.carte:has(.lien:focus-visible) {
+  outline: var(--clair-focus-contour);
+  outline-offset: var(--clair-focus-decalage);
+}
+
+.long {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.badge {
+  padding: 2px var(--clair-espacement-2v);
+  border-radius: var(--clair-rayon-pilule);
+  background: var(--clair-fond-neutre);
+  color: var(--clair-texte-mention);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  font-weight: 500;
+}
+
+.badge[data-ton="info"] {
+  background: var(--clair-statut-info-fond);
+  color: var(--clair-statut-info);
+}
+
+.badge[data-ton="succes"] {
+  background: var(--clair-statut-succes-fond);
+  color: var(--clair-statut-succes);
+}
+
+.badge[data-ton="avertissement"] {
+  background: var(--clair-statut-avertissement-fond);
+  color: var(--clair-statut-avertissement);
+}
+
+.badge[data-ton="erreur"] {
+  background: var(--clair-statut-erreur-fond);
+  color: var(--clair-statut-erreur);
+}
+
+.badge[data-ton="petition-bleu"] {
+  background: var(--clair-petition-avance-fond);
+  color: var(--clair-petition-avance);
+}
+
+.badge[data-ton="petition-violet"] {
+  background: var(--clair-petition-examen-fond);
+  color: var(--clair-petition-examen);
+}
+
+.badge[data-ton="petition-vert"] {
+  background: var(--clair-petition-aboutie-fond);
+  color: var(--clair-petition-aboutie);
+}
+
+.badge[data-ton="petition-ambre"] {
+  background: var(--clair-petition-seuil-fond);
+  color: var(--clair-petition-seuil);
+}
+
+.badge[data-ton="petition-gris"] {
+  background: var(--clair-statut-neutre-fond);
+  color: var(--clair-statut-neutre);
+}
+
+.contexte,
+.detail {
+  margin: 2px 0 0;
+  color: var(--clair-texte-mention);
+}
+
+.contexte {
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+.detail {
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+}
+
+.pastille {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: var(--clair-rayon-pilule);
+  vertical-align: middle;
+}

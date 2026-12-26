@@ -1,0 +1,115 @@
+.page {
+  padding-block: var(--clair-espacement-8v);
+}
+
+/* 32 px entre l'en-tête de page et la suite, comme dans apps/web. */
+.page > :first-child {
+  margin-bottom: var(--clair-espacement-6v);
+}
+
+.chapo,
+.sources {
+  max-width: 768px;
+  margin: 0;
+}
+
+.sources {
+  max-width: none;
+  margin-top: var(--clair-espacement-1v);
+  color: var(--clair-texte-mention);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+}
+
+.sources a {
+  color: inherit;
+}
+
+.sources a:hover {
+  color: var(--clair-texte-defaut);
+}
+
+.sources svg {
+  display: none;
+}
+
+.etapes {
+  margin-bottom: var(--clair-espacement-8v);
+}
+
+.etapesEntete {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-2v);
+  margin-bottom: var(--clair-espacement-4v);
+}
+
+.etapesEntete h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-2v);
+  margin: 0;
+  font-size: var(--clair-texte-lg-taille);
+  font-weight: 600;
+  letter-spacing: normal;
+  line-height: var(--clair-texte-lg-interligne);
+}
+
+.etapesEntete h2 svg {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  color: var(--clair-texte-action);
+}
+
+.etapesEntete a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--clair-espacement-1v);
+  color: var(--clair-texte-action);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  text-decoration: none;
+}
+
+.etapesEntete a:hover {
+  text-decoration: underline;
+}
+
+.etapesEntete a svg {
+  width: 16px;
+  height: 16px;
+}
+
+.grille {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--clair-espacement-4v);
+}
+
+@media (min-width: 640px) {
+  .etapesEntete {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+@media (min-width: 768px) {
+  .grille {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .choix {
+    max-width: 260px;
+  }
+}
+
+/* Cible du lien du bandeau ; la marge laisse la place de l'en-tête collant. */
+.ancre {
+  scroll-margin-top: calc(var(--clair-espacement-1v) * 20);
+}
+
+.resultats {
+  margin-top: var(--clair-espacement-6v);
+}

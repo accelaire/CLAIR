@@ -1,0 +1,175 @@
+.root {
+  --photo: var(--clair-espacement-16v);
+  --marge: var(--clair-espacement-4v);
+  position: relative;
+  list-style: none;
+}
+
+.root[data-compact] {
+  --photo: var(--clair-espacement-12v);
+  --marge: var(--clair-espacement-3v);
+}
+
+/*
+ * Photo à gauche, nom, groupe et circonscription empilés à droite, centrés sur la photo : même
+ * disposition que les cartes d'élus de apps/web.
+ */
+.root .card {
+  justify-content: center;
+  gap: 0;
+  box-sizing: border-box;
+  height: 100%;
+  min-height: calc(var(--photo) + 2 * var(--marge) + 2 * var(--clair-trait-epaisseur));
+  padding: var(--marge);
+  padding-left: calc(var(--photo) + var(--marge) + var(--clair-espacement-4v));
+}
+
+.root[data-compact] .card {
+  padding-right: calc(var(--marge) + var(--clair-espacement-8v));
+}
+
+.photo {
+  position: absolute;
+  top: 50%;
+  left: var(--marge);
+  display: block;
+  transform: translateY(-50%);
+}
+
+.photo > * {
+  width: var(--photo);
+  min-width: var(--photo);
+  height: var(--photo);
+}
+
+.nom {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Carte resserrée : nom et badge de fonction sur une ligne, le badge passe dessous au besoin. */
+.root[data-compact] .nom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--clair-espacement-1v) var(--clair-espacement-2v);
+  font-weight: 500;
+  white-space: normal;
+}
+
+.root:not([data-selectable]) .card:hover .nom {
+  color: var(--clair-texte-action);
+}
+
+.groupe,
+.circonscription,
+.statut {
+  margin: var(--clair-espacement-1v) 0 0;
+  color: var(--clair-texte-mention);
+}
+
+.groupe {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-2v);
+}
+
+.sigle,
+.circonscription {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.circonscription,
+.statut {
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+}
+
+.root[data-compact] :is(.groupe, .circonscription, .statut) {
+  margin-top: 2px;
+}
+
+/* Couleur du groupe (donnée) ; le sigle est toujours écrit à côté. */
+.pastille {
+  flex-shrink: 0;
+  width: var(--clair-espacement-2v);
+  height: var(--clair-espacement-2v);
+  border-radius: var(--clair-rayon-pilule);
+  background: var(--groupe-couleur);
+}
+
+.chevron {
+  position: absolute;
+  top: 50%;
+  right: var(--marge);
+  width: var(--clair-espacement-4v);
+  height: var(--clair-espacement-4v);
+  color: var(--clair-texte-mention);
+  transform: translateY(-50%);
+}
+
+/*
+ * Mode comparaison : la case à cocher couvre toute la carte, comme le bouton de apps/web. Elle est
+ * transparente ; le cercle en haut à droite montre son état.
+ */
+.case {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.case:disabled {
+  cursor: not-allowed;
+}
+
+.cercle {
+  position: absolute;
+  top: var(--clair-espacement-3v);
+  right: var(--clair-espacement-3v);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--clair-espacement-6v);
+  height: var(--clair-espacement-6v);
+  border: 2px solid color-mix(in srgb, var(--clair-texte-mention) 30%, transparent);
+  border-radius: var(--clair-rayon-pilule);
+  background: var(--clair-fond-page);
+  color: var(--clair-texte-sur-action);
+}
+
+.cercle svg {
+  width: 14px;
+  height: 14px;
+}
+
+.root[data-selected] .cercle {
+  border-color: var(--clair-fond-action);
+  background: var(--clair-fond-action);
+}
+
+.root[data-selectable] .card:hover {
+  border-color: var(--clair-fond-action);
+  box-shadow: var(--clair-ombre-md);
+}
+
+/* La sélection ne repose pas sur la couleur : la coche du cercle la porte aussi. */
+.root[data-selected] .card {
+  border-color: var(--clair-fond-action);
+  background: color-mix(in srgb, var(--clair-fond-action) 5%, var(--clair-fond-surface));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--clair-fond-action) 20%, transparent);
+}
+
+.root[data-selectable]:has(.case:focus-visible) .card {
+  outline: var(--clair-focus-contour);
+  outline-offset: var(--clair-focus-decalage);
+}

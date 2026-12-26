@@ -1,0 +1,47 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--clair-espacement-1v);
+}
+
+.text {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  color: var(--clair-texte-defaut);
+  font-size: var(--clair-texte-md-taille);
+  line-height: var(--clair-texte-md-interligne);
+}
+
+.lien {
+  color: var(--clair-texte-action);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.lien:hover {
+  text-decoration-thickness: 2px;
+}
+
+.lien:focus-visible {
+  outline: var(--clair-focus-contour);
+  outline-offset: var(--clair-focus-decalage);
+}
+
+/* Texte dans une carte : 14 px, interligne large, coupé à trois lignes replié (apps/web). */
+.texteCarte {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: break-word;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: 1.625;
+}
+
+.texteCarte[data-replie] {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}

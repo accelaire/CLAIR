@@ -1,0 +1,106 @@
+.page {
+  padding-top: var(--clair-espacement-8v);
+}
+
+.tete {
+  padding-block: var(--clair-espacement-4v) var(--clair-espacement-10v);
+  border-bottom: var(--clair-trait-defaut);
+}
+
+.titre {
+  margin: 0;
+  font-size: 30px;
+  line-height: 36px;
+  font-weight: 700;
+}
+
+.lead {
+  margin: var(--clair-espacement-1v) 0 var(--clair-espacement-4v);
+  color: var(--clair-texte-mention);
+}
+
+/* Recherche plus petite que les listes voisines, comme dans apps/web. */
+.tete input[type="search"] {
+  height: 38px;
+  min-height: 38px;
+  padding-left: 36px;
+  font-size: var(--clair-texte-sm-taille);
+}
+
+@media (min-width: 768px) {
+  .chambre {
+    width: 210px;
+  }
+}
+
+.filmees {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-2v);
+  padding: var(--clair-espacement-2v) var(--clair-espacement-4v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: var(--clair-fond-page);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  cursor: pointer;
+}
+
+.filmees input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--clair-fond-action);
+}
+
+.erreur {
+  margin-top: var(--clair-espacement-4v);
+}
+
+.disposition {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--clair-espacement-6v);
+  align-items: start;
+  padding-block: var(--clair-espacement-6v);
+}
+
+.calendrier {
+  padding: 20px;
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: var(--clair-fond-surface);
+}
+
+.detail {
+  min-width: 0;
+}
+
+/* Téléphone et tablette : la semaine en bande, le mois à la demande. */
+@media (max-width: 1023px) {
+  .calendrier:not([data-ouvert]) {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .disposition {
+    grid-template-columns: 380px minmax(0, 1fr);
+  }
+
+  .semaine {
+    display: none;
+  }
+
+  .calendrier {
+    position: sticky;
+    top: 80px;
+  }
+
+  .detail {
+    padding: 20px;
+    border: var(--clair-trait-defaut);
+    border-radius: var(--clair-rayon-lg);
+    background: var(--clair-fond-surface);
+  }
+}

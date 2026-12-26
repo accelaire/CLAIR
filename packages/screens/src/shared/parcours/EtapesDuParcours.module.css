@@ -1,0 +1,79 @@
+.etapes {
+  margin: 0;
+  padding: 0;
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: var(--clair-fond-surface);
+  list-style: none;
+}
+
+.etape + .etape {
+  border-top: var(--clair-trait-defaut);
+}
+
+.contenu {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  color: var(--clair-texte-defaut);
+  text-decoration: none;
+}
+
+.reperes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--clair-espacement-1v) var(--clair-espacement-2v);
+  align-items: center;
+  min-height: calc(var(--clair-espacement-1v) * 5);
+  color: var(--clair-texte-mention);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+}
+
+.reperes > * {
+  white-space: nowrap;
+}
+
+/* Chambre un point plus grande que dans les autres lignes denses (apps/web). */
+.reperes > [data-ton] {
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.date {
+  display: inline-flex;
+  gap: var(--clair-espacement-1v);
+  align-items: center;
+}
+
+.date svg {
+  flex-shrink: 0;
+  width: calc(var(--clair-espacement-1v) * 3.5);
+  height: calc(var(--clair-espacement-1v) * 3.5);
+}
+
+.nom,
+.textes {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nom {
+  margin-top: 2px;
+  font-size: var(--clair-texte-sm-taille);
+  font-weight: 500;
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+a.contenu:hover .nom {
+  color: var(--clair-texte-action);
+  text-decoration: underline;
+}
+
+.textes {
+  color: var(--clair-texte-mention);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+}

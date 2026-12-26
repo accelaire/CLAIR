@@ -1,0 +1,207 @@
+.sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-8v);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-3v);
+  min-width: 0;
+}
+
+.titre {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-2v);
+  margin: 0;
+  font-size: var(--clair-texte-h5-taille);
+  line-height: var(--clair-texte-h5-interligne);
+  font-weight: 600;
+}
+
+.titre > svg {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+}
+
+/* `relative` : les textes masqués, positionnés, restent dans la zone qui défile. */
+.carte {
+  position: relative;
+  overflow-x: auto;
+  padding: var(--clair-espacement-3v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: var(--clair-fond-surface);
+}
+
+/* Largeurs fixes : les colonnes s'alignent d'une carte à l'autre, quel que soit leur contenu. */
+.carte table {
+  --libelle: 100px;
+
+  width: 100%;
+  min-width: calc(var(--libelle) + var(--colonnes) * 92px);
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: var(--clair-espacement-2v);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+.carte th,
+.carte td {
+  padding: 1px;
+  vertical-align: middle;
+}
+
+.carte .libelle {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: var(--libelle);
+  background: var(--clair-fond-surface);
+  color: var(--clair-texte-mention);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  font-weight: 500;
+  text-align: start;
+}
+
+.libelle > span:not([class]) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--clair-espacement-1v);
+}
+
+.carte .libelle[data-detail] {
+  padding-inline-start: var(--clair-espacement-3v);
+  font-weight: 400;
+}
+
+.carte .colonne {
+  padding-bottom: var(--clair-espacement-3v);
+  border-bottom: var(--clair-trait-defaut);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: 1.25;
+  font-weight: 600;
+  text-align: center;
+}
+
+.case {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--clair-espacement-2v);
+  border-radius: var(--clair-rayon-lg);
+  background: color-mix(in srgb, var(--clair-fond-neutre) 50%, transparent);
+  font-size: var(--clair-texte-md-taille);
+  line-height: var(--clair-texte-md-interligne);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.case[data-detail] {
+  padding: 6px var(--clair-espacement-2v);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  font-weight: 600;
+}
+
+.case[data-vide] {
+  background: color-mix(in srgb, var(--clair-fond-neutre) 30%, transparent);
+  color: var(--clair-texte-mention);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  font-weight: 400;
+}
+
+.case[data-en-avant] {
+  background: color-mix(in srgb, var(--clair-fond-action) 10%, transparent);
+  color: var(--clair-texte-action);
+}
+
+.case a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.case a:hover {
+  text-decoration: underline;
+}
+
+.jauge {
+  width: 100%;
+  max-width: 80px;
+  height: 6px;
+  margin-top: var(--clair-espacement-1v);
+  overflow: hidden;
+  border-radius: var(--clair-rayon-pilule);
+  background: var(--clair-fond-neutre);
+}
+
+.jauge > span {
+  display: block;
+  height: 100%;
+  border-radius: var(--clair-rayon-pilule);
+  background: color-mix(in srgb, var(--clair-fond-action) 60%, transparent);
+}
+
+.case[data-en-avant] .jauge > span {
+  background: var(--clair-fond-action);
+}
+
+.partiel {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 2px;
+  color: var(--clair-statut-avertissement);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+/* Le bouton d'aide garde sa cible de 24 px sans écarter le texte qui l'entoure. */
+.titre > button,
+.libelle button,
+.partiel > button {
+  flex-shrink: 0;
+  margin: -5px;
+}
+
+@media (min-width: 640px) {
+  .carte {
+    padding: var(--clair-espacement-4v);
+  }
+
+  .carte table {
+    border-spacing: var(--clair-espacement-4v) var(--clair-espacement-2v);
+  }
+
+  .carte .libelle {
+    width: calc(var(--clair-espacement-1v) * 48);
+    font-size: var(--clair-texte-sm-taille);
+    line-height: var(--clair-texte-sm-interligne);
+  }
+
+  .carte .colonne {
+    font-size: var(--clair-texte-sm-taille);
+    line-height: var(--clair-texte-sm-interligne);
+  }
+
+  .carte .libelle[data-detail] {
+    padding-inline-start: 20px;
+  }
+
+  .case:not([data-detail]) {
+    padding: var(--clair-espacement-3v);
+  }
+
+  .case:not([data-detail], [data-vide]) {
+    font-size: var(--clair-texte-h4-taille);
+    line-height: var(--clair-texte-h4-interligne);
+  }
+}

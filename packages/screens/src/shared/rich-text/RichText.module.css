@@ -1,0 +1,74 @@
+/* Les écarts se règlent depuis la page : --blocs-ecart (entre blocs), --liste-ecart (entre puces),
+   --sous-partie-ecart (dans un bloc intitulé), --texte-fort (couleur du gras, héritée par défaut). */
+.blocks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--blocs-ecart, var(--clair-espacement-3v));
+}
+
+.paragraph {
+  margin: 0;
+}
+
+.paragraph[data-tone="mention"] {
+  color: var(--clair-texte-mention);
+}
+
+.paragraph[data-tone="fort"] {
+  color: var(--clair-texte-defaut);
+}
+
+.paragraph[data-tone="petit"] {
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  font-style: italic;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--liste-ecart, var(--clair-espacement-2v));
+  margin: 0;
+  padding: 0;
+  list-style-position: inside;
+}
+
+/* Une liste rangée dans une carte de liste garde sa puce pleine, comme dans apps/web. */
+ul.list {
+  list-style-type: disc;
+}
+
+.strong {
+  color: var(--texte-fort, inherit);
+  font-weight: 700;
+}
+
+.strong[data-discret] {
+  color: inherit;
+}
+
+.code {
+  font-family: inherit;
+  overflow-wrap: anywhere;
+}
+
+/* apps/web n'a pas d'icône dans ses liens de texte ; « nouvelle fenêtre » reste annoncé. */
+.lien svg {
+  display: none;
+}
+
+.labelled {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sous-partie-ecart, var(--clair-espacement-2v));
+}
+
+.labelled > .blocks {
+  gap: var(--sous-partie-ecart, var(--blocs-ecart, var(--clair-espacement-3v)));
+}
+
+.label {
+  margin: 0;
+  color: var(--clair-texte-titre);
+  font-weight: 500;
+}

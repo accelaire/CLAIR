@@ -1,0 +1,50 @@
+.page {
+  padding-block: var(--clair-espacement-8v);
+}
+
+/* 32 px entre l'en-tête de page et la suite, comme dans apps/web. */
+.page > header {
+  margin-bottom: var(--clair-espacement-6v);
+}
+
+.retour {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--clair-espacement-1v);
+  margin-bottom: var(--clair-espacement-4v);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+.page .retour {
+  color: var(--clair-texte-mention);
+  text-decoration: none;
+}
+
+.page .retour:hover {
+  color: var(--clair-texte-defaut);
+}
+
+.retour svg {
+  width: var(--clair-espacement-4v);
+  height: var(--clair-espacement-4v);
+}
+
+.effacer {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--clair-texte-action);
+  font: inherit;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  cursor: pointer;
+}
+
+.effacer:hover {
+  text-decoration: underline;
+}
+
+.results {
+  margin-top: var(--clair-espacement-6v);
+}
