@@ -18,6 +18,7 @@
 import { FastifyPluginAsync } from 'fastify';
 import { lastmodParlementaire } from './lastmod-parlementaire';
 import { AU_REGISTRE } from '../lobbying/registre';
+import { preuvesOuvertes } from '../../utils/origine-texte';
 
 /** Le sitemap est régénéré une fois par jour, après l'ingestion de 04:00 UTC. */
 const CACHE_TTL_24H = 86400;
@@ -40,7 +41,9 @@ export const sitemapRoutes: FastifyPluginAsync = async (fastify) => {
         'uniquement.',
     },
   }, async (_request, reply) => {
-    const cached = await fastify.redis.get(CACHE_KEY);
+    // À l'ouverture des preuves, la réponse d'avant ne doit pas rester 24 h.
+    const cacheKey = preuvesOuvertes() ? `${CACHE_KEY}:preuves` : CACHE_KEY;
+    const cached = await fastify.redis.get(cacheKey);
     if (cached) {
       return reply.type('application/json').send(cached);
     }
@@ -113,6 +116,16 @@ export const sitemapRoutes: FastifyPluginAsync = async (fastify) => {
       updatedAt: p.updatedAt,
       lastModified: lastmodParlementaire(p, dernierScrutinParChambre),
     });
+    // Organisations citées dans des amendements et absentes du répertoire : leur
+    // page est la seule à les montrer. Les inscrites ont leur fiche.
+    const acteursCites = preuvesOuvertes()
+      ? await fastify.prisma.acteurCite.findMany({
+          where: { retireLe: null, lobbyisteId: null, sources: { some: { retireLe: null, nomTelQuel: null } } },
+          select: { id: true },
+          orderBy: { id: 'asc' },
+        })
+      : null;
+
     const deputes = deputesBruts.map(avecLastmod);
     const senateurs = senateursBruts.map(avecLastmod);
 
@@ -124,11 +137,12 @@ export const sitemapRoutes: FastifyPluginAsync = async (fastify) => {
       dossiers,
       sujets,
       petitions,
+      ...(acteursCites && { acteursCites: acteursCites.map((a) => a.id) }),
       generatedAt: new Date().toISOString(),
     };
 
     const payload = JSON.stringify(result);
-    await fastify.redis.setex(CACHE_KEY, CACHE_TTL_24H, payload);
+    await fastify.redis.setex(cacheKey, CACHE_TTL_24H, payload);
 
     return reply.type('application/json').send(payload);
   });
