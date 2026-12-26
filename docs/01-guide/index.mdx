@@ -78,7 +78,8 @@ La plateforme n'a **ni comptes utilisateurs, ni authentification** : l'API est p
 | `/sujets`, `/sujets/[slug]` | Sujets : regroupement des dossiers AN et Sénat portant sur le même texte |
 | `/commissions`, `/commissions/[slug]` | Commissions et organes |
 | `/agenda`, `/reunions/[uid]` | Agenda parlementaire, réunions et séances |
-| `/lobbying`, `/lobbying/[id]`, `/lobbying/actions` | Représentants d'intérêts et activités déclarées (HATVP) |
+| `/lobbying`, `/lobbying/[id]`, `/lobbying/activites` | Représentants d'intérêts et activités déclarées (HATVP) |
+| `/lobbying/citations`, `/lobbying/passages`, `/lobbying/acteurs/[slug]` | Amendements qui citent une organisation, passages communs avec les déclarations HATVP, organisations citées et non inscrites. En 404 tant que `LOBBYING_PREUVES` ne vaut pas `1` |
 | `/senatoriales-2026`, `/senatoriales-2026/[departement]`, `/senatoriales-2026/graphiques/[slug]` | Élections sénatoriales 2026 : bilan des sortants, candidats, résultats |
 | `/classements` | Classements des parlementaires |
 | `/explorateur` | Explorateur de données |

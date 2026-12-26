@@ -51,6 +51,10 @@
  * `headers()` n'est lu dans `app/`. Toute évolution sur ce point invaliderait
  * ces entrées, pas seulement celles des listes.
  *
+ * `/lobbying` et ses listes de citations et de passages tiennent cinq minutes,
+ * par une entrée placée après les deux entrées générales (la dernière gagne) :
+ * une rectification doit y disparaître vite (cf. `lib/lobbying-serveur`).
+ *
  * ## Quelles fiches peuvent être pré-rendues, et à quelle condition
  *
  * Une fiche sans paramètre d'URL peut être générée à la demande puis conservée,

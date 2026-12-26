@@ -73,6 +73,24 @@
       ]
     },
     {
+      "source": "/lobbying/:liste(citations|passages)",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "public, s-maxage=300, stale-while-revalidate=300"
+        }
+      ]
+    },
+    {
+      "source": "/lobbying",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "public, s-maxage=300, stale-while-revalidate=3600"
+        }
+      ]
+    },
+    {
       "source": "/gouvernements/:page(membres|comparer)",
       "headers": [
         {

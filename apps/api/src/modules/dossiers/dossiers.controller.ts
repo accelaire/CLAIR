@@ -12,6 +12,7 @@ import { buildMultiFieldSearchCondition } from '../../utils/search';
 import { buildJournalOfficielUrl } from '../../utils/journal-officiel';
 import { METADONNEES_AMENDEMENT_SELECT, avecNombreDeSousAmendements } from '../../utils/amendements';
 import { avecOrigine } from '../../utils/origine-texte';
+import { origineDesTextes } from '../lobbying/textes';
 import { RENVOIS_SELECT, avecRenvois, renvoisDesResumes } from '../../utils/renvois-legi';
 import { GROUPE_DE_L_AMENDEMENT } from '../../utils/groupe-epoque';
 import { GouvernementsService } from '../gouvernements/gouvernements.service';
@@ -296,7 +297,7 @@ export const dossiersRoutes: FastifyPluginAsync = async (fastify) => {
       const cached = await fastify.redis.get(cacheKey);
       if (cached) {
         const detail = JSON.parse(cached);
-        return { ...detail, amendements: await avecOrigine(fastify.prisma, detail.amendements) };
+        return { ...detail, amendements: await avecOrigine(fastify.prisma, detail.amendements), origine: await origineDesTextes(fastify.prisma, [detail.id]) };
       }
 
       const dossier = await fastify.prisma.dossierLegislatif.findUnique({
@@ -594,7 +595,7 @@ export const dossiersRoutes: FastifyPluginAsync = async (fastify) => {
       };
 
       await fastify.redis.setex(cacheKey, CACHE_TTL_1H, JSON.stringify(result));
-      return { ...result, amendements: await avecOrigine(fastify.prisma, result.amendements) };
+      return { ...result, amendements: await avecOrigine(fastify.prisma, result.amendements), origine: await origineDesTextes(fastify.prisma, [dossier.id]) };
     },
   });
 

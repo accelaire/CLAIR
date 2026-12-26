@@ -56,7 +56,7 @@ export function citationsDe(expose: string | null, lecteur: Lecteur): { citation
   const inconnus = new Map<string, { nom: string; phrase: string }>();
   for (const phrase of phrasesDOrigine(expose ?? '')) {
     const lecture = lecteur.lire(phrase);
-    for (const c of lecture.citations) {
+    for (const c of lecteur.selonLExpose(lecture.citations, expose ?? '')) {
       const deja = citations.get(c.acteurId);
       if (!deja || RELATIONS_PAR_FORCE.indexOf(c.relation) < RELATIONS_PAR_FORCE.indexOf(deja.relation)) citations.set(c.acteurId, { ...c, phrase });
     }

@@ -23,11 +23,11 @@ const cites = (phrase: string) => lecteur.lire(phrase).citations.map((c) => c.ac
 const lue = (phrase: string) => lecteur.lire(phrase).citations;
 
 describe('les 5 176 phrases relues', () => {
-  it('donnent toutes exactement les organisations attendues, quatorze lectures de la livraison étant corrigées', () => {
+  it('donnent toutes exactement les organisations attendues, vingt-neuf lectures de la livraison étant corrigées', () => {
     expect(cas).toHaveLength(5176);
     const correction = new Map(corriges.map((c) => [c.phrase, c]));
-    expect(correction.size).toBe(14);
-    expect((cas as Cas[]).filter((c) => correction.has(c.phrase))).toHaveLength(14);
+    expect(correction.size).toBe(29);
+    expect((cas as Cas[]).filter((c) => correction.has(c.phrase))).toHaveLength(29);
     const rates = (cas as Cas[]).map((c) => correction.get(c.phrase) ?? c).filter((c: Cas) => {
       const obtenu = lue(c.phrase);
       if (!c.attendu) return c.refuse ? obtenu.some((o) => o.acteurId === c.refuse) : obtenu.length > 0;
@@ -70,6 +70,33 @@ describe('sigles partagés', () => {
     expect(cites('Cet amendement a été travaillé avec les sénateurs SER.')).toEqual([]);
   });
 
+  const selon = (phrase: string, expose: string) => lecteur.selonLExpose(lue(phrase), `${expose} ${phrase}`).map((c) => c.acteurId);
+
+  it('FAS : la solidarité, ou les ascenseurs quand l’exposé ne parle que d’eux', () => {
+    const phrase = 'Cet amendement a été travaillé avec la FAS.';
+    expect(selon(phrase, 'Il faut des places d’hébergement.')).toEqual(['federation-des-acteurs-de-la-solidarite']);
+    expect(selon(phrase, 'La modernisation des ascenseurs améliore l’accessibilité.')).toEqual(['federation-des-ascenseurs']);
+    expect(selon('Cet amendement est soutenu par la Fédération des acteurs de la solidarité (FAS).', 'Sans ascenseur.')).toEqual(['federation-des-acteurs-de-la-solidarite']);
+  });
+
+  it('AMF : les maires, jamais le régulateur des marchés', () => {
+    const phrase = 'Cet amendement a été travaillé avec l’AMF, l’ADLC et l’ACPR.';
+    expect(selon('Cet amendement a été travaillé avec l’AMF.', 'La dotation des communes baisse.')).toEqual(['association-des-maires-de-france-amf']);
+    expect(selon(phrase, 'La concurrence et les consultations des juristes.')).toEqual([]);
+    expect(selon('Cet amendement a été travaillé avec l’Association des maires de France.', 'Les marchés financiers montent.')).toEqual(['association-des-maires-de-france-amf']);
+  });
+
+  it('ADLC et CNL : ni l’Autorité de la concurrence, ni le Centre national du livre', () => {
+    expect(selon('Cet amendement a été travaillé avec le CNL.', 'Les librairies souffrent.')).toEqual([]);
+    expect(selon('Cet amendement a été travaillé avec la CNL.', 'Les locataires paient trop.')).toEqual(['cnl']);
+    expect(selon('Cet amendement a été travaillé avec l’ADLC.', 'La concurrence est faussée.')).toEqual([]);
+  });
+
+  it('« mouvement associatif » : l’organisation, pas le nom commun', () => {
+    expect(cites('Cet amendement a été travaillé avec le Mouvement associatif.')).toEqual(['mouvement-associatif']);
+    expect(cites('Cet amendement a été rédigé en lien avec AVECsanté, mouvement associatif national représentant les Maisons de Santé.')).not.toContain('mouvement-associatif');
+  });
+
   it('UNAF : les familles, ou les apiculteurs', () => {
     expect(cites('Cet amendement a été travaillé avec l’UNAF.')).toEqual(['unaf']);
     expect(cites('Cet amendement sur l’apiculture a été travaillé avec l’UNAF.')).toEqual(['union-nationale-de-l-apiculture-francaise']);
@@ -103,6 +130,7 @@ describe('nommée dans la phrase, sans être la source', () => {
     expect(cites('L’amendement n° 12, travaillé avec la FNSEA, proposait déjà cette mesure.')).toEqual([]);
     expect(cites('Cet amendement de repli à l’amendement n° 12 a été travaillé avec la FNSEA.')).toEqual(['fnsea']);
     expect(cites('L’amendement travaillé avec la FNSEA vise 2027.')).toEqual(['fnsea']);
+    expect(cites('À la différence de l’amendement proposé par la FNSEA, il est proposé ici de limiter le crédit.')).toEqual([]);
   });
 
   it('sans ralentir sur une longue suite de mots ou de capitales', () => {

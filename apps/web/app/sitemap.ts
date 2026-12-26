@@ -84,6 +84,8 @@ interface SitemapData {
   sujets: SujetItem[];
   /** Pétitions suivies seulement ; absent d'une réponse de l'API antérieure aux pétitions. */
   petitions?: PetitionItem[];
+  /** Organisations citées dans des amendements et non inscrites à la HATVP ; absent tant que ces pages ne sont pas ouvertes. */
+  acteursCites?: string[];
 }
 
 const EMPTY_SITEMAP_DATA: SitemapData = {
@@ -348,11 +350,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     },
     {
-      url: `${BASE_URL}/lobbying/actions`,
+      url: `${BASE_URL}/lobbying/activites`,
       lastModified: ingestion,
       changeFrequency: 'weekly',
       priority: 0.7,
     },
+    ...(data.acteursCites ? ['/lobbying/citations', '/lobbying/passages'] : []).map((chemin) => ({
+      url: `${BASE_URL}${chemin}`,
+      lastModified: ingestion,
+      changeFrequency: 'daily' as const,
+      priority: 0.7,
+    })),
     {
       url: `${BASE_URL}/groupes`,
       lastModified: ingestion,
@@ -562,6 +570,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }));
 
+  const acteurPages: MetadataRoute.Sitemap = (data.acteursCites ?? []).map((slug) => ({
+    url: `${BASE_URL}/lobbying/acteurs/${encodeURIComponent(slug)}`,
+    changeFrequency: 'monthly' as const,
+    priority: 0.5,
+  }));
+
   // Groupes pages
   const groupePages: MetadataRoute.Sitemap = groupes.map((groupe) => ({
     url: `${BASE_URL}/groupes/${groupe.chambre}/${groupe.slug}`,
@@ -606,6 +620,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...yearArchivePages,
     ...monthArchivePages,
     ...lobbyistePages,
+    ...acteurPages,
     ...groupePages,
     ...dossierPages,
     ...petitionPages,

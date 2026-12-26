@@ -30,7 +30,7 @@ La configuration versionnée est dans `apps/web/vercel.json` :
 
 - région `cdg1` ;
 - en-têtes de sécurité sur toutes les pages (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`) ;
-- cache au CDN de Vercel (`Vercel-CDN-Cache-Control`) : 10 min sur les pages de liste (`/deputes`, `/scrutins`, `/sujets`…), 1 h sur les pages de détail, avec `stale-while-revalidate` de 24 h ; 1 min sur `/senatoriales-2026` (10 min de `stale-while-revalidate`), pour les résultats. Le navigateur, lui, revalide à chaque visite (`max-age=0`).
+- cache au CDN de Vercel (`Vercel-CDN-Cache-Control`) : 10 min sur les pages de liste (`/deputes`, `/scrutins`, `/sujets`…), 1 h sur les pages de détail, avec `stale-while-revalidate` de 24 h ; 5 min sur `/lobbying`, `/lobbying/citations` et `/lobbying/passages`, pour qu'une rectification y soit vite visible ; 1 min sur `/senatoriales-2026` (10 min de `stale-while-revalidate`), pour les résultats. Le navigateur, lui, revalide à chaque visite (`max-age=0`).
 
 La version de Node vient du champ `engines` de `apps/web/package.json` (`24.x`), qui prime sur le réglage du projet Vercel : la preview d'une pull request se construit donc avec la version que déclare la branche.
 
@@ -86,7 +86,7 @@ Variables lues par le code de l'API :
 | `PLAUSIBLE_EVENTS_URL`, `PLAUSIBLE_API_DOMAIN` | Mesure d'usage de l'API (voir [Vue d'ensemble de l'API](/guide/api-reference)) ; inactive sans `PLAUSIBLE_EVENTS_URL` |
 | `API_URL` | Hors production seulement : adresse annoncée par la spécification OpenAPI (défaut `http://localhost:3001`). En production, elle annonce toujours `https://api.clair.vote` |
 | `SENATORIALES_HORLOGE` | Rejouer une soirée électorale à une heure simulée ; ignorée en production |
-| `LOBBYING_PREUVES` | `1` ouvre, dans l'API et sur le site, les sources citées, jumeaux et passages communs des amendements ; fermé sans elle |
+| `LOBBYING_PREUVES` | `1` ouvre, dans l'API et sur le site, l'origine des amendements : sources citées, jumeaux et passages communs, l'accueil de `/lobbying`, ses listes, les blocs des dossiers et des sujets, et la section de `/methodologie` ; tout cela est fermé sans elle. À poser sur le service API seulement, le site suit |
 
 La configuration du service (sonde `/health`, politique de redémarrage) vit dans le tableau de bord Railway : le dépôt ne contient aucun fichier de configuration Railway. L'image est construite par le `Dockerfile` racine, dont le `CMD` lance l'API.
 

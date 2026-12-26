@@ -41,4 +41,23 @@ Les anciennes adresses `/actions`, `/actions/recent` et `/:id/actions` rendent l
 - **Déclarations retirées** : la HATVP retire des fiches du répertoire, environ cinq ans après une désinscription ou plus tôt, sans dire pourquoi. CLAIR garde celles qu'il a relevées. `retireeLe` est le jour où leur absence a été constatée, `dernierePresenceLe` le dernier jour où elles y figuraient, quand il est plus ancien que la veille. `activitesRetireesCount` en donne le nombre. Elles n'entrent dans aucune autre liste ni aucun autre compteur. Une saisie en double, encore publiée pour le même exercice, n'est pas servie.
 - **Champs dépréciés** d'une activité : `description`, `dateDebut`, `cible` et `cibleNom` (la première cible seulement), `texteVise`, `texteViseNom`. `resultat`, `budget`, `dateFin`, `parlementaireId` et `sourceUrl`, toujours vides, sont retirés.
 
+## 🔎 D'où viennent les amendements
+
+Ces routes et ces champs n'existent que si `LOBBYING_PREUVES` vaut `1` sur l'API. Ils ne sont pas encore ouverts sur `api.clair.vote`.
+
+| Méthode | Route | Description |
+| :--- | :--- | :--- |
+| `GET` | `/api/v1/lobbying/citations` | Amendements dont l'auteur nomme une organisation, du plus récent au plus ancien, avec la phrase exacte (`sources`). Filtres : `dossier` (`uid`), `sujet` (`slug`), `acteur` (`slug`, sans ses antennes locales), `adoptes=true` |
+| `GET` | `/api/v1/lobbying/passages` | Passages communs aux déclarations HATVP et aux amendements, d'abord ceux qu'on lit dans le plus de groupes politiques. Filtres : `dossier`, `sujet` |
+| `GET` | `/api/v1/lobbying/acteurs/:slug` | Une organisation citée, inscrite au répertoire ou non : `amendementsCount`, `groupes` des auteurs au jour du dépôt, `lobbyisteId` (sa fiche, ou `null`) et `repertoireLuLe` |
+| `GET` | `/api/v1/lobbying/amendements/:uid` | Pour un amendement : ses `sources`, les amendements de même texte qui en citent une (`jumeauxCitants`) et ses passages communs (`concordances`) |
+| `GET` | `/api/v1/lobbying/:id/amendements-citants` | Amendements qui citent une organisation inscrite |
+| `GET` | `/api/v1/lobbying/:id/concordances` | Amendements qui partagent un passage avec ses déclarations |
+| `GET` | `/api/v1/lobbying/accueil` | Ce que montre la page Lobbying du site : `passages`, `citations`, `sujets`, `organisations` |
+
+- **Champs ajoutés** : `citationsCount` et `passagesCount` sur la liste `/lobbying`, qui accepte alors `sort=citations` ; `amendementsCitants`, `organisationsCitees` et `amendementsConcordants` sur `/lobbying/stats` ; `origine` sur `/dossiers/:uid` et `/sujets/:slug` (`null` si rien n'a été trouvé) ; `acteursCites` sur `/sitemap`.
+- **Ce que cela dit** : `relation` vaut `source` (l'auteur la cite comme source), `soutenu` (il indique son soutien) ou `demande` (il dit répondre à sa demande). Un passage commun ne dit pas qui l'a écrit en premier.
+- **Ce que cela ne dit pas** : toutes les formulations ne sont pas reconnues. Un amendement absent de la liste peut citer une source.
+- **Rectification** : ces données sont lues en base à chaque requête, jamais dans le cache Redis. Un lien retiré disparaît de l'API aussitôt, et du site à l'expiration du cache de la page : cinq minutes sur `/lobbying` et ses listes, une heure sur un dossier ou un sujet.
+
 Paramètres et schémas de réponse : [explorateur de l'API](/api). La liste, les secteurs, les statistiques et `/activites` sont mis en cache 12 h.

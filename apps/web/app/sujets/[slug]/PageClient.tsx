@@ -21,6 +21,8 @@ import type { ApplicationDuDossier } from '@/lib/application-lois';
 import { ContexteGouvernementalBandeau } from '@/components/gouvernements/contexte-gouvernemental';
 import type { ContexteGouvernemental } from '@/lib/gouvernements';
 import { PetitionsVisant } from '@/components/petitions/PetitionsVisant';
+import { OrigineDesTextes } from '@/components/lobbying';
+import type { OrigineDesTextes as Origine } from '@/lib/lobbying-accueil';
 import type { PetitionVisant } from '@/lib/petitions';
 import type { RenvoiDroit } from '@/lib/texte-amendement';
 import { TexteAmendement } from '@/components/TexteAmendement';
@@ -65,6 +67,8 @@ export interface SujetDetail {
   application?: ApplicationDuDossier | null;
   /** Pétitions suivies qui citent ou désignent l'un de ses dossiers ; absent d'une réponse antérieure. */
   petitionsVisant?: PetitionVisant[];
+  /** Organisations que ses amendements citent ; absent tant que ces données ne sont pas ouvertes au public. */
+  origine?: Origine | null;
   featured: boolean;
   liens?: {
     construction: SujetLien[];
@@ -1336,6 +1340,9 @@ export default function PageClient({ initialData }: { initialData?: { data: Suje
 
       {/* Context section — law info or procedure info */}
       <ContextSection sujet={sujet} dossiers={dossiers} />
+
+      {/* Qui les auteurs des amendements citent, et les passages communs avec la HATVP. */}
+      <OrigineDesTextes origine={sujet.origine} filtre={`sujet=${encodeURIComponent(sujet.slug)}`} />
 
       {/* Ressources externes — documents officiels / pour comprendre / presse */}
       <RessourcesSujet slug={slug} liens={sujet.liens} />

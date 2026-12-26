@@ -9,7 +9,7 @@ Chargées par `importer-preuves-lobbying`, contrôlées chaque nuit par `clair:p
 | `livraison-2026-12-24/jumeaux.json` | amendement de même texte qu'un autre qui cite sa source | 12 270 |
 | `livraison-2026-12-24/concordances.json` | passage commun à une fiche d'activité HATVP et à un amendement, avec son verdict | 1 440 |
 | `corrections.json` | erreur de la livraison trouvée en la recoupant avec le registre | 62 |
-| `ecarts.json` | phrase relue où une organisation est nommée sans être la source (`acteur` nul : aucune ne l'est) | 61 |
+| `ecarts.json` | phrase relue où une organisation est nommée sans être la source (`acteur` nul : aucune ne l'est) | 73 |
 
 - **Ne pas modifier les fichiers de la livraison** : `manifeste.json` porte leur sha256, l'import les refuse sinon. Un lien faux se retire par `depublier-preuve-lobbying`.
 - Périmètre : amendements de la 17e législature de l'Assemblée et du Sénat depuis 2023, jusqu'au 27 novembre 2026.
@@ -34,7 +34,7 @@ Sources : exposés des amendements (Assemblée nationale et Sénat) et répertoi
 
 `clair:citations` relit chaque nuit tous les exposés (`workers/citations-regle.ts`) et recalcule les jumeaux (`workers/jumeaux-regle.ts`). Sur les amendements de la livraison, il redonne 14 480 de ses 14 553 citations et retire les 73 autres, lues à tort (voir plus bas) ; il ajoute 189 jumeaux dont la source cite une antenne devenue un acteur, et en retire 11 dont la source ne cite plus d'organisation nationale. Si deux phrases citent la même organisation, il garde le lien le plus direct (`source`, puis `demande`, puis `soutenu`), puis la première phrase. Après lui, l'import de la livraison n'a plus à être rejoué.
 
-Les 5 176 phrases relues sont la suite de contrôle de la règle (`workers/__fixtures__/citations-cas-de-controle.json`) : toutes doivent passer. Dix d'entre elles étaient mal lues dans la livraison ; `citations-cas-corriges.json` donne la bonne lecture et sa raison (77 liens : 73 retirés, 4 rendus à une antenne locale). Quatre familles d'erreurs, corrigées par la règle : la source d'un autre amendement (« l'amendement n° 2670, travaillé avec X »), qui nomme ou crée autre chose (« association créée à l'initiative de X »), l'antenne nommée avant l'organisation (« l'antenne Bretagne de X »), un sigle partagé (SMA).
+Les 5 176 phrases relues sont la suite de contrôle de la règle (`workers/__fixtures__/citations-cas-de-controle.json`) : toutes doivent passer. 29 d'entre elles étaient mal lues dans la livraison ; `citations-cas-corriges.json` donne la bonne lecture et sa raison. Quatre familles d'erreurs, corrigées par la règle : la source d'un autre amendement (« l'amendement n° 2670, travaillé avec X »), qui nomme ou crée autre chose (« association créée à l'initiative de X »), l'antenne nommée avant l'organisation (« l'antenne Bretagne de X »), un sigle partagé (SMA).
 
 Un nom absent du dictionnaire attend dans `ecritures_en_attente` :
 
@@ -42,6 +42,16 @@ Un nom absent du dictionnaire attend dans `ecritures_en_attente` :
 2. Le relecteur reçoit `lot.json` et `consigne.md`, **jamais `cle.json`**, et rend `verdicts.json`.
 3. `importer-relecture-ecritures <dossier>` ajoute les noms acceptés au dictionnaire. Le recalcul suivant publie leurs citations.
 4. Ranger `cle.json` et `verdicts.json` dans `relectures/<date>-ecritures/`.
+
+### Tirage du 26 décembre 2026
+
+250 citations tirées au hasard parmi les 15 880 publiées (150 sur toute la liste, 100 parmi celles ajoutées depuis le 25 décembre), mêlées à 30 leurres : 20 phrases de `ecarts.json`, 10 antennes locales présentées comme l'organisation nationale. Deux IA les ont relues chacune de son côté, sans savoir lesquelles étaient des leurres (`relectures/2026-12-26-tirage/verdicts.json`).
+
+- Un leurre accepté sur 30 par l'une (Gemini), aucun par l'autre (Claude, trois « doute »).
+- Deux vraies erreurs : « FAS » pour la Fédération des ascenseurs, et des actions « portées par les Chambres d'agriculture ».
+- La recherche des erreurs du même genre dans toute la liste en a donné 46 : sigles partagés (FAS, AMF, ADLC, CNL), noms communs (« mouvement associatif »), source d'un autre amendement, organisation que l'auteur critique. La règle v4 et `ecarts.json` les corrigent sans toucher aux autres.
+
+Un sigle partagé se règle dans `SIGLES_PARTAGES` (`citations-regle.ts`), d'après l'exposé entier.
 
 ## Nouveaux passages communs
 

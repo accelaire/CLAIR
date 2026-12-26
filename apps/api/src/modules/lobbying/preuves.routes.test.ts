@@ -43,10 +43,50 @@ describe('Preuves : drapeau levé', () => {
     await closeTestApp(app);
   });
   beforeEach(() => {
+    vi.stubEnv('LOBBYING_PREUVES', '1');
     app.mockPrisma.lobbyiste.findUnique.mockReset().mockResolvedValue(organisation);
     app.mockPrisma.amendementSource.count.mockReset().mockResolvedValue(627);
     app.mockPrisma.amendementSource.findMany.mockReset().mockResolvedValue([{ relation: 'source', phrase: 'Travaillé avec la FNSEA.', amendement }]);
     app.mockPrisma.concordance.groupBy.mockReset().mockResolvedValue([{ amendementId: 'a' }, { amendementId: 'b' }]);
+  });
+
+  it('les statistiques portent les nombres de la page, relus à chaque appel', async () => {
+    vi.mocked(app.mockRedis.get).mockResolvedValueOnce(JSON.stringify({ data: { totalLobbyistes: 10 } }));
+    app.mockPrisma.amendement.count.mockResolvedValueOnce(12000).mockResolvedValueOnce(1100);
+    app.mockPrisma.acteurCite.count.mockResolvedValueOnce(800);
+    expect((await lire(app, '/stats')).corps.data).toEqual({ totalLobbyistes: 10, amendementsCitants: 12000, amendementsConcordants: 1100, organisationsCitees: 800 });
+  });
+
+  it('les citations se filtrent par dossier, avec leur phrase', async () => {
+    const source = { relation: 'source', phrase: 'Travaillé avec la FNSEA.', nomTelQuel: null, acteur: { id: 'fnsea', nom: 'FNSEA', lobbyisteId: ID } };
+    app.mockPrisma.amendement.findMany.mockResolvedValueOnce([{ ...amendement, sourcesCitees: [source] }]);
+    app.mockPrisma.amendement.count.mockResolvedValueOnce(1);
+    app.mockPrisma.dossierLegislatif.findUnique.mockResolvedValueOnce({ id: 'd1', uid: 'D1', titre: 'PLF', titreCourt: null });
+    const { corps } = await lire(app, '/citations?dossier=D1&adoptes=true');
+    expect(app.mockPrisma.amendement.findMany.mock.lastCall![0].where).toEqual({ sourcesCitees: { some: { retireLe: null, acteur: { retireLe: null } } }, dossierId: { in: ['d1'] }, sort: { contains: 'adopt', mode: 'insensitive' } });
+    expect(corps.data[0]).toMatchObject({ amendement: { uid: 'A1' }, sources: [{ phrase: 'Travaillé avec la FNSEA.', acteur: { slug: 'fnsea' } }] });
+    expect(corps.meta).toMatchObject({ total: 1, texte: { dossier: { uid: 'D1' } } });
+  });
+
+  it('la liste se trie par amendements qui citent, puis par passages communs, et porte les deux nombres', async () => {
+    const [a, b, c] = ['a', 'b', 'c'].map((id) => ({ id, nom: id, nbActivites: 0, secteurs: [] }));
+    app.mockPrisma.$queryRaw.mockResolvedValueOnce([{ id: 'c', citations: 9, passages: 0 }, { id: 'b', citations: 0, passages: 2 }]);
+    app.mockPrisma.lobbyiste.findMany.mockResolvedValueOnce([a, b, c]).mockResolvedValueOnce([b, c]);
+    app.mockPrisma.lobbyiste.count.mockResolvedValueOnce(3);
+    const { corps } = await lire(app, '/?sort=citations&order=desc&limit=2');
+    expect(app.mockPrisma.lobbyiste.findMany.mock.lastCall![0].where).toEqual({ id: { in: ['c', 'b'] } });
+    expect(corps.data.map((l: { id: string; citationsCount: number; passagesCount: number }) => [l.id, l.citationsCount, l.passagesCount])).toEqual([['c', 9, 0], ['b', 0, 2]]);
+  });
+
+  it('une organisation non inscrite : ses amendements, ses groupes et la date du répertoire lu', async () => {
+    app.mockPrisma.acteurCite.findFirst.mockResolvedValueOnce({ id: 'amf', nom: 'AMF', lobbyisteId: null });
+    app.mockPrisma.$queryRaw.mockResolvedValueOnce([{ groupe: 'UCI', chambre: 'senat', amendements: 3 }]);
+    app.mockPrisma.sourceState.findUnique.mockResolvedValueOnce({ lastCheckAt: '2026-12-25T04:26:15.000Z' });
+    expect((await lire(app, '/acteurs/amf')).corps.data).toEqual({
+      slug: 'amf', nom: 'AMF', lobbyisteId: null, amendementsCount: 627, groupes: [{ groupe: 'UCI', chambre: 'senat', amendements: 3 }], repertoireLuLe: '2026-12-25T04:26:15.000Z',
+    });
+    app.mockPrisma.acteurCite.findFirst.mockResolvedValueOnce(null);
+    expect((await lire(app, '/acteurs/inconnue')).statut).toBe(404);
   });
 
   it('la fiche compte des amendements', async () => {

@@ -8,6 +8,7 @@ import { api } from '@/lib/api';
 import { amendementHref } from '@/lib/amendements';
 import {
   autourDesActeurs,
+  lienDeLActeur,
   parPhrase,
   premierSignataire,
   separateur,
@@ -27,15 +28,15 @@ export function useOrigineDuTexte(uid: string | undefined, enabled: boolean) {
   });
 }
 
-/** Les acteurs d'une phrase, chacun vers sa fiche s'il est au répertoire. */
+/** Les acteurs d'une phrase, chacun vers sa page. */
 export function Acteurs({ acteurs }: { acteurs: readonly ActeurCite[] }) {
   return (
     <>
       {acteurs.map((a, i) => (
         <span key={a.slug ?? a.nom}>
           {separateur(i, acteurs.length)}
-          {a.lobbyisteId ? (
-            <Link href={`/lobbying/${a.lobbyisteId}`} className="font-medium text-primary hover:underline">
+          {lienDeLActeur(a) ? (
+            <Link href={lienDeLActeur(a)!} className="font-medium text-primary hover:underline">
               {a.nom}
             </Link>
           ) : (

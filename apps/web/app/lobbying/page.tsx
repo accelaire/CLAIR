@@ -7,7 +7,10 @@ import {
   pageListe,
   type ParametresUrl,
 } from '@/lib/liste-ssr';
+import type { AccueilLobbying } from '@/lib/lobbying-accueil';
+import { REVALIDATE_PREUVES_S, statsSiOuvert } from '@/lib/lobbying-serveur';
 import { Pagination } from '@/components/Pagination';
+import { Accueil } from './Accueil';
 import PageClient, { type LobbyistesResponse } from './PageClient';
 
 // Rendu à la demande : sans ça, le HTML servi n'est que le squelette de
@@ -54,10 +57,14 @@ export default async function LobbyingPage({
 }) {
   const page = pageListe(searchParams, FILTRES);
 
+  const stats = await statsSiOuvert();
   const initialLobbyistes = await fetchFromApi<LobbyistesResponse>(
-    `${CHEMIN}?page=${page ?? 1}&limit=20&sort=nom&order=asc`,
-    REVALIDATE_LISTE_S,
+    `${CHEMIN}?page=${page ?? 1}&limit=20&${stats ? 'sort=citations&order=desc' : 'sort=nom&order=asc'}`,
+    stats ? REVALIDATE_PREUVES_S : REVALIDATE_LISTE_S,
   );
+
+  // Une recherche ou la suite de la liste s'ouvre sur l'annuaire, sans repasser par l'accueil.
+  const contenu = stats && page === 1 && (await fetchFromApi<{ data: AccueilLobbying }>(`${CHEMIN}/accueil`, REVALIDATE_PREUVES_S))?.data;
 
   // Au-delà de la dernière page, l'API répond une liste vide en 200. La rendre
   // ouvrirait un espace explorable sans fond, où chaque `?page=` supplémentaire
@@ -66,7 +73,8 @@ export default async function LobbyingPage({
 
   return (
     <>
-      <PageClient initialLobbyistes={initialLobbyistes ?? undefined} initialPage={page ?? 1} />
+      {stats && contenu && <Accueil accueil={contenu} stats={stats} />}
+      <PageClient initialLobbyistes={initialLobbyistes ?? undefined} initialPage={page ?? 1} avecCitations={!!stats} avecAccueil={!!contenu} />
       {page !== null && initialLobbyistes && (
         <div className="container mx-auto px-4 pb-8">
           <Pagination

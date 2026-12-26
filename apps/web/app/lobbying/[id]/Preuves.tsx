@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { amendementHref } from '@/lib/amendements';
-import { dossierTitreCourtLisible } from '@/lib/dossiers';
+import { dossierTitreCourant } from '@/lib/dossiers';
 import { jourLocal } from '@/lib/lobbying';
 import {
   premierSignataire,
@@ -15,7 +15,7 @@ import {
   type RelationSource,
 } from '@/lib/origine-texte';
 import { AmendementSortBadge } from '@/components/AmendementSortBadge';
-import { ConcordancesFaceAFace } from '@/components/lobbying';
+import { ConcordancesFaceAFace, TexteDeLAmendement } from '@/components/lobbying';
 
 interface Page<T> {
   data: T[];
@@ -55,6 +55,7 @@ export function AmendementsCitants({ id, visible }: { id: string; visible: boole
             {SUR_SA_FICHE[relation]}
             <span className="mt-0.5 block text-muted-foreground">« {phrase} »</span>
           </p>
+          <TexteDeLAmendement amendement={amendement} />
         </>
       )}
     />
@@ -77,6 +78,7 @@ export function Concordances({ id, visible }: { id: string; visible: boolean }) 
         <>
           <EnTete amendement={amendement} />
           <ConcordancesFaceAFace blocs={concordances} reserve={false} />
+          <TexteDeLAmendement amendement={amendement} />
         </>
       )}
     />
@@ -106,7 +108,7 @@ function EnTete({ amendement: a }: { amendement: AmendementCite }) {
       <p className="break-words text-sm text-muted-foreground">
         {[
           a.chambre === 'senat' ? 'Sénat' : 'Assemblée nationale',
-          a.dossier && (dossierTitreCourtLisible(a.dossier.titreCourt) || a.dossier.titre),
+          a.dossier && dossierTitreCourant(a.dossier),
           a.articleVise,
           a.dateDepot && `déposé le ${jourLocal(a.dateDepot)}`,
         ]

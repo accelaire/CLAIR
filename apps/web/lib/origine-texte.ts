@@ -71,6 +71,10 @@ export interface OrigineDuTexte {
   concordances: BlocDeConcordance[];
 }
 
+/** La page d'une organisation citée : sa fiche si elle est au répertoire, sinon ses amendements. Nul pour une antenne locale. */
+export const lienDeLActeur = (a: { slug: string | null; lobbyisteId: string | null }): string | null =>
+  a.lobbyisteId ? `/lobbying/${a.lobbyisteId}` : a.slug && `/lobbying/acteurs/${encodeURIComponent(a.slug)}`;
+
 /** Ce qui se lit sous toute concordance. */
 export const RESERVE_CONCORDANCE =
   'Un texte commun ne dit pas qui l’a écrit en premier, ni que l’organisation a influencé l’auteur.';
