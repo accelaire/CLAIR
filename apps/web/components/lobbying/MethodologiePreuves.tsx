@@ -50,8 +50,9 @@ export async function MethodologiePreuves() {
             elle est nommée telle quelle, sans lien, sauf si elle a sa propre inscription à la HATVP.
           </Point>
           <Point titre="Fiabilité">
-            en décembre 2026, 150 citations tirées au hasard étaient toutes justes. La part de citations fausses est donc sans doute inférieure à 2,5 %. Une vérification
-            suivante en a corrigé 77 sur 14 553.
+            en décembre 2026, une IA a relu 150 citations tirées au hasard dans la première liste, qui en comptait 14 553, en sachant ce qu&apos;elle vérifiait. Elle les a
+            toutes jugées justes, ce qui laisse penser à moins de 2,5 % d&apos;erreurs dans cette liste. Une vérification suivante en a pourtant corrigé 77. Depuis, la règle a
+            changé et des noms ont été ajoutés : ce test n&apos;a pas encore été refait sur la liste actuelle.
           </Point>
           <Point titre="Ce qui manque">
             CLAIR ne reconnaît pas toutes les formulations et ne sait pas combien lui échappent. Un amendement sans citation affichée peut très bien en contenir une.
