@@ -2031,13 +2031,14 @@ program
   .action(async (options: { envoyer?: boolean }) => {
     try {
       const { PrismaClient } = await import('@prisma/client');
-      const { composerBilan, controlerLaQualite, dernierPassage } = await import('./bilan-nuit/suivi.js');
+      const { composerBilan, controlerLaQualite, controlerLesResumes, dernierPassage } = await import('./bilan-nuit/suivi.js');
       const { messageDuBilan } = await import('./bilan-nuit/message.js');
       const prisma = new PrismaClient();
       const passage = await dernierPassage(prisma);
       if (!passage) throw new Error('Aucun passage enregistré dans sync_logs');
       const qualite = await controlerLaQualite(prisma);
-      const message = messageDuBilan(await composerBilan(prisma, { ...passage, interrompu: null, erreurs: [], qualite }));
+      const resumes = await controlerLesResumes(prisma);
+      const message = messageDuBilan(await composerBilan(prisma, { ...passage, interrompu: null, erreurs: [], qualite, resumes }));
       console.log(JSON.stringify(message, null, 2));
       if (options.envoyer) {
         const webhook = process.env.CLAIR_NUIT_DISCORD_WEBHOOK_URL;

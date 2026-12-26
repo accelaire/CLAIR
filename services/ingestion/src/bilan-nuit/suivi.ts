@@ -11,11 +11,12 @@
 
 import type { Prisma, PrismaClient } from '@prisma/client';
 import { runDataQualityChecks } from '../checks/data-quality.js';
+import { runIAQualityChecks } from '../checks/ia-quality.js';
 import { envoyerDiscord } from '../utils/discord';
 import { erreursJournalisees, type ErreurJournalisee } from '../utils/erreurs-journalisees';
 import { errorMessage } from '../utils/errors';
 import { logger } from '../utils/logger';
-import { messageDAnomalie, messageDEchec, messageDuBilan, type Anomalie, type BilanQualite, type DonneesBilan, type SourceEnEchec } from './message';
+import { messageDAnomalie, messageDEchec, messageDuBilan, type Anomalie, type BilanQualite, type BilanResumes, type DonneesBilan, type SourceEnEchec } from './message';
 
 const LIGNE = { source: 'clair', dataType: 'bilan_nuit' } as const;
 
@@ -29,6 +30,7 @@ const DEBUT_DE_NUIT_UTC = 3;
 const DEPART_CERTAIN_UTC = 6;
 const HISTORIQUE_JOURS = 30;
 const QUALITE_MAX_MS = 45 * 60_000;
+const RESUMES_MAX_MS = 20 * 60_000;
 
 export interface Nuit {
   id: string | null;
@@ -86,7 +88,7 @@ function lireLobbying(metadata: Prisma.JsonValue | undefined): DonneesBilan['lob
 /** Ce que sync_logs dit d'un passage, complété des erreurs et du contrôle qualité. */
 export async function composerBilan(
   prisma: PrismaClient,
-  passage: { debut: Date; fin: Date; interrompu: Date | null; erreurs: ErreurJournalisee[]; qualite: BilanQualite },
+  passage: { debut: Date; fin: Date; interrompu: Date | null; erreurs: ErreurJournalisee[]; qualite: BilanQualite; resumes: BilanResumes },
 ): Promise<DonneesBilan> {
   const journal = (
     await prisma.syncLog.findMany({
@@ -121,31 +123,44 @@ export async function composerBilan(
     erreurs: passage.erreurs,
     lobbying: lireLobbying(journal.find((l) => l.source === 'clair' && l.dataType === 'citations' && l.statut === 'completed')?.metadata),
     qualite: passage.qualite,
+    resumes: passage.resumes,
     interrompu: passage.interrompu,
   };
 }
 
-/** `check-quality`, borné : un contrôle qui ne rend pas la main ne doit pas retenir le conteneur ni le message. */
-export async function controlerLaQualite(prisma: PrismaClient, maxMs = QUALITE_MAX_MS): Promise<BilanQualite> {
-  const depart = Date.now();
+/** Un contrôle qui ne rend pas la main ne doit retenir ni le conteneur ni le message. */
+async function borner<T>(controle: () => Promise<T>, maxMs: number): Promise<T | { erreur: string }> {
   let minuteur: NodeJS.Timeout | undefined;
   try {
-    const rapport = await Promise.race([
-      runDataQualityChecks(prisma, { checkSujetLinksHttp: true, checkPhotosHttp: true }),
+    return await Promise.race([
+      controle(),
       new Promise<never>((_, refuser) => {
         minuteur = setTimeout(() => refuser(new Error(`pas de réponse après ${Math.round(maxMs / 60_000)} minutes`)), maxMs);
       }),
     ]);
-    return {
-      total: rapport.results.length,
-      rates: rapport.results.filter((r) => !r.passed).map(({ label, actual, expected }) => ({ label, actual, expected })),
-      dureeMs: Date.now() - depart,
-    };
   } catch (error) {
     return { erreur: errorMessage(error) };
   } finally {
     clearTimeout(minuteur);
   }
+}
+
+/** `check-quality` */
+export async function controlerLaQualite(prisma: PrismaClient, maxMs = QUALITE_MAX_MS): Promise<BilanQualite> {
+  const depart = Date.now();
+  return borner(async () => {
+    const { results } = await runDataQualityChecks(prisma, { checkSujetLinksHttp: true, checkPhotosHttp: true });
+    return {
+      total: results.length,
+      rates: results.filter((r) => !r.passed).map(({ label, actual, expected }) => ({ label, actual, expected })),
+      dureeMs: Date.now() - depart,
+    };
+  }, maxMs);
+}
+
+/** `check-ia-quality` */
+export async function controlerLesResumes(prisma: PrismaClient, maxMs = RESUMES_MAX_MS): Promise<BilanResumes> {
+  return borner(async () => ({ regles: (await runIAQualityChecks(prisma)).seuils }), maxMs);
 }
 
 /** Fin normale : contrôle la qualité, envoie le bilan, clôt la ligne. `fin` : la fin de la synchronisation elle-même. */
@@ -154,10 +169,12 @@ export async function conclureLaNuit(prisma: PrismaClient, nuit: Nuit, fin: Date
     const webhook = webhookDuBilan();
     let metadata: Prisma.InputJsonObject = { envoye: false };
     if (webhook) {
+      // L'un après l'autre : tous deux lisent la base entière.
       const qualite = await controlerLaQualite(prisma);
-      const bilan = await composerBilan(prisma, { ...nuit, fin, qualite, erreurs: erreursJournalisees() });
+      const resumes = await controlerLesResumes(prisma);
+      const bilan = await composerBilan(prisma, { ...nuit, fin, qualite, resumes, erreurs: erreursJournalisees() });
       const envoye = await envoyerDiscord(webhook, messageDuBilan(bilan));
-      metadata = { envoye, qualite: qualite as unknown as Prisma.InputJsonObject };
+      metadata = { envoye, qualite: qualite as unknown as Prisma.InputJsonObject, resumes: resumes as unknown as Prisma.InputJsonObject };
     }
     if (nuit.id) await prisma.syncLog.update({ where: { id: nuit.id }, data: { statut: 'completed', completedAt: new Date(), metadata } });
   } catch (error) {

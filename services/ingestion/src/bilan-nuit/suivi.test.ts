@@ -3,8 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const envoyerDiscord = vi.hoisted(() => vi.fn(async () => true));
 const runDataQualityChecks = vi.hoisted(() => vi.fn());
+const runIAQualityChecks = vi.hoisted(() => vi.fn());
 vi.mock('../utils/discord', async (original) => ({ ...(await original<object>()), envoyerDiscord }));
 vi.mock('../checks/data-quality.js', () => ({ runDataQualityChecks }));
+vi.mock('../checks/ia-quality.js', () => ({ runIAQualityChecks }));
 
 import { chercherUneAnomalie, composerBilan, conclureLaNuit, controlerLaQualite, nuitsDEchec, ouvrirLaNuit, signalerLEchec, surveillerLaNuit, webhookDuBilan } from './suivi';
 
@@ -57,6 +59,7 @@ const message = (appel = 0) => (envoyerDiscord.mock.calls as unknown[][])[appel]
 beforeEach(() => {
   envoyerDiscord.mockClear().mockResolvedValue(true);
   runDataQualityChecks.mockReset().mockResolvedValue({ results: [{ label: 'a', actual: 0, expected: '= 0', passed: true }] });
+  runIAQualityChecks.mockReset().mockResolvedValue({ seuils: [{ label: 'b', nombre: 3, maximum: 35 }] });
   vi.stubEnv('NODE_ENV', 'production');
   vi.stubEnv('CLAIR_NUIT_DISCORD_WEBHOOK_URL', 'https://discord.com/api/webhooks/1/x');
 });
@@ -110,7 +113,7 @@ describe('composerBilan', () => {
       ligne('hatvp:declarations', 'skipped', t('04:20')),
       ligne('clair:citations', 'completed', t('04:50'), { metadata: { sources: { crees: 12, retires: 3, calcules: 100, retiresALaMain: 1 } } }),
     ]);
-    const b = await composerBilan(prisma, { debut: t('04:00'), fin: t('05:30'), interrompu: null, erreurs: [], qualite: { erreur: '-' } });
+    const b = await composerBilan(prisma, { debut: t('04:00'), fin: t('05:30'), interrompu: null, erreurs: [], qualite: { erreur: '-' }, resumes: { erreur: '-' } });
     expect(b.sources).toEqual({ synchronisees: 2, inchangees: 1, enEchec: [{ source: 'senat:fonctions', erreur: 'Table vide', nuits: 2 }] });
     expect(b.lobbying).toEqual({ ajoutees: 12, retirees: 3, total: 99 });
     expect(b.apresSourcesMs).toBe(39 * 60_000);
@@ -122,7 +125,7 @@ describe('conclureLaNuit', () => {
     const { prisma, lignes } = fausseBase([ligne('clair:bilan_nuit', 'started', t('04:00'), { id: 'n' }), ligne('senat:senateurs', 'completed', t('04:01'))]);
     await conclureLaNuit(prisma, { id: 'n', debut: t('04:00'), interrompu: null }, t('05:30'));
     expect(message().embeds[0]!.title).toContain('27 décembre');
-    expect(lignes[0]).toMatchObject({ statut: 'completed', metadata: { envoye: true, qualite: { total: 1, rates: [] } } });
+    expect(lignes[0]).toMatchObject({ statut: 'completed', metadata: { envoye: true, qualite: { total: 1, rates: [] }, resumes: { regles: [{ nombre: 3 }] } } });
   });
 
   it('hors production, clôt la ligne sans contrôle ni message', async () => {
