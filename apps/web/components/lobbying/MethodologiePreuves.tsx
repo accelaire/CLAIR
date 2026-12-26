@@ -50,7 +50,7 @@ export async function MethodologiePreuves() {
             elle est nommée telle quelle, sans lien, sauf si elle a sa propre inscription à la HATVP.
           </Point>
           <Point titre="Fiabilité">
-            le 26 décembre 2026, deux IA ont relu, chacune de son côté, 250 citations tirées au hasard, surtout parmi les plus récentes, et mêlées à 30 pièges. Deux étaient
+            le 26 décembre 2026, deux IA ont relu, chacune de son côté, 250 citations tirées au hasard, dont 110 parmi les plus récentes, mêlées à 30 pièges. Deux étaient
             fausses. CLAIR a ensuite cherché les erreurs du même genre dans toute la liste : 46 sur 15 880, corrigées depuis. Le plus souvent, un même sigle désignait deux
             organisations. Il peut en rester : aucun humain n&apos;a relu toute la liste.
           </Point>
