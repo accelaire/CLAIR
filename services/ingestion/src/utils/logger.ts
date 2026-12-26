@@ -18,15 +18,25 @@
 // =============================================================================
 
 import pino from 'pino';
+import { retenirErreur } from './erreurs-journalisees';
 
 const isProduction = process.env.NODE_ENV === 'production';
 
 const level = process.env.LOG_LEVEL || (isProduction ? 'info' : 'debug');
 
+const NIVEAU_ERREUR = 50;
+
 const baseOptions: pino.LoggerOptions = {
   level,
   formatters: {
     level: (label, number) => ({ level: number, severity: label.toUpperCase() }),
+  },
+  hooks: {
+    // Pour le bilan de nuit (bilan-nuit/).
+    logMethod(args, method, niveau) {
+      if (niveau >= NIVEAU_ERREUR) retenirErreur(args);
+      method.apply(this, args);
+    },
   },
 };
 
