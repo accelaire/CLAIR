@@ -4,7 +4,8 @@
 //
 // Fonctions pures. Trois niveaux :
 //  - vert : tout est passé, sans notification ;
-//  - orange : à regarder dans la journée, sans notification ;
+//  - orange : à regarder dans la journée, sans notification. Les résumés IA n'en
+//    sortent pas : leur contrôle repère des soupçons, avec de fausses alertes ;
 //  - rouge : @everyone. Contrôle qualité raté, source en échec plusieurs nuits de
 //    suite, synchronisation interrompue.
 
@@ -28,6 +29,11 @@ export type BilanQualite =
   | { total: number; rates: ControleRate[]; dureeMs: number }
   | { erreur: string };
 
+/** `check-ia-quality` : des soupçons, à comparer à un seuil. `nombre` sous le seuil ne veut pas dire zéro erreur. */
+export type BilanResumes =
+  | { regles: Array<{ label: string; nombre: number; maximum: number }> }
+  | { erreur: string };
+
 export interface DonneesBilan {
   debut: Date;
   fin: Date;
@@ -39,6 +45,7 @@ export interface DonneesBilan {
   erreurs: ErreurJournalisee[];
   lobbying: { ajoutees: number; retirees: number; total: number } | null;
   qualite: BilanQualite;
+  resumes: BilanResumes;
   /** Début d'un passage précédent de la même nuit, interrompu sans prévenir. */
   interrompu: Date | null;
 }
@@ -93,6 +100,7 @@ export function lignes(toutes: readonly string[]): string {
   return texte;
 }
 
+const reglesDepassees = (r: BilanResumes) => ('regles' in r ? r.regles.filter((x) => x.nombre > x.maximum) : []);
 const erreursAMontrer = (d: DonneesBilan) => d.erreurs.filter((e) => !ERREURS_DEJA_DITES.has(e.message));
 
 export function niveauDuBilan(d: DonneesBilan): Niveau {
@@ -100,7 +108,7 @@ export function niveauDuBilan(d: DonneesBilan): Niveau {
   const sourceDurable = d.sources.enEchec.some((s) => (s.nuits ?? 1) >= NUITS_AVANT_ALERTE);
   const rienNePasse = d.sources.enEchec.length > 0 && d.sources.synchronisees === 0;
   if (qualiteRatee || sourceDurable || rienNePasse || d.interrompu) return 'rouge';
-  if (d.sources.enEchec.length > 0 || erreursAMontrer(d).length > 0 || 'erreur' in d.qualite) return 'orange';
+  if (d.sources.enEchec.length > 0 || erreursAMontrer(d).length > 0 || 'erreur' in d.qualite || 'erreur' in d.resumes || reglesDepassees(d.resumes).length > 0) return 'orange';
   return 'vert';
 }
 
@@ -114,6 +122,8 @@ export function messageDuBilan(d: DonneesBilan): MessageDiscord {
   if (enEchec.length > 0) soucis.push(`${pluriel(enEchec.length, 'source')} en échec`);
   if ('rates' in d.qualite && d.qualite.rates.length > 0) soucis.push(pluriel(d.qualite.rates.length, 'contrôle raté', 'contrôles ratés'));
   if ('erreur' in d.qualite) soucis.push('contrôle qualité non fait');
+  if (reglesDepassees(d.resumes).length > 0) soucis.push('résumés IA à vérifier');
+  if ('erreur' in d.resumes) soucis.push('résumés IA non contrôlés');
   if (soucis.length === 0 && erreurs.length > 0) soucis.push(pluriel(erreurs.length, 'erreur journalisée', 'erreurs journalisées'));
 
   const champs: Array<{ name: string; value: string; inline?: boolean }> = [];
@@ -136,6 +146,15 @@ export function messageDuBilan(d: DonneesBilan): MessageDiscord {
         `${nombre(total - rates.length)} contrôles réussis sur ${nombre(total)} (${duree(dureeMs)})`,
         ...rates.map((r) => `❌ ${detail(r.label)} : ${nombre(r.actual)} (attendu ${r.expected})`),
       ]),
+    });
+  }
+  if ('erreur' in d.resumes) {
+    champs.push({ name: 'Résumés IA', value: `Contrôle non fait : ${detail(d.resumes.erreur)}` });
+  } else {
+    const vues = d.resumes.regles.filter((r) => r.nombre > 0);
+    champs.push({
+      name: 'Résumés IA',
+      value: vues.length === 0 ? 'Rien à signaler' : lignes(vues.map((r) => `${r.nombre > r.maximum ? '❌' : '✅'} ${detail(r.label)} : ${nombre(r.nombre)} (${r.maximum === 0 ? 'aucun toléré' : `seuil ${nombre(r.maximum)}`})`)),
     });
   }
   if (d.lobbying) {

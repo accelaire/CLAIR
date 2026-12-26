@@ -13,6 +13,7 @@ const bilan = (x: Partial<DonneesBilan> = {}): DonneesBilan => ({
   erreurs: [],
   lobbying: { ajoutees: 866, retirees: 4, total: 15_880 },
   qualite: { total: 228, rates: [], dureeMs: 300_000 },
+  resumes: { regles: [{ label: 'Votes inversés', nombre: 0, maximum: 35 }] },
   interrompu: null,
   ...x,
 });
@@ -34,6 +35,9 @@ describe('niveauDuBilan', () => {
     ['une étape en erreur après les sources', { erreurs: [{ message: 'Stats', detail: null, fois: 1 }] }, 'orange'],
     ['un contrôle raté', { qualite: { total: 228, rates: [{ label: 'x', actual: 1, expected: '= 0' }], dureeMs: 1 } }, 'rouge'],
     ['contrôle qualité non fait', { qualite: { erreur: 'délai' } }, 'orange'],
+    ['résumés IA sous le seuil', { resumes: { regles: [{ label: 'x', nombre: 35, maximum: 35 }] } }, 'vert'],
+    ['résumés IA au-dessus du seuil', { resumes: { regles: [{ label: 'x', nombre: 36, maximum: 35 }] } }, 'orange'],
+    ['résumés IA non contrôlés', { resumes: { erreur: 'délai' } }, 'orange'],
     ['passage interrompu', { interrompu: new Date('2026-12-27T04:00:00Z') }, 'rouge'],
   ])('%s', (_, x, niveau) => {
     expect(niveauDuBilan(bilan(x))).toBe(niveau);
@@ -62,6 +66,19 @@ describe('messageDuBilan', () => {
     const d = bilan({ qualite: { total: 228, rates: [{ label: 'Photos mortes', actual: 1_234, expected: '= 0' }], dureeMs: 1_000 } });
     expect(messageDuBilan(d).embeds[0]!.title).toContain('1 contrôle raté');
     expect(champ(d, 'Qualité des données')).toContain('❌ Photos mortes : 1 234 (attendu = 0)');
+  });
+
+  it('donne les soupçons sur les résumés IA même sous le seuil', () => {
+    const regles = [
+      { label: 'Votes inversés', nombre: 22, maximum: 35 },
+      { label: 'Abstentions', nombre: 50, maximum: 45 },
+      { label: 'Pétitions', nombre: 1, maximum: 0 },
+      { label: 'À la une', nombre: 0, maximum: 0 },
+    ];
+    const d = bilan({ resumes: { regles } });
+    expect(messageDuBilan(d).embeds[0]!.title).toBe('🟠 Nuit du 27 décembre : résumés IA à vérifier');
+    expect(champ(d, 'Résumés IA')).toBe('✅ Votes inversés : 22 (seuil 35)\n❌ Abstentions : 50 (seuil 45)\n❌ Pétitions : 1 (aucun toléré)');
+    expect(champ(bilan(), 'Résumés IA')).toBe('Rien à signaler');
   });
 
   it('ne laisse sortir aucun secret', () => {

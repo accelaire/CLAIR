@@ -141,13 +141,15 @@ En fin de batch, la CLI attend 120 s, puis appelle `POST /api/v1/homepage/warm` 
 
 ### 7. Bilan de nuit
 
-Avec `--all` seulement, et en dernier : le site sert déjà les données du jour pendant le contrôle qualité. En production (`NODE_ENV=production`), si `CLAIR_NUIT_DISCORD_WEBHOOK_URL` est définie, le batch lance `check-quality` (liens et photos testés en HTTP compris, 45 minutes au plus), puis envoie un bilan dans un salon Discord : durée, sources synchronisées et inchangées, sources en échec avec la raison et le nombre de nuits d'affilée, contrôles ratés, citations du lobbying ajoutées et retirées, erreurs journalisées par les étapes suivantes, étapes les plus longues.
+Avec `--all` seulement, et en dernier : le site sert déjà les données du jour pendant le contrôle qualité. En production (`NODE_ENV=production`), si `CLAIR_NUIT_DISCORD_WEBHOOK_URL` est définie, le batch lance `check-quality` (liens et photos testés en HTTP compris, 45 minutes au plus), puis `check-ia-quality` (20 minutes au plus), et envoie un bilan dans un salon Discord : durée, sources synchronisées et inchangées, sources en échec avec la raison et le nombre de nuits d'affilée, contrôles ratés, soupçons sur les résumés IA avec leur seuil, citations du lobbying ajoutées et retirées, erreurs journalisées par les étapes suivantes, étapes les plus longues.
 
 | Niveau | Quand | Notification |
 | :--- | :--- | :--- |
 | 🟢 Vert | Tout est passé | Aucune |
-| 🟠 Orange | Source en échec depuis une ou deux nuits, erreur journalisée, contrôle qualité non fait | Aucune |
+| 🟠 Orange | Source en échec depuis une ou deux nuits, erreur journalisée, résumés IA au-dessus d'un seuil, contrôle non fait | Aucune |
 | 🔴 Rouge | Contrôle qualité raté, source en échec depuis trois nuits, aucune source synchronisée, passage interrompu ou arrêté par une erreur | `@everyone` |
+
+Les résumés IA ne passent jamais le bilan au rouge : leur contrôle repère des soupçons, avec de fausses alertes. Sous le seuil ne veut pas dire sans erreur, d'où le nombre affiché chaque matin.
 
 Les adresses de base, les webhooks et les clés sont retirés des messages d'erreur avant l'envoi. Un bilan qui ne part pas est journalisé et ne fait pas échouer le batch.
 
