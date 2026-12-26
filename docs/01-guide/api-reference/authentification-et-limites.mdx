@@ -41,7 +41,7 @@ Chaque route met sa réponse en cache avec une durée de vie propre :
 | Commissions | 12 h ; 1 h pour ce qui dépend des réunions |
 | Agenda | 1 h |
 | Sénatoriales | 1 h ; résultats : 1 min |
-| Lobbying, analytics | 12 h |
+| Lobbying, analytics | 12 h ; jamais pour l'[origine des amendements](/guide/api-reference/lobbying-hatvp) |
 | Sitemap | 24 h |
 
 Le batch nocturne ne reconstruit que la page d'accueil (voir [Orchestrateur d'ingestion](/donnees/orchestrateur-ingestion)) ; les autres entrées expirent d'elles-mêmes. Après une correction massive de données, il faut purger les clés concernées dans Redis pour qu'elle soit visible immédiatement.
