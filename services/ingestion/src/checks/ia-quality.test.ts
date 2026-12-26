@@ -203,6 +203,43 @@ describe('checkGrounding', () => {
     expect(issues.filter(i => i.kind === 'group_not_in_data')).toHaveLength(0);
   });
 
+  describe('intitulé court lu dans celui d’un autre groupe', () => {
+    const g = (nom: string, nomComplet: string) => ({ nom, nomComplet, orientation: null, matcher: buildGroupMatcher(nom, nomComplet) });
+    const groupes = [
+      g('ECOLO', 'Écologiste'),
+      g('UDI', 'Union des démocrates et indépendants'),
+      g('LES-REP', 'Les Républicains'),
+      g('SOC', 'Groupe Socialiste, Écologiste et Républicain'),
+      g('UDI_I', 'UDI et Indépendants'),
+    ];
+    const absents = (texte: string, ...presents: string[]) =>
+      checkGrounding(texte, [groupeVote('RN', 'Rassemblement National', 30, 0, 0)], groupes, new Set(['RN', ...presents].map(familyOf)))
+        .filter(i => i.kind === 'group_not_in_data')
+        .map(i => i.groupe);
+
+    it('ne lit pas « Écologiste » dans « Socialiste, Écologiste et Républicain »', () => {
+      expect(absents('Les sénateurs du groupe Socialiste, Écologiste et Républicain ont voté contre le texte.', 'SOC')).toEqual([]);
+    });
+
+    it('ne lit pas « Écologiste » dans l’ancien nom du groupe communiste, ni l’adjectif', () => {
+      expect(absents('Le groupe Communiste Républicain Citoyen et Écologiste (CRC) a voté contre le texte.', 'CRC')).toEqual([]);
+      expect(absents('Ils ont voté pour l’interdiction, reflétant une position écologiste et prudente.')).toEqual([]);
+    });
+
+    it('ne lit pas le sigle UDI dans « UDI et Indépendants »', () => {
+      expect(absents('Le groupe UDI et Indépendants a soutenu le texte.', 'UDI_I')).toEqual([]);
+    });
+
+    it('rattache « Les Républicains » de la 14e aux groupes suivants', () => {
+      expect(absents('Les Républicains ont voté contre le texte.', 'LR')).toEqual([]);
+    });
+
+    it('signale toujours le groupe nommé seul, même après l’intitulé de l’autre', () => {
+      expect(absents('Le groupe Socialiste, Écologiste et Républicain était partagé. Le groupe Écologiste a voté contre le texte.', 'SOC')).toEqual(['ECOLO']);
+      expect(absents('Le groupe UDI et Indépendants a soutenu le texte.')).toEqual(['UDI_I']);
+    });
+  });
+
   it('signale un groupe pesant jamais mentionné', () => {
     const votes = [groupeVote('SOC', 'Socialistes et apparentés', 0, 0, 12)];
     const issues = checkGrounding(

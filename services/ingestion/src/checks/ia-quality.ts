@@ -56,6 +56,12 @@ export interface IAGroundingIssue {
   context: string;
 }
 
+export interface SeuilIA {
+  label: string;
+  nombre: number;
+  maximum: number;
+}
+
 export interface IAQualityReport {
   totalSujets: number;
   totalDossiers: number;
@@ -100,6 +106,8 @@ export interface IAQualityReport {
    * vocabulaire. Bloquant dès le premier cas : un texte refusé ne s'écrit pas.
    */
   aLaUne: { total: number; complets: number; refuses: { cle: string; motifs: string[] }[] };
+  /** Les règles qui décident de `passed` */
+  seuils: SeuilIA[];
   passed: boolean;
   duration: string;
 }
@@ -198,8 +206,18 @@ const GROUP_ALIASES: Record<string, string[]> = {
  * réglait ça mais faisait lire au Sénat chaque mention du groupe de l'AN, et
  * comptait ses abstentions à tort (11 faux « abstention décrite comme un vote »
  * le 7 octobre 2026).
+ *
+ * Les groupes de la 14e législature sont dans le même cas : leurs intitulés
+ * (« Écologiste », « Les Républicains ») se lisent dans ceux des suivants.
  */
-const FAMILLES_SANS_ALIAS: [string, string][] = [['LREM', 'LAREM']];
+const FAMILLES_SANS_ALIAS: [string, string][] = [
+  ['LREM', 'LAREM'],
+  ['LR', 'LES-REP'],
+  ['SOC', 'SER'],
+  ['SOC', 'SRC'],
+  ['UDI', 'UDI_I'],
+  ['UDI', 'UDI-AGIR'],
+];
 
 const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -300,6 +318,43 @@ export function matchGroup(
   }
   hits.sort((a, b) => a.index - b.index);
   return hits[0] ?? null;
+}
+
+/** Intitulés que des groupes du Sénat ont portés et que la base, qui n'en garde qu'un par groupe, ne connaît plus. */
+const INTITULES_ANCIENS = [
+  'Communiste Républicain Citoyen et Écologiste',
+  'Communiste, Républicain, Citoyen et Écologiste',
+  'Union des Démocrates et Indépendants - UC',
+];
+
+/** Étendues du texte où un groupe est nommé par son sigle ou son intitulé, le « Groupe » initial du Sénat non compris. */
+export function etenduesNommees(
+  text: string,
+  groupes: readonly { nom: string; nomComplet: string | null }[],
+): Array<[debut: number, fin: number]> {
+  const noms = new Set([...INTITULES_ANCIENS, ...groupes.flatMap(g => [g.nom, g.nomComplet?.replace(/^groupe\s+(?:du\s+)?/iu, '')])].filter((n): n is string => !!n));
+  return [...noms].flatMap(n => [...text.matchAll(motifDuNom(n))].map((m): [number, number] => [m.index, m.index + m[0].length]));
+}
+
+/** Une soixantaine de noms, cherchés dans des milliers de textes. */
+const motifsDesNoms = new Map<string, RegExp>();
+function motifDuNom(nom: string): RegExp {
+  let motif = motifsDesNoms.get(nom);
+  if (!motif) motifsDesNoms.set(nom, (motif = new RegExp(`(?<![\\p{L}\\d])${escapeRegex(nom)}(?![\\p{L}\\d])`, 'giu')));
+  return motif;
+}
+
+/**
+ * Première mention stricte (sigle ou intitulé) qui n'est pas un morceau du nom
+ * d'un autre groupe : « Écologiste » dans « Socialiste, Écologiste et
+ * Républicain », « UDI » dans « UDI et Indépendants ». Un intitulé d'un seul mot
+ * écrit sans majuscule est un adjectif : « une position écologiste ».
+ */
+function mentionPropre(text: string, m: GroupMatcher, etendues: readonly [number, number][]): { index: number; mention: string } | null {
+  const mentions = [m.sigle, m.nomComplet].flatMap(re => (re ? [...text.matchAll(new RegExp(re.source, `g${re.flags}`))] : []));
+  const propres = mentions.filter(({ index: debut, 0: mot }) => !/^\p{Ll}+$/u.test(mot) && !etendues.some(([a, b]) => a <= debut && debut + mot.length <= b && b - a > mot.length));
+  propres.sort((a, b) => a.index - b.index);
+  return propres[0] ? { index: propres[0].index, mention: propres[0][0] } : null;
 }
 
 function matcherHits(m: GroupMatcher, s: string): boolean {
@@ -689,12 +744,13 @@ export function checkGrounding(
   const famillesAvecVotes = famillesDansLesDonnees;
   const dejaSignale = new Set<string>();
   const famillesSignalees = new Set<string>();
+  const etendues = etenduesNommees(text, [...otherGroups, ...votes.map(v => ({ nom: v.groupe, nomComplet: v.nomComplet }))]);
 
   for (const g of otherGroups) {
     if (famillesAvecVotes.has(familyOf(g.nom))) continue;
     if (famillesSignalees.has(familyOf(g.nom))) continue;
 
-    const match = matchGroup(text, g.matcher, { strict: true });
+    const match = mentionPropre(text, g.matcher, etendues);
     if (!match) continue;
 
     const mention = match.mention.toLowerCase();
@@ -773,12 +829,13 @@ export async function runIAQualityChecks(prisma: PrismaClient): Promise<IAQualit
   const inversions: IAInversion[] = [];
   const grounding: IAGroundingIssue[] = [];
 
-  // Référentiel des groupes, dédupliqué par sigle : sert à repérer un groupe
-  // cité dans le texte alors qu'il n'a aucun vote sur l'entité.
+  // Référentiel des groupes, dédupliqué par sigle et intitulé (« ECOLO » est
+  // « Écologiste » à la 14e législature, « Écologiste - NUPES » à la 16e) : sert à
+  // repérer un groupe cité dans le texte alors qu'il n'a aucun vote sur l'entité.
   const allGroupes = await prisma.groupePolitique.findMany({
     select: { nom: true, nomComplet: true, position: true },
   });
-  const knownGroups = [...new Map(allGroupes.map(g => [g.nom, g])).values()].map(g => ({
+  const knownGroups = [...new Map(allGroupes.map(g => [`${g.nom}|${g.nomComplet}`, g])).values()].map(g => ({
     nom: g.nom,
     nomComplet: g.nomComplet,
     orientation: g.position,
@@ -993,6 +1050,13 @@ export async function runIAQualityChecks(prisma: PrismaClient): Promise<IAQualit
 
   const duration = `${((Date.now() - start) / 1000).toFixed(1)}s`;
   const count = (k: IAGroundingKind) => grounding.filter(g => g.kind === k).length;
+  const seuils: SeuilIA[] = [
+    { label: 'Votes peut-être inversés (pour, contre)', nombre: inversions.length, maximum: IA_QUALITY_THRESHOLDS.maxInversions },
+    { label: 'Abstentions décrites comme un vote', nombre: count('abstention_described_as_vote'), maximum: IA_QUALITY_THRESHOLDS.maxAbstentionDescribedAsVote },
+    { label: "Positions prêtées à un groupe qui n'a pas voté", nombre: count('group_not_in_data'), maximum: IA_QUALITY_THRESHOLDS.maxGroupNotInData },
+    { label: "Pétitions rapprochées par une phrase qu'elles n'ont pas", nombre: petitionsPhraseIntrouvable.length, maximum: 0 },
+    { label: '« À la une » : titres et chapôs refusés', nombre: aLaUne.refuses.length, maximum: 0 },
+  ];
 
   return {
     totalSujets: sujets.length,
@@ -1009,12 +1073,8 @@ export async function runIAQualityChecks(prisma: PrismaClient): Promise<IAQualit
     aLaUne,
     // `group_missing_from_text` est informatif : un résumé n'a pas à citer les
     // douze groupes. Les deux autres familles sont des affirmations fausses.
-    passed:
-      inversions.length <= IA_QUALITY_THRESHOLDS.maxInversions &&
-      count('abstention_described_as_vote') <= IA_QUALITY_THRESHOLDS.maxAbstentionDescribedAsVote &&
-      count('group_not_in_data') <= IA_QUALITY_THRESHOLDS.maxGroupNotInData &&
-      petitionsPhraseIntrouvable.length === 0 &&
-      aLaUne.refuses.length === 0,
+    seuils,
+    passed: seuils.every((s) => s.nombre <= s.maximum),
     duration,
   };
 }
