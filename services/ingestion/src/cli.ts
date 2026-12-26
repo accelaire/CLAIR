@@ -3408,6 +3408,56 @@ program
   });
 
 program
+  .command('verifier-citations')
+  .option('--dry-run', 'Interroger Mistral sans rien publier ni mettre de côté (les appels sont payés)')
+  .description('Faire vérifier par Mistral les citations à risque en attente, et publier celles qu\'il confirme')
+  .action(async (options: { dryRun?: boolean }) => {
+    try {
+      const { verifierCitations } = await import('./workers/garde-fou-citations.js');
+      console.log(JSON.stringify(await verifierCitations({ dryRun: options.dryRun }), null, 2));
+      process.exit(0);
+    } catch (error) {
+      logger.error({ error: errorMessage(error) }, 'verifier-citations failed');
+      process.exit(1);
+    }
+  });
+
+program
+  .command('preparer-relecture-citations')
+  .argument('<dossier>', 'Dossier où écrire lot.json, consigne.md et cle.json')
+  .option('--max <n>', 'Nombre de textes, les plus anciens en attente d\'abord', '100')
+  .description('Préparer un lot de citations que Mistral n\'a pas confirmées, avec des leurres')
+  .action(async (dossier: string, options: { max: string }) => {
+    try {
+      const max = Number(options.max);
+      if (!Number.isInteger(max) || max < 1) throw new Error(`--max invalide : ${options.max}`);
+      const { preparerRelecture } = await import('./workers/relecture-citations.js');
+      const r = await preparerRelecture(dossier, max);
+      console.log(r.citations === 0 ? 'Rien à relire' : `${r.citations} citations, ${r.elements} éléments à lire (leurres compris) ; ${r.restantes} citations restent en attente`);
+      process.exit(0);
+    } catch (error) {
+      logger.error({ error: errorMessage(error) }, 'preparer-relecture-citations failed');
+      process.exit(1);
+    }
+  });
+
+program
+  .command('importer-relecture-citations')
+  .argument('<dossier>', 'Dossier qui contient cle.json et verdicts.json')
+  .option('--dry-run', 'Contrôler le lot sans écrire')
+  .description('Publier ou écarter les citations d\'un lot relu, refusé si plus de 10 % des leurres sont acceptés')
+  .action(async (dossier: string, options: { dryRun?: boolean }) => {
+    try {
+      const { importerRelecture } = await import('./workers/relecture-citations.js');
+      console.log(JSON.stringify(await importerRelecture(dossier, { dryRun: options.dryRun }), null, 2));
+      process.exit(0);
+    } catch (error) {
+      logger.error({ error: errorMessage(error) }, 'importer-relecture-citations failed');
+      process.exit(1);
+    }
+  });
+
+program
   .command('depublier-preuve-lobbying')
   .argument('<type>', 'acteur (toutes ses mentions), source, jumeau ou concordance')
   .option('--amendement <uid>', "Uid de l'amendement qui affiche le lien")

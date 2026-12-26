@@ -45,6 +45,10 @@ export async function MethodologiePreuves() {
             sans IA, chaque nuit, avec des tournures et un dictionnaire de noms. La phrase doit parler de l&apos;amendement lui-même : « comme le demande X » est un
             argument, pas une source.
           </Point>
+          <Point titre="Une citation ambiguë est vérifiée avant d’être publiée">
+            depuis fin décembre 2026, une IA relit tous les trois jours les nouvelles citations où l&apos;organisation n&apos;est nommée que par un sigle, ou dont la phrase est
+            inhabituelle. Si elle a un doute, la citation attend une seconde relecture, par une IA elle aussi.
+          </Point>
           <Point titre="Un nom inconnu n’est pas publié">il attend d&apos;être relu, par une IA lui aussi, avant de rejoindre ou non le dictionnaire.</Point>
           <Point titre="Une antenne locale n’est pas l’organisation nationale">
             elle est nommée telle quelle, sans lien, sauf si elle a sa propre inscription à la HATVP.

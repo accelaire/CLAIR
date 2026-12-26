@@ -3892,6 +3892,9 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
       //      texte a changé. Après les amendements des deux chambres et le
       //      répertoire HATVP.
       'clair:citations',
+      // 11e bis. Tous les trois jours, Mistral vérifie les citations à risque
+      // mises en attente par l'étape précédente. Sans clé, elles attendent.
+      ...(process.env.MISTRAL_API_KEY && !options.skipIAEnrichment ? ['clair:garde_fou_citations'] : []),
       'clair:preuves_lobbying',
       // 11f. Passages communs à relire, une fois par semaine. Après la
       //      vérification : un verdict dont le texte a changé repart en relecture.
@@ -4468,6 +4471,17 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
             await prisma.syncLog.update({
               where: { id: syncLog.id },
               data: { metadata: { sources, jumeaux, ...reste } as unknown as Prisma.InputJsonValue },
+            });
+            break;
+          }
+
+          case 'clair:garde_fou_citations': {
+            const { verifierCitations } = await import('./garde-fou-citations.js');
+            const verif = await verifierCitations();
+            syncResult = { created: verif.publiees, updated: verif.misesDeCote };
+            await prisma.syncLog.update({
+              where: { id: syncLog.id },
+              data: { metadata: verif as unknown as Prisma.InputJsonValue },
             });
             break;
           }

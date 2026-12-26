@@ -2339,6 +2339,22 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
     query: `SELECT COUNT(*)::int AS value FROM amendements_jumeaux j
             WHERE j.retire_le IS NULL AND EXISTS (SELECT 1 FROM amendements_sources s WHERE s.amendement_id = j.amendement_id AND s.retire_le IS NULL)`,
   },
+  citations_a_verifier_en_souffrance: {
+    type: 'invariant',
+    // Mistral passe tous les trois jours : au-delà de dix, le garde-fou ne tourne plus.
+    label: 'Citations à risque qui attendent la vérification depuis plus de 10 jours',
+    min: 0,
+    max: 0,
+    query: `SELECT COUNT(*)::int AS value FROM amendements_sources
+            WHERE motif_retrait = 'a_verifier' AND updated_at < now() - interval '10 days'`,
+  },
+  citations_en_attente_publiees: {
+    type: 'invariant',
+    label: 'Citations à vérifier ou à relire pourtant publiées',
+    min: 0,
+    max: 0,
+    query: `SELECT COUNT(*)::int AS value FROM amendements_sources WHERE motif_retrait IN ('a_verifier', 'a_relire') AND retire_le IS NULL`,
+  },
   amendements_sources_count: {
     type: 'threshold',
     label: 'Citations d\'organisations publiées',

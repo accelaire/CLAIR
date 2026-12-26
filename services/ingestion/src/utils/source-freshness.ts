@@ -311,6 +311,15 @@ export const SOURCES: Record<string, SourceConfig> = {
     url: 'https://www.assemblee-nationale.fr/dyn/opendata/',
     alwaysSync: true,
   },
+  'clair:garde_fou_citations': {
+    source: 'clair',
+    dataType: 'garde_fou_citations',
+    // Mistral relit les citations nouvelles et à risque que `clair:citations`
+    // a mises en attente : quelques dizaines tous les trois jours.
+    url: 'https://www.assemblee-nationale.fr/dyn/opendata/',
+    alwaysSync: true,
+    intervalleJours: 3,
+  },
   'clair:preuves_lobbying': {
     source: 'clair',
     dataType: 'preuves_lobbying',

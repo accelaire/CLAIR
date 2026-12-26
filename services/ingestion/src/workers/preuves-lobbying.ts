@@ -30,6 +30,11 @@ export const TEXTE_CHANGE = 'texte_change';
 export const PLUS_RECONNU = 'plus_reconnu';
 /** Toute autre raison est donnée à la main et ne se lève qu'à la main. */
 export const RETRAITS_AUTOMATIQUES: readonly string[] = [TEXTE_CHANGE, PLUS_RECONNU];
+/** Jamais publiée encore : citation à risque, qui attend l'avis de Mistral (`garde-fou-citations.ts`). */
+export const A_VERIFIER = 'a_verifier';
+/** Jamais publiée encore : Mistral a une objection, la relecture tranche (`relecture-citations.ts`). */
+export const A_RELIRE = 'a_relire';
+export const ATTENTES: readonly string[] = [A_VERIFIER, A_RELIRE];
 
 const TAILLE_LOT = 1000;
 /** Au-delà, ce n'est plus la même base : rien n'est écrit. */
@@ -290,7 +295,7 @@ export interface CibleDuRetrait {
  * rectification). L'API lit ces tables à chaque requête, hors du cache Redis.
  */
 export async function depublierPreuve(cible: CibleDuRetrait, motif: string | null): Promise<number> {
-  if (motif !== null && RETRAITS_AUTOMATIQUES.includes(motif)) throw new Error(`« ${motif} » est réservé au retrait automatique, qui se lève seul`);
+  if (motif !== null && [...RETRAITS_AUTOMATIQUES, ...ATTENTES].includes(motif)) throw new Error(`« ${motif} » est réservé au retrait automatique, qui se lève seul`);
   const data = motif === null ? { retireLe: null, motifRetrait: null } : { retireLe: new Date(), motifRetrait: motif };
   const amendement: Prisma.AmendementWhereInput | undefined = cible.amendement ? { uid: cible.amendement } : undefined;
   let count: number;
