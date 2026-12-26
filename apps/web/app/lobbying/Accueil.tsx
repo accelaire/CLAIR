@@ -183,7 +183,8 @@ function Section({ titre, texte, lien, fond, id, children }: { titre: string; te
     <section id={id} className={`scroll-mt-20 py-10 md:py-14 ${fond ? 'bg-muted/50' : ''}`}>
       <div className="container mx-auto px-4">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-          <div className="max-w-2xl">
+          {/* La largeur ne se limite que pour laisser sa place au lien. */}
+          <div className={lien ? 'max-w-2xl' : ''}>
             <h2 className="text-balance text-2xl font-bold tracking-tight md:text-3xl">{titre}</h2>
             {texte && <p className="mt-2 text-muted-foreground">{texte}</p>}
           </div>
