@@ -31,6 +31,17 @@ parameters: parametresEcran("/groupes/assemblee/gex", routes, navigate),
 
 Le test du catalogue (`packages/screens/src/catalogue.test.ts`) refuse un écran sans story `Defaut`, `Mobile` et `Sombre`, ni fonction `play`. Celui des composants (`packages/ui/src/catalogue.test.ts`) refuse un composant sans story `Defaut`.
 
+## Comparer avec le site actuel
+
+Le nouveau site suit le site actuel (`apps/web`) au plus près. Le skill `clair-comparer` (`.agents/skills/clair-comparer/`) le contrôle : il photographie les mêmes pages des deux sites, en ordinateur et en mobile, sur les mêmes données fictives, puis génère une page où l'on passe d'un écran à l'autre, côte à côte ou superposés avec un curseur. Chaque différence voulue y est entourée, avec sa raison, depuis `notes.json`.
+
+```bash
+node .agents/skills/clair-comparer/capture.mjs --only=scrutin   # les pages touchées, sur les deux sites
+node .agents/skills/clair-comparer/planche.mjs                  # la page de comparaison
+```
+
+Le lancement des deux sites est décrit dans le `SKILL.md` du dossier. Les images ne sont pas dans git.
+
 ## Couverture
 
 `pnpm test:coverage` mesure la couverture de chaque paquet du front (Vitest et `@vitest/coverage-v8`), hors stories, tests et fixtures. Chaque paquet a son seuil dans son `vitest.config.ts`, juste sous le niveau mesuré : un changement qui fait baisser la couverture échoue, et le seuil se remonte quand la couverture monte. Le rapport HTML est écrit dans `packages/<paquet>/coverage/`, ignoré par git.

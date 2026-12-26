@@ -51,7 +51,7 @@ Avant une tâche non triviale, lire la documentation dans `docs/` :
 | Version d'une dépendance du nouveau front | `catalog` de `pnpm-workspace.yaml` (skill `clair-deps`) |
 | Skill d'agent | `.agents/skills/<nom>/SKILL.md` (`.github/skills` y pointe) |
 
-Skills disponibles : `clair-react` (standards front), `clair-composant` (créer ou migrer un composant), `clair-story` (stories), `clair-verifier` (vérification et captures), `clair-deps` (dépendances à jour), `clair-changelog` (fragments et versions).
+Skills disponibles : `clair-react` (standards front), `clair-composant` (créer ou migrer un composant), `clair-story` (stories), `clair-verifier` (vérification et captures), `clair-comparer` (captures du site actuel et de la bêta, écarts notés, page de comparaison), `clair-deps` (dépendances à jour), `clair-changelog` (fragments et versions).
 
 ## Règles
 

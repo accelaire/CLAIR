@@ -1,0 +1,10 @@
+# Tout ce que les scripts génèrent : images, planche, positions des repères, mesures.
+*.png
+*.svg
+*.excalidraw
+/index.html
+/figma/
+/composants/
+/journal-*.json
+reperes-*.json
+ecart.json
