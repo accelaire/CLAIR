@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Briefcase, Building2, TrendingUp, Users } from 'lucide-react';
+import { statsSiOuvert } from '@/lib/lobbying-serveur';
 
 export const metadata: Metadata = {
   title: 'Le lobbying en France',
@@ -35,7 +36,19 @@ const statsExplained = [
   },
 ];
 
-export default function LobbyingComprendrePage() {
+const RAPPROCHEMENTS = [
+  {
+    titre: 'L’auteur cite sa source',
+    texte: 'Certains élus écrivent dans leur amendement avec qui ils l’ont préparé : « travaillé avec », « proposé par ». CLAIR relève ces phrases et les montre telles quelles.',
+  },
+  {
+    titre: 'Un passage est commun',
+    texte: 'Des mots identiques se lisent dans la déclaration d’une organisation et dans un amendement déposé pendant l’exercice déclaré. CLAIR montre les deux textes côte à côte.',
+  },
+];
+
+export default async function LobbyingComprendrePage() {
+  const ouvert = (await statsSiOuvert()) !== null;
   return (
     <div className="container mx-auto px-4 py-12">
       <div className="mx-auto max-w-4xl">
@@ -55,9 +68,15 @@ export default function LobbyingComprendrePage() {
               la Transparence de la Vie Publique).
             </p>
             <p>
-              Cette obligation de transparence concerne toute personne morale ou physique qui
-              entre en contact avec un décideur public (parlementaire, ministre, haut fonctionnaire)
-              pour influencer une décision publique.
+              Cette obligation concerne les organisations, et les personnes à leur compte, dont une
+              activité principale ou régulière est de contacter des responsables publics (parlementaires,
+              ministres, hauts fonctionnaires) de leur propre initiative pour influer sur une décision
+              publique. La loi en dispense certaines : associations d&apos;élus dans leurs missions
+              statutaires, partis, syndicats de fonctionnaires, associations cultuelles.
+            </p>
+            <p>
+              Le lobbying est légal. Informer un élu, lui proposer un amendement ou défendre une
+              position fait partie du débat public. Le registre sert à savoir qui le fait.
             </p>
           </div>
         </section>
@@ -96,6 +115,31 @@ export default function LobbyingComprendrePage() {
             </div>
           </div>
         </section>
+
+        {ouvert && (
+          <section className="mt-10">
+            <h2 className="text-2xl font-bold">Des déclarations aux amendements</h2>
+            <p className="mt-4 text-muted-foreground">
+              Le registre dit ce que les organisations demandent. CLAIR le rapproche de ce que les élus
+              déposent, à partir des seuls textes publics.
+            </p>
+            <div className="mt-6 grid gap-4 sm:grid-cols-2">
+              {RAPPROCHEMENTS.map((r) => (
+                <div key={r.titre} className="rounded-lg border bg-card p-4">
+                  <h3 className="font-semibold">{r.titre}</h3>
+                  <p className="mt-2 text-sm text-muted-foreground">{r.texte}</p>
+                </div>
+              ))}
+            </div>
+            <p className="mt-4 text-sm text-muted-foreground">
+              Un texte commun ne dit pas qui l&apos;a écrit en premier, ni que l&apos;organisation a influencé
+              l&apos;auteur.{' '}
+              <Link href="/methodologie#lobbying" className="text-primary hover:underline">
+                La méthode en détail
+              </Link>
+            </p>
+          </section>
+        )}
 
         {/* Stats CLAIR */}
         <section className="mt-10">

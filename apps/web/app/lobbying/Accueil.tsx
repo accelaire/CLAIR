@@ -124,6 +124,10 @@ export function Accueil({ accueil, stats }: { accueil: AccueilLobbying; stats: S
             </a>
           </Point>
         </div>
+        <Link href="/methodologie#lobbying" className="mt-6 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
+          La méthode en détail
+          <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+        </Link>
       </Section>
     </>
   );

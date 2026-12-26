@@ -186,7 +186,7 @@ function LobbyingPageContent({ initialLobbyistes, initialPage = 1, avecCitations
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
           Source : <a href="https://www.hatvp.fr/le-repertoire/" target="_blank" rel="noopener noreferrer" className="underline hover:text-foreground">hatvp.fr</a>
-          {' · '}<a href="/methodologie#hatvp" className="underline hover:text-foreground">Méthodologie</a>
+          {' · '}<a href={avecCitations ? '/methodologie#lobbying' : '/methodologie#hatvp'} className="underline hover:text-foreground">Méthodologie</a>
           {' · '}<Link href="/comprendre/lobbying" className="underline hover:text-foreground">Comprendre le lobbying</Link>
           {' · '}<Link href="/guide/comprendre-le-lobbying" className="underline hover:text-foreground">Guide</Link>
         </p>
@@ -217,7 +217,7 @@ function LobbyingPageContent({ initialLobbyistes, initialPage = 1, avecCitations
             </div>
             <p className="text-2xl font-bold">{statsData.totalActions.toLocaleString('fr-FR')}</p>
             {avecAccueil && (
-              <Link href="/lobbying/actions" className="mt-1 inline-block text-sm text-primary hover:underline">
+              <Link href="/lobbying/activites" className="mt-1 inline-block text-sm text-primary hover:underline">
                 Voir toutes les activités
               </Link>
             )}
@@ -245,7 +245,7 @@ function LobbyingPageContent({ initialLobbyistes, initialPage = 1, avecCitations
               Dernières activités publiées
             </h2>
             <Link
-              href="/lobbying/actions"
+              href="/lobbying/activites"
               className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
             >
               Voir toutes les activités

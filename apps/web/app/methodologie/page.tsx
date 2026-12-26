@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { MethodologiePreuves } from '@/components/lobbying/MethodologiePreuves';
 import { Database, RefreshCw, Server, FileJson, ExternalLink, Sparkles, HelpCircle, Landmark, Scale, ShieldCheck, CalendarDays, BookOpen } from 'lucide-react';
 
 export const metadata: Metadata = {
@@ -934,6 +935,9 @@ export default function MethodologiePage() {
           </div>
         </div>
       </div>
+
+      {/* Lobbying et amendements : services/ingestion/src/sources/lobbying-preuves/README.md. */}
+      <MethodologiePreuves />
 
       {/* Déclarations HATVP (G4, #127) : SPEC-DECLARATIONS-HATVP, définitions de l'API (declarations-hatvp.service.ts). */}
       <div id="declarations-hatvp" className="mx-auto mt-16 max-w-4xl scroll-mt-20">
