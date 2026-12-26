@@ -15,7 +15,7 @@ import {
   type RelationSource,
 } from '@/lib/origine-texte';
 import { AmendementSortBadge } from '@/components/AmendementSortBadge';
-import { ConcordancesFaceAFace } from '@/components/lobbying';
+import { ConcordancesFaceAFace, TexteDeLAmendement } from '@/components/lobbying';
 
 interface Page<T> {
   data: T[];
@@ -55,6 +55,7 @@ export function AmendementsCitants({ id, visible }: { id: string; visible: boole
             {SUR_SA_FICHE[relation]}
             <span className="mt-0.5 block text-muted-foreground">« {phrase} »</span>
           </p>
+          <TexteDeLAmendement amendement={amendement} />
         </>
       )}
     />
@@ -77,6 +78,7 @@ export function Concordances({ id, visible }: { id: string; visible: boolean }) 
         <>
           <EnTete amendement={amendement} />
           <ConcordancesFaceAFace blocs={concordances} reserve={false} />
+          <TexteDeLAmendement amendement={amendement} />
         </>
       )}
     />

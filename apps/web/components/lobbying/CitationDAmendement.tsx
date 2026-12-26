@@ -6,6 +6,7 @@ import { jourLocal } from '@/lib/lobbying';
 import type { AmendementEtSources } from '@/lib/lobbying-accueil';
 import { parPhrase, premierSignataire, type RelationSource } from '@/lib/origine-texte';
 import { Acteurs } from './OrigineDuTexte';
+import { TexteDeLAmendement } from './TexteDeLAmendement';
 
 /** Ce que la phrase dit de l'organisation, en tête de son nom. */
 const LIEN: Record<RelationSource, string> = { source: 'Source citée : ', soutenu: 'Soutien indiqué : ', demande: 'Demande citée : ' };
@@ -40,6 +41,9 @@ export function CitationDAmendement({ amendement: a, sources }: AmendementEtSour
           </span>
         </p>
         <AmendementSortBadge sort={a.sort} />
+      </div>
+      <div className="mt-2">
+        <TexteDeLAmendement amendement={a} />
       </div>
     </article>
   );

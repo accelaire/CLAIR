@@ -7,3 +7,4 @@ export { JumeauxCitants, OrigineDuTexte } from './OrigineDuTexte';
 export { OrganisationsCitees } from './OrganisationsCitees';
 export { OrigineDesTextes } from './OrigineDesTextes';
 export { PassageCommun } from './PassageCommun';
+export { TexteDeLAmendement } from './TexteDeLAmendement';
