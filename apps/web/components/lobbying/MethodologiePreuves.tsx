@@ -60,7 +60,7 @@ export async function MethodologiePreuves() {
 
         <Bloc titre="2. Un amendement de même texte cite une organisation">
           <li>
-            Plusieurs élus déposent souvent le même amendement, et un seul dit d&apos;où il vient. CLAIR le signale sur les autres : « un amendement identique, déposé par Y, cite
+            Plusieurs élus déposent parfois le même amendement, et certains seulement disent d&apos;où il vient. CLAIR le signale sur les autres : « un amendement identique, déposé par Y, cite
             X comme source ». Le fait porte sur l&apos;amendement de Y, pas sur celui qu&apos;on lit.
           </li>
           <Point titre="Ce qui compte comme même texte">

@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, Vote } from 'lucide-react';
@@ -19,10 +19,14 @@ interface TexteComplet extends MetadonneesAmendement {
   scrutins: Array<{ id: string; numero: string | number; chambre?: string; session?: string; date?: string }>;
 }
 
+/** Au-delà, le bouton du haut est loin quand on a fini de lire. */
+const TEXTE_LONG = 1500;
+
 /** L'amendement entier sous la citation ou le passage qu'on en a tiré, chargé quand on le déplie. */
 export function TexteDeLAmendement({ amendement: a }: { amendement: AmendementCite }) {
   const [ouvert, setOuvert] = useState(false);
   const zone = useId();
+  const bouton = useRef<HTMLButtonElement>(null);
   const dossier = a.dossier?.uid;
   const { data, isLoading, isError, refetch } = useQuery<TexteComplet | null>({
     queryKey: ['dossier-amendement-cible', dossier, a.uid],
@@ -36,11 +40,12 @@ export function TexteDeLAmendement({ amendement: a }: { amendement: AmendementCi
   return (
     <div>
       <button
+        ref={bouton}
         type="button"
         onClick={() => setOuvert(!ouvert)}
         aria-expanded={ouvert}
         aria-controls={zone}
-        className="inline-flex min-h-[32px] items-center gap-1 text-sm font-medium text-primary hover:underline"
+        className="inline-flex min-h-[32px] scroll-mt-24 items-center gap-1 text-sm font-medium text-primary hover:underline"
       >
         {ouvert ? 'Replier l’amendement' : 'Lire l’amendement en entier'}
         <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${ouvert ? 'rotate-180' : ''}`} aria-hidden="true" />
@@ -68,6 +73,19 @@ export function TexteDeLAmendement({ amendement: a }: { amendement: AmendementCi
                   </Link>
                 ))}
               </p>
+            )}
+            {(data.dispositif?.length ?? 0) + (data.exposeSommaire?.length ?? 0) > TEXTE_LONG && (
+              <button
+                type="button"
+                onClick={() => {
+                  setOuvert(false);
+                  bouton.current?.focus({ preventScroll: true });
+                  bouton.current?.scrollIntoView({ block: 'nearest' });
+                }}
+                className="text-sm font-medium text-primary hover:underline"
+              >
+                Replier l&apos;amendement
+              </button>
             )}
           </>
         )}
