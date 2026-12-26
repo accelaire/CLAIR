@@ -21,7 +21,7 @@ export function Accueil({ accueil, stats }: { accueil: AccueilLobbying; stats: S
           <h1 className="max-w-[19ch] text-balance text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
             Ce que les lobbys demandent, ce que les élus déposent
           </h1>
-          <p className="mt-3 max-w-2xl text-white/85 md:text-lg">
+          <p className="mt-3 text-white/85 md:text-lg">
             Les représentants d&apos;intérêts déclarent leurs demandes à la HATVP. CLAIR les compare aux amendements, mot pour mot.
           </p>
           <a href="#repertoire" className="mt-4 inline-flex items-center gap-2 text-sm font-medium underline underline-offset-4">
@@ -29,7 +29,7 @@ export function Accueil({ accueil, stats }: { accueil: AccueilLobbying; stats: S
             Chercher une organisation
           </a>
           {accueil.passages.length > 0 && <Passages passages={accueil.passages} />}
-          <p className="mt-4 max-w-3xl text-sm text-white/85">
+          <p className="mt-4 text-sm text-white/85">
             {RESERVE_CONCORDANCE}{' '}
             <a href="#comment-lire" className="text-white underline underline-offset-2">
               Comment lire ces rapprochements
