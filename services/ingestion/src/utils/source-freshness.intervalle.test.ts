@@ -28,4 +28,11 @@ describe('sources sans signal de fraîcheur', () => {
     ilYA(6.98);
     expect(await aRelancer('clair:concordances')).toBe(true);
   });
+
+  it('vérifie les citations tous les trois jours', async () => {
+    ilYA(2);
+    expect(await aRelancer('clair:garde_fou_citations')).toBe(false);
+    ilYA(2.98);
+    expect(await aRelancer('clair:garde_fou_citations')).toBe(true);
+  });
 });

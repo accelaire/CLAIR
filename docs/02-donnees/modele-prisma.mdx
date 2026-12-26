@@ -322,7 +322,7 @@ Tables ajoutées le 12 décembre 2026, comptées après le premier passage en pr
 
 ### D'où vient le texte d'un amendement
 
-Trois faits, dont aucun ne dit qui a écrit le texte. Un lien ne s'efface pas : `retire_le` le dépublie, avec son motif. Deux motifs sont automatiques et se lèvent seuls si le lien revient : `texte_change` (la phrase ou le passage n'est plus dans le texte) et `plus_reconnu` (le recalcul de nuit ne donne plus ce lien). Les autres sont donnés à la main. L'API ne sert rien de ces tables tant que `LOBBYING_PREUVES` ne vaut pas `1`.
+Trois faits, dont aucun ne dit qui a écrit le texte. Un lien ne s'efface pas : `retire_le` le dépublie, avec son motif. Deux motifs sont automatiques et se lèvent seuls si le lien revient : `texte_change` (la phrase ou le passage n'est plus dans le texte) et `plus_reconnu` (le recalcul de nuit ne donne plus ce lien). Deux autres désignent une citation jamais publiée encore : `a_verifier` (elle attend Mistral) et `a_relire` (Mistral a une objection, elle attend une relecture). `relue_fausse` : la relecture l'a écartée. Le reste est donné à la main. L'API ne sert rien de ces tables tant que `LOBBYING_PREUVES` ne vaut pas `1`.
 
 | Modèle | Table | Lignes | Contenu |
 | :--- | :--- | ---: | :--- |

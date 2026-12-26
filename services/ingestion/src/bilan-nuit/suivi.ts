@@ -16,7 +16,10 @@ import { envoyerDiscord } from '../utils/discord';
 import { erreursJournalisees, type ErreurJournalisee } from '../utils/erreurs-journalisees';
 import { errorMessage } from '../utils/errors';
 import { logger } from '../utils/logger';
-import { messageDAnomalie, messageDEchec, messageDuBilan, type Anomalie, type BilanQualite, type BilanResumes, type DonneesBilan, type SourceEnEchec } from './message';
+import type { BilanCitations } from '../workers/citations-amendements';
+import type { BilanGardeFou } from '../workers/garde-fou-citations';
+import { A_RELIRE, A_VERIFIER } from '../workers/preuves-lobbying';
+import { messageDAnomalie, messageDEchec, messageDuBilan, type Anomalie, type BilanLobbying, type BilanQualite, type BilanResumes, type DonneesBilan, type SourceEnEchec } from './message';
 
 const LIGNE = { source: 'clair', dataType: 'bilan_nuit' } as const;
 
@@ -76,13 +79,26 @@ export function nuitsDEchec(passages: ReadonlyArray<{ statut: string; startedAt:
   return jours.size;
 }
 
-function lireLobbying(metadata: Prisma.JsonValue | undefined): DonneesBilan['lobbying'] {
-  const sources = (metadata as { sources?: Record<string, unknown> } | null | undefined)?.sources;
-  if (!sources) return null;
-  const { crees, retires, calcules } = sources;
-  if (typeof crees !== 'number' || typeof retires !== 'number' || typeof calcules !== 'number') return null;
-  const ecartees = typeof sources.retiresALaMain === 'number' ? sources.retiresALaMain : 0;
-  return { ajoutees: crees, retirees: retires, total: calcules - ecartees };
+/** Le recalcul et la vérification de la nuit (sync_logs), puis ce qui attend en base. */
+async function lireLobbying(prisma: PrismaClient, citations: Prisma.JsonValue | undefined, gardeFou: Prisma.JsonValue | undefined): Promise<BilanLobbying | null> {
+  const recalcul = (citations as { sources?: Partial<BilanCitations['sources']> } | null | undefined)?.sources;
+  if (recalcul?.crees === undefined || recalcul.retires === undefined) return null;
+  const compter = (motifRetrait: string) => prisma.amendementSource.count({ where: { motifRetrait, retireLe: { not: null } } });
+  const [publiees, aVerifier, aRelire, plusAncienne] = await Promise.all([
+    prisma.amendementSource.count({ where: { retireLe: null } }),
+    compter(A_VERIFIER),
+    compter(A_RELIRE),
+    prisma.amendementSource.findFirst({ where: { motifRetrait: A_RELIRE, retireLe: { not: null } }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], select: { createdAt: true } }),
+  ]);
+  return {
+    ajoutees: recalcul.crees - (recalcul.misesEnAttente ?? 0),
+    retirees: recalcul.retires,
+    publiees,
+    aVerifier,
+    aRelire,
+    aRelireDepuis: plusAncienne?.createdAt ?? null,
+    gardeFou: (gardeFou as unknown as BilanGardeFou | null | undefined) ?? null,
+  };
 }
 
 /** Ce que sync_logs dit d'un passage, complété des erreurs et du contrôle qualité. */
@@ -108,6 +124,7 @@ export async function composerBilan(
     enEchec.push({ source: `${l.source}:${l.dataType}`, erreur: l.error?.trim() || 'erreur non précisée', nuits: nuitsDEchec(passages) });
   }
 
+  const reussie = (dataType: string) => journal.find((l) => l.source === 'clair' && l.dataType === dataType && l.statut === 'completed');
   const finies = journal.filter((l) => l.completedAt !== null);
   const derniere = finies.length > 0 ? Math.max(...finies.map((l) => l.completedAt!.getTime())) : null;
   return {
@@ -121,7 +138,7 @@ export async function composerBilan(
     etapes: finies.map((l) => ({ nom: `${l.source}:${l.dataType}`, ms: l.completedAt!.getTime() - l.startedAt.getTime() })),
     apresSourcesMs: derniere === null ? null : Math.max(0, passage.fin.getTime() - derniere),
     erreurs: passage.erreurs,
-    lobbying: lireLobbying(journal.find((l) => l.source === 'clair' && l.dataType === 'citations' && l.statut === 'completed')?.metadata),
+    lobbying: await lireLobbying(prisma, reussie('citations')?.metadata, reussie('garde_fou_citations')?.metadata),
     qualite: passage.qualite,
     resumes: passage.resumes,
     interrompu: passage.interrompu,

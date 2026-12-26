@@ -13,10 +13,12 @@ vi.mock('../utils/lecture-curseur', () => ({
 
 import { comparerLiens, recalculerCitations } from './citations-amendements';
 import { METHODE_CITATIONS } from './citations-regle';
-import { PLUS_RECONNU, TEXTE_CHANGE } from './preuves-lobbying';
+import { A_RELIRE, A_VERIFIER, PLUS_RECONNU, TEXTE_CHANGE } from './preuves-lobbying';
 
 const DISPOSITIF = Array.from({ length: 30 }, (_, i) => `mot${i}`).join(' ');
 const amendement = (id: string, expose: string) => ({ id, chambre: 'assemblee', texteRef: 'T', dossierId: 'D', idDiscussionIdentique: null, dispositif: DISPOSITIF, expose });
+/** Un sigle seul : la citation attend l'avis de Mistral. */
+const ATTENTE = { retireLe: expect.any(Date), motifRetrait: A_VERIFIER };
 const lien = (id: string, champs: object = {}) => ({ id, retireLe: null, motifRetrait: null, ...champs });
 
 function corpus(...amendements: ReturnType<typeof amendement>[]) {
@@ -32,8 +34,9 @@ beforeEach(() => {
   lots.length = 0;
   base.$transaction.mockClear();
   base.acteurCite.findMany.mockResolvedValue([
-    { id: 'fnsea', nom: 'FNSEA', ecritures: [{ texte: 'FNSEA' }] },
-    { id: 'capeb', nom: 'CAPEB', ecritures: [{ texte: 'CAPEB' }] },
+    { id: 'fnsea', nom: 'FNSEA', ecritures: [{ texte: 'FNSEA' }], lobbyiste: null },
+    { id: 'capeb', nom: 'CAPEB', ecritures: [{ texte: 'CAPEB' }], lobbyiste: null },
+    { id: 'cocagne', nom: 'Réseau Cocagne', ecritures: [{ texte: 'Réseau Cocagne' }], lobbyiste: null },
   ]);
 });
 
@@ -47,13 +50,40 @@ describe('recalculerCitations', () => {
     const bilan = await recalculerCitations();
     const phrase = 'Cet amendement a été travaillé avec la FNSEA et la Ligue du Bidule.';
     expect(base.amendementSource.createMany.mock.calls[0]![0].data).toEqual([
-      { amendementId: 'a1', acteurId: 'fnsea', relation: 'source', phrase, nomTelQuel: null, methode: METHODE_CITATIONS },
-      { amendementId: 'a3', acteurId: 'capeb', relation: 'source', phrase: 'Cet amendement a été travaillé avec la CAPEB Mayotte.', nomTelQuel: 'CAPEB Mayotte', methode: METHODE_CITATIONS },
+      { amendementId: 'a1', acteurId: 'fnsea', relation: 'source', phrase, nomTelQuel: null, methode: METHODE_CITATIONS, ...ATTENTE },
+      { amendementId: 'a3', acteurId: 'capeb', relation: 'source', phrase: 'Cet amendement a été travaillé avec la CAPEB Mayotte.', nomTelQuel: 'CAPEB Mayotte', methode: METHODE_CITATIONS, ...ATTENTE },
     ]);
     // a3 ne cite qu'une antenne : ni jumeau d'a1, ni source pour a2.
     expect(base.amendementJumeau.createMany.mock.calls[0]![0].data).toEqual([{ amendementId: 'a2', citantId: 'a1', niveau: 'mesure', recouvrement: 0, methode: 'jumeaux-v1' }]);
     expect(base.ecritureEnAttente.createMany.mock.calls[0]![0].data).toEqual([{ cle: 'ligue du bidule', mention: 'Ligue du Bidule', occurrences: 1, exemple: phrase }]);
     expect(bilan).toMatchObject({ amendementsLus: 3, sources: { calcules: 2, crees: 2 }, jumeaux: { crees: 1 }, enAttente: { aRelire: 1, nouvelles: 1 } });
+  });
+
+  it('publie tout de suite un nom entier dans une phrase classique, pas un sigle ni une tournure inhabituelle', async () => {
+    corpus(
+      amendement('a1', 'Cet amendement a été travaillé avec le Réseau Cocagne.'),
+      amendement('a2', 'Cet amendement a été travaillé avec la FNSEA.'),
+      amendement('a3', 'Face à cette urgence, cet amendement, issu des propositions du Réseau Cocagne, crée un fonds.'),
+    );
+    const { sources } = await recalculerCitations();
+    const creees = base.amendementSource.createMany.mock.calls[0]![0].data as Array<{ amendementId: string; motifRetrait?: string }>;
+    expect(creees.map((s) => [s.amendementId, s.motifRetrait])).toEqual([['a1', undefined], ['a2', A_VERIFIER], ['a3', A_VERIFIER]]);
+    expect(sources).toMatchObject({ crees: 3, misesEnAttente: 2 });
+  });
+
+  it('refait vérifier une citation en attente dont la phrase a changé, oublie celle qui n’est plus reconnue', async () => {
+    corpus(amendement('a1', 'Cet amendement a été travaillé avec la FNSEA.'), amendement('a2', 'Cet amendement a été travaillé avec la CAPEB.'), amendement('a3', 'Exposé vidé.'));
+    const attente = (id: string, motifRetrait: string, phrase: string, acteurId = 'fnsea') =>
+      lien(id, { retireLe: new Date(), motifRetrait, amendementId: id, acteurId, relation: 'source', phrase, nomTelQuel: null });
+    base.amendementSource.findMany.mockResolvedValue([
+      attente('a1', A_RELIRE, 'Ancienne phrase.'),
+      attente('a2', A_RELIRE, 'Cet amendement a été travaillé avec la CAPEB.', 'capeb'),
+      attente('a3', A_VERIFIER, 'Phrase partie.'),
+    ]);
+    const { sources } = await recalculerCitations();
+    expect(sources).toMatchObject({ crees: 0, modifies: 0, retires: 0 });
+    expect(base.amendementSource.update.mock.calls).toEqual([[{ where: { id: 'a1' }, data: expect.objectContaining({ phrase: 'Cet amendement a été travaillé avec la FNSEA.', ...ATTENTE }) }]]);
+    expect(base.amendementSource.deleteMany.mock.calls).toEqual([[{ where: { id: { in: ['a3'] }, motifRetrait: { in: [A_VERIFIER, A_RELIRE] } } }]]);
   });
 
   it('garde la phrase au lien le plus direct, puis la première', async () => {

@@ -46,7 +46,12 @@ function fausseBase(lignes: Ligne[] = []) {
     update: async ({ where, data }: { where: { id: string }; data: Partial<Ligne> }) => Object.assign(lignes.find((l) => l.id === where.id)!, data),
     updateMany: async ({ where, data }: { where: Filtre; data: Partial<Ligne> }) => chercher({ where }).forEach((l) => Object.assign(l, data)),
   };
-  return { prisma: { syncLog } as unknown as PrismaClient, lignes };
+  const enBase: Record<string, number> = { publiees: 100, a_verifier: 5, a_relire: 2 };
+  const amendementSource = {
+    count: async ({ where }: { where: { motifRetrait?: string } }) => enBase[where.motifRetrait ?? 'publiees'],
+    findFirst: async () => ({ createdAt: new Date('2026-12-24T04:00:00Z') }),
+  };
+  return { prisma: { syncLog, amendementSource } as unknown as PrismaClient, lignes };
 }
 
 const t = (iso: string) => new Date(`2026-12-27T${iso}:00Z`);
@@ -111,12 +116,16 @@ describe('composerBilan', () => {
       ligne('senat:senateurs', 'completed', t('04:01')),
       ligne('senat:fonctions', 'failed', t('04:06'), { error: 'Table vide' }),
       ligne('hatvp:declarations', 'skipped', t('04:20')),
-      ligne('clair:citations', 'completed', t('04:50'), { metadata: { sources: { crees: 12, retires: 3, calcules: 100, retiresALaMain: 1 } } }),
+      ligne('clair:citations', 'completed', t('04:50'), { metadata: { sources: { crees: 12, retires: 3, misesEnAttente: 5 } } }),
+      ligne('clair:garde_fou_citations', 'completed', t('04:51'), { metadata: { publiees: 4, misesDeCote: 1, reportees: 0, detail: [] } }),
     ]);
     const b = await composerBilan(prisma, { debut: t('04:00'), fin: t('05:30'), interrompu: null, erreurs: [], qualite: { erreur: '-' }, resumes: { erreur: '-' } });
-    expect(b.sources).toEqual({ synchronisees: 2, inchangees: 1, enEchec: [{ source: 'senat:fonctions', erreur: 'Table vide', nuits: 2 }] });
-    expect(b.lobbying).toEqual({ ajoutees: 12, retirees: 3, total: 99 });
-    expect(b.apresSourcesMs).toBe(39 * 60_000);
+    expect(b.sources).toEqual({ synchronisees: 3, inchangees: 1, enEchec: [{ source: 'senat:fonctions', erreur: 'Table vide', nuits: 2 }] });
+    expect(b.lobbying).toEqual({
+      ajoutees: 7, retirees: 3, publiees: 100, aVerifier: 5, aRelire: 2, aRelireDepuis: new Date('2026-12-24T04:00:00Z'),
+      gardeFou: { publiees: 4, misesDeCote: 1, reportees: 0, detail: [] },
+    });
+    expect(b.apresSourcesMs).toBe(38 * 60_000);
   });
 });
 

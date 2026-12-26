@@ -53,6 +53,27 @@ Un nom absent du dictionnaire attend dans `ecritures_en_attente` :
 
 Un sigle partagé se règle dans `SIGLES_PARTAGES` (`citations-regle.ts`), d'après l'exposé entier.
 
+## Citations à risque
+
+`clair:citations` ne publie pas tout de suite une citation nouvelle dont l'organisation n'est nommée que par un sigle, ou dont la phrase est inhabituelle (`workers/garde-fou-regle.ts`) : elle attend dans `amendements_sources`, invisible (`motif_retrait` = `a_verifier`). Tous les trois jours, `clair:garde_fou_citations` la fait vérifier par Mistral (`workers/garde-fou-citations.ts`). Sans objection, elle est publiée ; sinon elle attend une relecture (`a_relire`). Les citations déjà publiées ne sont pas revérifiées.
+
+1. `preparer-relecture-citations <dossier>` écrit `lot.json`, `consigne.md` et `cle.json`. Au moins un élément sur dix est un leurre, une phrase de `ecarts.json` avec son exposé. L'objection de Mistral n'est pas montrée.
+2. Le relecteur reçoit `lot.json` et `consigne.md`, **jamais `cle.json`**, et rend `verdicts.json`. Un second relecteur, qui ne voit pas les verdicts du premier, relit tout ce qui est `juste`. En désaccord, on garde `faux`.
+3. `importer-relecture-citations <dossier>` publie les citations justes et écarte les autres (`relue_fausse`). Le lot entier est refusé s'il est incomplet ou si plus de 10 % des leurres sont acceptés.
+4. Ranger `cle.json` et `verdicts.json` dans `relectures/<date>-citations/`.
+
+Mesures du 26 décembre 2026, `mistral-large-4-0` :
+
+| Jeu | Citations | Publiées | Mises de côté |
+| :--- | ---: | ---: | ---: |
+| Vraies erreurs (les 46 du tirage, 63 lues dans `ecarts.json`) | 109 | 12 | 97 |
+| Citations à risque déjà en ligne, tirées au hasard et jamais vues pendant la mise au point | 120 | 106 | 14 |
+
+- Un tiers des citations sont à risque (5 103 sur 15 880). Deux des 109 erreurs ne le sont pas et passent sans vérification.
+- Les consignes ont été mises au point sur les 109 erreurs : sur des erreurs nouvelles, le résultat peut être moins bon.
+- Ce qui passe encore : une fédération citée comme membre d'une autre (« SNAP-CGT »), un nom commun, une simple préoccupation « rencontrée ».
+- `mistral-small-2603` laisse passer plus de la moitié des erreurs.
+
 ## Nouveaux passages communs
 
 `clair:concordances` cherche chaque semaine les passages communs aux déclarations et aux amendements (`workers/concordances-regle.ts`). Les nouveaux attendent dans `concordances`, sans verdict : l'API ne les sert pas.

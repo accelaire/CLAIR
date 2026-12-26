@@ -11,6 +11,9 @@
 //
 // Un lien qui ne sort plus se retire et revient s'il ressort. Un retrait fait à
 // la main (`depublier-preuve-lobbying`) ne se lève qu'à la main.
+//
+// Une citation nouvelle et à risque (`garde-fou-regle.ts`) n'est pas publiée : elle
+// attend dans la même table, retirée avec le motif `a_verifier`, l'avis de Mistral.
 // =============================================================================
 
 import { Prisma, PrismaClient } from '@prisma/client';
@@ -23,7 +26,8 @@ import { contientPassage, suiteDeMots } from '../utils/passage';
 import { tranches } from '../utils/synchro-differentielle';
 import { Lecteur, METHODE_CITATIONS, phrasesDOrigine, RELATIONS_PAR_FORCE, type Citation } from './citations-regle';
 import { couplesAComparer, ficheJumeau, METHODE_JUMEAUX, niveauDe, recouvrement, suitesDe, type FicheJumeau } from './jumeaux-regle';
-import { PLUS_RECONNU, RETRAITS_AUTOMATIQUES, TEXTE_CHANGE } from './preuves-lobbying';
+import { estARisque, risquesDe, type OrganisationCitee } from './garde-fou-regle';
+import { A_VERIFIER, ATTENTES, PLUS_RECONNU, RETRAITS_AUTOMATIQUES, TEXTE_CHANGE } from './preuves-lobbying';
 
 let client: PrismaClient | undefined;
 const db = (): PrismaClient => (client ??= new PrismaClient());
@@ -82,6 +86,10 @@ export interface EcartDeLiens<E, V> {
   inchanges: number;
   /** Retirés à la main : ni comparés, ni rétablis. */
   retiresALaMain: number;
+  /** Jamais publiés, dont la phrase a changé : à vérifier de nouveau. */
+  aReverifier: Array<{ existant: E; voulu: V }>;
+  /** Jamais publiés, et plus reconnus : à oublier. */
+  aOublier: E[];
 }
 
 /** Compare les liens calculés à ceux en base. */
@@ -91,13 +99,17 @@ export function comparerLiens<E extends LienEnBase, V extends object>(
   cle: (e: E) => string,
   champs: readonly (keyof V & keyof E & string)[],
 ): EcartDeLiens<E, V> {
-  const ecart: EcartDeLiens<E, V> = { aCreer: [], aModifier: [], aRetirer: [], inchanges: 0, retiresALaMain: 0 };
+  const ecart: EcartDeLiens<E, V> = { aCreer: [], aModifier: [], aRetirer: [], inchanges: 0, retiresALaMain: 0, aReverifier: [], aOublier: [] };
   const connus = new Set<string>();
   for (const e of enBase) {
     const k = cle(e);
     connus.add(k);
     const v = voulus.get(k);
-    if (e.retireLe && !RETRAITS_AUTOMATIQUES.includes(e.motifRetrait ?? '')) ecart.retiresALaMain++;
+    if (e.retireLe && ATTENTES.includes(e.motifRetrait ?? '')) {
+      if (!v) ecart.aOublier.push(e);
+      else if (champs.some((c) => (e[c] as unknown) !== v[c])) ecart.aReverifier.push({ existant: e, voulu: v });
+      else ecart.inchanges++;
+    } else if (e.retireLe && !RETRAITS_AUTOMATIQUES.includes(e.motifRetrait ?? '')) ecart.retiresALaMain++;
     else if (!v) {
       if (!e.retireLe) ecart.aRetirer.push(e);
     } else if (e.retireLe || champs.some((c) => (e[c] as unknown) !== v[c])) ecart.aModifier.push({ existant: e, voulu: v });
@@ -220,16 +232,39 @@ interface BilanDeLiens {
   retiresALaMain: number;
 }
 
+export interface BilanSources extends BilanDeLiens {
+  /** Parmi `crees` : à risque, donc pas publiées avant l'avis de Mistral. */
+  misesEnAttente: number;
+}
+
 export interface BilanCitations {
   amendementsLus: number;
-  sources: BilanDeLiens;
+  sources: BilanSources;
   jumeaux: BilanDeLiens;
   enAttente: { aRelire: number; nouvelles: number };
 }
 
+/** Les organisations citées, avec ce que le registre en dit : pour lire les phrases, puis pour vérifier les citations. */
+export async function lireOrganisations(prisma: PrismaClient): Promise<Array<OrganisationCitee & { id: string }>> {
+  const acteurs = await prisma.acteurCite.findMany({
+    select: {
+      id: true,
+      nom: true,
+      ecritures: { select: { texte: true } },
+      lobbyiste: { select: { nom: true, nomUsage: true, secteurs: { select: { secteur: { select: { label: true } } } } } },
+    },
+  });
+  return acteurs.map(({ id, nom, ecritures, lobbyiste: l }) => ({
+    id,
+    nom,
+    ecritures: ecritures.map((e) => e.texte),
+    inscrite: l ? { nom: l.nom, nomUsage: l.nomUsage, secteurs: l.secteurs.map((s) => s.secteur.label) } : null,
+  }));
+}
+
 /** Recalcule citations, jumeaux et noms inconnus. `dryRun` : compte sans écrire. */
 export async function recalculerCitations(options: { dryRun?: boolean } = {}): Promise<BilanCitations> {
-  const acteurs = (await db().acteurCite.findMany({ select: { id: true, nom: true, ecritures: { select: { texte: true } } } })).map((a) => ({ ...a, ecritures: a.ecritures.map((e) => e.texte) }));
+  const acteurs = await lireOrganisations(db());
   if (acteurs.length === 0) throw new Error("Dictionnaire des organisations vide : lancer d'abord importer-preuves-lobbying");
   const { amendementsLus, sources, jumeaux, enAttente } = await calculer(new Lecteur(acteurs, ecarts));
 
@@ -251,6 +286,16 @@ export async function recalculerCitations(options: { dryRun?: boolean } = {}): P
   const disparues = dSources.aRetirer.filter((s) => !contientPassage(exposes.get(s.amendementId), s.phrase)).map((s) => s.id);
   const nonReconnues = dSources.aRetirer.map((s) => s.id).filter((id) => !disparues.includes(id));
 
+  const organisations = new Map(acteurs.map((a) => [a.id, a]));
+  const exposesNouveaux = new Map<string, string | null>();
+  for (const lot of tranches([...new Set(dSources.aCreer.map((s) => s.amendementId))], 2000)) {
+    for (const a of await db().amendement.findMany({ where: { id: { in: lot } }, select: { id: true, exposeSommaire: true } })) exposesNouveaux.set(a.id, a.exposeSommaire);
+  }
+  const attente = { retireLe: new Date(), motifRetrait: A_VERIFIER };
+  const aCreer = dSources.aCreer.map((s) =>
+    estARisque(risquesDe({ phrase: s.phrase, expose: exposesNouveaux.get(s.amendementId) ?? '', organisation: organisations.get(s.acteurId)! })) ? { ...s, ...attente } : s,
+  );
+
   const file = new Map((await db().ecritureEnAttente.findMany()).map((e) => [e.cle, e]));
   const nouvelles = enAttente.filter((e) => !file.has(e.cle));
   const changees = enAttente.filter((e) => {
@@ -265,8 +310,10 @@ export async function recalculerCitations(options: { dryRun?: boolean } = {}): P
     const publie = { retireLe: null, motifRetrait: null };
     await db().$transaction(
       async (tx) => {
-        for (const lot of tranches(dSources.aCreer, TAILLE_LOT)) await tx.amendementSource.createMany({ data: lot });
+        for (const lot of tranches(aCreer, TAILLE_LOT)) await tx.amendementSource.createMany({ data: lot });
         for (const { existant, voulu } of dSources.aModifier) await tx.amendementSource.update({ where: { id: existant.id }, data: { ...voulu, ...publie } });
+        for (const { existant, voulu } of dSources.aReverifier) await tx.amendementSource.update({ where: { id: existant.id }, data: { ...voulu, ...attente } });
+        if (dSources.aOublier.length > 0) await tx.amendementSource.deleteMany({ where: { id: { in: dSources.aOublier.map((s) => s.id) }, motifRetrait: { in: [...ATTENTES] } } });
         if (disparues.length > 0) await tx.amendementSource.updateMany({ where: { id: { in: disparues } }, data: retrait(TEXTE_CHANGE) });
         if (nonReconnues.length > 0) await tx.amendementSource.updateMany({ where: { id: { in: nonReconnues } }, data: retrait(PLUS_RECONNU) });
         for (const lot of tranches(dJumeaux.aCreer, TAILLE_LOT)) await tx.amendementJumeau.createMany({ data: lot });
@@ -290,7 +337,7 @@ export async function recalculerCitations(options: { dryRun?: boolean } = {}): P
   const relues = enAttente.filter((e) => (file.get(e.cle)?.statut ?? 'a_relire') !== 'a_relire').length;
   const bilan: BilanCitations = {
     amendementsLus,
-    sources: compte(sources.size, dSources),
+    sources: { ...compte(sources.size, dSources), misesEnAttente: aCreer.filter((s) => 'motifRetrait' in s).length },
     jumeaux: compte(jumeaux.size, dJumeaux),
     enAttente: { aRelire: enAttente.length - relues, nouvelles: nouvelles.length },
   };

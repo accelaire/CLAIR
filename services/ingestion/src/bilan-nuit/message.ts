@@ -34,6 +34,21 @@ export type BilanResumes =
   | { regles: Array<{ label: string; nombre: number; maximum: number }> }
   | { erreur: string };
 
+export interface BilanLobbying {
+  /** Publiées cette nuit sans attendre, et retirées. */
+  ajoutees: number;
+  retirees: number;
+  /** En ligne à la fin du passage. */
+  publiees: number;
+  /** Citations à risque, invisibles : avant l'avis de Mistral, puis avant notre relecture. */
+  aVerifier: number;
+  aRelire: number;
+  /** Ancienneté de la plus vieille citation à relire. */
+  aRelireDepuis: Date | null;
+  /** Passage de Mistral cette nuit ; `null` les autres nuits. */
+  gardeFou: { publiees: number; misesDeCote: number; reportees: number; detail: Array<{ organisation: string; raison: string }> } | null;
+}
+
 export interface DonneesBilan {
   debut: Date;
   fin: Date;
@@ -43,7 +58,7 @@ export interface DonneesBilan {
   /** Rattachements, statistiques et IA : de la dernière source à la fin. */
   apresSourcesMs: number | null;
   erreurs: ErreurJournalisee[];
-  lobbying: { ajoutees: number; retirees: number; total: number } | null;
+  lobbying: BilanLobbying | null;
   qualite: BilanQualite;
   resumes: BilanResumes;
   /** Début d'un passage précédent de la même nuit, interrompu sans prévenir. */
@@ -61,6 +76,10 @@ const PASTILLES: Record<Niveau, string> = { vert: '🟢', orange: '🟠', rouge:
 const CHAMP_MAX = 1_000;
 const DETAIL_MAX = 160;
 const ETAPES_AFFICHEES = 3;
+const MISES_DE_COTE_AFFICHEES = 5;
+
+/** La relecture des citations est hebdomadaire : au-delà, le bilan la rappelle. */
+const JOURS_AVANT_RAPPEL = 7;
 
 /** Déjà dits par la liste des sources en échec. */
 const ERREURS_DEJA_DITES = new Set(['Error syncing source', 'Smart sync completed with failures', 'Smart sync failed']);
@@ -101,6 +120,7 @@ export function lignes(toutes: readonly string[]): string {
 }
 
 const reglesDepassees = (r: BilanResumes) => ('regles' in r ? r.regles.filter((x) => x.nombre > x.maximum) : []);
+const relectureEnRetard = (d: DonneesBilan) => !!d.lobbying?.aRelireDepuis && d.fin.getTime() - d.lobbying.aRelireDepuis.getTime() >= JOURS_AVANT_RAPPEL * 24 * 3_600_000;
 const erreursAMontrer = (d: DonneesBilan) => d.erreurs.filter((e) => !ERREURS_DEJA_DITES.has(e.message));
 
 export function niveauDuBilan(d: DonneesBilan): Niveau {
@@ -108,7 +128,7 @@ export function niveauDuBilan(d: DonneesBilan): Niveau {
   const sourceDurable = d.sources.enEchec.some((s) => (s.nuits ?? 1) >= NUITS_AVANT_ALERTE);
   const rienNePasse = d.sources.enEchec.length > 0 && d.sources.synchronisees === 0;
   if (qualiteRatee || sourceDurable || rienNePasse || d.interrompu) return 'rouge';
-  if (d.sources.enEchec.length > 0 || erreursAMontrer(d).length > 0 || 'erreur' in d.qualite || 'erreur' in d.resumes || reglesDepassees(d.resumes).length > 0) return 'orange';
+  if (d.sources.enEchec.length > 0 || erreursAMontrer(d).length > 0 || 'erreur' in d.qualite || 'erreur' in d.resumes || relectureEnRetard(d) || reglesDepassees(d.resumes).length > 0) return 'orange';
   return 'vert';
 }
 
@@ -124,6 +144,7 @@ export function messageDuBilan(d: DonneesBilan): MessageDiscord {
   if ('erreur' in d.qualite) soucis.push('contrôle qualité non fait');
   if (reglesDepassees(d.resumes).length > 0) soucis.push('résumés IA à vérifier');
   if ('erreur' in d.resumes) soucis.push('résumés IA non contrôlés');
+  if (relectureEnRetard(d)) soucis.push('citations à relire');
   if (soucis.length === 0 && erreurs.length > 0) soucis.push(pluriel(erreurs.length, 'erreur journalisée', 'erreurs journalisées'));
 
   const champs: Array<{ name: string; value: string; inline?: boolean }> = [];
@@ -158,11 +179,18 @@ export function messageDuBilan(d: DonneesBilan): MessageDiscord {
     });
   }
   if (d.lobbying) {
-    const { ajoutees, retirees, total } = d.lobbying;
-    champs.push({
-      name: 'Lobbying',
-      value: `${pluriel(ajoutees, 'citation ajoutée', 'citations ajoutées')}, ${pluriel(retirees, 'retirée')} · ${nombre(total)} au total`,
-    });
+    const { ajoutees, retirees, publiees, aVerifier, aRelire, aRelireDepuis, gardeFou } = d.lobbying;
+    const texte = [`${pluriel(ajoutees, 'citation ajoutée', 'citations ajoutées')}, ${pluriel(retirees, 'retirée')} · ${nombre(publiees)} en ligne`];
+    if (gardeFou) {
+      const { misesDeCote, reportees } = gardeFou;
+      texte.push(
+        `Mistral : ${pluriel(gardeFou.publiees, 'confirmée et publiée', 'confirmées et publiées')}, ${pluriel(misesDeCote, 'mise de côté', 'mises de côté')}${reportees > 0 ? `, ${pluriel(reportees, 'reportée')}` : ''}`,
+        ...gardeFou.detail.slice(0, MISES_DE_COTE_AFFICHEES).map((m) => `• ${detail(m.organisation)} : ${detail(m.raison)}`),
+      );
+    }
+    if (aVerifier > 0) texte.push(`${nombre(aVerifier)} en attente de Mistral`);
+    if (aRelire > 0) texte.push(`${nombre(aRelire)} à relire${aRelireDepuis ? `, la plus ancienne depuis le ${jour(aRelireDepuis)}` : ''}`);
+    champs.push({ name: 'Lobbying', value: lignes(texte) });
   }
   if (erreurs.length > 0) {
     champs.push({

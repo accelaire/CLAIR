@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { duree, lignes, messageDAnomalie, messageDEchec, messageDuBilan, niveauDuBilan, type DonneesBilan } from './message';
+import { duree, lignes, messageDAnomalie, messageDEchec, messageDuBilan, niveauDuBilan, type BilanLobbying, type DonneesBilan } from './message';
 
+const LOBBYING: BilanLobbying = { ajoutees: 866, retirees: 4, publiees: 15_880, aVerifier: 0, aRelire: 0, aRelireDepuis: null, gardeFou: null };
 const bilan = (x: Partial<DonneesBilan> = {}): DonneesBilan => ({
   debut: new Date('2026-12-27T04:04:00Z'),
   fin: new Date('2026-12-27T05:52:00Z'),
@@ -11,7 +12,7 @@ const bilan = (x: Partial<DonneesBilan> = {}): DonneesBilan => ({
   ],
   apresSourcesMs: 20 * 60_000,
   erreurs: [],
-  lobbying: { ajoutees: 866, retirees: 4, total: 15_880 },
+  lobbying: LOBBYING,
   qualite: { total: 228, rates: [], dureeMs: 300_000 },
   resumes: { regles: [{ label: 'Votes inversés', nombre: 0, maximum: 35 }] },
   interrompu: null,
@@ -38,6 +39,8 @@ describe('niveauDuBilan', () => {
     ['résumés IA sous le seuil', { resumes: { regles: [{ label: 'x', nombre: 35, maximum: 35 }] } }, 'vert'],
     ['résumés IA au-dessus du seuil', { resumes: { regles: [{ label: 'x', nombre: 36, maximum: 35 }] } }, 'orange'],
     ['résumés IA non contrôlés', { resumes: { erreur: 'délai' } }, 'orange'],
+    ['citations à relire depuis moins d’une semaine', { lobbying: { ...LOBBYING, aRelire: 3, aRelireDepuis: new Date('2026-12-22T05:00:00Z') } }, 'vert'],
+    ['citations à relire depuis une semaine', { lobbying: { ...LOBBYING, aRelire: 3, aRelireDepuis: new Date('2026-12-20T05:00:00Z') } }, 'orange'],
     ['passage interrompu', { interrompu: new Date('2026-12-27T04:00:00Z') }, 'rouge'],
   ])('%s', (_, x, niveau) => {
     expect(niveauDuBilan(bilan(x))).toBe(niveau);
@@ -51,7 +54,7 @@ describe('messageDuBilan', () => {
     expect(encadre!.title).toBe('🟢 Nuit du 27 décembre : tout est passé');
     expect(encadre!.description).toBe('Synchronisation en 1 h 48, de 5 h 04 à 6 h 52. 34 sources synchronisées, 6 inchangées.');
     expect(champ(bilan(), 'Qualité des données')).toBe('228 contrôles réussis sur 228 (5 min)');
-    expect(champ(bilan(), 'Lobbying')).toBe('866 citations ajoutées, 4 retirées · 15 880 au total');
+    expect(champ(bilan(), 'Lobbying')).toBe('866 citations ajoutées, 4 retirées · 15 880 en ligne');
     expect(champ(bilan(), 'Le plus long')).toBe('`assemblee_nationale:interventions` 33 min\nRattachements, statistiques et IA 20 min');
   });
 
@@ -79,6 +82,26 @@ describe('messageDuBilan', () => {
     expect(messageDuBilan(d).embeds[0]!.title).toBe('🟠 Nuit du 27 décembre : résumés IA à vérifier');
     expect(champ(d, 'Résumés IA')).toBe('✅ Votes inversés : 22 (seuil 35)\n❌ Abstentions : 50 (seuil 45)\n❌ Pétitions : 1 (aucun toléré)');
     expect(champ(bilan(), 'Résumés IA')).toBe('Rien à signaler');
+  });
+
+  it('dit ce que Mistral a confirmé ou mis de côté, et ce qui attend', () => {
+    const lobbying: BilanLobbying = {
+      ...LOBBYING,
+      ajoutees: 12,
+      aVerifier: 2,
+      aRelire: 3,
+      aRelireDepuis: new Date('2026-12-24T05:00:00Z'),
+      gardeFou: { publiees: 9, misesDeCote: 1, reportees: 2, detail: [{ organisation: 'FAS', raison: 'le sigle désignerait « Fédération des ascenseurs »' }] },
+    };
+    expect(champ(bilan({ lobbying }), 'Lobbying')).toBe(
+      [
+        '12 citations ajoutées, 4 retirées · 15 880 en ligne',
+        'Mistral : 9 confirmées et publiées, 1 mise de côté, 2 reportées',
+        '• FAS : le sigle désignerait « Fédération des ascenseurs »',
+        '2 en attente de Mistral',
+        '3 à relire, la plus ancienne depuis le 24 décembre',
+      ].join('\n'),
+    );
   });
 
   it('ne laisse sortir aucun secret', () => {
