@@ -12,6 +12,9 @@ const nextConfig = {
         destination: `/sujets/${to}`,
         permanent: true,
       })),
+      // « action » laissait croire à un geste daté : la HATVP publie des fiches
+      // d'activité, par exercice. Les filtres de l'URL sont conservés.
+      { source: '/lobbying/actions', destination: '/lobbying/activites', permanent: true },
       // Les aperçus des résultats des sénatoriales, relus la veille du scrutin
       // puis fondus dans les pages publiques. Déclarés avant la route
       // `[departement]`, qui sinon répondrait 404 à `apercu-resultats`.
