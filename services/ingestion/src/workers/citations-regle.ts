@@ -16,14 +16,14 @@
 // Portée du script qui a donné la livraison du 24/12/2026 (v1) : même résultat sur
 // ses 5 176 phrases de contrôle, sauf celles de `citations-cas-corriges.json`, que la
 // livraison lisait mal (v2) ; ni un nom du dictionnaire ni une phrase à « &amp; » ne sont
-// plus coupés (v3). Toute modification change les citations publiées : incrémenter
+// plus coupés (v3) ; un sigle partagé se lit aussi d'après l'exposé (v4). Toute modification change les citations publiées : incrémenter
 // METHODE_CITATIONS et rejouer ces phrases (`citations-regle.test.ts`).
 // =============================================================================
 
 import { suiteDeMots } from '../utils/passage';
 
 /** Version de la règle, écrite sur chaque citation qu'elle crée ou change. */
-export const METHODE_CITATIONS = 'citations-v3';
+export const METHODE_CITATIONS = 'citations-v4';
 
 export type Relation = 'source' | 'soutenu' | 'demande';
 
@@ -176,6 +176,8 @@ const FORMES: ReadonlyArray<{ forme: Forme; motif: RegExp }> = (
 
 /** « L'amendement n° 2670, travaillé avec X, proposait déjà » : X est la source d'un autre amendement. */
 const AUTRE_AMENDEMENT = motif(r`(?:\b[lL]['’]\s*|\b[uU]n\s+)(?:sous[- ]?)?amendement\s+(?:n(?:°|o\b|\.)\s*|num[ée]ro\s+)?(?:[A-Z]{1,4}[- ]?){0,2}\d`);
+/** « À la différence de l'amendement proposé par X, il est proposé ici… » */
+const COMPARE_A_UN_AUTRE = motif(r`^\W*(?:[àa] la diff[ée]rence|contrairement|[àa] l['’]inverse)\s+(?:de |d['’]|[àa] )(?:l['’]|un\s+)amendement`, 'i');
 const CET_AMENDEMENT = motif(r`\b(?:cet|ce|pr[ée]sent|notre)\s+(?:sous[- ]?)?amendement`, 'i');
 /** « médecins nommés sur proposition de X », « association créée à l'initiative de X » : X n'a pas proposé l'amendement. */
 const NOMME_OU_CREE = motif(
@@ -299,6 +301,24 @@ export interface Lecture {
 const SER = 'syndicat-des-energies-renouvelables-ser';
 const UNAF_FAMILLES = 'unaf';
 const SMA_MUSIQUES = 'sma-musiques-actuelles';
+const MOUVEMENT_ASSOCIATIF = 'mouvement-associatif';
+
+/** L'exposé parle d'une autre organisation de même sigle. `devient` nul : elle n'est pas de celles qu'on cite (régulateur, établissement public). */
+const SIGLES_PARTAGES: ReadonlyArray<{ acteur: string; si: RegExp; sauf: RegExp; devient: string | null }> = [
+  // FAS : la Fédération des ascenseurs.
+  { acteur: 'federation-des-acteurs-de-la-solidarite', si: /ascenseur/i, sauf: /solidarit/i, devient: 'federation-des-ascenseurs' },
+  // AMF : l'Autorité des marchés financiers.
+  {
+    acteur: 'association-des-maires-de-france-amf',
+    si: /march[ée]s financiers|\bADLC\b|\bACPR\b|actifs num[ée]riques|soci[ée]t[ée]s cot[ée]es/i,
+    sauf: /\bmaires\b|intercommunalit/i,
+    devient: null,
+  },
+  // ADLC : l'Autorité de la concurrence, et non les loueurs de véhicules à double commande.
+  { acteur: 'adlc', si: /concurrence/i, sauf: /double[- ]commande/i, devient: null },
+  // CNL : le Centre national du livre, et non la Confédération nationale du logement.
+  { acteur: 'cnl', si: /\blivres?\b|librair/i, sauf: /logement|locatai/i, devient: null },
+];
 const UNAF_APICULTEURS = 'union-nationale-de-l-apiculture-francaise';
 
 /** Début de phrase sur lequel un écart se reconnaît : la fin varie d'un exposé à l'autre. */
@@ -339,6 +359,18 @@ export class Lecteur {
     this.ecarts = new Set(ecarts.map((e) => `${debutDePhrase(e.phrase)}|${e.acteur ?? '*'}`));
   }
 
+  /**
+   * Un sigle partagé par deux organisations, quand c'est le reste de l'exposé qui
+   * dit laquelle. À appliquer après `lire`, qui ne voit que la phrase.
+   */
+  selonLExpose(citations: readonly Citation[], expose: string): Citation[] {
+    return citations.flatMap((c) => {
+      const autre = SIGLES_PARTAGES.find((x) => x.acteur === c.acteurId && x.si.test(expose) && !x.sauf.test(expose));
+      if (!autre) return [c];
+      return autre.devient && this.noms.has(autre.devient) ? [{ ...c, acteurId: autre.devient }] : [];
+    });
+  }
+
   /** Une même phrase revient sur des dizaines d'amendements : elle n'est lue qu'une fois. */
   lire(phrase: string): Lecture {
     let lecture = this.lues.get(phrase);
@@ -355,7 +387,7 @@ export class Lecteur {
       const suite = m?.groups?.m;
       if (!m || !suite) continue;
       const avant = p.slice(0, p.length - suite.length);
-      if (AUTRE_AMENDEMENT.test(avant) && !CET_AMENDEMENT.test(avant)) continue;
+      if (COMPARE_A_UN_AUTRE.test(p) || (AUTRE_AMENDEMENT.test(avant) && !CET_AMENDEMENT.test(avant))) continue;
       const amorce = avant.slice(m.index);
       if (forme === 'initiative' && NOMME_OU_CREE.test(amorce)) continue;
       // La ponctuation d'une parenthèse ne finit pas le nom.
@@ -398,6 +430,8 @@ export class Lecteur {
     if (phrase.includes('SER') && /groupe|CRCE|GEST|s[ée]nat/i.test(phrase)) trouves.delete(SER);
     // SMA : aussi le Service militaire adapté, outre-mer.
     if (/LADOM|militaire/i.test(phrase)) trouves.delete(SMA_MUSIQUES);
+    // « AVECsanté, mouvement associatif national » : un nom commun.
+    if (/mouvement (?:national associatif|associatif national)/i.test(phrase)) trouves.delete(MOUVEMENT_ASSOCIATIF);
     // UNAF : les familles, ou les apiculteurs.
     const unaf = trouves.get(UNAF_FAMILLES);
     if (unaf && /apicult/i.test(phrase)) {
