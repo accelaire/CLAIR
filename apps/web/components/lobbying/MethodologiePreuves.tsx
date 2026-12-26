@@ -50,9 +50,9 @@ export async function MethodologiePreuves() {
             elle est nommée telle quelle, sans lien, sauf si elle a sa propre inscription à la HATVP.
           </Point>
           <Point titre="Fiabilité">
-            en décembre 2026, une IA a relu 150 citations tirées au hasard dans la première liste, qui en comptait 14 553, en sachant ce qu&apos;elle vérifiait. Elle les a
-            toutes jugées justes, ce qui laisse penser à moins de 2,5 % d&apos;erreurs dans cette liste. Une vérification suivante en a pourtant corrigé 77. Depuis, la règle a
-            changé et des noms ont été ajoutés : ce test n&apos;a pas encore été refait sur la liste actuelle.
+            le 26 décembre 2026, deux IA ont relu, chacune de son côté, 250 citations tirées au hasard, surtout parmi les plus récentes, et mêlées à 30 pièges. Deux étaient
+            fausses. CLAIR a ensuite cherché les erreurs du même genre dans toute la liste : 46 sur 15 880, corrigées depuis. Le plus souvent, un même sigle désignait deux
+            organisations. Il peut en rester : aucun humain n&apos;a relu toute la liste.
           </Point>
           <Point titre="Ce qui manque">
             CLAIR ne reconnaît pas toutes les formulations et ne sait pas combien lui échappent. Un amendement sans citation affichée peut très bien en contenir une.
