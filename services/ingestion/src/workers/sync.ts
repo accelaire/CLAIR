@@ -5267,20 +5267,9 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
         tokensIn: iaParlPerimees.totalTokensIn, tokensOut: iaParlPerimees.totalTokensOut,
       }, 'Parlementaires IA : fiches périmées régénérées');
 
-      // 3) Rotation : ce que nos données ignorent (un ancien député devenu maire n'est
-      // connu que de Wikidata) ne périme aucune empreinte. On régénère donc chaque jour un
-      // échantillon aléatoire, élus en exercice et anciens qui ont une fiche, parmi les
-      // fiches non rafraîchies depuis 25 jours.
-      // Sources gratuites (Wikipedia + Wikidata, sans quota) : le seul coût est Mistral.
-      const iaParlRefresh = await enrichParlementairesIA({
-        concurrency: 2,
-        randomSample: 25,
-        skipRecentDays: 25,
-      });
-      logger.info({
-        enriched: iaParlRefresh.enriched, errors: iaParlRefresh.errors,
-        tokensIn: iaParlRefresh.totalTokensIn, tokensOut: iaParlRefresh.totalTokensOut,
-      }, 'Parlementaires IA rotation refresh completed');
+      // Pas de rotation au hasard (suspendue le 2026-12-28) : à la relecture, une
+      // fiche réécrite sur deux environ était à reprendre. `enrich-ia --parlementaires
+      // --random N` la fait encore à la main.
     } catch (error) {
       logger.error({ error: errorMessage(error) }, 'IA enrichment failed (non-blocking)');
     }
