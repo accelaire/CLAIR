@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { communesInconnues, conseillerDateDuMandatEnCours, defautsBio, signatureEditoriale, type SignatureEditorialeInput } from './bio-parlementaire';
+import { communesInconnues, conseillerDateDuMandatEnCours, defautsBio, groupeDate, signatureEditoriale, type SignatureEditorialeInput } from './bio-parlementaire';
 
 // =============================================================================
 // Défauts refusés avant publication
@@ -315,6 +315,7 @@ describe('defautsBio — santé et sanctions détournées', () => {
     "Elle siège à l’Assemblée depuis près d’une décennie.",
     'Elle a pris part aux scrutins, bien que son taux de présence reste modéré.',
     'Il se distingue par une présence assidue aux scrutins.',
+    "Elle s'engage dans un parti aux positions anti-immigration.",
   ])('refuse « %s »', t => expect(defautsBio(t, ctx)).toHaveLength(1));
   it.each([
     'Il a porté une proposition de loi sur la maladie de Charcot.',
@@ -325,6 +326,7 @@ describe('defautsBio — santé et sanctions détournées', () => {
     'Il a interpellé le Gouvernement sur les déserts médicaux.',
     'Elle a porté une mission sur la définition légale du viol et les violences faites aux femmes.',
     'Il vote le plus souvent avec son groupe.',
+    'Il défend le droit de vote à 16 ans et la retraite à 60 ans.',
   ])('accepte « %s »', t => expect(defautsBio(t, ctx)).toEqual([]));
 });
 
@@ -339,6 +341,24 @@ describe('conseillerDateDuMandatEnCours', () => {
     'Il est conseiller municipal de Vitrolles et sénateur depuis 2026.',
     'Conseiller régional à partir de 2016.',
   ])('accepte « %s »', t => expect(conseillerDateDuMandatEnCours(t, mandats)).toEqual([]));
+});
+
+describe('groupeDate', () => {
+  it.each([
+    'Depuis 2023, il est membre du groupe RDSE au Sénat.',
+    'Elle siège au sein du groupe Union Centriste depuis octobre 2020.',
+    "Il a rejoint le groupe Les Indépendants, avant d'intégrer le RDSE en 2023.",
+  ])('refuse « %s »', t => expect(groupeDate(t, 'Il est réélu sénateur en 2023.', 'RDSE')).toHaveLength(1));
+  it.each([
+    'Depuis 2017, il est sénateur du Nord et siège au groupe RDSE.',
+    'Il est membre du groupe RDSE et sénateur depuis 2017.',
+    "Elle est membre du groupe d'amitié France-Brésil depuis 2023.",
+    'Il préside le groupe GDR depuis 2025.',
+  ])('accepte « %s »', t => expect(groupeDate(t, '', 'RDSE')).toEqual([]));
+
+  it('accepte une date que la source donne', () => {
+    expect(groupeDate('Il rejoint le groupe LFI-NFP en 2024.', 'En mars 2024, il quitte son parti pour le groupe LFI-NFP.', 'LFI-NFP')).toEqual([]);
+  });
 });
 
 describe('communesInconnues', () => {

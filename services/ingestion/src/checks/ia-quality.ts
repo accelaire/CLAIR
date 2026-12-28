@@ -968,7 +968,7 @@ export async function runIAQualityChecks(prisma: PrismaClient): Promise<IAQualit
     where: { resumeIA: { not: null } },
     select: {
       id: true, slug: true, actif: true, chambre: true, groupeId: true,
-      mandatsParlementaires: { select: { chambre: true, legislature: true, mandature: true, dateDebut: true, dateFin: true } },
+      mandatsParlementaires: { select: { chambre: true, legislature: true, mandature: true, dateDebut: true, dateFin: true, circonscriptionId: true } },
       resumeIA: true, parcoursIA: true, positionsClesIA: true, faitsNotablesIA: true,
     },
     orderBy: { slug: 'asc' },

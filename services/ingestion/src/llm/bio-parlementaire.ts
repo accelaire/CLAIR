@@ -123,9 +123,10 @@ const NOMBRE_D_ANS = `(?:\\d+|${NOMBRES_EN_LETTRES})[\\s\\u00a0-]+ans(?![\\p{L}]
 
 // Âge : faux une fois sur deux à l'écriture (soustraction ratée), faux de toute
 // façon un an plus tard. « à 32 ans », « À seulement 22 ans », « âgé de 81 ans »,
-// « Antoine Armand est un homme politique français de 33 ans ».
+// « Antoine Armand est un homme politique français de 33 ans ». Mais pas « l'abaissement
+// du droit de vote à 16 ans » (Louis Boyard) ni « la retraite à 60 ans ».
 const AGE = new RegExp(
-  `(?<![\\p{L}])à\\s+(?:seulement\\s+|peine\\s+|tout\\s+juste\\s+)?${NOMBRE_D_ANS}`
+  `(?<!(?:vote|majorité|retraite|départ)\\s+)(?<![\\p{L}])à\\s+(?:seulement\\s+|peine\\s+|tout\\s+juste\\s+)?${NOMBRE_D_ANS}`
     + `|(?<![\\p{L}])âgée?s?\\s+de(?![\\p{L}])`
     + `|(?<![\\p{L}])(?:est|était)\\s+(?:un|une)\\s+[^.]{0,80}?(?<![\\p{L}])de\\s+${NOMBRE_D_ANS}`,
   'iu',
@@ -241,6 +242,7 @@ const SUJET_ECARTE = new RegExp(
     // « Des missions d'observation électorale, bien que ces engagements aient suscité des
     // débats » (Julie Lechanteux) : la polémique, sans la dire.
     + '|suscit(?:é|ée|és|ées|ant|e|ent) (?:des|de nombreux|de vifs|de nombreuses|de vives) (?:débats|critiques|réactions)'
+    + '|anti-immigration|(?<!parti )populistes?(?![\\p{L}])|xénophob'
     // Sanction pour ses propres frais, devenue « a participé aux débats sur la gestion
     // des frais de mandat » (Christine Engrand, 2026-12-26).
     + '|frais\\s+de\\s+mandat(?![\\p{L}]))',
@@ -304,6 +306,31 @@ export function conseillerDateDuMandatEnCours(texte: string, mandatsLocaux: { ro
   const annees = new Set(mandatsLocaux.map(m => m.dateDebut?.getUTCFullYear()));
   const m = [...texte.matchAll(CONSEILLER_DEPUIS)].find(x => /même/iu.test(x[1] ?? '') || annees.has(Number(x[1] ?? x[2])));
   return m ? [`mandat local daté de sa dernière élection, qui peut être une réélection ; écris « est conseiller… » sans date, ou « élu(e) en … », et non « depuis … » : « …${m[0].replace(/\s+/g, ' ')}… »`] : [];
+}
+
+const GROUPE_DEPUIS = new RegExp(
+  "(?<![\\p{L}])depuis\\s+(?:\\p{L}+\\s+)?\\d{4},?\\s+(?:il|elle)\\s+(?:est\\s+(?:\\p{L}+\\s+)?membre\\s+du|siège\\s+(?:au(?:\\s+sein\\s+du)?|dans\\s+le))\\s+groupe(?![\\p{L}])(?!\\s+(?:d['’]|de\\s+travail))[^.;,]{0,40}"
+    + "|(?<![\\p{L}])(?:membre\\s+du|siège\\s+(?:au(?:\\s+sein\\s+du)?|dans\\s+le))\\s+groupe(?![\\p{L}])(?!\\s+(?:d['’]|de\\s+travail))(?:(?!déput|sénat(?:eur|rice)|présid|élue?(?![\\p{L}]))[^.;,]){0,90}?(?<![\\p{L}])depuis\\s+(?:\\p{L}+\\s+)?\\d{4}",
+  'iu',
+);
+
+/**
+ * « Avant d'intégrer le RDSE en 2023 », « membre du groupe RDSE depuis 2023 » pour une
+ * entrée en octobre 2026 (Dany Wattebled, daté par le Sénat) : nos mandats ne portent
+ * qu'un groupe, sans sa date. Acceptée si une phrase des sources la donne.
+ */
+export function groupeDate(texte: string, sources: string, groupe: string | null | undefined): string[] {
+  const sigle = groupe ? `|${groupe.replace(/[^\p{L}\d]/gu, '.')}` : '';
+  const entree = new RegExp(`(?<![\\p{L}])(?:rejoi|intègr|intégr)\\p{L}*\\s+(?:le\\s+|au\\s+)?(?:groupe${sigle})(?![\\p{L}])(?!\\s+(?:d['’]|de\\s+travail))[^.;]{0,80}?(?<![\\p{L}])en\\s+(?:\\p{L}+\\s+)?\\d{4}`, 'iu');
+  const phrases = sources.split(/(?<=[.!?])\s+|\n+/u).filter(p => /groupe/iu.test(p) || (!!groupe && p.includes(groupe)));
+  for (const motif of [GROUPE_DEPUIS, entree]) {
+    const m = motif.exec(texte);
+    const annee = m && /\d{4}/.exec(m[0])?.[0];
+    if (annee && !phrases.some(p => p.includes(annee))) {
+      return [`date d'entrée dans le groupe que les sources ne donnent pas ; écris le groupe sans date : « …${extrait(texte, motif)}… »`];
+    }
+  }
+  return [];
 }
 
 export interface DefautsBioContexte {

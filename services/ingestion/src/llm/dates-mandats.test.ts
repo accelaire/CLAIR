@@ -68,6 +68,11 @@ describe('defautsDatesMandats — mandat renouvelé et élections passées', () 
     'Depuis 2017, elle est députée du Rhône.',
   ])('accepte « %s »', t => expect(defautsDatesMandats(t, deputee)).toEqual([]));
 
+  it('accepte la date d’une élection dans une autre circonscription', () => {
+    const ailleurs = ctx({ mandatsParlementaires: [{ ...an(16, '2022-07-23', '2024-06-09'), circonscriptionId: 'paris' }, { ...an(17, '2024-07-08', null), circonscriptionId: 'etranger' }] });
+    expect(defautsDatesMandats("Elle est députée de la 8e circonscription des Français de l'étranger depuis 2024.", ailleurs)).toEqual([]);
+  });
+
   it('accepte le retour après une interruption', () => {
     const revenue = ctx({ mandatsParlementaires: [an(14, '2012-06-20', '2017-06-20'), an(17, '2024-07-08', null)] });
     expect(defautsDatesMandats('Depuis 2024, elle est députée du Rhône.', revenue)).toEqual([]);

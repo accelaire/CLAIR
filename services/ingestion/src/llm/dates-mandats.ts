@@ -15,6 +15,7 @@ export interface MandatDate {
   mandature: number | null;
   dateDebut: Date;
   dateFin: Date | null;
+  circonscriptionId?: string | null;
 }
 
 export interface DatesMandatsContexte {
@@ -94,13 +95,18 @@ export function anneesDeReprise(mandatsParlementaires: MandatDate[], chambre: st
     .filter(a => !generales.has(a));
 }
 
-/** Année où a commencé la suite de mandats sans trou qui contient celui de l'année donnée. */
+/**
+ * Année où a commencé la suite de mandats sans trou, dans la même circonscription, qui
+ * contient celui de l'année donnée : Caroline Yadan, suppléante à Paris en 2022, est bien
+ * députée des Français de l'étranger depuis 2024.
+ */
 function debutDeSuite(ctx: DatesMandatsContexte, chambre: Chambre, a: number): number {
   const mandats = ctx.mandatsParlementaires.filter(m => m.chambre === chambre)
     .sort((x, y) => x.dateDebut.getTime() - y.dateDebut.getTime());
   let i = mandats.findIndex(m => annee(m.dateDebut) === a);
   if (i < 0) return a;
-  while (i > 0 && mandats[i - 1]!.dateFin && mandats[i]!.dateDebut.getTime() - mandats[i - 1]!.dateFin!.getTime() <= ECART_MAX) i--;
+  const meme = (x: MandatDate, y: MandatDate) => !x.circonscriptionId || !y.circonscriptionId || x.circonscriptionId === y.circonscriptionId;
+  while (i > 0 && meme(mandats[i - 1]!, mandats[i]!) && mandats[i - 1]!.dateFin && mandats[i]!.dateDebut.getTime() - mandats[i - 1]!.dateFin!.getTime() <= ECART_MAX) i--;
   return annee(mandats[i]!.dateDebut);
 }
 
@@ -244,7 +250,7 @@ export function defautsDatesMandats(texte: string, ctx: DatesMandatsContexte): s
 
   const candidature = phrases.find(p => SCRUTIN_PASSE.test(p) && CANDIDATURE_AU_PRESENT.test(p));
   if (candidature) {
-    defauts.push(`candidature au présent à une élection déjà tenue ; écris au passé (« a conduit une liste »), ou retire-la : « …${candidature.trim().slice(0, 160)}… »`);
+    defauts.push(`candidature au présent à une élection déjà tenue ; écris au passé (« a été candidate en 2026 »), ou retire-la : « …${candidature.trim().slice(0, 160)}… »`);
   }
 
   const sansInterruption = phrases.find(p =>

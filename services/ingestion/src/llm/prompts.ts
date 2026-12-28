@@ -1033,7 +1033,10 @@ export function buildParlementaireResumePrompt(data: ParlementairePromptData): s
       parts.push("Année de début non fournie : n'en écris une que si une autre source la donne. Consacre-lui une phrase à part de son élection.");
     }
     if (!enCours && data.actif && data.fonctionsCommission?.length) {
-      parts.push("Toutes ces fonctions sont terminées, même si une autre source écrit « préside depuis » : dans chaque partie, résumé compris, écris « a présidé » ou « a été vice-président », avec les deux années.");
+      // « a présidé la commission des lois », recopié six fois de cette consigne pour un
+      // vice-président (Dany Wattebled, 2026-12-28).
+      const seulementVice = !data.fonctionsCommission.some(f => /^présidente?(?![\p{L}-])/iu.test(f.libelle));
+      parts.push(`Toutes ces fonctions sont terminées, même si une autre source écrit « préside depuis » : dans chaque partie, résumé compris, écris ${seulementVice ? '« a été vice-président » (jamais « a présidé »)' : '« a présidé » ou « a été vice-président »'}, avec les deux années.`);
     }
     if (fonctionsWeb) {
       parts.push("Ni présidente ni vice-présidente d'une commission permanente aujourd'hui : la fonction que donne une autre source s'écrit au passé, avec son année (« a été élu vice-président en 2024 »).");
@@ -1093,7 +1096,7 @@ export function buildParlementaireResumePrompt(data: ParlementairePromptData): s
       + "N'écris ni « a été conseiller », ni une année de fin, ni « jusqu'en », ni « depuis » cette année : ce peut être une réélection.");
   }
   if (ELECTIONS_LOCALES_PASSEES.test(web)) {
-    parts.push("Les élections municipales de mars 2026 et sénatoriales de septembre 2026 ont eu lieu. Une candidature à l'une d'elles s'écrit au passé (« a conduit une liste aux municipales de 2026 »), jamais au présent ni comme un projet.");
+    parts.push("Les élections municipales de mars 2026 et sénatoriales de septembre 2026 ont eu lieu. Une candidature à l'une d'elles s'écrit au passé (« a été candidate aux municipales de 2026 »), jamais au présent ni comme un projet. N'écris « a conduit une liste » que si l'article dit tête de liste.");
   }
 
   // Mandats et fonctions

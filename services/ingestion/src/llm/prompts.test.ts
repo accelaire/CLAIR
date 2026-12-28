@@ -522,6 +522,12 @@ describe('buildParlementaireResumePrompt — ancien parlementaire', () => {
       ...over,
     });
 
+  it('ne propose pas « a présidé » pour une seule vice-présidence', () => {
+    const avec = (libelle: string) => parl({ chambre: 'senat', actif: true, fonctionsCommission: [{ libelle, anneeDebut: 2023, anneeFin: 2026 }] });
+    expect(avec('Vice-Président — Commission des lois (Sénat)')).toContain('(jamais « a présidé »)');
+    expect(avec('Président — Commission des lois (Sénat)')).toContain('« a présidé » ou « a été vice-président »');
+  });
+
   it('donne les mandats de conseiller en cours, à écrire en faits datés, et les élections de 2026 passées', () => {
     const prompt = parl({
       actif: true,
@@ -529,7 +535,7 @@ describe('buildParlementaireResumePrompt — ancien parlementaire', () => {
       wikipediaBio: 'Elle prépare sa candidature aux élections municipales de 2026 à Lyon.',
     });
     expect(prompt).toContain('Conseillère municipale de Lyon : élection ou réélection en 2026');
-    expect(prompt).toContain("s'écrit au passé (« a conduit une liste aux municipales de 2026 »)");
+    expect(prompt).toContain("s'écrit au passé (« a été candidate aux municipales de 2026 »)");
     expect(parl()).not.toContain('municipales de mars 2026');
   });
 

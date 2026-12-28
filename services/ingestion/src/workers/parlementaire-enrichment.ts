@@ -12,7 +12,7 @@ import {
   buildParlementaireResumePrompt,
   type ParlementairePromptData,
 } from '../llm/prompts.js';
-import { communesInconnues, conseillerDateDuMandatEnCours, defautsBio, signatureEditoriale } from '../llm/bio-parlementaire.js';
+import { communesInconnues, conseillerDateDuMandatEnCours, defautsBio, groupeDate, signatureEditoriale } from '../llm/bio-parlementaire.js';
 import { anneesDeReprise, auRenouvellement, mandatsContinus } from '../llm/dates-mandats.js';
 import { estPresidence, presidencesEnCours, regrouperFonctions } from '../llm/presidences-commission.js';
 import { chargerFonctionsCommission } from './fonctions-commission.js';
@@ -302,7 +302,7 @@ export async function enrichParlementairesIA(
         // et devinait la carrière (« ne se représente pas en 2024 » pour un
         // député réélu en 2024).
         mandatsParlementaires: {
-          select: { chambre: true, legislature: true, mandature: true, dateDebut: true, dateFin: true },
+          select: { chambre: true, legislature: true, mandature: true, dateDebut: true, dateFin: true, circonscriptionId: true },
           orderBy: [{ dateDebut: 'asc' }, { id: 'asc' }],
         },
       },
@@ -427,7 +427,9 @@ export async function enrichParlementairesIA(
             // permanente ») : le modèle le prenait à Wikipédia. Elles sont plus haut.
             // La Conférence des présidents non plus : « Présidents des groupes politiques » y
             // devenait « préside les groupes politiques » (Mathilde Panot).
-            mandats: mandats.filter(m => !estFonctionGouvernementale(m) && !['COMPER', 'CONFPT'].includes(m.typeOrgane)).map(m => ({
+            // Ni les organes dont on n'a pas le nom : « membre titulaire d'un organisme
+            // extra-parlementaire » et « siège dans une commission autre » n'apprennent rien.
+            mandats: mandats.filter(m => !estFonctionGouvernementale(m) && !['COMPER', 'CONFPT', 'ORGEXTPARL', 'COMNL'].includes(m.typeOrgane)).map(m => ({
               typeOrgane: m.typeOrgane,
               institution: m.institution,
               qualite: m.qualite,
@@ -494,7 +496,8 @@ export async function enrichParlementairesIA(
           };
           const defautsDe = (f: ReturnType<typeof decouperFiche>) =>
             [...defautsBio(texteDeLaFiche(f), ctxDefauts), ...communesInconnues(texteDeLaFiche(f), userPrompt),
-              ...conseillerDateDuMandatEnCours(texteDeLaFiche(f), mandatsLocaux.get(parl.id) ?? [])];
+              ...conseillerDateDuMandatEnCours(texteDeLaFiche(f), mandatsLocaux.get(parl.id) ?? []),
+              ...groupeDate(texteDeLaFiche(f), wikiBio?.extract ?? '', parl.groupe?.nom)];
           let fiche = decouperFiche(await mistral.complete(
             SYSTEM_PROMPT_PARLEMENTAIRE,
             userPrompt,
