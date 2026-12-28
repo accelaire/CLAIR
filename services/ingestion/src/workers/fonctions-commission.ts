@@ -5,7 +5,7 @@
 import type { PrismaClient } from '@prisma/client';
 import {
   commissionHabituelle, domaines, estPresidence, regrouperFonctions,
-  type Appartenance, type Chambre, type FonctionCommission, type FonctionsCommissionContexte,
+  type Appartenance, type Chambre, type FonctionCommission, type FonctionsCommissionContexte, type SiegeEnCommission,
 } from '../llm/presidences-commission.js';
 
 const UN_AN = 365 * 86_400_000;
@@ -49,12 +49,14 @@ export async function chargerFonctionsCommission(
               { qualite: { contains: 'président', mode: 'insensitive' } },
               { qualite: { startsWith: 'rapporteur général', mode: 'insensitive' } },
               { qualite: { startsWith: 'rapporteure générale', mode: 'insensitive' } },
-              // Où la personne siège, ces douze derniers mois.
+              // Où la personne siège, et depuis quand au Sénat, qui publie tout.
+              { typeOrgane: 'COMMISSION', parlementaire: { actif: true } },
               { dateFin: null },
               { dateFin: { gte: new Date(aujourdHui.getTime() - UN_AN) } },
             ],
           },
           { typeOrgane: 'CONFPT', qualite: { contains: 'commission', mode: 'insensitive' } },
+          { typeOrgane: 'CONFPT', qualite: { startsWith: 'vice-présidents de l', mode: 'insensitive' }, dateFin: null },
         ],
       },
       select: {
@@ -83,7 +85,9 @@ export async function chargerFonctionsCommission(
 
   const parFiche = new Map<string, FonctionCommission[]>();
   const sieges = new Map<string, Appartenance[]>();
-  const siegeA = new Map<string, { chambre: Chambre; commission: string }[]>();
+  const siegeA = new Map<string, SiegeEnCommission[]>();
+  const entrees = new Map<string, Appartenance[]>();
+  const vicePresidentsAssemblee = new Set<string>();
   const conference = new Map<string, { dateDebut: Date; dateFin: Date | null }[]>();
   const presideesAujourdHui: { chambre: Chambre; commission: string }[] = [];
   const vicePresideesAujourdHui: { chambre: Chambre; commission: string }[] = [];
@@ -91,6 +95,7 @@ export async function chargerFonctionsCommission(
 
   for (const l of lignes) {
     if (l.typeOrgane === 'CONFPT') {
+      if (/^vice-présidents de l/i.test(l.qualite ?? '')) vicePresidentsAssemblee.add(l.parlementaireId);
       if (/^président/i.test(l.qualite ?? '')) ajouter(conference, l.parlementaireId, { dateDebut: l.dateDebut, dateFin: l.dateFin });
       continue;
     }
@@ -98,6 +103,7 @@ export async function chargerFonctionsCommission(
     if (!l.qualite || !/^commission/i.test(commission) || domaines(commission).length === 0) continue;
     const chambre: Chambre = l.typeOrgane === 'COMMISSION' ? 'senat' : 'assemblee';
     if (l.parlementaire.actif && l.parlementaire.chambre === chambre) {
+      ajouter(entrees, l.parlementaireId, { commission, dateDebut: l.dateDebut, dateFin: l.dateFin });
       if (!l.dateFin) ajouter(siegeA, l.parlementaireId, { chambre, commission });
       if (l.typeOrgane === 'COMPER') ajouter(sieges, l.parlementaireId, { commission, dateDebut: l.dateDebut, dateFin: l.dateFin });
     }
@@ -121,6 +127,18 @@ export async function chargerFonctionsCommission(
     }));
     return succede ? mienne.dateDebut.getUTCFullYear() : null;
   };
+  // Au Sénat, début de la suite sans trou jusqu'à aujourd'hui ; à l'Assemblée, qui coupe ses
+  // lignes à chaque renouvellement et à chaque remplacement, la plus ancienne connue.
+  const depuis = (id: string, { chambre, commission }: SiegeEnCommission) => {
+    const lignesTriees = (entrees.get(id) ?? []).filter(a => a.commission === commission)
+      .sort((a, b) => b.dateDebut.getTime() - a.dateDebut.getTime());
+    let debut = lignesTriees[0]?.dateDebut;
+    for (const a of lignesTriees) {
+      if (chambre === 'senat' && a.dateFin && debut!.getTime() - a.dateFin.getTime() > SUCCESSION) break;
+      debut = a.dateDebut;
+    }
+    return debut?.getUTCFullYear();
+  };
   const habituelle = (id: string) => commissionHabituelle(sieges.get(id) ?? [], aujourdHui);
 
   return {
@@ -139,10 +157,11 @@ export async function chargerFonctionsCommission(
         fonctions,
         presideesAujourdHui,
         vicePresideesAujourdHui,
-        siegeA: [
+        siegeA: ([
           ...(siegeA.get(id) ?? []),
           ...(commission && !siegeA.get(id)?.some(s => s.commission === commission) ? [{ chambre: 'assemblee' as const, commission }] : []),
-        ],
+        ] satisfies SiegeEnCommission[]).map(s => ({ ...s, depuis: depuis(id, s) })),
+        ...(vicePresidentsAssemblee.size > 0 ? { vicePresideAssemblee: vicePresidentsAssemblee.has(id) } : {}),
         presideAuPlusTardDepuis: debuts.length > 0 ? Math.min(...debuts) : null,
         presideDepuis: presideDepuis(id),
         groupePresideParUnAutre: groupeId !== null && groupesPresides.has(groupeId) && !idsPresidents.has(id),

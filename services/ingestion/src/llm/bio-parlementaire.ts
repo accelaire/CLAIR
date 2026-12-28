@@ -176,7 +176,7 @@ function siegeDans(chambre: 'assemblee' | 'senat'): RegExp {
 const CHIFFRE_ACTIVITE = new RegExp(
   // Sauf un score électoral (« 1,67 % des suffrages »), qui ne périme pas :
   // faux positif sur la fiche de Jean-Louis Roumegas le 2026-10-11.
-  '\\d[\\d\\s\\u00a0.,]*\\s?%(?!\\s*des\\s+(?:suffrages|voix|exprimés|votants|inscrits))'
+  '\\d[\\d\\s\\u00a0.,]*\\s?%(?!\\s*(?:des\\s+(?:suffrages|voix|exprimés|votants|inscrits)|aux\\s+(?:élections\\s+)?(?:régionales|départementales|municipales|législatives|européennes|sénatoriales|cantonales)))'
     + '|\\b\\d[\\d\\s\\u00a0]*\\s+(?:amendements?|votes?|scrutins?|interventions?|questions?|prises?\\s+de\\s+parole)\\b'
     + '|\\bdont\\s+\\d+\\s+(?:ont\\s+été\\s+)?adoptés?\\b',
   'iu',

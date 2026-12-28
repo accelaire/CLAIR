@@ -38,6 +38,19 @@ describe('chargerFonctionsCommission', () => {
     expect(c.parFiche.size).toBe(0);
   });
 
+  it('date l’entrée en commission au Sénat, sans compter un passage plus ancien', async () => {
+    const senat = (q: string, d: string, fin: string | null) => ligne('maurey', q, ETRANGERES, d, fin, 'COMMISSION', 'senat');
+    const c = await charger([senat('Membre', '2008-10-01', '2012-10-01'), senat('Membre', '2020-10-06', '2023-10-01'), senat('Secrétaire', '2023-10-04', null)]);
+    expect(c.contexte({ id: 'maurey', groupeId: null }).siegeA?.map(s => s.depuis)).toEqual([2020]);
+  });
+
+  it('connaît les vice-présidents de l’Assemblée en cours', async () => {
+    const c = await charger([ligne('chenu', "Vice-Présidents de l'Assemblée nationale", null, '2025-10-01', null, 'CONFPT')]);
+    expect(c.contexte({ id: 'chenu', groupeId: null }).vicePresideAssemblee).toBe(true);
+    expect(c.contexte({ id: 'iordanoff', groupeId: null }).vicePresideAssemblee).toBe(false);
+    expect((await charger([])).contexte({ id: 'iordanoff', groupeId: null }).vicePresideAssemblee).toBeUndefined();
+  });
+
   it('dit si une autre personne préside le groupe', async () => {
     const c = await charger([], [{ id: 'attal', groupeId: 'epr' }]);
     expect(c.contexte({ id: 'becht', groupeId: 'epr' }).groupePresideParUnAutre).toBe(true);

@@ -59,6 +59,7 @@ describe("defautsBio — chiffres d'activité", () => {
 
   it.each([
     'Candidat aux municipales à Montpellier, il recueille 1,67 % des suffrages.',
+    'Elle obtient 5,14 % des voix aux régionales et 17,32 % aux départementales.',
     'Elle est élue avec 52 % des voix au second tour.',
   ])('accepte un score électoral « %s »', (phrase) => {
     expect(defautsBio(phrase, deputeEnExercice)).toEqual([]);

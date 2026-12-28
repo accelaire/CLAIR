@@ -871,6 +871,8 @@ export interface ParlementairePromptData {
   commissionHabituelle?: string | null;
   /** Préside aujourd'hui son groupe politique. */
   presideGroupe?: boolean;
+  /** Vice-présidence de l'Assemblée en cours. */
+  vicePresideAssemblee?: boolean;
   /** Vrai si nos tables portent toutes ses présidences de commission (Sénat seulement). */
   presidencesCompletes?: boolean;
 
@@ -986,7 +988,7 @@ export function buildParlementaireResumePrompt(data: ParlementairePromptData): s
         ? `${m.anneeFin}`
         : data.actif ? 'en cours' : 'terminé (année non publiée)';
       parts.push(`${periode} : ${m.anneeDebut} → ${fin}${m.reprise ? ' (siège retrouvé en cours de mandature : ce n\'est pas une réélection)'
-        : m.entreeEnCours ? ` (entrée en cours de mandature, par remplacement ou élection partielle : aucun renouvellement général cette année-là)` : ''}`);
+        : m.entreeEnCours ? ` (entrée en cours de mandature, par remplacement ou élection partielle, pas à une élection générale : écris « devient ${m.chambre === 'senat' ? 'sénateur' : 'député'} » ou « entre au Parlement », pas « élu »)` : ''}`);
     }
     if (data.mandatsParlementaires.length > 1) {
       parts.push("Si tu énumères ses réélections, va jusqu'à la dernière de cette liste.");
@@ -1041,6 +1043,12 @@ export function buildParlementaireResumePrompt(data: ParlementairePromptData): s
     parts.push(`Préside aujourd'hui son groupe politique ${data.chambre === 'senat' ? 'au Sénat' : "à l'Assemblée nationale"}.`);
   } else if (data.actif && /présid[^.]{0,40}groupe/iu.test(web)) {
     parts.push("Ne préside pas de groupe politique au Parlement aujourd'hui : la présidence de groupe que donne une autre source s'écrit au passé, avec ses années.");
+  }
+
+  if (depute && data.vicePresideAssemblee) {
+    parts.push("Vice-présidente ou vice-président de l'Assemblée nationale aujourd'hui.");
+  } else if (depute && data.vicePresideAssemblee === false && /vice-présid[^.]{0,20}Assemblée/iu.test(web)) {
+    parts.push("N'est plus à la vice-présidence de l'Assemblée nationale : écris-la au passé, avec ses deux années.");
   }
 
   // Fonctions au gouvernement et présidences : datées par nos tables. Une

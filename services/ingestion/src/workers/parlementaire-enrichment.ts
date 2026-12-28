@@ -379,7 +379,7 @@ export async function enrichParlementairesIA(
 
           // Build prompt data
           const circoStr = parl.circonscription
-            ? `${parl.circonscription.nom || parl.circonscription.departement} (${parl.circonscription.numero})`
+            ? libelleCirconscription(parl.circonscription)
             : null;
 
           const promptData: ParlementairePromptData = {
@@ -407,7 +407,7 @@ export async function enrichParlementairesIA(
               anneeDebut: m.dateDebut.getUTCFullYear(),
               anneeFin: m.dateFin?.getUTCFullYear() ?? null,
               reprise: anneesDeReprise(parl.mandatsParlementaires, m.chambre).includes(m.dateDebut.getUTCFullYear()),
-              entreeEnCours: m.chambre === 'senat' && !auRenouvellement(m),
+              entreeEnCours: !auRenouvellement(m),
             })),
             fonctionsCommission: regrouperFonctions(commissions.parFiche.get(parl.id) ?? []).map(f => ({
               libelle: `${f.qualite} — ${f.commission} (${f.chambre === 'senat' ? 'Sénat' : 'Assemblée nationale'})`,
@@ -419,12 +419,15 @@ export async function enrichParlementairesIA(
             })),
             commissionHabituelle: commissions.habituelle(parl.id),
             presideGroupe: commissions.presideGroupe(parl.id),
+            vicePresideAssemblee: commissions.contexte(parl).vicePresideAssemblee,
             presidencesCompletes: parl.mandatsParlementaires.length > 0 && parl.mandatsParlementaires.every(m => m.chambre === 'senat'),
             // Les fonctions gouvernementales du `source_data` sont génériques ou
             // fausses : le prompt reçoit à la place `fonctionsHorsChambre`.
             // Les commissions permanentes de l'Assemblée n'y ont pas de nom (« Commission
             // permanente ») : le modèle le prenait à Wikipédia. Elles sont plus haut.
-            mandats: mandats.filter(m => !estFonctionGouvernementale(m) && m.typeOrgane !== 'COMPER').map(m => ({
+            // La Conférence des présidents non plus : « Présidents des groupes politiques » y
+            // devenait « préside les groupes politiques » (Mathilde Panot).
+            mandats: mandats.filter(m => !estFonctionGouvernementale(m) && !['COMPER', 'CONFPT'].includes(m.typeOrgane)).map(m => ({
               typeOrgane: m.typeOrgane,
               institution: m.institution,
               qualite: m.qualite,
@@ -692,6 +695,12 @@ function texteDeLaFiche(f: FicheGeneree): string {
 
 /** Nombre total d'appels au modèle pour une fiche, premier compris. */
 const ESSAIS_MAX = 3;
+
+/** « 33 - Circonscription 1 (1) » devenait « 33e circonscription » (Alexandra Martin). */
+export function libelleCirconscription(c: { nom: string | null; departement: string; numero: number }): string {
+  const an = /^(\w+)\s+-\s+Circonscription\s+(\d+)$/i.exec(c.nom ?? '');
+  return an ? `${an[2]}${an[2] === '1' ? 're' : 'e'} circonscription du département de code ${an[1]}` : `${c.nom || c.departement} (${c.numero})`;
+}
 
 function consigneDeNouvelEssai(defauts: string[]): string {
   return [

@@ -141,11 +141,46 @@ describe('defautsPresidences — ce qui dure encore', () => {
   });
 });
 
+describe('defautsPresidences — dates et vice-présidence de l’Assemblée', () => {
+  const ECO = 'Commission des affaires économiques';
+  const base: FonctionsCommissionContexte = { fonctions: [], presideesAujourdHui: [], siegeA: [{ chambre: 'assemblee', commission: ECO, depuis: 2024 }], vicePresideAssemblee: false };
+  const lire = (t: string, c = base) => defautsPresidences(t, c, ['assemblee']);
+
+  it.each([
+    'Depuis 2022, il siège à la commission des affaires économiques.',
+    'Il est membre de la commission des affaires économiques depuis 2020.',
+  ])('refuse une entrée en commission que rien n’établit : « %s »', t => expect(lire(t)[0]).toContain("date d'entrée en commission"));
+
+  it.each([
+    'Depuis 2024, il siège à la commission des affaires économiques.',
+    'Il siège à la commission des affaires économiques.',
+    'Il siège à la commission des affaires économiques et est député depuis 2022.',
+    'Député depuis 2022, il siège à la commission des affaires économiques.',
+  ])('accepte « %s »', t => expect(lire(t)).toEqual([]));
+
+  it('refuse au présent une vice-présidence de l’Assemblée terminée (Jérémie Iordanoff)', () => {
+    expect(lire("Vice-président de l'Assemblée nationale depuis 2024, il porte ces sujets.")[0]).toContain("vice-présidence de l'Assemblée");
+    expect(lire("Il a été vice-président de l'Assemblée nationale de 2024 à 2025.")).toEqual([]);
+    expect(lire("Il est vice-président de l'Assemblée nationale.", { ...base, vicePresideAssemblee: true })).toEqual([]);
+    expect(lire("Il est vice-président de l'Assemblée nationale.", { ...base, vicePresideAssemblee: undefined })).toEqual([]);
+  });
+
+  it('refuse des années de vice-présidence étrangères aux nôtres (Nathalie Oziol)', () => {
+    const vice = { ...base, fonctions: [f('Vice-Président', ECO, '2026-06-11', '2026-12-16', 'assemblee')] };
+    expect(lire('Elle a été vice-présidente de la commission des affaires économiques de 2022 à 2024.', vice)[0]).toContain('années de vice-présidence fausses');
+    expect(lire('Elle a été vice-présidente de la commission des affaires économiques en 2026.', vice)).toEqual([]);
+    expect(lire('Elle a été vice-présidente de la commission des affaires économiques de 2022 à 2024.')).toEqual([]);
+  });
+});
+
 describe('commissionHabituelle', () => {
   const a = (commission: string, debut: string, fin: string | null) => ({ commission, dateDebut: j(debut), dateFin: fin ? j(fin) : null });
   it('retient celle qui a duré, pas le remplacement en cours', () => {
     const sieges = [a('Défense', '2026-02-05', '2026-12-12'), a('Sociales', '2026-12-12', null), a('Finances', '2020-01-01', '2025-01-01')];
     expect(commissionHabituelle(sieges, j('2026-12-28'))).toBe('Défense');
     expect(commissionHabituelle([], j('2026-12-28'))).toBeNull();
+  });
+  it('suit un vrai changement d’octobre (Jérémie Iordanoff)', () => {
+    expect(commissionHabituelle([a('Lois', '2026-02-13', '2026-10-02'), a('Étrangères', '2026-10-17', null)], j('2026-12-28'))).toBe('Étrangères');
   });
 });
