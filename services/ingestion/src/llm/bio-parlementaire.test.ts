@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { defautsBio, signatureEditoriale, type SignatureEditorialeInput } from './bio-parlementaire';
+import { communesInconnues, defautsBio, signatureEditoriale, type SignatureEditorialeInput } from './bio-parlementaire';
 
 // =============================================================================
 // Défauts refusés avant publication
@@ -76,6 +76,7 @@ describe('defautsBio — mandat terminé décrit au présent', () => {
     'Il est actuellement sénateur de la Gironde.',
     "Il siège à l'Assemblée nationale depuis 2022.",
     'Elle siège au Sénat depuis 2020.',
+    'Sénateur du Rhône depuis 2017, il a siégé à la commission des lois.',
   ])('refuse pour un ancien « %s »', (phrase) => {
     expect(defautsBio(phrase, ancienDepute).some(d => d.startsWith('mandat terminé'))).toBe(true);
   });
@@ -283,6 +284,8 @@ describe('defautsBio — affaires, polémiques, étiquettes', () => {
     "Aucune controverse majeure n'est associée à son nom.",
     "Son parcours va de la droite vers l'extrême droite.",
     'Elle rejoint la gauche radicale.',
+    'Elle défend une approche radicale et engagée.',
+    'Elle est connue pour ses prises de position plus radicales.',
     "Un mandat qu'elle exerce sans que la fin ne soit précisée.",
     'Elle a rejoint le Sénat en 2026, sans que les circonstances exactes de son entrée ne soient précisées.',
     "Conseiller municipal de Rouillac, une fonction qu'il occupe sans interruption depuis.",
@@ -291,6 +294,8 @@ describe('defautsBio — affaires, polémiques, étiquettes', () => {
   it.each([
     "Il préside la commission d'enquête sur les cabinets de conseil.",
     'Il siège au groupe Radical, républicain, démocrate et progressiste.',
+    'Il a débuté sa carrière sous une étiquette radicale.',
+    'Son engagement au Parti radical de gauche date de 2010.',
     'Il a suspendu ses fonctions de maire en 2017.',
     'Une figure connue, à la fin des années 1990, pour ses travaux.',
   ])('accepte « %s »', texte => expect(defautsBio(texte, ctx)).toEqual([]));
@@ -313,4 +318,16 @@ describe('defautsBio — santé et sanctions détournées', () => {
     'Il siège à la commission des Affaires sociales.',
     'Il a interpellé le Gouvernement sur les déserts médicaux.',
   ])('accepte « %s »', t => expect(defautsBio(t, ctx)).toEqual([]));
+});
+
+describe('communesInconnues', () => {
+  const sources = "Il est adjoint au maire de Maizery (Moselle), puis conseiller municipal d'Épinal et maire du Plessis-Trévise.";
+  it('refuse une commune que les sources ne nomment pas', () => {
+    expect(communesInconnues('Il a été adjoint au maire de Maizières (Moselle).', sources)).toEqual([expect.stringMatching(/Maizières.*Maizery/)]);
+  });
+  it.each([
+    'Il a été adjoint au maire de Maizery.',
+    'Conseiller municipal à Epinal, puis maire du Plessis-Trévise.',
+    'Elle a été maire de sa commune, puis conseillère municipale de 2014 à 2020.',
+  ])('accepte « %s »', texte => expect(communesInconnues(texte, sources)).toEqual([]));
 });

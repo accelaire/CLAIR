@@ -161,6 +161,9 @@ function presentDeRole(roles: string): RegExp {
   );
 }
 
+/** « Sénateur du Rhône depuis 2017, il a siégé… » (Gilbert-Luc Devinaz) : « depuis » vaut encore aujourd'hui. */
+const MANDAT_DEPUIS = new RegExp(`(?<=^|[.\\n]\\s*)(?:${ROLES_AN}|${ROLES_SENAT})(?![\\p{L}])[^.;,\\n]{0,80}\\sdepuis\\s+(?:\\p{L}+\\s+)?\\d{4}`, 'iu');
+
 /** « siège à l'Assemblée », « siège au Sénat » : le verbe, pas « il a retrouvé son siège au Sénat ». */
 function siegeDans(chambre: 'assemblee' | 'senat'): RegExp {
   return chambre === 'senat'
@@ -226,7 +229,9 @@ const DERNIERE_ANNEE_DE_CUMUL = 2017;
 const SUJET_ECARTE = new RegExp(
   "(?<![\\p{L}])(?:mise?s? en (?:examen|cause)|garde à vue|(?:été|est|fut) interpellée?|ivresse|condamnée?s? (?:à|pour|par|en)(?![\\p{L}])"
     + '|polémiques?(?![\\p{L}])|controvers|néo-?(?:fasci|nazi)|suspendue? (?:par|de) son (?:parti|groupe)'
-    + '|(?:extrême|ultra)[- ](?:droite|gauche)|(?:gauche|droite) radicale'
+    + '|(?:extrême|ultra)[- ](?:droite|gauche)|(?:gauche|droite) (?:\\p{L}+ )?radicale'
+    // « Une approche radicale » (Sandrine Rousseau) juge ; « étiquette radicale » est un parti.
+    + '|(?:approche|positions?|positionnement|écologie|écologiste|engagement|ligne) (?:(?!parti |mouvement )\\p{L}+ ){0,2}radicale?s?(?![\\p{L}])'
     // Sanction pour ses propres frais, devenue « a participé aux débats sur la gestion
     // des frais de mandat » (Christine Engrand, 2026-12-26).
     + '|frais\\s+de\\s+mandat(?![\\p{L}]))',
@@ -254,6 +259,22 @@ const CONSEILLER_CONTINU =
 // exercer de fonction de présidence » (Gilbert-Luc Devinaz).
 const LACUNE_RECOPIEE =
   /(?<![\p{L}])(?:fin|date|année)s?(?![\p{L}])[^.]{0,40}(?<![\p{L}])(?:non|(?:n['’]est|ne\s+soit|ne\s+sont|n['’]étant|soit)\s+(?:pas\s+)?)\s*(?:précisée?s?|renseignée?s?|connue?s?|publiée?s?)(?![\p{L}])|(?<![\p{L}])sans\s+que\s[^.]{0,120}?(?<![\p{L}])(?:soit|soient)\s+(?:pas\s+)?(?:précisé|documenté|renseigné|indiqué|connu)e?s?(?![\p{L}])|(?<![\p{L}])sans\s+(?:y\s+)?(?:exercer|occuper|avoir\s+exercé)\s+(?:de|aucune)\s+(?:fonctions?\s+(?:de\s+(?:vice-)?présidence|en\s+commission)|présidence|vice-présidence)(?![\p{L}])/iu;
+
+const MANDAT_MUNICIPAL =
+  /(?<![\p{L}])(?:maire|conseill(?:er|ère)\s+municipale?(?:\s+d['’]opposition)?)\s+(?:de\s+(?:la\s+|l['’])?|d['’]|du\s+|des\s+|à\s+(?:la\s+|l['’])?|au\s+)(\p{Lu}[\p{L}'’-]+)/gu;
+const sansAccents = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').replace(/’/g, "'").toLowerCase();
+
+/**
+ * Commune d'un mandat municipal absente de tout ce que le modèle a reçu : il
+ * « corrige » les noms rares, à chaque essai (Maizery devenue Maizières, Frédéric Petit).
+ */
+export function communesInconnues(texte: string, sources: string): string[] {
+  const connues = sansAccents(sources);
+  const citees = (t: string) => [...new Set([...t.matchAll(MANDAT_MUNICIPAL)].map(m => m[1]!))];
+  const deSources = citees(sources).slice(0, 5).map(c => `« ${c} »`).join(', ');
+  return citees(texte).filter(c => !connues.includes(sansAccents(c)))
+    .map(c => `commune absente des sources : « ${c} » ; ${deSources ? `les sources écrivent ${deSources}, recopie ce nom lettre pour lettre` : 'retire-la'}`);
+}
 
 export interface DefautsBioContexte {
   actif: boolean;
@@ -300,6 +321,7 @@ export function defautsBio(texte: string, ctx: DefautsBioContexte): string[] {
   if (!ctx.actif) {
     // Un ancien n'est plus rien au présent, dans aucune des deux chambres.
     signaler(presentDeRole(`${ROLES_AN}|${ROLES_SENAT}`), 'mandat terminé décrit au présent');
+    signaler(MANDAT_DEPUIS, 'mandat terminé décrit au présent');
     signaler(siegeDans(chambre), 'mandat terminé décrit au présent');
     signaler(siegeDans(autre), 'mandat terminé décrit au présent');
     signaler(ROLE_NATIONAL_ACTUEL, 'rôle national prêté à un ancien parlementaire');

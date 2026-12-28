@@ -12,7 +12,7 @@ import {
   buildParlementaireResumePrompt,
   type ParlementairePromptData,
 } from '../llm/prompts.js';
-import { defautsBio, signatureEditoriale } from '../llm/bio-parlementaire.js';
+import { communesInconnues, defautsBio, signatureEditoriale } from '../llm/bio-parlementaire.js';
 import { anneesDeReprise, auRenouvellement, mandatsContinus } from '../llm/dates-mandats.js';
 import { estPresidence, presidencesEnCours, regrouperFonctions } from '../llm/presidences-commission.js';
 import { chargerFonctionsCommission } from './fonctions-commission.js';
@@ -486,12 +486,14 @@ export async function enrichParlementairesIA(
             },
             commissions: commissions.contexte(parl),
           };
+          const defautsDe = (f: ReturnType<typeof decouperFiche>) =>
+            [...defautsBio(texteDeLaFiche(f), ctxDefauts), ...communesInconnues(texteDeLaFiche(f), userPrompt)];
           let fiche = decouperFiche(await mistral.complete(
             SYSTEM_PROMPT_PARLEMENTAIRE,
             userPrompt,
             { maxTokens: 1500 },
           ));
-          let defauts = defautsBio(texteDeLaFiche(fiche), ctxDefauts);
+          let defauts = defautsDe(fiche);
           // Deux essais de plus au maximum : sur 8 fiches de prod le 2026-10-11,
           // un seul nouvel essai laissait encore 2 fiches refusées (des durées).
           for (let essai = 2; defauts.length > 0 && essai <= ESSAIS_MAX; essai++) {
@@ -501,7 +503,7 @@ export async function enrichParlementairesIA(
               userPrompt + consigneDeNouvelEssai(defauts),
               { maxTokens: 1500 },
             ));
-            defauts = defautsBio(texteDeLaFiche(fiche), ctxDefauts);
+            defauts = defautsDe(fiche);
           }
           if (fiche.separateursManquants) {
             logger.warn({ parlId: parl.id, manquants: fiche.separateursManquants }, 'Parlementaire response missing separators');

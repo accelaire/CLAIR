@@ -131,11 +131,11 @@ const APPARTENANCE = new RegExp(
 );
 const PRESIDENCES_VAGUES = /(?<![\p{L}-])présid(?:e|a|é|er|ant|ente?)\s+(?:de\s+)?(?:des|plusieurs|nombreuses|diverses)\s+commissions(?!\s+(?:d['’]enquête|spéciales|mixtes|départementales|municipales))/iu;
 const PRESIDENCE_GROUPE = new RegExp(
-  '(?<![\\p{L}-])(?<!vice\\s)présid(?:e|ente?)(?![\\p{L}])\\s+(?:\\p{L}+\\s+)?(?:le|du|un|d[\'’]un)\\s+groupe(?![\\p{L}])'
+  '(?<![\\p{L}-])(?<!vice\\s)présid(?:e|ente?)(?![\\p{L}])\\s+(?:\\p{L}+\\s+)?(?:depuis\\s+(?:\\p{L}+\\s+)?\\d{4},?\\s+)?(?:le|du|un|d[\'’]un)\\s+groupe(?![\\p{L}])'
     + "(?!\\s+(?:d['’]|de\\s+travail|de\\s+suivi|français|interparlementaire|inter-?commission|sénatorial|national))",
   'giu',
 );
-const DEPUIS_SON_ELECTION = /(?<![\p{L}])(?:depuis|dès)\s+(?:son|sa)\s+(?:élection|réélection|arrivée|entrée)(?![\p{L}])/iu;
+const DEPUIS_SON_ELECTION = /(?<![\p{L}])(?:depuis|dès)\s+(?:son|sa)\s+(?:élection|réélection|arrivée|entrée)(?![\p{L}])(?!\s+à\s+(?:cette\s+fonction|ce\s+poste|sa\s+tête|la\s+(?:présidence|tête)))/iu;
 // « Élu député, il préside depuis la commission des lois » (Vincent Caure).
 const DEPUIS_LORS = /(?<![\p{L}])préside\s+depuis\s+(?:lors|la|cette\s+date)(?![\p{L}])/iu;
 
@@ -147,7 +147,9 @@ function auPresent(phrase: string, debut: number, fin: number): boolean {
   if (/(?<![\p{L}])(?:été|était|fut|devien\p{L}+|deven\p{L}+|élue?|nommée?|désignée?|ancien(?:ne)?|ex|occupé|exercé|après|avant|comme)(?![\p{L}])/iu.test(proposition.slice(-70))) return false;
   // « s'est investi en tant que président » ne dit rien du présent (Claude Raynal).
   return /(?<![\p{L}'’])(?:est|reste|demeure|occupe|exerce|assure|assume|actuel(?:le)?|actuellement|aujourd['’]hui|désormais|depuis)(?![\p{L}])/iu.test(proposition.slice(-90))
-    || (avant.trim() === '' && /^[^.;]*,\s+(?:il|elle)\s/iu.test(phrase.slice(fin - 90)));
+    || (avant.trim() === '' && /^[^.;]*,\s+(?:il|elle)\s/iu.test(phrase.slice(fin - 90)))
+    // « Vice-président de la commission… depuis 2022. », sans verbe (Frédéric Petit).
+    || /^[^.;,]*(?<![\p{L}])depuis\s+(?:\p{L}+\s+)?\d{4}/iu.test(phrase.slice(debut));
 }
 
 /** Chambre dont parle la phrase ; `null` si rien ne permet de trancher. */
@@ -265,8 +267,11 @@ function defautAppartenance(phrase: string, ctx: FonctionsCommissionContexte, ch
 }
 
 function defautPresidenceGroupe(phrase: string, ctx: FonctionsCommissionContexte): string | null {
-  if (!ctx.groupePresideParUnAutre || PERIODE_CLOSE.test(phrase)) return null;
+  if (!ctx.groupePresideParUnAutre) return null;
   for (const m of phrase.matchAll(PRESIDENCE_GROUPE)) {
+    // « Après un passage au gouvernement en 2022-2024, il préside depuis 2024 le groupe » :
+    // la période close est celle d'une autre fonction (Olivier Becht).
+    if (PERIODE_CLOSE.test(phrase) && !/depuis/iu.test(m[0])) continue;
     const fin = m.index + m[0].length;
     if (AILLEURS.test(phrase) || /Île-de-France|municipal/iu.test(phrase)) continue;
     if (/^préside(?![\p{L}])/iu.test(m[0]) || auPresent(phrase, m.index, fin)) {

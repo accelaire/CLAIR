@@ -80,6 +80,7 @@ describe('defautsPresidences — ce qui dure encore', () => {
     'Il occupe depuis juillet 2024 la fonction de vice-président de la commission des Affaires économiques.',
     'Depuis juillet 2024, il est vice-président de la commission des Affaires économiques.',
     'Vice-président de la commission des affaires économiques, il porte une attention particulière aux territoires.',
+    'Vice-président de la commission des Affaires économiques depuis 2022.',
   ])('refuse une vice-présidence terminée : « %s »', t => expect(lire(t)[0]).toContain('vice-présidence de commission au présent'));
 
   it.each([
@@ -111,6 +112,8 @@ describe('defautsPresidences — ce qui dure encore', () => {
     expect(lire('Depuis son élection, il préside la commission des affaires économiques.', fuchs)[0]).toContain("datée de l'élection");
     expect(lire('Élu député, il préside depuis la commission des affaires économiques.', fuchs)[0]).toContain("datée de l'élection");
     expect(lire('Il préside la commission des affaires économiques.', fuchs)).toEqual([]);
+    expect(lire('Il préside la commission des affaires économiques depuis son élection à cette fonction.', fuchs)).toEqual([]);
+    expect(lire("Il préside la commission des affaires économiques depuis son élection à l'Assemblée.", fuchs)[0]).toContain("datée de l'élection");
   });
 
   it('exige l’année quand une succession l’établit', () => {
@@ -128,6 +131,9 @@ describe('defautsPresidences — ce qui dure encore', () => {
     const autre = depute({ groupePresideParUnAutre: true });
     expect(lire("Il préside le groupe Agir ensemble à l'Assemblée nationale depuis 2020.", autre)).toHaveLength(1);
     expect(lire('Il préside désormais un groupe parlementaire.', autre)).toHaveLength(1);
+    expect(lire('Après un passage au gouvernement en 2022-2024, il préside depuis 2024 le groupe Ensemble pour la République.', autre)).toHaveLength(1);
+    expect(lire('Président du groupe Agir ensemble depuis mai 2020.', autre)).toHaveLength(1);
+    expect(lire('Il a été président du groupe Agir ensemble depuis 2020.', autre)).toEqual([]);
     expect(lire("Il préside le groupe MoDem jusqu'en 2018.", autre)).toEqual([]);
     expect(lire('Il préside le groupe LFI au conseil régional.', autre)).toEqual([]);
     expect(lire("Il préside le groupe d'amitié France-Japon.", autre)).toEqual([]);
