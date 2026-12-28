@@ -1,0 +1,62 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--clair-espacement-1v);
+  border-radius: var(--clair-rayon-pilule);
+  font-weight: 500;
+  white-space: nowrap;
+  background: var(--clair-statut-neutre-fond);
+  color: var(--clair-statut-neutre);
+}
+
+.badge[data-size="md"] {
+  padding: var(--clair-espacement-1v) var(--clair-espacement-3v);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+.badge[data-size="sm"] {
+  padding: 2px var(--clair-espacement-2v);
+  border-radius: var(--clair-rayon-sm);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+}
+
+/* Petite étiquette neutre : texte gris, comme `bg-muted text-muted-foreground` de apps/web. */
+.badge[data-size="sm"][data-tone="neutre"] {
+  color: var(--clair-texte-mention);
+}
+
+.badge[data-tone="info"] {
+  background: var(--clair-statut-info-fond);
+  color: var(--clair-statut-info);
+}
+
+.badge[data-tone="succes"] {
+  background: var(--clair-statut-succes-fond);
+  color: var(--clair-statut-succes);
+}
+
+.badge[data-tone="erreur"] {
+  background: var(--clair-statut-erreur-fond);
+  color: var(--clair-statut-erreur);
+}
+
+.badge[data-tone="avertissement"] {
+  background: var(--clair-statut-avertissement-fond);
+  color: var(--clair-statut-avertissement);
+}
+
+.badge[data-tone="violet"] {
+  background: var(--clair-chambre-assemblee-fond);
+  color: var(--clair-chambre-assemblee);
+}
+
+.icon {
+  display: inline-flex;
+}
+
+.icon svg {
+  width: 1em;
+  height: 1em;
+}

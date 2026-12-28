@@ -1,0 +1,36 @@
+.pastille {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--clair-espacement-1v) * 1.5);
+  padding: var(--clair-espacement-1v) var(--clair-espacement-2v);
+  border-radius: var(--clair-rayon-sm);
+  background: var(--clair-vote-lien-fond);
+  color: var(--clair-vote-lien);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  text-decoration: none;
+}
+
+.pastille:hover {
+  text-decoration: underline;
+}
+
+.pastille svg {
+  width: var(--clair-espacement-3v);
+  height: var(--clair-espacement-3v);
+}
+
+.sort {
+  padding: calc(var(--clair-espacement-1v) / 2) calc(var(--clair-espacement-1v) * 1.5);
+  border-radius: var(--clair-rayon-sm);
+  background: var(--clair-statut-erreur-fond);
+  color: var(--clair-statut-erreur);
+  font-size: 10px;
+  line-height: 16px;
+  font-weight: 500;
+}
+
+.sort[data-adopte] {
+  background: var(--clair-statut-succes-fond);
+  color: var(--clair-ecart-haut);
+}

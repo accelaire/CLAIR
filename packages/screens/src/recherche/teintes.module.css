@@ -1,0 +1,98 @@
+/*
+ * Teinte de chaque catégorie (vignette d'un résultat, titre d'une section), aux couleurs de
+ * apps/web : 100/700 en clair, 900 à 30 % et 400 en sombre. Décoratives : le nom est écrit à côté.
+ */
+.teinte {
+  background: var(--teinte-fond);
+  color: var(--teinte-texte);
+}
+
+.teinte[data-categorie="personnes"] {
+  --teinte-fond: var(--clair-teinte-azur-100);
+  --teinte-texte: var(--clair-teinte-azur-700);
+}
+
+.teinte[data-categorie="gouvernements"] {
+  --teinte-fond: var(--clair-teinte-ardoise-100);
+  --teinte-texte: var(--clair-teinte-ardoise-700);
+}
+
+.teinte[data-categorie="groupes"] {
+  --teinte-fond: var(--clair-teinte-indigo-100);
+  --teinte-texte: var(--clair-teinte-indigo-700);
+}
+
+.teinte[data-categorie="commissions"] {
+  --teinte-fond: var(--clair-teinte-sarcelle-100);
+  --teinte-texte: var(--clair-teinte-sarcelle-700);
+}
+
+.teinte[data-categorie="scrutins"] {
+  --teinte-fond: var(--clair-teinte-pourpre-100);
+  --teinte-texte: var(--clair-teinte-pourpre-700);
+}
+
+.teinte[data-categorie="sujets"] {
+  --teinte-fond: var(--clair-teinte-framboise-100);
+  --teinte-texte: var(--clair-teinte-framboise-700);
+}
+
+.teinte[data-categorie="lobbyistes"] {
+  --teinte-fond: var(--clair-teinte-ambre-100);
+  --teinte-texte: var(--clair-teinte-ambre-700);
+}
+
+.teinte[data-categorie="dossiers"] {
+  --teinte-fond: var(--clair-teinte-vert-100);
+  --teinte-texte: var(--clair-teinte-vert-700);
+}
+
+.teinte[data-categorie="petitions"] {
+  --teinte-fond: var(--clair-teinte-orange-100);
+  --teinte-texte: var(--clair-teinte-orange-700);
+}
+
+:global([data-mantine-color-scheme="dark"]) .teinte[data-categorie="personnes"] {
+  --teinte-fond: color-mix(in srgb, var(--clair-teinte-azur-900) 30%, transparent);
+  --teinte-texte: var(--clair-teinte-azur-400);
+}
+
+:global([data-mantine-color-scheme="dark"]) .teinte[data-categorie="gouvernements"] {
+  --teinte-fond: color-mix(in srgb, var(--clair-teinte-ardoise-800) 50%, transparent);
+  --teinte-texte: var(--clair-teinte-ardoise-300);
+}
+
+:global([data-mantine-color-scheme="dark"]) .teinte[data-categorie="groupes"] {
+  --teinte-fond: color-mix(in srgb, var(--clair-teinte-indigo-900) 30%, transparent);
+  --teinte-texte: var(--clair-teinte-indigo-400);
+}
+
+:global([data-mantine-color-scheme="dark"]) .teinte[data-categorie="commissions"] {
+  --teinte-fond: color-mix(in srgb, var(--clair-teinte-sarcelle-900) 30%, transparent);
+  --teinte-texte: var(--clair-teinte-sarcelle-400);
+}
+
+:global([data-mantine-color-scheme="dark"]) .teinte[data-categorie="scrutins"] {
+  --teinte-fond: color-mix(in srgb, var(--clair-teinte-pourpre-900) 30%, transparent);
+  --teinte-texte: var(--clair-teinte-pourpre-400);
+}
+
+:global([data-mantine-color-scheme="dark"]) .teinte[data-categorie="sujets"] {
+  --teinte-fond: color-mix(in srgb, var(--clair-teinte-framboise-900) 30%, transparent);
+  --teinte-texte: var(--clair-teinte-framboise-400);
+}
+
+:global([data-mantine-color-scheme="dark"]) .teinte[data-categorie="lobbyistes"] {
+  --teinte-fond: color-mix(in srgb, var(--clair-teinte-ambre-900) 30%, transparent);
+  --teinte-texte: var(--clair-teinte-ambre-400);
+}
+
+:global([data-mantine-color-scheme="dark"]) .teinte[data-categorie="dossiers"] {
+  --teinte-fond: color-mix(in srgb, var(--clair-teinte-vert-900) 30%, transparent);
+  --teinte-texte: var(--clair-teinte-vert-400);
+}
+
+:global([data-mantine-color-scheme="dark"]) .teinte[data-categorie="petitions"] {
+  --teinte-fond: color-mix(in srgb, var(--clair-teinte-orange-900) 30%, transparent);
+  --teinte-texte: var(--clair-teinte-orange-400);
+}

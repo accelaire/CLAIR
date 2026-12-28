@@ -1,0 +1,115 @@
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-4v);
+  padding-bottom: var(--clair-espacement-2v);
+}
+
+.top {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-4v);
+}
+
+@media (min-width: 768px) {
+  .top {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-2v);
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--clair-texte-h2-taille);
+  line-height: var(--clair-texte-h2-interligne);
+  font-weight: var(--clair-texte-h1-graisse);
+  color: var(--clair-texte-titre);
+  overflow-wrap: anywhere;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--clair-espacement-2v);
+}
+
+.description {
+  margin: 0;
+  font-size: var(--clair-texte-md-taille);
+  line-height: var(--clair-texte-md-interligne);
+  color: var(--clair-texte-mention);
+}
+
+/* Sans spécificité : un écran garde la main sur la marge de ses paragraphes. */
+:where(.description > p) {
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  gap: var(--clair-espacement-2v);
+}
+
+.breadcrumb {
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.breadcrumbList {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--clair-espacement-1v);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.breadcrumbItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--clair-espacement-1v);
+  min-width: 0;
+}
+
+/*
+ * Une étape longue (titre d'un dossier) tient sur une ligne, coupée par des points de suspension :
+ * sur mobile, elle en prenait quatre. Le lien garde son intitulé entier, lu par les lecteurs d'écran.
+ */
+.breadcrumbLink {
+  display: inline-block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+  color: var(--clair-texte-mention);
+}
+
+.breadcrumbLink:hover {
+  color: var(--clair-texte-defaut);
+}
+
+.separator {
+  flex-shrink: 0;
+  width: var(--clair-espacement-4v);
+  height: var(--clair-espacement-4v);
+}
+
+.current {
+  color: var(--clair-texte-defaut);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}

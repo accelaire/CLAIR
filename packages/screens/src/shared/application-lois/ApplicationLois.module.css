@@ -1,0 +1,351 @@
+.mention,
+.intro,
+.objet,
+.comptes {
+  margin: 0;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+.mention,
+.intro,
+.petit,
+.precisions,
+.pied,
+.note {
+  color: var(--clair-texte-mention);
+}
+
+.petit,
+.precisions,
+.pied,
+.note,
+.detail {
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+}
+
+p.petit {
+  margin: 0;
+}
+
+.liste {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Chiffres d'un groupe de lois */
+
+.chiffres {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--clair-espacement-6v);
+  margin: var(--clair-espacement-2v) 0 0;
+  padding: var(--clair-espacement-4v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-xl);
+  background: var(--clair-fond-surface);
+}
+
+@media (min-width: 768px) {
+  .chiffres {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .chiffres[data-depart] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.chiffre {
+  padding-block: calc(var(--clair-espacement-1v) * 1.5);
+}
+
+.chiffre dt {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-1v);
+  color: var(--clair-texte-mention);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+}
+
+/* L'aide garde sa cible de 24 px sans agrandir la ligne. */
+.chiffre dt > button,
+.sousTitre > button {
+  flex-shrink: 0;
+  margin: calc(-1 * var(--clair-espacement-1v));
+}
+
+.chiffre dd {
+  margin: 0;
+}
+
+.valeur {
+  font-size: var(--clair-texte-lg-taille);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.detail {
+  color: var(--clair-texte-mention);
+}
+
+.sousTitre {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-1v);
+  margin: var(--clair-espacement-8v) 0 var(--clair-espacement-2v);
+  font-size: var(--clair-texte-sm-taille);
+  font-weight: 600;
+  letter-spacing: normal;
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+/* Liste des lois */
+
+.loi {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--clair-espacement-1v) / 2);
+  padding-block: var(--clair-espacement-2v);
+  border-bottom: var(--clair-trait-defaut);
+}
+
+.loi:last-child,
+.mesure:last-child {
+  border-bottom: 0;
+}
+
+.loiTitre {
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+.titreLoi {
+  color: var(--clair-texte-defaut);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.titreLoi:hover {
+  color: var(--clair-texte-action);
+  text-decoration: underline;
+}
+
+.sansMesure {
+  margin-top: var(--clair-espacement-3v);
+}
+
+.sansMesure summary {
+  color: var(--clair-texte-mention);
+  cursor: pointer;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+.sansMesure summary:hover {
+  color: var(--clair-texte-defaut);
+}
+
+.sansMesure ul {
+  margin-top: var(--clair-espacement-1v);
+}
+
+/* Bloc d'un membre du Gouvernement */
+
+.membre {
+  margin-bottom: var(--clair-espacement-8v);
+}
+
+.membreEntete {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-2v);
+  margin-bottom: var(--clair-espacement-4v);
+}
+
+.membreEntete svg {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  color: var(--clair-application-icone);
+}
+
+.membreEntete h2 {
+  margin: 0;
+  font-size: var(--clair-texte-h4-taille);
+  font-weight: 600;
+  letter-spacing: normal;
+  line-height: var(--clair-texte-h4-interligne);
+}
+
+/* Au bas de la carte « Loi promulguée » */
+
+.deLaLoi {
+  margin-top: var(--clair-espacement-4v);
+  padding-top: var(--clair-espacement-3v);
+  border-top: 1px solid color-mix(in srgb, var(--clair-ecart-haut-vif) 20%, transparent);
+}
+
+.surtitre {
+  margin: 0 0 var(--clair-espacement-1v);
+  color: var(--clair-texte-mention);
+  font-size: var(--clair-texte-xs-taille);
+  font-weight: 500;
+  letter-spacing: 0.025em;
+  line-height: var(--clair-texte-xs-interligne);
+  text-transform: uppercase;
+}
+
+.comptes strong {
+  font-weight: 600;
+}
+
+.barre {
+  display: flex;
+  height: var(--clair-espacement-2v);
+  margin-top: var(--clair-espacement-2v);
+  overflow: hidden;
+  border-radius: var(--clair-rayon-pilule);
+  background: var(--clair-fond-neutre);
+}
+
+.barre [data-etat="appliquee"] {
+  background: var(--clair-ecart-haut-vif);
+}
+
+.barre [data-etat="en_retard"] {
+  background: var(--clair-question-caduque-vif);
+}
+
+.barre [data-etat="dans_le_delai"] {
+  background: var(--clair-application-delai-vif);
+}
+
+.precisions {
+  margin: var(--clair-espacement-2v) 0 0;
+}
+
+.enRetard {
+  color: var(--clair-application-retard);
+  font-weight: 500;
+}
+
+.dansLeDelai {
+  color: var(--clair-application-delai);
+  font-weight: 500;
+}
+
+.pied {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--clair-espacement-1v) var(--clair-espacement-4v);
+  margin-top: var(--clair-espacement-2v);
+}
+
+.pied span > a,
+.note a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.pied span > a:hover,
+.note a:hover {
+  color: var(--clair-texte-defaut);
+}
+
+.voirMesures {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--clair-espacement-1v);
+  color: var(--clair-texte-action);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.voirMesures:hover,
+.texteApplication:hover {
+  text-decoration: underline;
+}
+
+.voirMesures svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Mesures d'un dossier */
+
+.intro {
+  margin-bottom: var(--clair-espacement-2v);
+}
+
+.mesure {
+  padding-block: var(--clair-espacement-3v);
+  border-bottom: var(--clair-trait-defaut);
+}
+
+.mesureEntete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--clair-espacement-2v);
+}
+
+.statut {
+  flex-shrink: 0;
+  padding: calc(var(--clair-espacement-1v) / 2) var(--clair-espacement-2v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-sm);
+  background: var(--clair-fond-neutre);
+  color: var(--clair-texte-mention);
+  font-size: var(--clair-texte-xs-taille);
+  font-weight: 500;
+  line-height: var(--clair-texte-xs-interligne);
+}
+
+.statut[data-statut="en_retard"] {
+  border-color: var(--clair-application-retard-bordure);
+  background: var(--clair-application-retard-fond);
+  color: var(--clair-application-retard);
+}
+
+.statut[data-statut="dans_le_delai"] {
+  border-color: var(--clair-application-delai-bordure);
+  background: var(--clair-application-delai-fond);
+  color: var(--clair-application-delai);
+}
+
+.statut[data-statut="appliquee"] {
+  border-color: var(--clair-application-appliquee-bordure);
+  background: var(--clair-application-appliquee-fond);
+  color: var(--clair-application-appliquee);
+}
+
+.objet {
+  margin-top: var(--clair-espacement-1v);
+}
+
+.mesure > .parution {
+  margin-top: var(--clair-espacement-1v);
+}
+
+.texteApplication {
+  color: var(--clair-texte-action);
+  text-decoration: none;
+}
+
+.texteApplication svg {
+  display: inline;
+  vertical-align: middle;
+  width: 12px;
+  height: 12px;
+  margin-left: var(--clair-espacement-1v);
+}
+
+.note {
+  margin: var(--clair-espacement-4v) 0 0;
+}

@@ -1,0 +1,61 @@
+.etiquette {
+  padding: calc(var(--clair-espacement-1v) / 2) var(--clair-espacement-2v);
+  border-radius: var(--clair-rayon-sm);
+  background: var(--clair-fond-neutre);
+  color: var(--clair-texte-mention);
+  font-size: var(--clair-texte-xs-taille);
+  font-weight: 500;
+  line-height: var(--clair-texte-xs-interligne);
+}
+
+.etiquette[data-taille="fiche"] {
+  padding: var(--clair-espacement-1v) var(--clair-espacement-3v);
+  border-radius: var(--clair-rayon-pilule);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+.etiquette[data-taille="etape"] {
+  padding-inline: calc(var(--clair-espacement-1v) * 1.5);
+  font-size: 11px;
+}
+
+.etiquette[data-ton="assemblee"] {
+  background: var(--clair-chambre-assemblee-fond);
+  color: var(--clair-chambre-assemblee);
+}
+
+.etiquette[data-ton="senat"] {
+  background: var(--clair-chambre-senat-fond);
+  color: var(--clair-chambre-senat);
+}
+
+.etiquette[data-ton="bleu"] {
+  background: var(--clair-petition-avance-fond);
+  color: var(--clair-petition-avance);
+}
+
+.etiquette[data-ton="emeraude"] {
+  background: var(--clair-petition-ouverte-fond);
+  color: var(--clair-petition-ouverte);
+}
+
+.etiquette[data-ton="violet"] {
+  background: var(--clair-petition-examen-fond);
+  color: var(--clair-petition-examen);
+}
+
+.etiquette[data-ton="vert"] {
+  background: var(--clair-petition-aboutie-fond);
+  color: var(--clair-petition-aboutie);
+}
+
+.etiquette[data-ton="ambre"] {
+  background: var(--clair-petition-seuil-fond);
+  color: var(--clair-petition-seuil);
+}
+
+.etiquette[data-ton="gris"] {
+  background: var(--clair-statut-neutre-fond);
+  color: var(--clair-statut-neutre);
+}

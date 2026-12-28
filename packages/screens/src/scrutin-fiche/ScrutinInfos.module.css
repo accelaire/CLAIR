@@ -1,0 +1,185 @@
+.infos {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--clair-espacement-1v) * 5);
+  margin: 0;
+  padding: calc(var(--clair-espacement-1v) * 5) calc(var(--clair-espacement-1v) * 5)
+    calc(var(--clair-espacement-1v) * 5 + 1px);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-xl);
+  background: var(--clair-fond-surface);
+}
+
+.infos dt {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--clair-espacement-1v) * 1.5);
+  margin-bottom: calc(var(--clair-espacement-1v) * 1.5);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  color: var(--clair-texte-mention);
+}
+
+/* La cible du bouton d'aide garde 24 px sans agrandir la ligne. */
+.infos dt button {
+  margin: calc(-1 * var(--clair-espacement-1v)) calc(-1 * var(--clair-espacement-1v));
+}
+
+.infos dt button svg {
+  width: 14px;
+  height: 14px;
+}
+
+.infos dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+.infos dd svg {
+  flex-shrink: 0;
+  width: var(--clair-espacement-4v);
+  height: var(--clair-espacement-4v);
+}
+
+.date,
+.seance {
+  display: flex;
+  gap: calc(var(--clair-espacement-1v) * 1.5);
+}
+
+.date {
+  align-items: center;
+}
+
+.date svg {
+  color: var(--clair-texte-mention);
+}
+
+.seance {
+  align-items: flex-start;
+  color: var(--clair-texte-action);
+  text-decoration: none;
+}
+
+.seance > svg {
+  margin-top: calc(var(--clair-espacement-1v) / 2);
+}
+
+.seance:hover time {
+  text-decoration: underline;
+}
+
+.infos .voirSeance {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-1v);
+  margin-top: calc(var(--clair-espacement-1v) / 2);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.infos .voirSeance svg {
+  width: var(--clair-espacement-3v);
+  height: var(--clair-espacement-3v);
+}
+
+.seance:hover .voirSeance {
+  color: var(--clair-texte-action);
+}
+
+/* Interligne du bloc : la pastille est en ligne dans une ligne de 24 px (apps/web). */
+.infos .chambre {
+  display: flex;
+  padding-top: calc(var(--clair-espacement-1v) / 2);
+}
+
+.chambre.chambre > [data-chambre] {
+  padding: var(--clair-espacement-1v) calc(var(--clair-espacement-1v) * 2.5);
+  border-radius: var(--clair-rayon-md);
+}
+
+.demandeurs,
+.tags {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.demandeurs {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--clair-espacement-1v) * 1.5);
+}
+
+.demandeurs li {
+  display: flex;
+  gap: var(--clair-espacement-2v);
+}
+
+.demandeurs li::before {
+  content: "•" / "";
+  margin-top: calc(var(--clair-espacement-1v) / 2);
+  color: var(--clair-texte-mention);
+}
+
+.typeVote {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-2v);
+}
+
+.resultat {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--clair-espacement-1v) * 1.5);
+  padding: calc(var(--clair-espacement-1v) * 1.5) var(--clair-espacement-3v);
+  border-radius: var(--clair-rayon-pilule);
+  background: var(--clair-statut-erreur-fond);
+  color: var(--clair-statut-erreur);
+  font-weight: 500;
+}
+
+.resultat[data-adopte] {
+  background: var(--clair-statut-succes-fond);
+  color: var(--clair-statut-succes);
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--clair-espacement-1v) * 1.5);
+}
+
+.tag {
+  display: block;
+  padding: var(--clair-espacement-1v) calc(var(--clair-espacement-1v) * 2.5);
+  border-radius: var(--clair-rayon-md);
+  background: color-mix(in srgb, var(--clair-fond-action) 10%, transparent);
+  color: var(--clair-texte-action);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  text-decoration: none;
+}
+
+.tag:hover {
+  background: color-mix(in srgb, var(--clair-fond-action) 20%, transparent);
+}
+
+.source {
+  display: inline-flex;
+
+  align-items: center;
+  gap: calc(var(--clair-espacement-1v) * 1.5);
+  color: var(--clair-texte-action);
+  text-decoration: none;
+}
+
+.source:hover {
+  text-decoration: underline;
+}

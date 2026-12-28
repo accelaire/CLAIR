@@ -1,0 +1,45 @@
+.bouton {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+/* Tout l'en-tête du bloc répond au clic : il est en `position: relative`. */
+.bouton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--clair-rayon-lg);
+}
+
+.bouton:focus-visible {
+  outline: none;
+}
+
+.bouton:focus-visible::after {
+  outline: var(--clair-focus-contour);
+  outline-offset: calc(-1 * var(--clair-focus-epaisseur));
+}
+
+.chevron {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin-top: calc(var(--clair-espacement-1v) / 2);
+  color: var(--clair-texte-mention);
+  transition: transform 0.15s ease;
+}
+
+.chevron[data-ouvert] {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}

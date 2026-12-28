@@ -1,0 +1,112 @@
+.page.page {
+  max-width: 1152px;
+  padding-block: var(--clair-espacement-6v);
+}
+
+.titre {
+  margin: 0 0 var(--clair-espacement-3v);
+  font-size: var(--clair-texte-h4-taille);
+  line-height: 1.25;
+  font-weight: 700;
+  color: var(--clair-texte-titre);
+}
+
+/* Résultat, tout de suite sous le titre. */
+.resultat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--clair-espacement-2v) var(--clair-espacement-3v);
+  margin-bottom: var(--clair-espacement-6v);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+.sort {
+  padding: calc(var(--clair-espacement-1v) / 2) calc(var(--clair-espacement-1v) * 1.5);
+  border-radius: var(--clair-rayon-sm);
+  background: var(--clair-statut-erreur-fond);
+  color: var(--clair-statut-erreur);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  font-weight: 500;
+}
+
+.sort[data-adopte] {
+  background: var(--clair-statut-succes-fond);
+  color: var(--clair-statut-succes);
+}
+
+.voix {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--clair-texte-mention);
+}
+
+.voix strong {
+  font-weight: 600;
+}
+
+.voix [data-position="pour"] {
+  color: var(--clair-decompte-pour);
+}
+
+.voix [data-position="contre"] {
+  color: var(--clair-decompte-contre);
+}
+
+.voix [data-position="abstention"] {
+  color: var(--clair-decompte-ambre);
+}
+
+.voirVotes {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--clair-espacement-1v);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--clair-texte-action);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.voirVotes:hover {
+  text-decoration: underline;
+}
+
+.voirVotes svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Informations à gauche, onglets à droite. */
+.grille {
+  display: grid;
+  gap: var(--clair-espacement-8v);
+}
+
+.contenu {
+  min-width: 0;
+  scroll-margin-top: calc(var(--clair-espacement-1v) * 20);
+}
+
+@media (min-width: 768px) {
+  .titre {
+    font-size: var(--clair-texte-h3-taille);
+    line-height: var(--clair-texte-h3-interligne);
+  }
+}
+
+@media (min-width: 1024px) {
+  .grille {
+    grid-template-columns: 300px minmax(0, 1fr);
+  }
+
+  .aside {
+    position: sticky;
+    top: calc(var(--clair-espacement-1v) * 24);
+    align-self: start;
+  }
+}

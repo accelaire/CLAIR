@@ -1,0 +1,68 @@
+/* Couleurs décoratives des domaines : celles de apps/web, dans le même ordre. */
+.etiquette {
+  --encre: var(--clair-teinte-violet-800);
+  --fond: var(--clair-teinte-violet-100);
+  --encre-sombre: var(--clair-teinte-violet-400);
+  --fond-sombre: var(--clair-teinte-violet-900);
+  padding: calc(var(--clair-espacement-1v) / 2) var(--clair-espacement-2v);
+  border-radius: var(--clair-rayon-sm);
+  background: var(--fond);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  font-weight: 500;
+  color: var(--encre);
+}
+
+.etiquette[data-couleur="1"] {
+  --encre: var(--clair-teinte-emeraude-800);
+  --fond: var(--clair-teinte-emeraude-100);
+  --encre-sombre: var(--clair-teinte-emeraude-400);
+  --fond-sombre: var(--clair-teinte-emeraude-900);
+}
+
+.etiquette[data-couleur="2"] {
+  --encre: var(--clair-teinte-framboise-800);
+  --fond: var(--clair-teinte-framboise-100);
+  --encre-sombre: var(--clair-teinte-framboise-400);
+  --fond-sombre: var(--clair-teinte-framboise-900);
+}
+
+.etiquette[data-couleur="3"] {
+  --encre: var(--clair-teinte-cyan-800);
+  --fond: var(--clair-teinte-cyan-100);
+  --encre-sombre: var(--clair-teinte-cyan-400);
+  --fond-sombre: var(--clair-teinte-cyan-900);
+}
+
+.etiquette[data-couleur="4"] {
+  --encre: var(--clair-teinte-orange-800);
+  --fond: var(--clair-teinte-orange-100);
+  --encre-sombre: var(--clair-teinte-orange-400);
+  --fond-sombre: var(--clair-teinte-orange-900);
+}
+
+.etiquette[data-couleur="5"] {
+  --encre: var(--clair-teinte-indigo-800);
+  --fond: var(--clair-teinte-indigo-100);
+  --encre-sombre: var(--clair-teinte-indigo-400);
+  --fond-sombre: var(--clair-teinte-indigo-900);
+}
+
+.etiquette[data-couleur="6"] {
+  --encre: var(--clair-teinte-sarcelle-800);
+  --fond: var(--clair-teinte-sarcelle-100);
+  --encre-sombre: var(--clair-teinte-sarcelle-400);
+  --fond-sombre: var(--clair-teinte-sarcelle-900);
+}
+
+.etiquette[data-couleur="7"] {
+  --encre: var(--clair-teinte-rose-800);
+  --fond: var(--clair-teinte-rose-100);
+  --encre-sombre: var(--clair-teinte-rose-400);
+  --fond-sombre: var(--clair-teinte-rose-900);
+}
+
+:global([data-mantine-color-scheme="dark"]) .etiquette {
+  background: color-mix(in srgb, var(--fond-sombre) 30%, transparent);
+  color: var(--encre-sombre);
+}

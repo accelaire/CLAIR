@@ -1,0 +1,385 @@
+/* Recherche et chambre, toujours visibles : ni tiroir ni bouton « Filtres », comme dans apps/web. */
+.filtres {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-4v);
+}
+
+.recherche {
+  flex: 1;
+  max-width: 28rem;
+}
+
+.filtres :global(.mantine-Input-input) {
+  font-size: var(--clair-texte-sm-taille);
+}
+
+.filtres :global(.mantine-InputWrapper-label) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-10v);
+  margin-block: var(--clair-espacement-8v) var(--clair-espacement-10v);
+}
+
+.section {
+  min-width: 0;
+}
+
+.sectionHeader {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--clair-espacement-2v);
+  margin-bottom: var(--clair-espacement-4v);
+}
+
+.sectionTitre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--clair-espacement-2v);
+}
+
+.sectionTitre svg {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  color: var(--clair-chambre-assemblee);
+}
+
+.sectionTitre[data-chambre="senat"] svg {
+  color: var(--clair-chambre-senat);
+}
+
+.sectionTitre h2 {
+  margin: 0;
+  font-size: var(--clair-texte-h5-taille);
+  line-height: var(--clair-texte-h5-interligne);
+  font-weight: 600;
+}
+
+.sectionTitre p {
+  margin: 0;
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.sectionActions {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-3v);
+}
+
+.periode select {
+  height: auto;
+  min-height: 0;
+  padding: 6px var(--clair-espacement-8v) 6px var(--clair-espacement-3v);
+  border-radius: var(--clair-rayon-lg);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+}
+
+.tous {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--clair-espacement-1v);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+.tous:not(:hover) {
+  text-decoration: none;
+}
+
+.tous svg {
+  width: var(--clair-espacement-3v);
+  height: var(--clair-espacement-3v);
+}
+
+/* Cadre de l'hémicycle : hauteur fixe, le dessin s'y ajuste et la légende reste en bas. */
+.hemicycle {
+  margin-bottom: var(--clair-espacement-6v);
+  padding: var(--clair-espacement-3v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-xl);
+  background: var(--clair-fond-surface);
+  --hauteur: 240px;
+}
+
+.hemicycle > * {
+  gap: var(--clair-espacement-2v);
+}
+
+.hemicycle h3 {
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  font-weight: 500;
+  color: var(--clair-texte-mention);
+  text-align: center;
+}
+
+.hemicycle svg {
+  flex: 1;
+  min-height: 0;
+}
+
+.hemicycle > div {
+  height: calc(var(--hauteur) + var(--clair-texte-xs-interligne) + var(--clair-espacement-2v));
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--clair-espacement-3v);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Carte d'un groupe. */
+.grid .carte {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--clair-espacement-4v);
+  overflow: hidden;
+  border-radius: var(--clair-rayon-xl);
+}
+
+.grid .carte:hover {
+  border-color: color-mix(in srgb, var(--clair-fond-action) 30%, transparent);
+  box-shadow: var(--clair-ombre-lg);
+}
+
+.carte::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 6px;
+  height: 100%;
+  background: var(--groupe);
+}
+
+.carteTete {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--clair-espacement-3v);
+  min-width: 0;
+  padding-left: var(--clair-espacement-2v);
+}
+
+.logo,
+.initiales {
+  box-sizing: border-box;
+  flex-shrink: 0;
+  width: var(--clair-espacement-10v);
+  height: var(--clair-espacement-10v);
+  border-radius: var(--clair-rayon-lg);
+}
+
+/* Fond blanc dans les deux thèmes : les logos sont dessinés pour lui. */
+.logo {
+  padding: var(--clair-espacement-1v);
+  border: var(--clair-trait-defaut);
+  background: var(--clair-texte-sur-action);
+  object-fit: contain;
+}
+
+.initiales {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--groupe);
+  color: var(--clair-texte-sur-action);
+  font-size: var(--clair-texte-md-taille);
+  font-weight: 700;
+}
+
+.noms {
+  flex: 1;
+  min-width: 0;
+}
+
+.noms h3,
+.noms p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.noms h3 {
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  font-weight: 600;
+}
+
+.carte:hover h3 {
+  color: var(--clair-texte-action);
+}
+
+.noms p {
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.infos {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-2v);
+  margin-top: var(--clair-espacement-4v);
+  padding-left: var(--clair-espacement-2v);
+}
+
+.effectif {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-1v);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.effectif svg {
+  width: 14px;
+  height: 14px;
+}
+
+.effectif strong {
+  font-weight: 500;
+  color: var(--clair-texte-defaut);
+}
+
+.position {
+  padding: 2px var(--clair-espacement-2v);
+  border-radius: var(--clair-rayon-pilule);
+  background: var(--clair-fond-neutre);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.fleche {
+  flex-shrink: 0;
+  width: var(--clair-espacement-4v);
+  height: var(--clair-espacement-4v);
+  margin-left: auto;
+  color: var(--clair-texte-mention);
+}
+
+.carte:hover .fleche {
+  color: var(--clair-texte-action);
+}
+
+.chambre {
+  position: absolute;
+  top: var(--clair-espacement-3v);
+  right: var(--clair-espacement-3v);
+}
+
+.carte .chambre > :first-child {
+  border-radius: var(--clair-rayon-pilule);
+  font-weight: 400;
+}
+
+@media (max-width: 639px) {
+  .position {
+    display: none;
+  }
+}
+
+@media (min-width: 640px) {
+  .filtres {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .sectionHeader {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .sectionTitre {
+    gap: var(--clair-espacement-3v);
+  }
+
+  .sectionTitre h2 {
+    font-size: var(--clair-texte-h4-taille);
+    line-height: var(--clair-texte-h4-interligne);
+  }
+
+  .sectionTitre p,
+  .periode select,
+  .hemicycle h3,
+  .noms p,
+  .effectif {
+    font-size: var(--clair-texte-sm-taille);
+    line-height: var(--clair-texte-sm-interligne);
+  }
+
+  .hemicycle {
+    padding: var(--clair-espacement-6v);
+    --hauteur: 320px;
+  }
+
+  .hemicycle > * {
+    gap: var(--clair-espacement-4v);
+  }
+
+  .hemicycle > div {
+    height: calc(var(--hauteur) + var(--clair-texte-sm-interligne) + var(--clair-espacement-4v));
+  }
+
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--clair-espacement-4v);
+  }
+
+  .logo,
+  .initiales {
+    width: var(--clair-espacement-12v);
+    height: var(--clair-espacement-12v);
+  }
+
+  .initiales {
+    font-size: var(--clair-texte-h5-taille);
+  }
+
+  .noms h3 {
+    font-size: var(--clair-texte-md-taille);
+    line-height: var(--clair-texte-md-interligne);
+  }
+
+  .infos {
+    gap: var(--clair-espacement-4v);
+  }
+
+  .effectif {
+    gap: 6px;
+  }
+
+  .effectif svg {
+    width: var(--clair-espacement-4v);
+    height: var(--clair-espacement-4v);
+  }
+}
+
+@media (min-width: 1024px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

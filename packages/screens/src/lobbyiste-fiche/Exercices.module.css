@@ -1,0 +1,48 @@
+.exercices {
+  margin-bottom: var(--clair-espacement-8v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: var(--clair-fond-surface);
+}
+
+.exercices summary {
+  padding: var(--clair-espacement-4v);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cadre {
+  overflow-x: auto;
+  border-top: var(--clair-trait-defaut);
+}
+
+.cadre table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+.cadre th,
+.cadre td {
+  padding: var(--clair-espacement-2v) var(--clair-espacement-4v);
+}
+
+.cadre th {
+  font-weight: 500;
+}
+
+.cadre thead,
+.cadre .absent {
+  color: var(--clair-texte-mention);
+}
+
+.cadre tbody tr {
+  border-top: var(--clair-trait-defaut);
+}
+
+.cadre .nombre {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

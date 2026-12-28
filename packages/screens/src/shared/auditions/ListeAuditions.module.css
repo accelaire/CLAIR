@@ -1,0 +1,76 @@
+.entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--clair-espacement-1v) var(--clair-espacement-4v);
+  margin-bottom: var(--clair-espacement-3v);
+}
+
+.total {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-1v);
+  margin: 0;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  color: var(--clair-texte-mention);
+}
+
+/* Le bouton d'aide garde sa cible de 24 px sans agrandir la ligne. */
+.total button {
+  margin: -5px;
+}
+
+.liste {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.audition {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-block: var(--clair-espacement-2v);
+  border-bottom: var(--clair-trait-defaut);
+}
+
+.audition:last-child {
+  border-bottom: 0;
+}
+
+.reunion {
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  font-weight: 500;
+  color: inherit;
+  text-decoration: none;
+}
+
+.reunion:hover {
+  color: var(--clair-texte-action);
+  text-decoration: underline;
+}
+
+.reunion[data-annulee] {
+  color: var(--clair-texte-mention);
+  text-decoration: line-through;
+}
+
+.point {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.precisions {
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  color: var(--clair-texte-mention);
+}

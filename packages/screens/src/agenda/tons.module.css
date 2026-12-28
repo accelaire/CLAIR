@@ -1,0 +1,90 @@
+/* Couleurs des repères et des actes, celles des cartes de l'agenda d'apps/web. */
+.ton[data-ton="election"] {
+  --ton-fond: var(--clair-teinte-framboise-50);
+  --ton-texte: var(--clair-teinte-framboise-700);
+  --ton-bordure: var(--clair-teinte-framboise-200);
+  --ton-marque: var(--clair-teinte-framboise-500);
+}
+
+.ton[data-ton="session"] {
+  --ton-fond: var(--clair-teinte-emeraude-50);
+  --ton-texte: var(--clair-teinte-emeraude-700);
+  --ton-bordure: var(--clair-teinte-emeraude-200);
+  --ton-marque: var(--clair-teinte-emeraude-500);
+}
+
+.ton[data-ton="suspension"] {
+  --ton-fond: var(--clair-teinte-ardoise-100);
+  --ton-texte: var(--clair-teinte-ardoise-700);
+  --ton-bordure: var(--clair-teinte-ardoise-200);
+  --ton-marque: var(--clair-teinte-ardoise-400);
+}
+
+.ton[data-ton="budget"] {
+  --ton-fond: var(--clair-teinte-ambre-50);
+  --ton-texte: var(--clair-teinte-ambre-700);
+  --ton-bordure: var(--clair-teinte-ambre-200);
+  --ton-marque: var(--clair-teinte-ambre-500);
+}
+
+.ton[data-ton="institution"] {
+  --ton-fond: var(--clair-teinte-violet-50);
+  --ton-texte: var(--clair-teinte-violet-700);
+  --ton-bordure: var(--clair-teinte-violet-200);
+  --ton-marque: var(--clair-teinte-violet-500);
+}
+
+.ton[data-ton="gouvernement"] {
+  --ton-fond: var(--clair-teinte-ciel-50);
+  --ton-texte: var(--clair-teinte-ciel-800);
+  --ton-bordure: var(--clair-teinte-ciel-200);
+  --ton-marque: var(--clair-teinte-ciel-500);
+}
+
+.ton[data-ton="motion-adoptee"] {
+  --ton-fond: var(--clair-teinte-rouge-50);
+  --ton-texte: var(--clair-teinte-rouge-800);
+  --ton-bordure: var(--clair-teinte-rouge-200);
+}
+
+:global([data-mantine-color-scheme="dark"]) .ton[data-ton="election"] {
+  --ton-fond: color-mix(in srgb, var(--clair-teinte-framboise-950) 30%, transparent);
+  --ton-texte: var(--clair-teinte-framboise-300);
+  --ton-bordure: var(--clair-teinte-framboise-900);
+}
+
+:global([data-mantine-color-scheme="dark"]) .ton[data-ton="session"] {
+  --ton-fond: color-mix(in srgb, var(--clair-teinte-emeraude-950) 30%, transparent);
+  --ton-texte: var(--clair-teinte-emeraude-300);
+  --ton-bordure: var(--clair-teinte-emeraude-900);
+}
+
+:global([data-mantine-color-scheme="dark"]) .ton[data-ton="suspension"] {
+  --ton-fond: color-mix(in srgb, var(--clair-teinte-ardoise-800) 50%, transparent);
+  --ton-texte: var(--clair-teinte-ardoise-300);
+  --ton-bordure: var(--clair-teinte-ardoise-700);
+}
+
+:global([data-mantine-color-scheme="dark"]) .ton[data-ton="budget"] {
+  --ton-fond: color-mix(in srgb, var(--clair-teinte-ambre-950) 30%, transparent);
+  --ton-texte: var(--clair-teinte-ambre-300);
+  --ton-bordure: var(--clair-teinte-ambre-900);
+}
+
+:global([data-mantine-color-scheme="dark"]) .ton[data-ton="institution"] {
+  --ton-fond: color-mix(in srgb, var(--clair-teinte-violet-950) 30%, transparent);
+  --ton-texte: var(--clair-teinte-violet-300);
+  --ton-bordure: var(--clair-teinte-violet-900);
+}
+
+:global([data-mantine-color-scheme="dark"]) .ton[data-ton="gouvernement"] {
+  --ton-fond: color-mix(in srgb, var(--clair-teinte-ciel-950) 30%, transparent);
+  --ton-texte: var(--clair-teinte-ciel-300);
+  --ton-bordure: var(--clair-teinte-ciel-900);
+}
+
+:global([data-mantine-color-scheme="dark"]) .ton[data-ton="motion-adoptee"] {
+  --ton-fond: color-mix(in srgb, var(--clair-teinte-rouge-950) 30%, transparent);
+  --ton-texte: var(--clair-teinte-rouge-300);
+  --ton-bordure: var(--clair-teinte-rouge-900);
+}

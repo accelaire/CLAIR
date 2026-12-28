@@ -1,0 +1,105 @@
+.rangee {
+  display: grid;
+  gap: var(--clair-espacement-4v);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 640px) {
+  .rangee {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .rangee[data-colonnes="3"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .rangee[data-colonnes="4"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .rangee[data-colonnes="5"] {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.carte {
+  position: relative;
+  padding: var(--clair-espacement-4v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: var(--clair-fond-surface);
+}
+
+.carte[data-lien]:hover {
+  border-color: color-mix(in srgb, var(--clair-fond-action) 40%, transparent);
+  background: color-mix(in srgb, var(--clair-fond-neutre) 30%, var(--clair-fond-surface));
+}
+
+.lien {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--clair-rayon-lg);
+}
+
+.entete {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-2v);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.icone {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.icone svg,
+.chevron {
+  width: var(--clair-espacement-4v);
+  height: var(--clair-espacement-4v);
+}
+
+/* Bouton de 24 px (cible tactile) autour d'une icône de 14 px, sans grandir la ligne. */
+.aide {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  margin: calc(var(--clair-espacement-1v) * -0.5) calc(var(--clair-espacement-1v) * -1.25);
+}
+
+.aide svg {
+  width: 14px;
+  height: 14px;
+}
+
+.chevron {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.ligne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--clair-espacement-2v);
+  margin: var(--clair-espacement-2v) 0 0;
+}
+
+.valeur {
+  font-size: var(--clair-texte-h3-taille);
+  line-height: var(--clair-texte-h3-interligne);
+  font-weight: 700;
+  color: var(--clair-texte-titre);
+}
+
+.detail {
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  color: var(--clair-texte-mention);
+}

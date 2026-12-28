@@ -1,0 +1,15 @@
+.sources {
+  margin: 0;
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.sources a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.sources a:hover {
+  color: var(--clair-texte-defaut);
+}

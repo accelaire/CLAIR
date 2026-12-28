@@ -1,0 +1,7 @@
+.titre {
+  margin: 0 0 var(--clair-espacement-4v);
+  font-size: var(--clair-texte-h4-taille);
+  line-height: var(--clair-texte-h4-interligne);
+  font-weight: 600;
+  color: var(--clair-texte-titre);
+}

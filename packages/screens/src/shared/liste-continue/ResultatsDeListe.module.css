@@ -1,0 +1,24 @@
+.compte {
+  margin: 0 0 var(--clair-espacement-4v);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.liste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-4v);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.liste[data-serree] {
+  gap: var(--clair-espacement-3v);
+}
+
+/* Les liens de pages suivent la page, comme dans apps/web : sous sa marge basse. */
+.pagination {
+  margin-top: var(--clair-espacement-8v);
+}

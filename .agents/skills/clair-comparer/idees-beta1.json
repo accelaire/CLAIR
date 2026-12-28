@@ -1,0 +1,293 @@
+[
+  {
+    "groupe": "À proposer d'abord",
+    "idees": [
+      {
+        "titre": "Écrire « Annulée » sur la page d'une réunion annulée",
+        "pourquoi": "Qui arrive par un lien croit que la réunion a lieu. Le site actuel a le même défaut.",
+        "pages": [
+          "52-reunion-seance"
+        ]
+      },
+      {
+        "titre": "Dire en une phrase où en est un texte : « Étape en cours : CMP, depuis le 5 mai 2026 »",
+        "pourquoi": "C'est la première question du visiteur. La phrase existe encore, mais seuls les lecteurs d'écran la lisent.",
+        "pages": [
+          "41b-sujet-en-cours"
+        ]
+      },
+      {
+        "titre": "Sur téléphone, montrer les étapes d'un texte de haut en bas",
+        "pourquoi": "Aujourd'hui, la promulgation ou l'étape en cours est hors de l'écran.",
+        "pages": [
+          "41-sujet-fiche",
+          "41b-sujet-en-cours"
+        ]
+      },
+      {
+        "titre": "Un sommaire cliquable sur les pages longues",
+        "pourquoi": "La méthodologie compte 14 parties sur environ 15 000 pixels.",
+        "pages": [
+          "81-methodologie",
+          "99b-confidentialite"
+        ]
+      },
+      {
+        "titre": "« Précédent / Suivant » en bas des articles",
+        "pourquoi": "Aujourd'hui, le contenu d'un article ne mène à aucun autre article de la rubrique.",
+        "pages": [
+          "84-comprendre-parlement",
+          "85-comprendre-parlementaire",
+          "86-comprendre-scrutin",
+          "87-comprendre-dossier-legislatif",
+          "88-comprendre-groupes-politiques",
+          "89-comprendre-commissions",
+          "90-comprendre-lobbying",
+          "92-guide-decouvrir-mon-depute",
+          "93-guide-decrypter-un-scrutin",
+          "94-guide-suivre-un-sujet",
+          "95-guide-comparer-des-elus",
+          "96-guide-comprendre-le-lobbying"
+        ]
+      },
+      {
+        "titre": "Une recherche sur la page introuvable",
+        "pourquoi": "Un visiteur venu d'un vieux lien retrouve son élu ou son texte sans repasser par l'accueil.",
+        "pages": [
+          "99d-page-introuvable"
+        ]
+      },
+      {
+        "titre": "Garder les liens vers l'Assemblée et vers le Sénat en haut d'un dossier",
+        "pourquoi": "Un texte passe souvent par les deux chambres, et l'adresse est déjà connue du site.",
+        "pages": [
+          "37-dossier-fiche-parcours"
+        ]
+      }
+    ]
+  },
+  {
+    "groupe": "Neutralité et transparence",
+    "idees": [
+      {
+        "titre": "Remplacer « Alliés / Opposés » par « Proximité de vote »",
+        "pourquoi": "Voter souvent pareil n'est pas être allié.",
+        "pages": [
+          "20-groupe-fiche-assemblee"
+        ]
+      },
+      {
+        "titre": "Remplacer « Top 5 / Flop 5 » par « Les plus élevés / Les moins élevés »",
+        "pourquoi": "« Flop » est un jugement ; l'information reste la même.",
+        "pages": [
+          "21-classements"
+        ]
+      },
+      {
+        "titre": "Ne plus colorer en vert et en orange les chiffres comparés",
+        "pourquoi": "Les couleurs font croire à un bon et à un mauvais élève.",
+        "pages": [
+          "14-deputes-comparer",
+          "18-senateurs-comparer"
+        ],
+        "deja": "Déjà tranché « comme l'actuel » : à ne rouvrir que si l'équipe le souhaite."
+      },
+      {
+        "titre": "Écrire « calculé par CLAIR » à côté des chiffres calculés",
+        "pourquoi": "Le visiteur distingue ce que publie le Parlement de ce que calcule le site.",
+        "pages": [
+          "23-gouvernement-fiche",
+          "30-scrutins-liste",
+          "70-senatoriales-2026",
+          "72-senatoriales-graphique-carte",
+          "73-senatoriales-graphique-groupes",
+          "75-senatoriales-graphique-activite",
+          "76-senatoriales-graphique-ages",
+          "77-senatoriales-graphique-commissions",
+          "78-senatoriales-graphique-professions"
+        ],
+        "deja": "Déjà tranché « comme l'actuel » : à ne rouvrir que si l'équipe le souhaite."
+      },
+      {
+        "titre": "Expliquer les chiffres du Sénat et le « n.c. » par une phrase visible",
+        "pourquoi": "Au Sénat, un scrutin ordinaire se vote par groupe. Sans cette phrase, le chiffre de présence trompe.",
+        "pages": [
+          "18-senateurs-comparer",
+          "21-classements",
+          "21b-classements-groupes"
+        ]
+      },
+      {
+        "titre": "Un lien vers le compte rendu officiel à chaque prise de parole",
+        "pourquoi": "Même la plus courte doit pouvoir se vérifier à la source.",
+        "pages": [
+          "12-depute-fiche-interventions",
+          "17-senateur-fiche-interventions"
+        ]
+      },
+      {
+        "titre": "Citer les sources de l'agenda et des commissions du Sénat",
+        "pourquoi": "Il faut citer senat.fr, d'où viennent ces données, et non data.senat.fr comme la première bêta.",
+        "pages": [
+          "50-commissions-liste",
+          "53-agenda"
+        ]
+      }
+    ]
+  },
+  {
+    "groupe": "Utile",
+    "idees": [
+      {
+        "titre": "Le menu « Trier » dans les listes d'élus",
+        "pourquoi": "La bêta sait encore trier : il ne manque que le menu.",
+        "pages": [
+          "10-deputes-liste",
+          "15-senateurs-liste"
+        ]
+      },
+      {
+        "titre": "Les amendements déposés et adoptés parmi les chiffres d'un élu",
+        "pourquoi": "On voit d'un coup d'œil son travail sur les textes.",
+        "pages": [
+          "11-depute-fiche-votes",
+          "16-senateur-fiche-votes"
+        ]
+      },
+      {
+        "titre": "La ligne « Questions posées » dans le comparateur d'élus",
+        "pourquoi": "Poser des questions au Gouvernement fait partie du travail parlementaire.",
+        "pages": [
+          "14-deputes-comparer",
+          "18-senateurs-comparer"
+        ]
+      },
+      {
+        "titre": "Le titre entier des scrutins comparés, sur téléphone",
+        "pourquoi": "Coupés à deux lignes, plusieurs titres se ressemblent.",
+        "pages": [
+          "14-deputes-comparer"
+        ]
+      },
+      {
+        "titre": "L'étiquette « En cours » sur une réunion qui se tient",
+        "pourquoi": "Le visiteur voit ce qui se passe maintenant au Parlement.",
+        "pages": [
+          "01-accueil"
+        ]
+      },
+      {
+        "titre": "« X et 3 cosignataires » sur un amendement",
+        "pourquoi": "La liste de noms est coupée : on ne sait plus combien d'élus ont signé.",
+        "pages": [
+          "38-dossier-fiche-amendements"
+        ]
+      },
+      {
+        "titre": "Le nom du texte dans le fil d'Ariane, à la place de son code",
+        "pourquoi": "« DLR5L17N… » ne dit rien au visiteur.",
+        "pages": [
+          "37-dossier-fiche-parcours"
+        ]
+      },
+      {
+        "titre": "Les membres d'une commission sur trois colonnes, sur ordinateur",
+        "pourquoi": "Une commission peut compter plus de 70 membres.",
+        "pages": [
+          "51-commission-fiche"
+        ]
+      },
+      {
+        "titre": "Un sommaire des types de commission",
+        "pourquoi": "On atteint un type en un geste.",
+        "pages": [
+          "50-commissions-liste"
+        ]
+      },
+      {
+        "titre": "Un tableau des données sous les graphiques des sénatoriales",
+        "pourquoi": "Les chiffres n'apparaissent qu'au survol ou au toucher.",
+        "pages": [
+          "72-senatoriales-graphique-carte",
+          "75-senatoriales-graphique-activite",
+          "76-senatoriales-graphique-ages"
+        ]
+      },
+      {
+        "titre": "La liste des circonscriptions repliée sur téléphone",
+        "pourquoi": "Avec les 64 circonscriptions, elle dépasse deux écrans.",
+        "pages": [
+          "70-senatoriales-2026"
+        ]
+      },
+      {
+        "titre": "Le bouton « Copier » et des exemples lisibles en entier sur la page de l'API",
+        "pourquoi": "Sur téléphone, la fin des adresses est coupée.",
+        "pages": [
+          "82-api"
+        ]
+      }
+    ]
+  },
+  {
+    "groupe": "Petites retouches",
+    "idees": [
+      {
+        "titre": "Écarter les colonnes du tableau des résultats, sur téléphone",
+        "pourquoi": "On lit presque « 52,5 %610élu ». Le site actuel a le même défaut.",
+        "pages": [
+          "71-senatoriales-departement"
+        ]
+      },
+      {
+        "titre": "« Date de dépôt » au lieu de « Période » dans le filtre des dossiers",
+        "pourquoi": "Les cartes montrent la date du dernier vote, alors que le filtre porte sur le dépôt.",
+        "pages": [
+          "36-dossiers-liste"
+        ]
+      },
+      {
+        "titre": "Des numéros d'étape plus foncés dans les guides",
+        "pourquoi": "Le contraste calculé est d'environ 1,3, pour 3 demandés.",
+        "pages": [
+          "84-comprendre-parlement",
+          "87-comprendre-dossier-legislatif",
+          "92-guide-decouvrir-mon-depute",
+          "93-guide-decrypter-un-scrutin",
+          "94-guide-suivre-un-sujet",
+          "95-guide-comparer-des-elus",
+          "96-guide-comprendre-le-lobbying"
+        ]
+      },
+      {
+        "titre": "Corriger les textes des guides",
+        "pourquoi": "Ils parlent de « sidebar » et de l'onglet « Votes », et limitent la comparaison à deux élus au lieu de quatre.",
+        "pages": [
+          "93-guide-decrypter-un-scrutin",
+          "95-guide-comparer-des-elus"
+        ]
+      },
+      {
+        "titre": "Les noms d'outre-mer en entier sur la carte",
+        "pourquoi": "On lit « Françai… » et « Saint-B… ».",
+        "pages": [
+          "72-senatoriales-graphique-carte"
+        ]
+      },
+      {
+        "titre": "Montrer que les noms des « cinq taux les plus bas » sont des liens",
+        "pourquoi": "Rien ne dit aujourd'hui qu'on peut cliquer.",
+        "pages": [
+          "74-senatoriales-graphique-presence"
+        ]
+      },
+      {
+        "titre": "Le logo X à la place de l'oiseau Twitter sur la page Contact",
+        "pourquoi": "Le pied de la même page montre déjà X.",
+        "pages": [
+          "98-contact"
+        ]
+      }
+    ]
+  }
+]

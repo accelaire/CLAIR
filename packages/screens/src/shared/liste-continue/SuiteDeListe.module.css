@@ -1,0 +1,80 @@
+.suite {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--clair-espacement-4v);
+  margin-top: var(--clair-espacement-8v);
+  padding-block: var(--clair-espacement-4v);
+}
+
+/* Suivie des liens de pages. */
+.suite:not(:last-child) {
+  padding-bottom: var(--clair-espacement-12v);
+}
+
+.chargement {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-2v);
+  margin: 0;
+  color: var(--clair-texte-mention);
+}
+
+.rotation {
+  width: 20px;
+  height: 20px;
+  animation: tourner 1s linear infinite;
+}
+
+.message {
+  margin: 0;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.reessayer {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--clair-texte-action);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.reessayer:focus-visible {
+  outline: var(--clair-focus-contour);
+  outline-offset: var(--clair-focus-decalage);
+}
+
+.lien {
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+/* Avec JavaScript, la suite vient au défilement : le lien ne se montre qu'au clavier. */
+@media (scripting: enabled) {
+  .lien:not(:focus-visible) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rotation {
+    animation-duration: 3s;
+  }
+}
+
+@keyframes tourner {
+  to {
+    transform: rotate(360deg);
+  }
+}

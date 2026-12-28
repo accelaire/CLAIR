@@ -1,0 +1,130 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-6v);
+  padding-block: var(--clair-espacement-8v);
+}
+
+/* La barre du comparateur est fixée en bas de l'écran : elle ne doit pas masquer la fin de liste. */
+.page[data-selection] {
+  padding-bottom: calc(var(--clair-espacement-16v) * 2);
+}
+
+.effectif,
+.liens {
+  margin: 0;
+}
+
+.liens {
+  margin-top: var(--clair-espacement-1v);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.liens a {
+  color: inherit;
+}
+
+.liens a:hover {
+  color: var(--clair-texte-defaut);
+}
+
+.liens svg {
+  display: none;
+}
+
+.comparer[data-variant] {
+  border: 2px solid color-mix(in srgb, var(--clair-fond-action) 20%, transparent);
+  background: color-mix(in srgb, var(--clair-fond-action) 5%, transparent);
+  color: var(--clair-texte-action);
+}
+
+.aide {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-2v);
+  margin: 0;
+  padding: var(--clair-espacement-4v);
+  border: 2px solid color-mix(in srgb, var(--clair-fond-action) 30%, transparent);
+  border-radius: var(--clair-rayon-lg);
+  background: color-mix(in srgb, var(--clair-fond-action) 5%, transparent);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  font-weight: 500;
+  color: var(--clair-texte-action);
+}
+
+.aide svg {
+  flex-shrink: 0;
+  width: var(--clair-espacement-4v);
+  height: var(--clair-espacement-4v);
+}
+
+.pagination {
+  margin-top: var(--clair-espacement-8v);
+}
+
+/* Carte fantôme : cercle de 64 px et deux barres, comme dans apps/web. */
+.fantome {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-4v);
+  padding: var(--clair-espacement-4v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: var(--clair-fond-surface);
+}
+
+.fantome > div {
+  flex: 1;
+}
+
+.fantome span {
+  display: block;
+  border-radius: var(--clair-rayon-sm);
+  background: var(--clair-fond-neutre);
+}
+
+.fantome > span {
+  width: var(--clair-espacement-16v);
+  height: var(--clair-espacement-16v);
+  border-radius: var(--clair-rayon-pilule);
+}
+
+.fantome div > :first-child {
+  width: 75%;
+  height: var(--clair-espacement-4v);
+}
+
+.fantome div > :last-child {
+  width: 50%;
+  height: var(--clair-espacement-3v);
+  margin-top: var(--clair-espacement-2v);
+}
+
+.grille {
+  display: grid;
+  gap: var(--clair-espacement-4v);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 640px) {
+  .grille {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .grille {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1280px) {
+  .grille {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

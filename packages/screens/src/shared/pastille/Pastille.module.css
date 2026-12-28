@@ -1,0 +1,50 @@
+.pastille {
+  flex-shrink: 0;
+  padding: 2px calc(var(--clair-espacement-1v) * 1.5);
+  border-radius: var(--clair-rayon-sm);
+  background: var(--clair-statut-neutre-fond);
+  color: var(--clair-statut-neutre);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 15px;
+  white-space: nowrap;
+}
+
+.pastille[data-taille="sm"] {
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+}
+
+.pastille abbr {
+  text-decoration: none;
+}
+
+.pastille[data-ton="assemblee"] {
+  background: var(--clair-chambre-assemblee-fond);
+  color: var(--clair-chambre-assemblee);
+}
+
+.pastille[data-ton="senat"] {
+  background: var(--clair-chambre-senat-fond);
+  color: var(--clair-chambre-senat);
+}
+
+.pastille[data-ton="succes"] {
+  background: var(--clair-statut-succes-fond);
+  color: var(--clair-statut-succes);
+}
+
+.pastille[data-ton="erreur"] {
+  background: var(--clair-statut-erreur-fond);
+  color: var(--clair-statut-erreur);
+}
+
+.pastille[data-ton="avertissement"] {
+  background: var(--clair-statut-avertissement-fond);
+  color: var(--clair-statut-avertissement);
+}
+
+.pastille[data-ton="info"] {
+  background: var(--clair-statut-info-fond);
+  color: var(--clair-statut-info);
+}

@@ -1,0 +1,119 @@
+.legende {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--clair-espacement-1v) / 2) var(--clair-espacement-3v);
+  margin: calc(var(--clair-espacement-1v) * 1.5) 0 0;
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.legende > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--clair-espacement-1v);
+}
+
+/* Mêmes teintes que la barre (`BlocDossier.module.css`), doublées du libellé. */
+.pastille {
+  width: var(--clair-espacement-2v);
+  height: var(--clair-espacement-2v);
+  border-radius: var(--clair-rayon-pilule);
+  background: var(--clair-teinte-ardoise-400);
+}
+
+.pastille[data-teinte="adopte"] {
+  background: var(--clair-teinte-vert-500);
+}
+
+.pastille[data-teinte="rejete"] {
+  background: var(--clair-teinte-rouge-500);
+}
+
+.pastille[data-teinte="attente"] {
+  background: var(--clair-teinte-azur-400);
+}
+
+.ligne {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--clair-espacement-3v);
+  width: 100%;
+  padding: var(--clair-espacement-3v) var(--clair-espacement-4v);
+  border: 0;
+  background: none;
+  color: var(--clair-texte-defaut);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.ligne:hover {
+  background: color-mix(in srgb, var(--clair-fond-neutre) 40%, transparent);
+}
+
+.corps {
+  flex: 1;
+  min-width: 0;
+}
+
+.titre {
+  display: block;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+.numero {
+  font-weight: 500;
+}
+
+.visee {
+  font-size: var(--clair-texte-sm-taille);
+  color: var(--clair-texte-mention);
+}
+
+.apercu {
+  display: -webkit-box;
+  margin-top: calc(var(--clair-espacement-1v) / 2);
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.ouverte {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--clair-espacement-2v);
+  padding: var(--clair-espacement-3v);
+}
+
+.replier {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--clair-espacement-1v);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--clair-texte-mention);
+  font: inherit;
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  cursor: pointer;
+}
+
+.replier:hover {
+  color: var(--clair-texte-defaut);
+}
+
+.replier svg {
+  width: var(--clair-espacement-3v);
+  height: var(--clair-espacement-3v);
+  transform: rotate(180deg);
+}

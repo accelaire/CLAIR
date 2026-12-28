@@ -5,6 +5,7 @@
 
 # Claude Code instructions (local only)
 CLAUDE.md
+.claude/
 
 # OpenCode instructions (local only)
 opencode.json
@@ -53,3 +54,7 @@ apps/api/prisma/*.db-journal
 
 # Cache local des contours d'outre-mer (régénérable via scripts/build-geo-departements.mjs)
 scripts/.cache-contours-outre-mer.json
+
+# Tests e2e (Playwright)
+playwright-report/
+test-results/

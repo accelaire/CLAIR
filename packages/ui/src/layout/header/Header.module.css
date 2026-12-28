@@ -1,0 +1,279 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  border-bottom: var(--clair-trait-defaut);
+  background: color-mix(in srgb, var(--clair-fond-page) 60%, transparent);
+  backdrop-filter: blur(8px);
+}
+
+.inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--clair-espacement-6v);
+  max-width: var(--clair-largeur-contenu);
+  height: calc(var(--clair-espacement-8v) * 2);
+  margin-inline: auto;
+  padding-inline: var(--clair-espacement-4v);
+}
+
+.brand {
+  font-size: var(--clair-texte-h3-taille);
+  font-weight: var(--clair-texte-h1-graisse);
+  color: var(--clair-fond-action);
+  text-decoration: none;
+}
+
+.desktopNav {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .desktopNav {
+    display: block;
+  }
+}
+
+.list {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-6v);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.navItem {
+  display: inline-flex;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-family: inherit;
+  align-items: center;
+  gap: var(--clair-espacement-1v);
+  padding: var(--clair-espacement-2v) 0;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  font-weight: 500;
+  color: var(--clair-texte-mention);
+  text-decoration: none;
+}
+
+.navItem:hover {
+  color: var(--clair-texte-defaut);
+}
+
+.chevron {
+  width: var(--clair-texte-sm-taille);
+  height: var(--clair-texte-sm-taille);
+  transition: transform 0.15s ease;
+}
+
+[aria-expanded="true"] > .chevron {
+  transform: rotate(180deg);
+}
+
+/* Point discret : une page de la rubrique est nouvelle. */
+.point,
+.pointMenu {
+  border-radius: 50%;
+  background: var(--clair-fond-action);
+}
+
+.point {
+  width: 6px;
+  height: 6px;
+}
+
+.pointMenu {
+  position: absolute;
+  top: calc(var(--clair-espacement-1v) * 1.5);
+  right: calc(var(--clair-espacement-1v) * 1.5);
+  width: 8px;
+  height: 8px;
+}
+
+.nouveau {
+  margin-left: var(--clair-espacement-2v);
+  padding: calc(var(--clair-espacement-1v) / 2) calc(var(--clair-espacement-1v) * 1.5);
+  border-radius: var(--clair-rayon-sm);
+  background: color-mix(in srgb, var(--clair-fond-action) 10%, transparent);
+  color: var(--clair-texte-action);
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-3v);
+}
+
+.iconLink {
+  display: inline-flex;
+  padding: var(--clair-espacement-2v);
+  border-radius: var(--clair-rayon-lg);
+  color: var(--clair-texte-mention);
+}
+
+.iconLink:hover {
+  color: var(--clair-texte-defaut);
+  background: var(--clair-fond-neutre);
+}
+
+.iconLink svg {
+  width: var(--clair-texte-h4-taille);
+  height: var(--clair-texte-h4-taille);
+}
+
+.cta {
+  display: none;
+  padding: calc(var(--clair-espacement-1v) * 1.5) var(--clair-espacement-4v);
+  border-radius: var(--clair-rayon-lg);
+  background: var(--clair-fond-action);
+  color: var(--clair-texte-sur-action);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.cta:hover {
+  background: var(--clair-fond-action-survol);
+}
+
+@media (min-width: 640px) {
+  .cta {
+    display: inline-flex;
+  }
+}
+
+.burger {
+  position: relative;
+  display: inline-flex;
+  padding: var(--clair-espacement-2v);
+  border: 0;
+  border-radius: var(--clair-rayon-lg);
+  background: none;
+  color: var(--clair-texte-mention);
+  cursor: pointer;
+}
+
+.burger:hover {
+  background: var(--clair-fond-neutre);
+  color: var(--clair-texte-defaut);
+}
+
+.burger svg {
+  width: 24px;
+  height: 24px;
+}
+
+.menu {
+  padding-inline: var(--clair-espacement-4v);
+}
+
+.menu[hidden] {
+  display: none;
+}
+
+/*
+ * Le menu vit dans l'en-tête collant : plus haut que l'écran, il défile lui-même, borné à l'écran
+ * moins la barre (64 px).
+ */
+.menuContenu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-1v);
+  max-height: calc(100dvh - var(--clair-espacement-16v));
+  padding-block: var(--clair-espacement-4v);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-top: var(--clair-trait-defaut);
+}
+
+.menuTitre {
+  margin: 0;
+  padding: var(--clair-espacement-2v);
+  color: var(--clair-texte-mention);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.menuLien {
+  display: block;
+  padding: var(--clair-espacement-2v);
+  color: var(--clair-texte-mention);
+  font-size: var(--clair-texte-md-taille);
+  line-height: var(--clair-texte-md-interligne);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.menuSousLien {
+  padding-inline: var(--clair-espacement-4v);
+}
+
+.menuLien:hover,
+.menuLien[aria-current="page"] {
+  color: var(--clair-texte-defaut);
+}
+
+.menuCta {
+  color: var(--clair-texte-action);
+}
+
+/* Contour vers l'intérieur : la zone défilante couperait un contour extérieur. */
+.menuLien:focus-visible {
+  outline: var(--clair-focus-contour);
+  outline-offset: calc(var(--clair-focus-epaisseur) * -1);
+}
+
+@media (min-width: 768px) {
+  .burger,
+  .menu {
+    display: none;
+  }
+}
+
+.group {
+  position: relative;
+}
+
+.dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 200;
+  min-width: calc(var(--clair-espacement-1v) * 50);
+  margin: 0;
+  padding: var(--clair-espacement-1v);
+  list-style: none;
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: var(--clair-fond-surface);
+  box-shadow: var(--clair-ombre-md);
+}
+
+.dropdown[hidden] {
+  display: none;
+}
+
+.dropdownLink {
+  display: block;
+  padding: var(--clair-espacement-2v) var(--clair-espacement-3v);
+  border-radius: var(--clair-rayon-md);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  color: var(--clair-texte-defaut);
+  text-decoration: none;
+}
+
+.dropdownLink:hover,
+.dropdownLink[aria-current="page"] {
+  background: var(--clair-fond-neutre);
+}

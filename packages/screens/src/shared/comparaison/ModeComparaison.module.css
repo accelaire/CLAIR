@@ -1,0 +1,119 @@
+.bouton {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-self: flex-start;
+  align-items: center;
+  gap: var(--clair-espacement-2v);
+  padding: var(--clair-espacement-2v) var(--clair-espacement-4v);
+  border: 2px solid color-mix(in srgb, var(--clair-fond-action) 20%, transparent);
+  border-radius: var(--clair-rayon-lg);
+  background: color-mix(in srgb, var(--clair-fond-action) 5%, transparent);
+  color: var(--clair-texte-action);
+  font: inherit;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.bouton:hover {
+  border-color: color-mix(in srgb, var(--clair-fond-action) 40%, transparent);
+  background: color-mix(in srgb, var(--clair-fond-action) 10%, transparent);
+}
+
+.bouton[data-actif] {
+  border: var(--clair-trait-defaut);
+  background: none;
+  color: var(--clair-texte-defaut);
+  font-weight: 400;
+}
+
+.bouton[data-actif]:hover {
+  background: var(--clair-fond-neutre);
+}
+
+.bouton svg,
+.bandeau svg {
+  flex-shrink: 0;
+  width: var(--clair-espacement-4v);
+  height: var(--clair-espacement-4v);
+}
+
+.bandeau svg {
+  display: inline;
+  margin-inline-end: var(--clair-espacement-2v);
+  vertical-align: middle;
+}
+
+.bandeau {
+  margin: 0;
+  padding: var(--clair-espacement-4v);
+  border: 2px solid color-mix(in srgb, var(--clair-fond-action) 30%, transparent);
+  border-radius: var(--clair-rayon-lg);
+  background: color-mix(in srgb, var(--clair-fond-action) 5%, transparent);
+  color: var(--clair-texte-action);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  font-weight: 500;
+}
+
+.carte {
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--clair-espacement-4v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: var(--clair-fond-surface);
+  color: var(--clair-texte-defaut);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.carte[data-accent] {
+  border-color: color-mix(in srgb, var(--clair-fond-action) 40%, transparent);
+  background: color-mix(in srgb, var(--clair-fond-action) 5%, transparent);
+}
+
+.carte:hover {
+  border-color: var(--clair-fond-action);
+  box-shadow: var(--clair-ombre-md);
+}
+
+.carte[aria-pressed="true"] {
+  border-color: var(--clair-fond-action);
+  background: color-mix(in srgb, var(--clair-fond-action) 5%, var(--clair-fond-surface));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--clair-fond-action) 20%, transparent);
+}
+
+.carte[aria-disabled] {
+  cursor: not-allowed;
+}
+
+.coche {
+  position: absolute;
+  top: var(--clair-espacement-3v);
+  right: var(--clair-espacement-3v);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--clair-espacement-6v);
+  height: var(--clair-espacement-6v);
+  border: 2px solid color-mix(in srgb, var(--clair-texte-mention) 30%, transparent);
+  border-radius: var(--clair-rayon-pilule);
+  background: var(--clair-fond-page);
+}
+
+.carte[aria-pressed="true"] .coche {
+  border-color: var(--clair-fond-action);
+  background: var(--clair-fond-action);
+  color: var(--clair-texte-sur-action);
+}
+
+.coche svg {
+  width: 14px;
+  height: 14px;
+}

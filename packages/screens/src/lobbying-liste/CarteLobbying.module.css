@@ -1,0 +1,191 @@
+/* Cartes du lobbying (organisations, activités), posées sur shared/CarteLien.module.css. */
+.carte {
+  padding: var(--clair-espacement-4v);
+}
+
+.fleche {
+  flex-shrink: 0;
+  width: var(--clair-espacement-4v);
+  height: var(--clair-espacement-4v);
+  margin-left: auto;
+  color: var(--clair-texte-mention);
+}
+
+.carte:hover .fleche {
+  color: var(--clair-texte-action);
+}
+
+.tronque {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--clair-texte-mention);
+}
+
+/* Dernière activité publiée. */
+.recente {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Étiquettes au-dessus de l'objet, qui reste lu en premier. */
+.etiquettes {
+  order: -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--clair-espacement-2v);
+  margin-bottom: var(--clair-espacement-3v);
+}
+
+.date {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-1v);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.date svg {
+  flex-shrink: 0;
+  width: var(--clair-espacement-3v);
+  height: var(--clair-espacement-3v);
+}
+
+.carte .objet {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  margin-bottom: var(--clair-espacement-1v);
+  font-size: var(--clair-texte-md-taille);
+  line-height: var(--clair-texte-md-interligne);
+  font-weight: 500;
+}
+
+.carte .vise {
+  flex: 1;
+  margin-bottom: var(--clair-espacement-3v);
+}
+
+.vise,
+.mention {
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.auteur {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-2v);
+  margin-top: auto;
+  padding-top: var(--clair-espacement-3v);
+  border-top: var(--clair-trait-defaut);
+}
+
+.auteurTexte {
+  flex: 1;
+  min-width: 0;
+}
+
+.auteurTexte p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.auteurNom {
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  font-weight: 500;
+}
+
+/* Représentant d'intérêts. */
+.lobbyiste {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--clair-espacement-3v);
+}
+
+.identite {
+  flex: 1 1 75%;
+  min-width: 0;
+}
+
+.carte .nom {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--clair-texte-md-taille);
+  line-height: var(--clair-texte-md-interligne);
+  font-weight: 600;
+}
+
+.nomUsage {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+.type {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--clair-espacement-2v);
+  margin-top: 2px;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+.chiffres {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--clair-espacement-2v) var(--clair-espacement-4v);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+.chiffres div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.chiffres dt {
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.chiffres dd {
+  font-weight: 600;
+}
+
+@media (max-width: 639px) {
+  .chiffres .surOrdinateur {
+    display: none;
+  }
+}
+
+@media (min-width: 640px) {
+  .lobbyiste {
+    flex-wrap: nowrap;
+  }
+
+  .identite {
+    flex-basis: 0;
+  }
+
+  .chiffres {
+    flex-shrink: 0;
+    justify-content: flex-end;
+    text-align: right;
+  }
+}

@@ -1,0 +1,90 @@
+.section {
+  margin-bottom: var(--clair-espacement-8v);
+}
+
+.sectionTete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--clair-espacement-4v);
+}
+
+.sectionTete h2 {
+  margin: 0;
+  font-size: var(--clair-texte-h5-taille);
+  line-height: var(--clair-texte-h5-interligne);
+  font-weight: var(--clair-texte-h5-graisse);
+}
+
+.tous {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-1v);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.tous:hover {
+  text-decoration: underline;
+}
+
+.tous svg {
+  width: var(--clair-espacement-4v);
+  height: var(--clair-espacement-4v);
+}
+
+.dossiers {
+  display: flex;
+  gap: var(--clair-espacement-3v);
+  margin: 0;
+  padding: 0 0 var(--clair-espacement-2v);
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.dossier {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  min-width: 260px;
+  max-width: 300px;
+}
+
+.dossier > :first-child {
+  gap: var(--clair-espacement-2v);
+}
+
+.dossierTitre {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: 1.25;
+  font-weight: 500;
+}
+
+.dossierScrutins {
+  display: flex;
+  align-items: center;
+  gap: var(--clair-espacement-1v);
+  margin-left: auto;
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.dossierScrutins svg {
+  width: var(--clair-espacement-3v);
+  height: var(--clair-espacement-3v);
+}
+
+/* Largeur des listes déroulantes d'apps/web : sinon la plus longue option élargit le champ. */
+@media (min-width: 768px) {
+  .filtre {
+    width: 11.25rem;
+  }
+}

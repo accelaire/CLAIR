@@ -1,0 +1,1386 @@
+{
+  "ministre": {
+    "data": {
+      "slug": "camille-exemple",
+      "acteurUid": "PA-FICTIF-1",
+      "civilite": "Mme",
+      "prenom": "Camille",
+      "nom": "Exemple",
+      "parlementaire": null,
+      "dateNaissance": "1960-04-12",
+      "presidences": [],
+      "postes": [
+        {
+          "uid": "PM-3",
+          "qualite": "Ministre",
+          "intitule": "Ministre des jardins partagés",
+          "intituleCourt": "Jardins",
+          "dateDebut": "2025-09-10",
+          "dateFin": null,
+          "gouvernement": { "uid": "PO-G3", "slug": "fictif-ii", "nom": "Fictif II" },
+          "rangProtocolaire": 3,
+          "domaine": "ecologie",
+          "bilan": {
+            "textes": {
+              "chefDeFile": {
+                "total": 9,
+                "portes": 6,
+                "parNature": {
+                  "ordinaire": 6,
+                  "ratification_ordonnance": 2,
+                  "convention": 1,
+                  "finances": 0,
+                  "constitutionnelle": 0,
+                  "organique": 0
+                },
+                "parStadePortes": { "promulgue": 2, "adopte": 1, "examine": 1, "depose": 2 }
+              },
+              "cosignataire": 1,
+              "liste": [
+                {
+                  "dossier": { "uid": "DLR-FICTIF-1", "titre": "Projet de loi fictif n° 1" },
+                  "nature": "ordinaire",
+                  "stade": "promulgue",
+                  "chambreDepot": "assemblee",
+                  "dateDepot": "2024-03-05",
+                  "loi": null,
+                  "role": "chef_de_file"
+                },
+                {
+                  "dossier": { "uid": "DLR-FICTIF-2", "titre": "Projet de loi fictif n° 2" },
+                  "nature": "ordinaire",
+                  "stade": "examine",
+                  "chambreDepot": "assemblee",
+                  "dateDepot": "2024-03-05",
+                  "loi": null,
+                  "role": "cosignataire"
+                }
+              ],
+              "couverture": { "etat": "complete", "perimetre": null }
+            },
+            "reponses": { "assemblee": 50, "senat": 38 },
+            "premierMinistre": null
+          }
+        },
+        {
+          "uid": "PM-2",
+          "qualite": "Ministre",
+          "intitule": "Ministre des jardins partagés",
+          "intituleCourt": "Jardins",
+          "dateDebut": "2024-01-09",
+          "dateFin": "2025-09-09",
+          "gouvernement": { "uid": "PO-G2", "slug": "fictif-i", "nom": "Fictif I" },
+          "rangProtocolaire": 3,
+          "domaine": "ecologie",
+          "bilan": {
+            "textes": null,
+            "reponses": { "assemblee": 50, "senat": 38 },
+            "premierMinistre": null
+          }
+        },
+        {
+          "uid": "PM-1",
+          "qualite": "Première ministre",
+          "intitule": "Première ministre",
+          "intituleCourt": "Première ministre",
+          "dateDebut": "2010-05-17",
+          "dateFin": "2012-05-10",
+          "gouvernement": { "uid": "PO-G1", "slug": "imaginaire", "nom": "Imaginaire" },
+          "rangProtocolaire": 1,
+          "domaine": null,
+          "bilan": {
+            "textes": null,
+            "reponses": { "assemblee": 50, "senat": 38 },
+            "premierMinistre": {
+              "engagements": 1,
+              "motions": 1,
+              "motionsAdoptees": 0,
+              "listeEngagements": [
+                {
+                  "date": "2011-02-10",
+                  "dossier": { "uid": "DLR-FICTIF-9", "titre": "Budget fictif" },
+                  "texte": null
+                }
+              ],
+              "listeMotions": [
+                {
+                  "date": "2011-02-14",
+                  "alinea": 3,
+                  "premierSignataire": "Dominique Modèle",
+                  "pour": 210,
+                  "majoriteRequise": 289,
+                  "adoptee": false,
+                  "scrutin": { "numero": 12, "chambre": "assemblee", "session": "2010" },
+                  "engagementDossierUid": "DLR-FICTIF-9"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "uid": "PM-0",
+          "qualite": "Secrétaire d’État",
+          "intitule": "Secrétaire d’État aux fanfares",
+          "intituleCourt": "Fanfares",
+          "dateDebut": "1974-05-28",
+          "dateFin": "1976-08-25",
+          "gouvernement": null,
+          "rangProtocolaire": 3,
+          "domaine": "culture",
+          "bilan": null
+        }
+      ]
+    },
+    "source": { "nom": "source fictive", "url": "https://example.org/source" },
+    "sourceHistorique": { "nom": "relevé fictif", "url": "https://example.org/historique" }
+  },
+  "questions": {
+    "data": {
+      "membre": {
+        "slug": "camille-exemple",
+        "acteurUid": "PA-FICTIF-1",
+        "civilite": "Mme",
+        "prenom": "Camille",
+        "nom": "Exemple",
+        "parlementaire": null,
+        "dateNaissance": "1960-04-12",
+        "presidences": [],
+        "postes": [
+          {
+            "uid": "PM-3",
+            "qualite": "Ministre",
+            "intitule": "Ministre des jardins partagés",
+            "intituleCourt": "Jardins",
+            "dateDebut": "2025-09-10",
+            "dateFin": null,
+            "gouvernement": { "uid": "PO-G3", "slug": "fictif-ii", "nom": "Fictif II" },
+            "rangProtocolaire": 3,
+            "domaine": "ecologie",
+            "bilan": {
+              "textes": {
+                "chefDeFile": {
+                  "total": 9,
+                  "portes": 6,
+                  "parNature": {
+                    "ordinaire": 6,
+                    "ratification_ordonnance": 2,
+                    "convention": 1,
+                    "finances": 0,
+                    "constitutionnelle": 0,
+                    "organique": 0
+                  },
+                  "parStadePortes": { "promulgue": 2, "adopte": 1, "examine": 1, "depose": 2 }
+                },
+                "cosignataire": 1,
+                "liste": [
+                  {
+                    "dossier": { "uid": "DLR-FICTIF-1", "titre": "Projet de loi fictif n° 1" },
+                    "nature": "ordinaire",
+                    "stade": "promulgue",
+                    "chambreDepot": "assemblee",
+                    "dateDepot": "2024-03-05",
+                    "loi": null,
+                    "role": "chef_de_file"
+                  },
+                  {
+                    "dossier": { "uid": "DLR-FICTIF-2", "titre": "Projet de loi fictif n° 2" },
+                    "nature": "ordinaire",
+                    "stade": "examine",
+                    "chambreDepot": "assemblee",
+                    "dateDepot": "2024-03-05",
+                    "loi": null,
+                    "role": "cosignataire"
+                  }
+                ],
+                "couverture": { "etat": "complete", "perimetre": null }
+              },
+              "reponses": { "assemblee": 50, "senat": 38 },
+              "premierMinistre": null
+            }
+          },
+          {
+            "uid": "PM-2",
+            "qualite": "Ministre",
+            "intitule": "Ministre des jardins partagés",
+            "intituleCourt": "Jardins",
+            "dateDebut": "2024-01-09",
+            "dateFin": "2025-09-09",
+            "gouvernement": { "uid": "PO-G2", "slug": "fictif-i", "nom": "Fictif I" },
+            "rangProtocolaire": 3,
+            "domaine": "ecologie",
+            "bilan": {
+              "textes": null,
+              "reponses": { "assemblee": 50, "senat": 38 },
+              "premierMinistre": null
+            }
+          },
+          {
+            "uid": "PM-1",
+            "qualite": "Première ministre",
+            "intitule": "Première ministre",
+            "intituleCourt": "Première ministre",
+            "dateDebut": "2010-05-17",
+            "dateFin": "2012-05-10",
+            "gouvernement": { "uid": "PO-G1", "slug": "imaginaire", "nom": "Imaginaire" },
+            "rangProtocolaire": 1,
+            "domaine": null,
+            "bilan": {
+              "textes": null,
+              "reponses": { "assemblee": 50, "senat": 38 },
+              "premierMinistre": {
+                "engagements": 1,
+                "motions": 1,
+                "motionsAdoptees": 0,
+                "listeEngagements": [
+                  {
+                    "date": "2011-02-10",
+                    "dossier": { "uid": "DLR-FICTIF-9", "titre": "Budget fictif" },
+                    "texte": null
+                  }
+                ],
+                "listeMotions": [
+                  {
+                    "date": "2011-02-14",
+                    "alinea": 3,
+                    "premierSignataire": "Dominique Modèle",
+                    "pour": 210,
+                    "majoriteRequise": 289,
+                    "adoptee": false,
+                    "scrutin": { "numero": 12, "chambre": "assemblee", "session": "2010" },
+                    "engagementDossierUid": "DLR-FICTIF-9"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "uid": "PM-0",
+            "qualite": "Secrétaire d’État",
+            "intitule": "Secrétaire d’État aux fanfares",
+            "intituleCourt": "Fanfares",
+            "dateDebut": "1974-05-28",
+            "dateFin": "1976-08-25",
+            "gouvernement": null,
+            "rangProtocolaire": 3,
+            "domaine": "culture",
+            "bilan": null
+          }
+        ]
+      },
+      "total": {
+        "ecrites": {
+          "recues": 1200,
+          "parChambre": { "assemblee": 900, "senat": 300 },
+          "repondues": 800,
+          "tauxReponse": 80,
+          "tauxReponseCaduquesComprises": 72.5,
+          "caduques": 100,
+          "enAttente": 300,
+          "enAttenteHorsDelai": 200,
+          "closesSansReponse": { "retirees": 0, "transformees": 0, "finMandat": 0, "annulees": 0 },
+          "delaiMedianJours": 84,
+          "reponduesDansLesDelais": 320,
+          "partDansLesDelais": 40,
+          "signalement": {
+            "signalees": 0,
+            "repondues": 0,
+            "reponduesDansLesDixJours": 0,
+            "delaiMedianJours": null
+          },
+          "heritees": { "recues": 30, "caduques": 5 }
+        },
+        "orales": {
+          "recues": 90,
+          "parChambre": { "assemblee": 900, "senat": 300 },
+          "repondues": 60,
+          "tauxReponse": 80,
+          "tauxReponseCaduquesComprises": 72.5,
+          "caduques": 100,
+          "enAttente": 300,
+          "enAttenteHorsDelai": 200,
+          "closesSansReponse": { "retirees": 0, "transformees": 0, "finMandat": 0, "annulees": 0 },
+          "delaiMedianJours": null,
+          "reponduesDansLesDelais": 320,
+          "partDansLesDelais": 40,
+          "signalement": {
+            "signalees": 0,
+            "repondues": 0,
+            "reponduesDansLesDixJours": 0,
+            "delaiMedianJours": null
+          },
+          "heritees": { "recues": 30, "caduques": 5 }
+        },
+        "gouvernement": {
+          "recues": 240,
+          "parChambre": { "assemblee": 160, "senat": 80 },
+          "parMois": 12.4
+        },
+        "deposeesPendantParMois": 60.2
+      },
+      "postes": [
+        {
+          "uid": "PM-3",
+          "qualite": "Ministre",
+          "intitule": "Ministre des jardins partagés",
+          "intituleCourt": "Jardins",
+          "dateDebut": "2025-09-10",
+          "dateFin": null,
+          "gouvernement": { "slug": "fictif-ii", "nom": "Fictif II" },
+          "rangProtocolaire": 3,
+          "domaine": "ecologie",
+          "bilan": {
+            "textes": {
+              "chefDeFile": {
+                "total": 9,
+                "portes": 6,
+                "parNature": {
+                  "ordinaire": 6,
+                  "ratification_ordonnance": 2,
+                  "convention": 1,
+                  "finances": 0,
+                  "constitutionnelle": 0,
+                  "organique": 0
+                },
+                "parStadePortes": { "promulgue": 2, "adopte": 1, "examine": 1, "depose": 2 }
+              },
+              "cosignataire": 1,
+              "liste": [
+                {
+                  "dossier": { "uid": "DLR-FICTIF-1", "titre": "Projet de loi fictif n° 1" },
+                  "nature": "ordinaire",
+                  "stade": "promulgue",
+                  "chambreDepot": "assemblee",
+                  "dateDepot": "2024-03-05",
+                  "loi": null,
+                  "role": "chef_de_file"
+                },
+                {
+                  "dossier": { "uid": "DLR-FICTIF-2", "titre": "Projet de loi fictif n° 2" },
+                  "nature": "ordinaire",
+                  "stade": "examine",
+                  "chambreDepot": "assemblee",
+                  "dateDepot": "2024-03-05",
+                  "loi": null,
+                  "role": "cosignataire"
+                }
+              ],
+              "couverture": { "etat": "complete", "perimetre": null }
+            },
+            "reponses": { "assemblee": 50, "senat": 38 },
+            "premierMinistre": null
+          },
+          "questions": {
+            "ecrites": {
+              "recues": 1200,
+              "parChambre": { "assemblee": 900, "senat": 300 },
+              "repondues": 800,
+              "tauxReponse": 80,
+              "tauxReponseCaduquesComprises": 72.5,
+              "caduques": 100,
+              "enAttente": 300,
+              "enAttenteHorsDelai": 200,
+              "closesSansReponse": {
+                "retirees": 0,
+                "transformees": 0,
+                "finMandat": 0,
+                "annulees": 0
+              },
+              "delaiMedianJours": 84,
+              "reponduesDansLesDelais": 320,
+              "partDansLesDelais": 40,
+              "signalement": {
+                "signalees": 0,
+                "repondues": 0,
+                "reponduesDansLesDixJours": 0,
+                "delaiMedianJours": null
+              },
+              "heritees": { "recues": 30, "caduques": 5 }
+            },
+            "orales": {
+              "recues": 90,
+              "parChambre": { "assemblee": 900, "senat": 300 },
+              "repondues": 60,
+              "tauxReponse": 80,
+              "tauxReponseCaduquesComprises": 72.5,
+              "caduques": 100,
+              "enAttente": 300,
+              "enAttenteHorsDelai": 200,
+              "closesSansReponse": {
+                "retirees": 0,
+                "transformees": 0,
+                "finMandat": 0,
+                "annulees": 0
+              },
+              "delaiMedianJours": null,
+              "reponduesDansLesDelais": 320,
+              "partDansLesDelais": 40,
+              "signalement": {
+                "signalees": 0,
+                "repondues": 0,
+                "reponduesDansLesDixJours": 0,
+                "delaiMedianJours": null
+              },
+              "heritees": { "recues": 30, "caduques": 5 }
+            },
+            "gouvernement": {
+              "recues": 240,
+              "parChambre": { "assemblee": 160, "senat": 80 },
+              "parMois": 12.4
+            },
+            "deposeesPendantParMois": 60.2
+          }
+        },
+        {
+          "uid": "PM-2",
+          "qualite": "Ministre",
+          "intitule": "Ministre des jardins partagés",
+          "intituleCourt": "Jardins",
+          "dateDebut": "2024-01-09",
+          "dateFin": "2025-09-09",
+          "gouvernement": { "slug": "fictif-i", "nom": "Fictif I" },
+          "rangProtocolaire": 3,
+          "domaine": "ecologie",
+          "bilan": {
+            "textes": null,
+            "reponses": { "assemblee": 50, "senat": 38 },
+            "premierMinistre": null
+          },
+          "questions": null
+        },
+        {
+          "uid": "PM-1",
+          "qualite": "Première ministre",
+          "intitule": "Première ministre",
+          "intituleCourt": "Première ministre",
+          "dateDebut": "2010-05-17",
+          "dateFin": "2012-05-10",
+          "gouvernement": { "slug": "imaginaire", "nom": "Imaginaire" },
+          "rangProtocolaire": 1,
+          "domaine": null,
+          "bilan": {
+            "textes": null,
+            "reponses": { "assemblee": 50, "senat": 38 },
+            "premierMinistre": {
+              "engagements": 1,
+              "motions": 1,
+              "motionsAdoptees": 0,
+              "listeEngagements": [
+                {
+                  "date": "2011-02-10",
+                  "dossier": { "uid": "DLR-FICTIF-9", "titre": "Budget fictif" },
+                  "texte": null
+                }
+              ],
+              "listeMotions": [
+                {
+                  "date": "2011-02-14",
+                  "alinea": 3,
+                  "premierSignataire": "Dominique Modèle",
+                  "pour": 210,
+                  "majoriteRequise": 289,
+                  "adoptee": false,
+                  "scrutin": { "numero": 12, "chambre": "assemblee", "session": "2010" },
+                  "engagementDossierUid": "DLR-FICTIF-9"
+                }
+              ]
+            }
+          },
+          "questions": null
+        },
+        {
+          "uid": "PM-0",
+          "qualite": "Secrétaire d’État",
+          "intitule": "Secrétaire d’État aux fanfares",
+          "intituleCourt": "Fanfares",
+          "dateDebut": "1974-05-28",
+          "dateFin": "1976-08-25",
+          "gouvernement": null,
+          "rangProtocolaire": 3,
+          "domaine": "culture",
+          "bilan": null,
+          "questions": null
+        }
+      ]
+    },
+    "dateCalcul": "2026-11-01",
+    "source": { "nom": "source fictive", "url": "https://example.org/source" }
+  },
+  "declarations": {
+    "data": {
+      "declarations": [
+        {
+          "id": "HATVP-FICTIF-1",
+          "typeDocument": "diam",
+          "libelle": "Déclaration d’intérêts fictive",
+          "typeMandat": "gouvernement",
+          "qualite": "Ministre des jardins partagés",
+          "dateDepot": "2025-11-02",
+          "datePublication": "2025-12-10",
+          "publication": "publiee",
+          "statut": "publiee",
+          "document": "https://example.org/declaration.pdf",
+          "urlDossier": "https://example.org/dossier",
+          "contenuDisponible": false,
+          "contenu": null
+        }
+      ]
+    },
+    "source": {
+      "nom": "HATVP (exemple)",
+      "url": "https://example.org/hatvp",
+      "licence": "Licence Ouverte 2.0",
+      "miseAJour": "2026-11-01"
+    }
+  },
+  "comp": {
+    "data": [],
+    "dateCalcul": "2026-11-01",
+    "couvertures": [],
+    "sources": {
+      "composition": { "nom": "source fictive", "url": "https://example.org/source" },
+      "bilan": { "nom": "source fictive", "url": "https://example.org/source" },
+      "questions": { "nom": "source fictive", "url": "https://example.org/source" },
+      "application": {
+        "nom": "Baromètre de l’application des lois (exemple)",
+        "url": "https://example.org/barometre",
+        "licence": "Licence Ouverte 2.0",
+        "miseAJour": "2026-12-01"
+      }
+    }
+  },
+  "gN": {
+    "gouvernement": {
+      "uid": "PO-G3",
+      "slug": "fictif-ii",
+      "nom": "Fictif II",
+      "dateDebut": "2025-09-10",
+      "dateFin": null,
+      "enCours": true,
+      "premierMinistre": {
+        "acteurUid": "PA1",
+        "civilite": "M.",
+        "prenom": "Camille",
+        "nom": "Fictif",
+        "parlementaire": { "slug": "camille-fictif", "chambre": "assemblee", "photoUrl": null }
+      },
+      "presidence": null
+    },
+    "jours": 417,
+    "composition": {
+      "couverture": { "etat": "complete", "perimetre": null },
+      "valeurs": {
+        "membres": 34,
+        "femmes": 17,
+        "partFemmes": 50,
+        "postes": 36,
+        "changements": 2,
+        "membresAvecFiche": 21
+      }
+    },
+    "textes": {
+      "couverture": { "etat": "complete", "perimetre": null },
+      "valeurs": {
+        "total": 27,
+        "portes": 24,
+        "parNature": {
+          "ordinaire": 24,
+          "ratification_ordonnance": 2,
+          "convention": 1,
+          "finances": 0,
+          "constitutionnelle": 0,
+          "organique": 0
+        },
+        "parStadePortes": { "promulgue": 9, "adopte": 1, "examine": 1, "depose": 13 },
+        "portesParMois": 1.8
+      }
+    },
+    "censure": {
+      "couverture": { "etat": "complete", "perimetre": null },
+      "valeurs": { "engagements": 2, "motions": 3, "motionsAdoptees": 0, "engagementsParMois": 0.1 }
+    },
+    "questions": {
+      "couverture": { "etat": "complete", "perimetre": null },
+      "valeurs": {
+        "ecrites": {
+          "recues": 1200,
+          "parChambre": { "assemblee": 900, "senat": 300 },
+          "repondues": 800,
+          "tauxReponse": 80,
+          "tauxReponseCaduquesComprises": 72.5,
+          "caduques": 100,
+          "enAttente": 300,
+          "enAttenteHorsDelai": 200,
+          "closesSansReponse": { "retirees": 0, "transformees": 0, "finMandat": 0, "annulees": 0 },
+          "delaiMedianJours": 84,
+          "reponduesDansLesDelais": 320,
+          "partDansLesDelais": 40,
+          "signalement": {
+            "signalees": 0,
+            "repondues": 0,
+            "reponduesDansLesDixJours": 0,
+            "delaiMedianJours": null
+          },
+          "heritees": { "recues": 30, "caduques": 5 }
+        },
+        "orales": {
+          "recues": 90,
+          "parChambre": { "assemblee": 900, "senat": 300 },
+          "repondues": 60,
+          "tauxReponse": 80,
+          "tauxReponseCaduquesComprises": 72.5,
+          "caduques": 100,
+          "enAttente": 300,
+          "enAttenteHorsDelai": 200,
+          "closesSansReponse": { "retirees": 0, "transformees": 0, "finMandat": 0, "annulees": 0 },
+          "delaiMedianJours": null,
+          "reponduesDansLesDelais": 320,
+          "partDansLesDelais": 40,
+          "signalement": {
+            "signalees": 0,
+            "repondues": 0,
+            "reponduesDansLesDixJours": 0,
+            "delaiMedianJours": null
+          },
+          "heritees": { "recues": 30, "caduques": 5 }
+        },
+        "gouvernement": {
+          "recues": 240,
+          "parChambre": { "assemblee": 160, "senat": 80 },
+          "parMois": 12.4
+        },
+        "deposeesPendantParMois": 60.2
+      }
+    },
+    "reponsesSeance": {
+      "couverture": { "etat": "complete", "perimetre": null },
+      "valeurs": { "total": 610, "parMois": 44.5 }
+    },
+    "application": {
+      "couverture": { "etat": "complete", "perimetre": null },
+      "valeurs": {
+        "lois": 12,
+        "loisAvecMesures": 7,
+        "loisApplicationDirecte": 4,
+        "loisSansEcheancier": 1,
+        "mesuresAttendues": 80,
+        "mesuresAppliquees": 52,
+        "mesuresEnAttente": 28,
+        "enAttenteHorsDelai": 18,
+        "taux": 65,
+        "sixMois": { "mesures": 60, "appliquees": 30, "part": 50 },
+        "delaiMedianJours": 143,
+        "auDepart": null
+      }
+    }
+  },
+  "gA": {
+    "gouvernement": {
+      "uid": "HIST-1",
+      "slug": "imaginaire",
+      "nom": "Imaginaire",
+      "dateDebut": "1998-06-02",
+      "dateFin": "2002-05-06",
+      "enCours": false,
+      "premierMinistre": null,
+      "presidence": null
+    },
+    "jours": 1434,
+    "composition": {
+      "couverture": { "etat": "complete", "perimetre": null },
+      "valeurs": {
+        "membres": 28,
+        "femmes": 9,
+        "partFemmes": null,
+        "postes": 30,
+        "changements": 1,
+        "membresAvecFiche": 4
+      }
+    },
+    "textes": {
+      "couverture": {
+        "etat": "partielle",
+        "perimetre": "les textes passés par le Sénat (exemple)"
+      },
+      "valeurs": {
+        "total": 15,
+        "portes": 12,
+        "parNature": {
+          "ordinaire": 12,
+          "ratification_ordonnance": 2,
+          "convention": 1,
+          "finances": 0,
+          "constitutionnelle": 0,
+          "organique": 0
+        },
+        "parStadePortes": { "promulgue": 10, "adopte": 1, "examine": 1, "depose": 0 },
+        "portesParMois": null
+      }
+    },
+    "censure": { "couverture": { "etat": "aucune", "perimetre": null }, "valeurs": null },
+    "questions": {
+      "couverture": { "etat": "complete", "perimetre": null },
+      "valeurs": {
+        "ecrites": {
+          "recues": 1200,
+          "parChambre": { "assemblee": 900, "senat": 300 },
+          "repondues": 800,
+          "tauxReponse": 80,
+          "tauxReponseCaduquesComprises": 72.5,
+          "caduques": 100,
+          "enAttente": 300,
+          "enAttenteHorsDelai": 200,
+          "closesSansReponse": { "retirees": 0, "transformees": 0, "finMandat": 0, "annulees": 0 },
+          "delaiMedianJours": 84,
+          "reponduesDansLesDelais": 320,
+          "partDansLesDelais": 40,
+          "signalement": {
+            "signalees": 0,
+            "repondues": 0,
+            "reponduesDansLesDixJours": 0,
+            "delaiMedianJours": null
+          },
+          "heritees": { "recues": 30, "caduques": 5 }
+        },
+        "orales": {
+          "recues": 90,
+          "parChambre": { "assemblee": 900, "senat": 300 },
+          "repondues": 60,
+          "tauxReponse": 80,
+          "tauxReponseCaduquesComprises": 72.5,
+          "caduques": 100,
+          "enAttente": 300,
+          "enAttenteHorsDelai": 200,
+          "closesSansReponse": { "retirees": 0, "transformees": 0, "finMandat": 0, "annulees": 0 },
+          "delaiMedianJours": null,
+          "reponduesDansLesDelais": 320,
+          "partDansLesDelais": 40,
+          "signalement": {
+            "signalees": 0,
+            "repondues": 0,
+            "reponduesDansLesDixJours": 0,
+            "delaiMedianJours": null
+          },
+          "heritees": { "recues": 30, "caduques": 5 }
+        },
+        "gouvernement": {
+          "recues": 240,
+          "parChambre": { "assemblee": 160, "senat": 80 },
+          "parMois": 12.4
+        },
+        "deposeesPendantParMois": 60.2,
+        "deduites": { "nombre": 42, "comptees": true }
+      }
+    },
+    "reponsesSeance": { "couverture": { "etat": "aucune", "perimetre": null }, "valeurs": null },
+    "application": {
+      "couverture": { "etat": "complete", "perimetre": null },
+      "valeurs": {
+        "lois": 12,
+        "loisAvecMesures": 7,
+        "loisApplicationDirecte": 4,
+        "loisSansEcheancier": 1,
+        "mesuresAttendues": 80,
+        "mesuresAppliquees": 52,
+        "mesuresEnAttente": 28,
+        "enAttenteHorsDelai": 18,
+        "taux": 65,
+        "sixMois": { "mesures": 19, "appliquees": 9, "part": null },
+        "delaiMedianJours": 143,
+        "auDepart": { "appliquees": 9, "taux": null }
+      }
+    }
+  },
+  "mN": {
+    "membre": {
+      "slug": "camille-exemple",
+      "acteurUid": "PA-FICTIF-1",
+      "civilite": "Mme",
+      "prenom": "Camille",
+      "nom": "Exemple",
+      "parlementaire": { "slug": "camille-exemple", "chambre": "assemblee", "photoUrl": null }
+    },
+    "jours": 900,
+    "postes": [
+      {
+        "uid": "PM-1",
+        "qualite": "Ministre",
+        "rangProtocolaire": 3,
+        "intitule": "Ministre des jardins partagés",
+        "intituleCourt": "Jardins",
+        "domaine": "ecologie",
+        "dateDebut": "2025-09-10",
+        "dateFin": null,
+        "gouvernement": { "slug": "fictif-ii", "nom": "Fictif II" },
+        "questions": null
+      },
+      {
+        "uid": "PM-0",
+        "qualite": "Ministre déléguée",
+        "rangProtocolaire": 4,
+        "intitule": "Ministre déléguée aux potagers",
+        "intituleCourt": "Potagers",
+        "domaine": "ecologie",
+        "dateDebut": "2024-01-09",
+        "dateFin": "2025-09-09",
+        "gouvernement": null,
+        "questions": null
+      }
+    ],
+    "textes": {
+      "couverture": { "etat": "complete", "perimetre": null },
+      "valeurs": {
+        "chefDeFile": {
+          "total": 9,
+          "portes": 6,
+          "parNature": {
+            "ordinaire": 6,
+            "ratification_ordonnance": 2,
+            "convention": 1,
+            "finances": 0,
+            "constitutionnelle": 0,
+            "organique": 0
+          },
+          "parStadePortes": { "promulgue": 2, "adopte": 1, "examine": 1, "depose": 2 }
+        },
+        "cosignataire": 4,
+        "portesParMois": 0.2
+      }
+    },
+    "reponsesSeance": {
+      "couverture": { "etat": "complete", "perimetre": null },
+      "valeurs": { "total": 88, "parMois": 3.1 }
+    },
+    "questions": {
+      "couverture": { "etat": "complete", "perimetre": null },
+      "valeurs": {
+        "ecrites": {
+          "recues": 1200,
+          "parChambre": { "assemblee": 900, "senat": 300 },
+          "repondues": 800,
+          "tauxReponse": 80,
+          "tauxReponseCaduquesComprises": 72.5,
+          "caduques": 100,
+          "enAttente": 300,
+          "enAttenteHorsDelai": 200,
+          "closesSansReponse": { "retirees": 0, "transformees": 0, "finMandat": 0, "annulees": 0 },
+          "delaiMedianJours": 84,
+          "reponduesDansLesDelais": 320,
+          "partDansLesDelais": 40,
+          "signalement": {
+            "signalees": 0,
+            "repondues": 0,
+            "reponduesDansLesDixJours": 0,
+            "delaiMedianJours": null
+          },
+          "heritees": { "recues": 30, "caduques": 5 }
+        },
+        "orales": {
+          "recues": 90,
+          "parChambre": { "assemblee": 900, "senat": 300 },
+          "repondues": 60,
+          "tauxReponse": 80,
+          "tauxReponseCaduquesComprises": 72.5,
+          "caduques": 100,
+          "enAttente": 300,
+          "enAttenteHorsDelai": 200,
+          "closesSansReponse": { "retirees": 0, "transformees": 0, "finMandat": 0, "annulees": 0 },
+          "delaiMedianJours": null,
+          "reponduesDansLesDelais": 320,
+          "partDansLesDelais": 40,
+          "signalement": {
+            "signalees": 0,
+            "repondues": 0,
+            "reponduesDansLesDixJours": 0,
+            "delaiMedianJours": null
+          },
+          "heritees": { "recues": 30, "caduques": 5 }
+        },
+        "gouvernement": {
+          "recues": 240,
+          "parChambre": { "assemblee": 160, "senat": 80 },
+          "parMois": 12.4
+        },
+        "deposeesPendantParMois": 60.2
+      }
+    },
+    "application": {
+      "couverture": { "etat": "complete", "perimetre": null },
+      "valeurs": {
+        "chefDeFile": {
+          "lois": 12,
+          "loisAvecMesures": 7,
+          "loisApplicationDirecte": 4,
+          "loisSansEcheancier": 1,
+          "mesuresAttendues": 80,
+          "mesuresAppliquees": 52,
+          "mesuresEnAttente": 28,
+          "enAttenteHorsDelai": 18,
+          "taux": 65,
+          "sixMois": { "mesures": 60, "appliquees": 30, "part": 50 },
+          "delaiMedianJours": 143,
+          "auDepart": null
+        },
+        "cosignataire": null
+      }
+    },
+    "premierMinistre": null
+  },
+  "mA": {
+    "membre": {
+      "slug": "dominique-modele",
+      "acteurUid": "HIST-PA-2",
+      "civilite": "M.",
+      "prenom": "Dominique",
+      "nom": "Modèle",
+      "parlementaire": null
+    },
+    "jours": 1434,
+    "postes": [
+      {
+        "uid": "PM-9",
+        "qualite": "Premier ministre",
+        "rangProtocolaire": 1,
+        "intitule": "Premier ministre",
+        "intituleCourt": "Premier ministre",
+        "domaine": null,
+        "dateDebut": "1998-06-02",
+        "dateFin": "2002-05-06",
+        "gouvernement": { "slug": "imaginaire", "nom": "Imaginaire" },
+        "questions": null
+      }
+    ],
+    "textes": {
+      "couverture": { "etat": "complete", "perimetre": null },
+      "valeurs": {
+        "chefDeFile": {
+          "total": 9,
+          "portes": 6,
+          "parNature": {
+            "ordinaire": 6,
+            "ratification_ordonnance": 2,
+            "convention": 1,
+            "finances": 0,
+            "constitutionnelle": 0,
+            "organique": 0
+          },
+          "parStadePortes": { "promulgue": 2, "adopte": 1, "examine": 1, "depose": 2 }
+        },
+        "cosignataire": 4,
+        "portesParMois": 0.2
+      }
+    },
+    "reponsesSeance": { "couverture": { "etat": "aucune", "perimetre": null }, "valeurs": null },
+    "questions": {
+      "couverture": { "etat": "complete", "perimetre": null },
+      "valeurs": {
+        "ecrites": {
+          "recues": 1200,
+          "parChambre": { "assemblee": 900, "senat": 300 },
+          "repondues": 800,
+          "tauxReponse": 80,
+          "tauxReponseCaduquesComprises": 72.5,
+          "caduques": 100,
+          "enAttente": 300,
+          "enAttenteHorsDelai": 200,
+          "closesSansReponse": { "retirees": 0, "transformees": 0, "finMandat": 0, "annulees": 0 },
+          "delaiMedianJours": 84,
+          "reponduesDansLesDelais": 320,
+          "partDansLesDelais": 40,
+          "signalement": {
+            "signalees": 0,
+            "repondues": 0,
+            "reponduesDansLesDixJours": 0,
+            "delaiMedianJours": null
+          },
+          "heritees": { "recues": 30, "caduques": 5 }
+        },
+        "orales": {
+          "recues": 90,
+          "parChambre": { "assemblee": 900, "senat": 300 },
+          "repondues": 60,
+          "tauxReponse": 80,
+          "tauxReponseCaduquesComprises": 72.5,
+          "caduques": 100,
+          "enAttente": 300,
+          "enAttenteHorsDelai": 200,
+          "closesSansReponse": { "retirees": 0, "transformees": 0, "finMandat": 0, "annulees": 0 },
+          "delaiMedianJours": null,
+          "reponduesDansLesDelais": 320,
+          "partDansLesDelais": 40,
+          "signalement": {
+            "signalees": 0,
+            "repondues": 0,
+            "reponduesDansLesDixJours": 0,
+            "delaiMedianJours": null
+          },
+          "heritees": { "recues": 30, "caduques": 5 }
+        },
+        "gouvernement": {
+          "recues": 240,
+          "parChambre": { "assemblee": 160, "senat": 80 },
+          "parMois": 12.4
+        },
+        "deposeesPendantParMois": 60.2,
+        "deduites": { "nombre": 12, "comptees": false }
+      }
+    },
+    "application": {
+      "couverture": { "etat": "complete", "perimetre": null },
+      "valeurs": { "chefDeFile": null, "cosignataire": null }
+    },
+    "premierMinistre": {
+      "couverture": { "etat": "complete", "perimetre": null },
+      "valeurs": { "engagements": 1, "motions": 4, "motionsAdoptees": 0 }
+    }
+  },
+  "ml": {
+    "slug": "camille-exemple",
+    "acteurUid": "PA-FICTIF-1",
+    "civilite": "Mme",
+    "prenom": "Camille",
+    "nom": "Exemple",
+    "parlementaire": null,
+    "nbPostes": 2,
+    "enFonction": true,
+    "dateDebut": "2010-05-17",
+    "dateFin": null,
+    "postes": [
+      {
+        "qualite": "Ministre",
+        "intitule": "Ministre fictif : Jardins",
+        "intituleCourt": "Jardins",
+        "domaine": "ecologie",
+        "gouvernement": { "slug": "fictif-ii", "nom": "Fictif II" },
+        "dateDebut": "2025-09-10",
+        "dateFin": null
+      },
+      {
+        "qualite": "Ministre",
+        "intitule": "Ministre fictif : Fanfares",
+        "intituleCourt": "Fanfares",
+        "domaine": "culture",
+        "gouvernement": { "slug": "imaginaire", "nom": "Imaginaire" },
+        "dateDebut": "2010-05-17",
+        "dateFin": "2012-05-10"
+      }
+    ]
+  },
+  "membres": {
+    "data": [
+      {
+        "slug": "camille-exemple",
+        "acteurUid": "PA-FICTIF-1",
+        "civilite": "Mme",
+        "prenom": "Camille",
+        "nom": "Exemple",
+        "parlementaire": null,
+        "nbPostes": 2,
+        "enFonction": true,
+        "dateDebut": "2010-05-17",
+        "dateFin": null,
+        "postes": [
+          {
+            "qualite": "Ministre",
+            "intitule": "Ministre fictif : Jardins",
+            "intituleCourt": "Jardins",
+            "domaine": "ecologie",
+            "gouvernement": { "slug": "fictif-ii", "nom": "Fictif II" },
+            "dateDebut": "2025-09-10",
+            "dateFin": null
+          },
+          {
+            "qualite": "Ministre",
+            "intitule": "Ministre fictif : Fanfares",
+            "intituleCourt": "Fanfares",
+            "domaine": "culture",
+            "gouvernement": { "slug": "imaginaire", "nom": "Imaginaire" },
+            "dateDebut": "2010-05-17",
+            "dateFin": "2012-05-10"
+          }
+        ]
+      },
+      {
+        "slug": "ines-fictive",
+        "acteurUid": "PA-FICTIF-2",
+        "civilite": "Mme",
+        "prenom": "Inès",
+        "nom": "Fictive",
+        "parlementaire": { "slug": "ines-fictive", "chambre": "senat", "photoUrl": null },
+        "nbPostes": 2,
+        "enFonction": false,
+        "dateDebut": "2010-05-17",
+        "dateFin": "2025-09-09",
+        "postes": [
+          {
+            "qualite": "Ministre",
+            "intitule": "Ministre fictif : Culture",
+            "intituleCourt": "Culture",
+            "domaine": "culture",
+            "gouvernement": { "slug": "fictif-i", "nom": "Fictif I" },
+            "dateDebut": "2024-01-09",
+            "dateFin": "2025-09-09"
+          }
+        ]
+      },
+      {
+        "slug": "dominique-modele",
+        "acteurUid": "HIST-PA-3",
+        "civilite": "M.",
+        "prenom": "Dominique",
+        "nom": "Modèle",
+        "parlementaire": null,
+        "nbPostes": 2,
+        "enFonction": false,
+        "dateDebut": "2010-05-17",
+        "dateFin": "2012-05-10",
+        "postes": [
+          {
+            "qualite": "Ministre",
+            "intitule": "Ministre fictif : Écluses",
+            "intituleCourt": "Écluses",
+            "domaine": null,
+            "gouvernement": null,
+            "dateDebut": "2010-05-17",
+            "dateFin": "2012-05-10"
+          }
+        ]
+      }
+    ],
+    "domaines": [
+      { "cle": "ecologie", "libelle": "Écologie" },
+      { "cle": "culture", "libelle": "Culture" }
+    ],
+    "source": { "nom": "source fictive", "url": "https://example.org/source" },
+    "sourceHistorique": { "nom": "relevé fictif", "url": "https://example.org/historique" }
+  },
+  "aud": {
+    "data": {
+      "membre": {
+        "slug": "camille-exemple",
+        "acteurUid": "PA-FICTIF-1",
+        "civilite": "Mme",
+        "prenom": "Camille",
+        "nom": "Exemple",
+        "parlementaire": null
+      },
+      "total": 3,
+      "auditions": [
+        {
+          "reunion": {
+            "uid": "RUFICTIF1",
+            "type": "commission",
+            "dateDebut": "2026-03-03T23:30:00.000Z",
+            "dateFin": null,
+            "etat": "confirme",
+            "odjResume": "Audition de Dominique Modèle, présidence d'un organisme fictif | - audition de Camille Éxemple, ministre des jardins (données fictives)",
+            "chambre": "senat",
+            "organe": {
+              "slug": "commission-fictive-jardins",
+              "nom": "Commission fictive des jardins",
+              "nomCourt": "Jardins",
+              "chambre": "senat",
+              "type": "permanente"
+            }
+          },
+          "poste": {
+            "qualite": "Ministre",
+            "intitule": "Jardins partagés",
+            "intituleCourt": "Jardins"
+          }
+        },
+        {
+          "reunion": {
+            "uid": "RUFICTIF2",
+            "type": "commission",
+            "dateDebut": "2026-02-10T09:00:00.000Z",
+            "dateFin": null,
+            "etat": "annule",
+            "odjResume": "Budget fictif des jardins",
+            "chambre": "assemblee",
+            "organe": null
+          },
+          "poste": { "qualite": "Ministre", "intitule": "Jardins partagés", "intituleCourt": null }
+        },
+        {
+          "reunion": {
+            "uid": "RUFICTIF3",
+            "type": "commission",
+            "dateDebut": "2026-01-13T09:00:00.000Z",
+            "dateFin": null,
+            "etat": "confirme",
+            "odjResume": null,
+            "chambre": "assemblee",
+            "organe": null
+          },
+          "poste": {
+            "qualite": "Ministre",
+            "intitule": "Jardins partagés",
+            "intituleCourt": "Jardins"
+          }
+        }
+      ]
+    },
+    "depuis": "2025-01-07"
+  },
+  "app": {
+    "data": {
+      "chefDeFile": {
+        "lois": 4,
+        "loisAvecMesures": 3,
+        "loisApplicationDirecte": 1,
+        "loisSansEcheancier": 0,
+        "mesuresAttendues": 80,
+        "mesuresAppliquees": 52,
+        "mesuresEnAttente": 28,
+        "enAttenteHorsDelai": 18,
+        "taux": 65,
+        "sixMois": { "mesures": 60, "appliquees": 30, "part": 50 },
+        "delaiMedianJours": 143,
+        "auDepart": null
+      },
+      "cosignataire": {
+        "lois": 2,
+        "loisAvecMesures": 7,
+        "loisApplicationDirecte": 4,
+        "loisSansEcheancier": 1,
+        "mesuresAttendues": 80,
+        "mesuresAppliquees": 52,
+        "mesuresEnAttente": 28,
+        "enAttenteHorsDelai": 18,
+        "taux": 65,
+        "sixMois": { "mesures": 60, "appliquees": 30, "part": 50 },
+        "delaiMedianJours": 143,
+        "auDepart": null
+      },
+      "lois": [
+        {
+          "jorftext": "JORFTEXT000000000001",
+          "numero": "2026-9001",
+          "titre": "Loi n° 2026-9001 relative aux jardins publics (exemple)",
+          "dateLoi": "2026-02-10",
+          "urlLegifrance": "https://example.org/legifrance/1",
+          "statut": "mesures",
+          "nature": {
+            "ratificationAccord": false,
+            "habilitation": false,
+            "ratificationOrdonnances": false
+          },
+          "dateLimite": "2026-08-10",
+          "delaiEcoule": true,
+          "dossiers": { "assemblee": "EXEMPLE-DOSSIER-1", "senat": null },
+          "gouvernement": "exemple-ii",
+          "mesuresAttendues": 10,
+          "mesuresAppliquees": 6,
+          "mesuresEnAttente": 4,
+          "enAttenteHorsDelai": 4,
+          "sixMois": { "mesures": 10, "appliquees": 5, "part": 50 },
+          "delaiMedianJours": 152,
+          "role": "chef_de_file"
+        },
+        {
+          "jorftext": "JORFTEXT000000000002",
+          "numero": "2026-9001",
+          "titre": "Loi n° 2026-9002 relative aux bancs publics (exemple)",
+          "dateLoi": "2026-11-02",
+          "urlLegifrance": "https://example.org/legifrance/1",
+          "statut": "mesures",
+          "nature": {
+            "ratificationAccord": false,
+            "habilitation": false,
+            "ratificationOrdonnances": false
+          },
+          "dateLimite": "2027-05-02",
+          "delaiEcoule": false,
+          "dossiers": { "assemblee": null, "senat": "EXEMPLE-DOSSIER-2" },
+          "gouvernement": "exemple-ii",
+          "mesuresAttendues": 3,
+          "mesuresAppliquees": 1,
+          "mesuresEnAttente": 2,
+          "enAttenteHorsDelai": 0,
+          "sixMois": { "mesures": 10, "appliquees": 5, "part": 50 },
+          "delaiMedianJours": 152,
+          "role": "cosignataire"
+        },
+        {
+          "jorftext": "JORFTEXT000000000003",
+          "numero": "2026-9001",
+          "titre": "Loi n° 2025-9003 relative aux fontaines (exemple)",
+          "dateLoi": "2026-02-10",
+          "urlLegifrance": "https://example.org/legifrance/1",
+          "statut": "mesures",
+          "nature": {
+            "ratificationAccord": false,
+            "habilitation": false,
+            "ratificationOrdonnances": false
+          },
+          "dateLimite": "2026-08-10",
+          "delaiEcoule": true,
+          "dossiers": { "assemblee": null, "senat": null },
+          "gouvernement": "exemple-ii",
+          "mesuresAttendues": 2,
+          "mesuresAppliquees": 2,
+          "mesuresEnAttente": 0,
+          "enAttenteHorsDelai": 0,
+          "sixMois": { "mesures": 10, "appliquees": 5, "part": 50 },
+          "delaiMedianJours": 152,
+          "role": "chef_de_file"
+        },
+        {
+          "jorftext": "JORFTEXT000000000004",
+          "numero": "2026-9001",
+          "titre": "Loi n° 2025-9004 autorisant un accord (exemple)",
+          "dateLoi": "2026-02-10",
+          "urlLegifrance": "https://example.org/legifrance/1",
+          "statut": "application_directe",
+          "nature": {
+            "ratificationAccord": false,
+            "habilitation": false,
+            "ratificationOrdonnances": false
+          },
+          "dateLimite": "2026-08-10",
+          "delaiEcoule": true,
+          "dossiers": { "assemblee": "EXEMPLE-DOSSIER-1", "senat": null },
+          "gouvernement": "exemple-ii",
+          "mesuresAttendues": 0,
+          "mesuresAppliquees": 0,
+          "mesuresEnAttente": 0,
+          "enAttenteHorsDelai": 0,
+          "sixMois": { "mesures": 10, "appliquees": 5, "part": 50 },
+          "delaiMedianJours": 152,
+          "role": "cosignataire"
+        },
+        {
+          "jorftext": "JORFTEXT000000000005",
+          "numero": "2026-9001",
+          "titre": "Loi n° 2025-9005 relative aux kiosques (exemple)",
+          "dateLoi": "2026-02-10",
+          "urlLegifrance": "https://example.org/legifrance/1",
+          "statut": "sans_echeancier",
+          "nature": {
+            "ratificationAccord": false,
+            "habilitation": false,
+            "ratificationOrdonnances": false
+          },
+          "dateLimite": "2026-08-10",
+          "delaiEcoule": true,
+          "dossiers": { "assemblee": "EXEMPLE-DOSSIER-1", "senat": null },
+          "gouvernement": "exemple-ii",
+          "mesuresAttendues": 0,
+          "mesuresAppliquees": 0,
+          "mesuresEnAttente": 0,
+          "enAttenteHorsDelai": 0,
+          "sixMois": { "mesures": 10, "appliquees": 5, "part": 50 },
+          "delaiMedianJours": 152,
+          "role": "chef_de_file"
+        }
+      ]
+    },
+    "dateCalcul": "2026-12-24",
+    "source": {
+      "nom": "Baromètre de l’application des lois (exemple)",
+      "url": "https://example.org/barometre",
+      "licence": "Licence Ouverte 2.0",
+      "miseAJour": "2026-12-01"
+    }
+  }
+}

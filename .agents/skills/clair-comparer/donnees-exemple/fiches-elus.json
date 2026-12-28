@@ -1,0 +1,1077 @@
+{
+  "posees": {
+    "data": [
+      {
+        "uid": "QANR5L17QE1",
+        "chambre": "assemblee",
+        "nature": "ecrite",
+        "legislature": 17,
+        "numero": "1234",
+        "titre": "Entretien des ponts d'Exempleville",
+        "rubrique": "Transports",
+        "dateDepot": "2026-03-03",
+        "statut": "repondue",
+        "dateCloture": null,
+        "dateReponse": "2026-05-05",
+        "delaiJours": 63,
+        "dansLesDelais": false,
+        "ministere": "Ministère des exemples",
+        "groupeSource": "EXE",
+        "signalee": false,
+        "poste": {
+          "uid": "PM-EXEMPLE",
+          "qualite": "Ministre",
+          "intitule": "Ministère des exemples",
+          "intituleCourt": "Exemples",
+          "dateDebut": "2025-10-05",
+          "dateFin": null,
+          "membre": {
+            "slug": "camille-exemple",
+            "civilite": "Mme",
+            "prenom": "Camille",
+            "nom": "Exemple",
+            "parlementaireSlug": "camille-exemple"
+          },
+          "gouvernement": { "uid": "GOUV-EXEMPLE", "slug": "exemple" }
+        },
+        "urlSource": "https://example.org/question/1234"
+      },
+      {
+        "uid": "QSN1",
+        "chambre": "senat",
+        "nature": "orale",
+        "legislature": null,
+        "numero": "0042S",
+        "titre": "Horaires de la gare fictive",
+        "rubrique": null,
+        "dateDepot": "2026-03-03",
+        "statut": "en_attente",
+        "dateCloture": null,
+        "dateReponse": null,
+        "delaiJours": null,
+        "dansLesDelais": null,
+        "ministere": "Ministère des exemples",
+        "groupeSource": "EXE",
+        "signalee": true,
+        "poste": {
+          "uid": "PM-EXEMPLE",
+          "qualite": "Ministre",
+          "intitule": "Ministère des exemples",
+          "intituleCourt": "Exemples",
+          "dateDebut": "2025-10-05",
+          "dateFin": null,
+          "membre": {
+            "slug": "camille-exemple",
+            "civilite": "Mme",
+            "prenom": "Camille",
+            "nom": "Exemple",
+            "parlementaireSlug": "camille-exemple"
+          },
+          "gouvernement": { "uid": "GOUV-EXEMPLE", "slug": "exemple" }
+        },
+        "urlSource": "https://example.org/question/1234"
+      },
+      {
+        "uid": "QG1",
+        "chambre": "assemblee",
+        "nature": "gouvernement",
+        "legislature": 17,
+        "numero": "7",
+        "titre": null,
+        "rubrique": "Énergie",
+        "dateDepot": "2026-03-03",
+        "statut": "repondue",
+        "dateCloture": null,
+        "dateReponse": "2026-03-03",
+        "delaiJours": 63,
+        "dansLesDelais": false,
+        "ministere": "Ministère des exemples",
+        "groupeSource": "EXE",
+        "signalee": false,
+        "poste": {
+          "uid": "PM-EXEMPLE",
+          "qualite": "Ministre",
+          "intitule": "Ministère des exemples",
+          "intituleCourt": "Exemples",
+          "dateDebut": "2025-10-05",
+          "dateFin": null,
+          "membre": {
+            "slug": "camille-exemple",
+            "civilite": "Mme",
+            "prenom": "Camille",
+            "nom": "Exemple",
+            "parlementaireSlug": "camille-exemple"
+          },
+          "gouvernement": { "uid": "GOUV-EXEMPLE", "slug": "exemple" }
+        },
+        "urlSource": "https://example.org/question/1234"
+      }
+    ],
+    "parNature": { "ecrite": 12, "orale": 3, "gouvernement": 1 },
+    "meta": {
+      "total": 3,
+      "page": 1,
+      "limit": 20,
+      "totalPages": 1,
+      "hasNext": false,
+      "hasPrev": false
+    },
+    "source": {
+      "nom": "Source fictive",
+      "licence": "Licence Ouverte",
+      "url": "https://example.org/questions"
+    }
+  },
+  "recue": {
+    "uid": "QANR5L17QE1",
+    "chambre": "assemblee",
+    "nature": "ecrite",
+    "legislature": 17,
+    "numero": "1234",
+    "titre": "Entretien des ponts d'Exempleville",
+    "rubrique": "Transports",
+    "dateDepot": "2026-03-03",
+    "statut": "repondue",
+    "dateCloture": null,
+    "dateReponse": "2026-05-05",
+    "delaiJours": 63,
+    "dansLesDelais": false,
+    "ministere": "Ministère des exemples",
+    "groupeSource": "EXE",
+    "signalee": false,
+    "poste": {
+      "uid": "PM-EXEMPLE",
+      "qualite": "Ministre",
+      "intitule": "Ministère des exemples",
+      "intituleCourt": "Exemples",
+      "dateDebut": "2025-10-05",
+      "dateFin": null,
+      "membre": {
+        "slug": "camille-exemple",
+        "civilite": "Mme",
+        "prenom": "Camille",
+        "nom": "Exemple",
+        "parlementaireSlug": "camille-exemple"
+      },
+      "gouvernement": { "uid": "GOUV-EXEMPLE", "slug": "exemple" }
+    },
+    "urlSource": "https://example.org/question/1234",
+    "auteur": {
+      "ref": "PA1",
+      "groupeSource": "EXE",
+      "parlementaire": {
+        "slug": "alix-fictif",
+        "sexe": "M",
+        "prenom": "Alix",
+        "nom": "Fictif",
+        "chambre": "assemblee"
+      }
+    }
+  },
+  "qDetail": {
+    "uid": "QANR5L17QE1",
+    "chambre": "assemblee",
+    "nature": "ecrite",
+    "legislature": 17,
+    "numero": "1234",
+    "titre": "Entretien des ponts d'Exempleville",
+    "rubrique": "Transports",
+    "texte": "Texte fictif de la question.",
+    "dateDepot": "2026-03-03",
+    "statut": "repondue",
+    "codeCloture": null,
+    "dateCloture": null,
+    "auteur": { "ref": "PA1", "groupeSource": "EXE", "parlementaire": null },
+    "reponse": {
+      "date": "2026-05-05",
+      "texte": "Texte fictif de la réponse.",
+      "ministere": "Ministère des exemples",
+      "delaiJours": 63,
+      "dansLesDelais": false
+    },
+    "poste": {
+      "uid": "PM-EXEMPLE",
+      "qualite": "Ministre",
+      "intitule": "Ministère des exemples",
+      "intituleCourt": "Exemples",
+      "dateDebut": "2025-10-05",
+      "dateFin": null,
+      "membre": {
+        "slug": "camille-exemple",
+        "civilite": "Mme",
+        "prenom": "Camille",
+        "nom": "Exemple",
+        "parlementaireSlug": "camille-exemple"
+      },
+      "gouvernement": { "uid": "GOUV-EXEMPLE", "slug": "exemple" }
+    },
+    "liaison": null,
+    "attributions": [],
+    "dateSignalement": null,
+    "renouvellements": [],
+    "questionRappelee": null,
+    "rappels": [],
+    "transformeeEn": null,
+    "issueDe": null,
+    "seance": null,
+    "interventions": [],
+    "urlSource": "https://example.org/question/1234"
+  },
+  "qMembre": {
+    "data": {
+      "membre": {
+        "acteurUid": "PA-CAMILLE",
+        "slug": "camille-exemple",
+        "civilite": "Mme",
+        "prenom": "Camille",
+        "nom": "Exemple",
+        "parlementaire": { "slug": "camille-exemple", "chambre": "assemblee", "photoUrl": null }
+      },
+      "couvertureQuestions": { "etat": "complete", "perimetre": null },
+      "total": {
+        "ecrites": {
+          "recues": 1200,
+          "parChambre": { "assemblee": 900, "senat": 300 },
+          "repondues": 800,
+          "tauxReponse": 88.9,
+          "tauxReponseCaduquesComprises": 80,
+          "caduques": 100,
+          "enAttente": 300,
+          "enAttenteHorsDelai": 100,
+          "closesSansReponse": { "retirees": 0, "transformees": 0, "finMandat": 0, "annulees": 0 },
+          "delaiMedianJours": 64,
+          "reponduesDansLesDelais": 400,
+          "partDansLesDelais": 50,
+          "signalement": {
+            "signalees": 12,
+            "repondues": 10,
+            "reponduesDansLesDixJours": 1,
+            "delaiMedianJours": 14
+          }
+        },
+        "orales": {
+          "recues": 3,
+          "parChambre": { "assemblee": 0, "senat": 3 },
+          "repondues": 2,
+          "tauxReponse": 100,
+          "tauxReponseCaduquesComprises": 100,
+          "caduques": 0,
+          "enAttente": 1,
+          "enAttenteHorsDelai": 0,
+          "closesSansReponse": { "retirees": 0, "transformees": 0, "finMandat": 0, "annulees": 0 },
+          "delaiMedianJours": null,
+          "reponduesDansLesDelais": 0,
+          "partDansLesDelais": null,
+          "signalement": {
+            "signalees": 0,
+            "repondues": 0,
+            "reponduesDansLesDixJours": 0,
+            "delaiMedianJours": null
+          }
+        },
+        "gouvernement": { "recues": 40, "parChambre": { "assemblee": 30, "senat": 10 } }
+      },
+      "postes": [
+        {
+          "uid": "PM-EXEMPLE",
+          "qualite": "Ministre",
+          "intitule": "Ministère des exemples",
+          "intituleCourt": "Exemples",
+          "domaine": "exemples",
+          "dateDebut": "2025-10-05",
+          "dateFin": null,
+          "questions": {
+            "ecrites": {
+              "recues": 1200,
+              "parChambre": { "assemblee": 900, "senat": 300 },
+              "repondues": 800,
+              "tauxReponse": 88.9,
+              "tauxReponseCaduquesComprises": 80,
+              "caduques": 100,
+              "enAttente": 300,
+              "enAttenteHorsDelai": 100,
+              "closesSansReponse": {
+                "retirees": 0,
+                "transformees": 0,
+                "finMandat": 0,
+                "annulees": 0
+              },
+              "delaiMedianJours": 64,
+              "reponduesDansLesDelais": 400,
+              "partDansLesDelais": 50,
+              "signalement": {
+                "signalees": 12,
+                "repondues": 10,
+                "reponduesDansLesDixJours": 1,
+                "delaiMedianJours": 14
+              }
+            },
+            "orales": {
+              "recues": 3,
+              "parChambre": { "assemblee": 0, "senat": 3 },
+              "repondues": 2,
+              "tauxReponse": 100,
+              "tauxReponseCaduquesComprises": 100,
+              "caduques": 0,
+              "enAttente": 1,
+              "enAttenteHorsDelai": 0,
+              "closesSansReponse": {
+                "retirees": 0,
+                "transformees": 0,
+                "finMandat": 0,
+                "annulees": 0
+              },
+              "delaiMedianJours": null,
+              "reponduesDansLesDelais": 0,
+              "partDansLesDelais": null,
+              "signalement": {
+                "signalees": 0,
+                "repondues": 0,
+                "reponduesDansLesDixJours": 0,
+                "delaiMedianJours": null
+              }
+            },
+            "gouvernement": { "recues": 40, "parChambre": { "assemblee": 30, "senat": 10 } }
+          }
+        }
+      ]
+    },
+    "dateCalcul": "2026-11-01",
+    "source": {
+      "nom": "Source fictive",
+      "licence": "Licence Ouverte",
+      "url": "https://example.org/questions"
+    }
+  },
+  "decl": {
+    "data": {
+      "declarations": [
+        {
+          "id": "declaration-1",
+          "typeDocument": "dia",
+          "libelle": "Déclaration d'intérêts et d'activités",
+          "typeMandat": "depute",
+          "qualite": null,
+          "dateDepot": "2024-09-10",
+          "datePublication": "2024-12-02",
+          "publication": "publiee",
+          "statut": "Livrée",
+          "document": "https://example.org/declaration-1.pdf",
+          "urlDossier": "https://example.org/fiche",
+          "contenuDisponible": true,
+          "contenu": {
+            "version": 1,
+            "sections": {
+              "activitesProfessionnelles": {
+                "neant": false,
+                "elements": [
+                  {
+                    "champs": {
+                      "description": "Conseillère en exemples",
+                      "employeur": "Société Fictive [Données non publiées]",
+                      "debut": "01/2019",
+                      "fin": null
+                    },
+                    "remuneration": {
+                      "brutNet": "Net",
+                      "montants": [
+                        { "annee": "2023", "montant": "44 571" },
+                        { "annee": "2024", "montant": "variable" },
+                        { "annee": "2025", "montant": null }
+                      ],
+                      "texte": null
+                    },
+                    "conservee": false,
+                    "commentaire": "Commentaire fictif du déclarant."
+                  },
+                  {
+                    "champs": { "description": null, "debut": null, "fin": "03/2018" },
+                    "remuneration": { "brutNet": null, "montants": [], "texte": "Aucune" },
+                    "conservee": true,
+                    "commentaire": null
+                  }
+                ]
+              },
+              "activitesConsultant": { "neant": true, "elements": [] },
+              "collaborateurs": { "neant": true, "elements": [] },
+              "observations": {
+                "neant": false,
+                "elements": [
+                  {
+                    "champs": { "contenu": "Observation fictive." },
+                    "remuneration": null,
+                    "conservee": null,
+                    "commentaire": null
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "id": "declaration-2",
+          "typeDocument": "diam",
+          "libelle": "Modification de la déclaration d'intérêts et d'activités",
+          "typeMandat": "depute",
+          "qualite": null,
+          "dateDepot": "2023-03-28",
+          "datePublication": "2024-12-02",
+          "publication": "publiee",
+          "statut": "Livrée",
+          "document": "https://example.org/declaration-1.pdf",
+          "urlDossier": "https://example.org/fiche",
+          "contenuDisponible": true,
+          "contenu": null
+        },
+        {
+          "id": "declaration-3",
+          "typeDocument": "dsp",
+          "libelle": "Déclaration de situation patrimoniale",
+          "typeMandat": "depute",
+          "qualite": null,
+          "dateDepot": "2024-09-10",
+          "datePublication": "2024-12-02",
+          "publication": "prefecture",
+          "statut": "Livrée",
+          "document": null,
+          "urlDossier": "https://example.org/fiche",
+          "contenuDisponible": false,
+          "contenu": null
+        }
+      ]
+    },
+    "source": {
+      "nom": "HATVP",
+      "url": "https://example.org/open-data",
+      "licence": "Licence Ouverte",
+      "miseAJour": "2026-11-01"
+    }
+  },
+  "locaux": {
+    "source": {
+      "nom": "Répertoire fictif",
+      "url": "https://example.org/repertoire",
+      "licence": "Licence Ouverte"
+    },
+    "mandats": [
+      {
+        "id": "local-1",
+        "famille": "commune",
+        "role": "maire",
+        "libelle": "Maire d'Exemple-sur-Mer",
+        "lieu": "Exemple-sur-Mer",
+        "codeInsee": null,
+        "debutMandat": "2026-03-27",
+        "sourceDate": "2026-11-20"
+      },
+      {
+        "id": "local-2",
+        "famille": "region",
+        "role": "membre",
+        "libelle": "Conseillère régionale (Région Exemple)",
+        "lieu": "Région Exemple",
+        "codeInsee": null,
+        "debutMandat": "2025-07-02",
+        "sourceDate": "2026-12-16"
+      }
+    ]
+  },
+  "poste": {
+    "type": "poste_ministeriel",
+    "uid": "PM-EXEMPLE",
+    "qualite": "Ministre",
+    "intitule": "Ministère des exemples",
+    "intituleCourt": "Exemples",
+    "domaine": "exemples",
+    "rangProtocolaire": 20,
+    "dateDebut": "2025-10-05",
+    "dateFin": null,
+    "gouvernement": { "uid": "GOUV-EXEMPLE", "slug": "exemple", "nom": "Exemple" },
+    "membreSlug": "camille-exemple",
+    "bilan": {
+      "textes": {
+        "chefDeFile": {
+          "total": 3,
+          "portes": 2,
+          "parNature": {
+            "ordinaire": 2,
+            "ratification_ordonnance": 1,
+            "convention": 0,
+            "finances": 0,
+            "constitutionnelle": 0,
+            "organique": 0
+          },
+          "parStadePortes": { "promulgue": 1, "adopte": 0, "examine": 1, "depose": 0 }
+        },
+        "cosignataire": 4
+      },
+      "reponses": { "assemblee": 10, "senat": 2 },
+      "premierMinistre": null
+    },
+    "questions": {
+      "ecrites": {
+        "recues": 1200,
+        "parChambre": { "assemblee": 900, "senat": 300 },
+        "repondues": 800,
+        "tauxReponse": 88.9,
+        "tauxReponseCaduquesComprises": 80,
+        "caduques": 100,
+        "enAttente": 300,
+        "enAttenteHorsDelai": 100,
+        "closesSansReponse": { "retirees": 0, "transformees": 0, "finMandat": 0, "annulees": 0 },
+        "delaiMedianJours": 64,
+        "reponduesDansLesDelais": 400,
+        "partDansLesDelais": 50,
+        "signalement": {
+          "signalees": 12,
+          "repondues": 10,
+          "reponduesDansLesDixJours": 1,
+          "delaiMedianJours": 14
+        }
+      },
+      "orales": {
+        "recues": 3,
+        "parChambre": { "assemblee": 0, "senat": 3 },
+        "repondues": 2,
+        "tauxReponse": 100,
+        "tauxReponseCaduquesComprises": 100,
+        "caduques": 0,
+        "enAttente": 1,
+        "enAttenteHorsDelai": 0,
+        "closesSansReponse": { "retirees": 0, "transformees": 0, "finMandat": 0, "annulees": 0 },
+        "delaiMedianJours": null,
+        "reponduesDansLesDelais": 0,
+        "partDansLesDelais": null,
+        "signalement": {
+          "signalees": 0,
+          "repondues": 0,
+          "reponduesDansLesDixJours": 0,
+          "delaiMedianJours": null
+        }
+      },
+      "gouvernement": { "recues": 40, "parChambre": { "assemblee": 30, "senat": 10 } }
+    }
+  },
+  "auditions": {
+    "data": {
+      "membre": {
+        "slug": "camille-exemple",
+        "acteurUid": "PA-FICTIF-1",
+        "civilite": "Mme",
+        "prenom": "Camille",
+        "nom": "Exemple",
+        "parlementaire": null
+      },
+      "total": 3,
+      "auditions": [
+        {
+          "reunion": {
+            "uid": "RUFICTIF1",
+            "type": "commission",
+            "dateDebut": "2026-03-03T23:30:00.000Z",
+            "dateFin": null,
+            "etat": "confirme",
+            "odjResume": "Audition de Dominique Modèle, présidence d'un organisme fictif | - audition de Camille Éxemple, ministre des jardins (données fictives)",
+            "chambre": "senat",
+            "organe": {
+              "slug": "commission-fictive-jardins",
+              "nom": "Commission fictive des jardins",
+              "nomCourt": "Jardins",
+              "chambre": "senat",
+              "type": "permanente"
+            }
+          },
+          "poste": {
+            "qualite": "Ministre",
+            "intitule": "Jardins partagés",
+            "intituleCourt": "Jardins"
+          }
+        },
+        {
+          "reunion": {
+            "uid": "RUFICTIF2",
+            "type": "commission",
+            "dateDebut": "2026-02-10T09:00:00.000Z",
+            "dateFin": null,
+            "etat": "annule",
+            "odjResume": "Budget fictif des jardins",
+            "chambre": "assemblee",
+            "organe": null
+          },
+          "poste": { "qualite": "Ministre", "intitule": "Jardins partagés", "intituleCourt": null }
+        },
+        {
+          "reunion": {
+            "uid": "RUFICTIF3",
+            "type": "commission",
+            "dateDebut": "2026-01-13T09:00:00.000Z",
+            "dateFin": null,
+            "etat": "confirme",
+            "odjResume": null,
+            "chambre": "assemblee",
+            "organe": null
+          },
+          "poste": {
+            "qualite": "Ministre",
+            "intitule": "Jardins partagés",
+            "intituleCourt": "Jardins"
+          }
+        }
+      ]
+    },
+    "depuis": "2025-01-07"
+  },
+  "appMembre": {
+    "data": {
+      "chefDeFile": {
+        "lois": 4,
+        "loisAvecMesures": 3,
+        "loisApplicationDirecte": 1,
+        "loisSansEcheancier": 0,
+        "mesuresAttendues": 80,
+        "mesuresAppliquees": 52,
+        "mesuresEnAttente": 28,
+        "enAttenteHorsDelai": 18,
+        "taux": 65,
+        "sixMois": { "mesures": 60, "appliquees": 30, "part": 50 },
+        "delaiMedianJours": 143,
+        "auDepart": null
+      },
+      "cosignataire": {
+        "lois": 2,
+        "loisAvecMesures": 7,
+        "loisApplicationDirecte": 4,
+        "loisSansEcheancier": 1,
+        "mesuresAttendues": 80,
+        "mesuresAppliquees": 52,
+        "mesuresEnAttente": 28,
+        "enAttenteHorsDelai": 18,
+        "taux": 65,
+        "sixMois": { "mesures": 60, "appliquees": 30, "part": 50 },
+        "delaiMedianJours": 143,
+        "auDepart": null
+      },
+      "lois": [
+        {
+          "jorftext": "JORFTEXT000000000001",
+          "numero": "2026-9001",
+          "titre": "Loi n° 2026-9001 relative aux jardins publics (exemple)",
+          "dateLoi": "2026-02-10",
+          "urlLegifrance": "https://example.org/legifrance/1",
+          "statut": "mesures",
+          "nature": {
+            "ratificationAccord": false,
+            "habilitation": false,
+            "ratificationOrdonnances": false
+          },
+          "dateLimite": "2026-08-10",
+          "delaiEcoule": true,
+          "dossiers": { "assemblee": "EXEMPLE-DOSSIER-1", "senat": null },
+          "gouvernement": "exemple-ii",
+          "mesuresAttendues": 10,
+          "mesuresAppliquees": 6,
+          "mesuresEnAttente": 4,
+          "enAttenteHorsDelai": 4,
+          "sixMois": { "mesures": 10, "appliquees": 5, "part": 50 },
+          "delaiMedianJours": 152,
+          "role": "chef_de_file"
+        },
+        {
+          "jorftext": "JORFTEXT000000000002",
+          "numero": "2026-9001",
+          "titre": "Loi n° 2026-9002 relative aux bancs publics (exemple)",
+          "dateLoi": "2026-11-02",
+          "urlLegifrance": "https://example.org/legifrance/1",
+          "statut": "mesures",
+          "nature": {
+            "ratificationAccord": false,
+            "habilitation": false,
+            "ratificationOrdonnances": false
+          },
+          "dateLimite": "2027-05-02",
+          "delaiEcoule": false,
+          "dossiers": { "assemblee": null, "senat": "EXEMPLE-DOSSIER-2" },
+          "gouvernement": "exemple-ii",
+          "mesuresAttendues": 3,
+          "mesuresAppliquees": 1,
+          "mesuresEnAttente": 2,
+          "enAttenteHorsDelai": 0,
+          "sixMois": { "mesures": 10, "appliquees": 5, "part": 50 },
+          "delaiMedianJours": 152,
+          "role": "cosignataire"
+        },
+        {
+          "jorftext": "JORFTEXT000000000003",
+          "numero": "2026-9001",
+          "titre": "Loi n° 2025-9003 relative aux fontaines (exemple)",
+          "dateLoi": "2026-02-10",
+          "urlLegifrance": "https://example.org/legifrance/1",
+          "statut": "mesures",
+          "nature": {
+            "ratificationAccord": false,
+            "habilitation": false,
+            "ratificationOrdonnances": false
+          },
+          "dateLimite": "2026-08-10",
+          "delaiEcoule": true,
+          "dossiers": { "assemblee": null, "senat": null },
+          "gouvernement": "exemple-ii",
+          "mesuresAttendues": 2,
+          "mesuresAppliquees": 2,
+          "mesuresEnAttente": 0,
+          "enAttenteHorsDelai": 0,
+          "sixMois": { "mesures": 10, "appliquees": 5, "part": 50 },
+          "delaiMedianJours": 152,
+          "role": "chef_de_file"
+        },
+        {
+          "jorftext": "JORFTEXT000000000004",
+          "numero": "2026-9001",
+          "titre": "Loi n° 2025-9004 autorisant un accord (exemple)",
+          "dateLoi": "2026-02-10",
+          "urlLegifrance": "https://example.org/legifrance/1",
+          "statut": "application_directe",
+          "nature": {
+            "ratificationAccord": false,
+            "habilitation": false,
+            "ratificationOrdonnances": false
+          },
+          "dateLimite": "2026-08-10",
+          "delaiEcoule": true,
+          "dossiers": { "assemblee": "EXEMPLE-DOSSIER-1", "senat": null },
+          "gouvernement": "exemple-ii",
+          "mesuresAttendues": 0,
+          "mesuresAppliquees": 0,
+          "mesuresEnAttente": 0,
+          "enAttenteHorsDelai": 0,
+          "sixMois": { "mesures": 10, "appliquees": 5, "part": 50 },
+          "delaiMedianJours": 152,
+          "role": "cosignataire"
+        },
+        {
+          "jorftext": "JORFTEXT000000000005",
+          "numero": "2026-9001",
+          "titre": "Loi n° 2025-9005 relative aux kiosques (exemple)",
+          "dateLoi": "2026-02-10",
+          "urlLegifrance": "https://example.org/legifrance/1",
+          "statut": "sans_echeancier",
+          "nature": {
+            "ratificationAccord": false,
+            "habilitation": false,
+            "ratificationOrdonnances": false
+          },
+          "dateLimite": "2026-08-10",
+          "delaiEcoule": true,
+          "dossiers": { "assemblee": "EXEMPLE-DOSSIER-1", "senat": null },
+          "gouvernement": "exemple-ii",
+          "mesuresAttendues": 0,
+          "mesuresAppliquees": 0,
+          "mesuresEnAttente": 0,
+          "enAttenteHorsDelai": 0,
+          "sixMois": { "mesures": 10, "appliquees": 5, "part": 50 },
+          "delaiMedianJours": 152,
+          "role": "chef_de_file"
+        }
+      ]
+    },
+    "dateCalcul": "2026-12-24",
+    "source": {
+      "nom": "Baromètre de l’application des lois (exemple)",
+      "url": "https://example.org/barometre",
+      "licence": "Licence Ouverte 2.0",
+      "miseAJour": "2026-12-01"
+    }
+  },
+  "appDossier": {
+    "jorftext": "JORFTEXT000000000001",
+    "numero": "2026-9001",
+    "titre": "Loi n° 2026-9001 relative aux jardins publics (exemple)",
+    "dateLoi": "2026-02-10",
+    "urlLegifrance": "https://example.org/legifrance/1",
+    "statut": "mesures",
+    "nature": {
+      "ratificationAccord": false,
+      "habilitation": false,
+      "ratificationOrdonnances": false
+    },
+    "dateLimite": "2026-08-10",
+    "delaiEcoule": true,
+    "dossiers": { "assemblee": "EXEMPLE-DOSSIER-1", "senat": null },
+    "gouvernement": "exemple-ii",
+    "mesuresAttendues": 10,
+    "mesuresAppliquees": 6,
+    "mesuresEnAttente": 4,
+    "enAttenteHorsDelai": 4,
+    "sixMois": { "mesures": 10, "appliquees": 5, "part": 50 },
+    "delaiMedianJours": 152,
+    "dateCalcul": "2026-12-24",
+    "source": {
+      "nom": "Baromètre de l’application des lois (exemple)",
+      "url": "https://example.org/barometre",
+      "licence": "Licence Ouverte 2.0",
+      "miseAJour": "2026-12-01"
+    }
+  },
+  "mesures": {
+    "loi": {
+      "jorftext": "JORFTEXT000000000001",
+      "numero": "2026-9001",
+      "titre": "Loi n° 2026-9001 relative aux jardins publics (exemple)",
+      "dateLoi": "2026-02-10",
+      "urlLegifrance": "https://example.org/legifrance/1",
+      "statut": "mesures",
+      "nature": {
+        "ratificationAccord": false,
+        "habilitation": false,
+        "ratificationOrdonnances": false
+      },
+      "dateLimite": "2026-08-10",
+      "delaiEcoule": true,
+      "dossiers": { "assemblee": "EXEMPLE-DOSSIER-1", "senat": null },
+      "gouvernement": "exemple-ii",
+      "mesuresAttendues": 10,
+      "mesuresAppliquees": 6,
+      "mesuresEnAttente": 4,
+      "enAttenteHorsDelai": 4,
+      "sixMois": { "mesures": 10, "appliquees": 5, "part": 50 },
+      "delaiMedianJours": 152
+    },
+    "mesures": [
+      {
+        "articles": "Article 1er",
+        "baseLegale": "Article L. 1 du code des jardins (exemple)",
+        "objet": "Hauteur des bancs publics (exemple)",
+        "observation": null,
+        "etat": "appliquee",
+        "datePrevue": null,
+        "datePrevueSource": null,
+        "delaiJours": 152,
+        "dateParution": "2026-07-12",
+        "texte": {
+          "cid": "JORFTEXT000000000101",
+          "titre": "Décret n° 2026-9101 relatif aux bancs (exemple)",
+          "nature": "DECRET",
+          "numero": "2026-9101",
+          "date": "2026-07-11",
+          "url": "https://example.org/legifrance/101"
+        },
+        "ordre": 1,
+        "statut": "appliquee"
+      },
+      {
+        "articles": "Article 3",
+        "baseLegale": "Article L. 2 du code des jardins (exemple)",
+        "objet": null,
+        "observation": "Publication envisagée en septembre 2026",
+        "etat": "en_attente",
+        "datePrevue": null,
+        "datePrevueSource": null,
+        "delaiJours": null,
+        "dateParution": null,
+        "texte": null,
+        "ordre": 2,
+        "statut": "en_retard"
+      },
+      {
+        "articles": null,
+        "baseLegale": null,
+        "objet": "Liste des jardins (exemple)",
+        "observation": "Arrêté du 3 mars 2026",
+        "etat": "appliquee",
+        "datePrevue": null,
+        "datePrevueSource": null,
+        "delaiJours": null,
+        "dateParution": "2026-03-04",
+        "texte": {
+          "cid": "JORFTEXT000000000102",
+          "titre": null,
+          "nature": null,
+          "numero": null,
+          "date": null,
+          "url": "https://example.org/legifrance/102"
+        },
+        "ordre": 3,
+        "statut": "appliquee"
+      },
+      {
+        "articles": null,
+        "baseLegale": null,
+        "objet": "Mesure abandonnée (exemple)",
+        "observation": null,
+        "etat": "sans_objet",
+        "datePrevue": null,
+        "datePrevueSource": null,
+        "delaiJours": null,
+        "dateParution": null,
+        "texte": null,
+        "ordre": 4,
+        "statut": "sans_objet"
+      },
+      {
+        "articles": null,
+        "baseLegale": null,
+        "objet": null,
+        "observation": null,
+        "etat": "appliquee",
+        "datePrevue": null,
+        "datePrevueSource": null,
+        "delaiJours": null,
+        "dateParution": null,
+        "texte": {
+          "cid": "JORFTEXT000000000103",
+          "titre": null,
+          "nature": null,
+          "numero": null,
+          "date": null,
+          "url": "https://example.org/legifrance/103"
+        },
+        "ordre": 5,
+        "statut": "appliquee"
+      }
+    ],
+    "dateCalcul": "2026-12-24",
+    "source": {
+      "nom": "Baromètre de l’application des lois (exemple)",
+      "url": "https://example.org/barometre",
+      "licence": "Licence Ouverte 2.0",
+      "miseAJour": "2026-12-01"
+    }
+  },
+  "visant": [
+    {
+      "chambre": "assemblee",
+      "numero": 9001,
+      "titre": "Pour des bancs dans tous les jardins publics (exemple)",
+      "signatures": 12345,
+      "relation": "designe"
+    },
+    {
+      "chambre": "senat",
+      "numero": 902,
+      "titre": "Des jardins ouverts le soir (exemple)",
+      "signatures": null,
+      "relation": "cite"
+    }
+  ],
+  "origine": {
+    "data": {
+      "uid": "AMEXEMPLE0",
+      "sources": [
+        {
+          "relation": "source",
+          "phrase": "Cet amendement fictif a été travaillé avec la Fédération Exemple et Antenne Exemple.",
+          "acteur": {
+            "slug": "federation-exemple",
+            "nom": "Fédération Exemple",
+            "lobbyisteId": "00000000-0000-4000-8000-000000000001",
+            "antenneLocale": false
+          }
+        },
+        {
+          "relation": "source",
+          "phrase": "Cet amendement fictif a été travaillé avec la Fédération Exemple et Antenne Exemple.",
+          "acteur": {
+            "slug": null,
+            "nom": "Antenne Exemple",
+            "lobbyisteId": null,
+            "antenneLocale": true
+          }
+        },
+        {
+          "relation": "soutenu",
+          "phrase": "Il est soutenu par le Collectif Exemple.",
+          "acteur": {
+            "slug": "collectif-exemple",
+            "nom": "Collectif Exemple",
+            "lobbyisteId": null,
+            "antenneLocale": false
+          }
+        }
+      ],
+      "jumeauxCitants": [
+        {
+          "id": "amendement-exemple-1",
+          "uid": "AMEXEMPLE1",
+          "numero": "42",
+          "chambre": "assemblee",
+          "auteurLibelle": "Mme Camille Exemple, M. Alex Fictif",
+          "articleVise": "Article 3",
+          "sort": "Adopté",
+          "dateDepot": "2026-02-01T00:00:00.000Z",
+          "dossier": {
+            "uid": "DLEXEMPLE1",
+            "titre": "Projet de loi d'exemple",
+            "titreCourt": "Jardins d'exemple"
+          },
+          "niveau": "copie",
+          "memeAuteur": false,
+          "sources": [
+            {
+              "relation": "source",
+              "phrase": "Cet amendement fictif a été travaillé avec la Fédération Exemple et Antenne Exemple.",
+              "acteur": {
+                "slug": "federation-exemple",
+                "nom": "Fédération Exemple",
+                "lobbyisteId": "00000000-0000-4000-8000-000000000001",
+                "antenneLocale": false
+              }
+            },
+            {
+              "relation": "source",
+              "phrase": "Cet amendement fictif a été travaillé avec la Fédération Exemple et Antenne Exemple.",
+              "acteur": {
+                "slug": null,
+                "nom": "Antenne Exemple",
+                "lobbyisteId": null,
+                "antenneLocale": true
+              }
+            },
+            {
+              "relation": "soutenu",
+              "phrase": "Il est soutenu par le Collectif Exemple.",
+              "acteur": {
+                "slug": "collectif-exemple",
+                "nom": "Collectif Exemple",
+                "lobbyisteId": null,
+                "antenneLocale": false
+              }
+            }
+          ]
+        }
+      ],
+      "concordances": [
+        {
+          "champAmendement": "expose",
+          "passageAmendement": {
+            "avant": "Il s'agit d'",
+            "passage": "exonérer les jardins partagés de la taxe d'exemple",
+            "apres": "."
+          },
+          "declarations": [
+            {
+              "fiche": "fiche-exemple-1",
+              "organisation": {
+                "id": "00000000-0000-4000-8000-000000000001",
+                "nom": "FEDERATION EXEMPLE",
+                "nomUsage": "Fédération Exemple"
+              },
+              "champHatvp": "objet",
+              "passageHatvp": {
+                "avant": "Demander à ",
+                "passage": "exonérer les jardins partagés de la taxe d'exemple",
+                "apres": " dès l'an prochain."
+              },
+              "exerciceDebut": "2025-01-01T00:00:00.000Z",
+              "exerciceFin": "2025-12-31T00:00:00.000Z",
+              "enPropre": true,
+              "tiers": ["Client Exemple A"],
+              "tiersCount": 3,
+              "retireeLe": null,
+              "dernierePresenceLe": null
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

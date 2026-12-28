@@ -1,0 +1,20 @@
+.root {
+  --avatar-bg: var(--clair-fond-neutre);
+  --avatar-color: var(--clair-texte-mention);
+  --avatar-bd: 0;
+  flex-shrink: 0;
+}
+
+.placeholder {
+  font-weight: 600;
+}
+
+/* Moitié du cercle, comme dans apps/web (32 px dans 64). */
+.icone {
+  width: 50%;
+  height: 50%;
+}
+
+.image {
+  object-fit: cover;
+}

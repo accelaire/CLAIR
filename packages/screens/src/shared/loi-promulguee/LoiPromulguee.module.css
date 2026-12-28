@@ -1,0 +1,153 @@
+.carte {
+  --vert: var(--clair-ecart-haut-vif);
+  --vert-bouton: var(--clair-teinte-vert-700);
+  padding: var(--clair-espacement-4v);
+  border: 1px solid color-mix(in srgb, var(--vert) 30%, transparent);
+  border-radius: var(--clair-rayon-lg);
+  background: color-mix(in srgb, var(--vert) 5%, transparent);
+}
+
+/* Comme apps/web : voile plus fort en sombre, et surtitre en vert vif, lisible sur ce fond (7,4). */
+:global([data-mantine-color-scheme="dark"]) .carte {
+  background: color-mix(in srgb, var(--vert) 10%, transparent);
+}
+
+:global([data-mantine-color-scheme="dark"]) .surtitre.surtitre {
+  color: var(--clair-ecart-haut-vif);
+}
+
+.loi {
+  display: flex;
+  gap: var(--clair-espacement-3v);
+  align-items: flex-start;
+}
+
+.pictogramme {
+  display: flex;
+  flex-shrink: 0;
+  padding: var(--clair-espacement-2v);
+  border-radius: var(--clair-rayon-lg);
+  background: color-mix(in srgb, var(--vert) 15%, transparent);
+  color: var(--vert);
+}
+
+.pictogramme svg {
+  width: calc(var(--clair-espacement-1v) * 5);
+  height: calc(var(--clair-espacement-1v) * 5);
+}
+
+.corps {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--clair-espacement-3v);
+  min-width: 0;
+}
+
+.texte {
+  min-width: 0;
+}
+
+/* apps/web écrit ce surtitre en vert vif (2,3:1) : ici le vert de statut, lisible. */
+.surtitre {
+  margin: 0 0 2px;
+  color: var(--clair-statut-succes);
+  font-size: var(--clair-texte-xs-taille);
+  font-weight: 500;
+  letter-spacing: 0.025em;
+  line-height: var(--clair-texte-xs-interligne);
+  text-transform: uppercase;
+}
+
+.numero {
+  display: inline-flex;
+  gap: calc(var(--clair-espacement-1v) * 1.5);
+  align-items: center;
+  margin: 0;
+  color: var(--clair-texte-titre);
+  font-size: var(--clair-texte-md-taille);
+  font-weight: 600;
+  line-height: var(--clair-texte-md-interligne);
+  text-decoration: none;
+}
+
+a.numero {
+  color: var(--clair-ecart-haut);
+}
+
+a.numero:hover {
+  text-decoration: underline;
+}
+
+.numero svg,
+.bouton svg {
+  flex-shrink: 0;
+  width: calc(var(--clair-espacement-1v) * 3.5);
+  height: calc(var(--clair-espacement-1v) * 3.5);
+}
+
+.titre,
+.date {
+  margin: 0;
+  color: var(--clair-texte-mention);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+.date {
+  margin-top: var(--clair-espacement-1v);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+}
+
+.boutons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--clair-espacement-2v);
+}
+
+.bouton {
+  display: inline-flex;
+  gap: calc(var(--clair-espacement-1v) * 1.5);
+  align-items: center;
+  padding: calc(var(--clair-espacement-1v) * 1.5) var(--clair-espacement-3v);
+  border: 1px solid color-mix(in srgb, var(--clair-teinte-vert-600) 40%, transparent);
+  border-radius: var(--clair-rayon-md);
+  color: var(--clair-ecart-haut);
+  font-size: var(--clair-texte-sm-taille);
+  font-weight: 500;
+  line-height: var(--clair-texte-sm-interligne);
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+.bouton:hover {
+  background: color-mix(in srgb, var(--clair-teinte-vert-600) 10%, transparent);
+}
+
+.bouton[data-plein] {
+  border: 0;
+  background: var(--vert-bouton);
+  color: var(--clair-teinte-blanc);
+}
+
+.bouton[data-plein]:hover {
+  background: var(--clair-teinte-vert-800);
+}
+
+@media (min-width: 640px) {
+  /* Alignée sur le texte de la carte, à droite du pictogramme. */
+  .application {
+    padding-left: var(--clair-espacement-12v);
+  }
+
+  .corps {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .boutons {
+    flex-shrink: 0;
+  }
+}

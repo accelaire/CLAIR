@@ -1,0 +1,197 @@
+/* Listes de la fiche : activités, déclarations retirées, amendements, clients et mandats. */
+.filtre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--clair-espacement-3v);
+  margin-bottom: var(--clair-espacement-4v);
+}
+
+.filtre p {
+  margin: 0;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.filtre :global(.mantine-DatePickerInput-root) {
+  min-width: 200px;
+}
+
+.vide {
+  margin: 0;
+  padding: var(--clair-espacement-8v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: color-mix(in srgb, var(--clair-fond-neutre) 30%, transparent);
+  text-align: center;
+  color: var(--clair-texte-mention);
+}
+
+.activites,
+.liste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-3v);
+}
+
+/* 12 px avant la suite de la liste (32 px de marge propre), comme dans apps/web. */
+.activites {
+  margin: 0 0 calc(var(--clair-espacement-3v) - var(--clair-espacement-8v));
+  padding: 0;
+  list-style: none;
+}
+
+.liste {
+  gap: var(--clair-espacement-4v);
+}
+
+.carte {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-3v);
+  padding: var(--clair-espacement-4v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: var(--clair-fond-surface);
+}
+
+.introduction {
+  margin: 0;
+  padding: var(--clair-espacement-4v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: color-mix(in srgb, var(--clair-fond-neutre) 30%, transparent);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+.introduction a,
+.amendement a,
+.relation a {
+  text-decoration: none;
+  color: var(--clair-texte-action);
+}
+
+.introduction a:hover,
+.amendement a:hover,
+.relation a:hover {
+  text-decoration: underline;
+}
+
+.retrait,
+.citation,
+.contexte,
+.echec {
+  margin: 0;
+  overflow-wrap: break-word;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+}
+
+.retrait {
+  font-weight: 500;
+}
+
+.contexte {
+  color: var(--clair-texte-mention);
+}
+
+.entete + .contexte {
+  margin-top: var(--clair-espacement-1v);
+}
+
+.citation span {
+  display: block;
+  margin-top: 2px;
+  color: var(--clair-texte-mention);
+}
+
+.entete {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--clair-espacement-3v);
+}
+
+.amendement {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: break-word;
+  font-size: var(--clair-texte-md-taille);
+  line-height: var(--clair-texte-md-interligne);
+  font-weight: 500;
+  letter-spacing: normal;
+  color: var(--clair-texte-defaut);
+}
+
+.signataire {
+  font-weight: 400;
+}
+
+.sort {
+  flex-shrink: 0;
+  text-decoration: none;
+}
+
+.sort:hover > * {
+  text-decoration: underline;
+}
+
+.sort.sort > * {
+  padding-inline: calc(var(--clair-espacement-1v) * 2.5);
+  border-radius: var(--clair-rayon-pilule);
+}
+
+.suite {
+  align-self: flex-start;
+  padding: var(--clair-espacement-2v) var(--clair-espacement-4v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: none;
+  font: inherit;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  font-weight: 500;
+  color: var(--clair-texte-defaut);
+  cursor: pointer;
+}
+
+.suite:hover {
+  background: var(--clair-fond-neutre);
+}
+
+.relations {
+  display: grid;
+  gap: var(--clair-espacement-3v);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.relations li {
+  min-width: 0;
+  padding: var(--clair-espacement-4v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: var(--clair-fond-surface);
+}
+
+.relation {
+  margin: 0;
+  overflow-wrap: break-word;
+  font-weight: 500;
+}
+
+.dates {
+  margin: var(--clair-espacement-1v) 0 0;
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  color: var(--clair-texte-mention);
+}
+
+@media (min-width: 640px) {
+  .relations {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -1,0 +1,433 @@
+.liste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-4v);
+}
+
+.recues {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-3v);
+  scroll-margin-top: 96px;
+}
+
+.recues:focus {
+  outline: none;
+}
+
+/* Les natures défilent sur un téléphone, à côté du bouton « Filtres ». */
+.natures {
+  display: flex;
+  gap: var(--clair-espacement-2v);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  border: 0;
+  scrollbar-width: none;
+}
+
+/* En ligne, les menus suivent les natures au lieu d'être poussés à droite (la classe est répétée
+   pour passer devant la règle de FilterBar). */
+@media (min-width: 768px) {
+  .liste.liste.liste div:has(> .natures) {
+    flex: 0 1 auto;
+  }
+}
+
+.pastille {
+  flex-shrink: 0;
+  padding: calc(var(--clair-espacement-1v) * 1.5) var(--clair-espacement-3v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-pilule);
+  background: none;
+  color: var(--clair-texte-mention);
+  font: inherit;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pastille:hover {
+  color: var(--clair-texte-defaut);
+}
+
+.pastille:focus-visible {
+  outline-offset: calc(-1 * var(--clair-focus-epaisseur));
+}
+
+.pastille[aria-pressed="true"],
+.pastillePartie {
+  border-color: var(--clair-fond-action);
+  background: color-mix(in srgb, var(--clair-fond-action) 10%, transparent);
+  color: var(--clair-texte-action);
+}
+
+.compte {
+  margin-left: calc(var(--clair-espacement-1v) / 2);
+  font-size: var(--clair-texte-xs-taille);
+}
+
+.partie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--clair-espacement-2v);
+  margin: 0;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.pastillePartie {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--clair-espacement-1v);
+  padding: var(--clair-espacement-1v) var(--clair-espacement-3v);
+  border: 1px solid var(--clair-fond-action);
+  border-radius: var(--clair-rayon-pilule);
+}
+
+.pastillePartie button {
+  display: inline-flex;
+  margin: -5px;
+  padding: 5px;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.pastillePartie svg {
+  width: 14px;
+  height: 14px;
+}
+
+.questions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-3v);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.question {
+  overflow: hidden;
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: var(--clair-fond-surface);
+}
+
+/* Toute la zone d'en-tête ouvre la question : le bouton du titre s'étire dessous. */
+.entete {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--clair-espacement-3v);
+  padding: var(--clair-espacement-4v);
+}
+
+.corps {
+  flex: 1;
+  min-width: 0;
+}
+
+.reference {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--clair-espacement-1v) var(--clair-espacement-2v);
+  margin: 0;
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.nature {
+  padding: calc(var(--clair-espacement-1v) / 2) var(--clair-espacement-2v);
+  border-radius: var(--clair-rayon-sm);
+  background: var(--clair-fond-neutre);
+  color: color-mix(in srgb, var(--clair-texte-defaut) 80%, transparent);
+}
+
+.titre {
+  margin: var(--clair-espacement-2v) 0 0;
+  font-size: var(--clair-texte-md-taille);
+  line-height: 1.375;
+  font-weight: 500;
+}
+
+.rubrique {
+  margin: calc(var(--clair-espacement-1v) / 2) 0 0;
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.rubrique::first-letter {
+  text-transform: uppercase;
+}
+
+.pied {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--clair-espacement-1v) * 1.5) var(--clair-espacement-3v);
+  padding: 0 var(--clair-espacement-4v) var(--clair-espacement-4v);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.statut {
+  padding: calc(var(--clair-espacement-1v) / 2) var(--clair-espacement-2v);
+  border-radius: var(--clair-rayon-pilule);
+  background: var(--clair-fond-neutre);
+  font-weight: 500;
+}
+
+.statut[data-statut="repondue"] {
+  background: color-mix(in srgb, var(--clair-question-repondue-vif) 10%, transparent);
+  color: var(--clair-question-repondue);
+}
+
+.statut[data-statut="en_attente"] {
+  background: color-mix(in srgb, var(--clair-question-attente-vif) 10%, transparent);
+  color: var(--clair-question-attente);
+}
+
+.statut[data-statut="caduque"] {
+  background: color-mix(in srgb, var(--clair-question-caduque-vif) 10%, transparent);
+  color: var(--clair-question-caduque);
+}
+
+.statut[data-statut="transformee"] {
+  background: color-mix(in srgb, var(--clair-question-transformee-vif) 10%, transparent);
+  color: var(--clair-question-transformee);
+}
+
+.horsDelai {
+  color: var(--clair-statut-avertissement);
+}
+
+.auteur {
+  color: var(--clair-texte-defaut);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.auteur:hover {
+  color: var(--clair-texte-action);
+  text-decoration: underline;
+}
+
+.signalee,
+.source {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--clair-espacement-1v);
+}
+
+.signalee svg,
+.source svg {
+  width: 12px;
+  height: 12px;
+}
+
+.source {
+  margin-left: auto;
+  color: inherit;
+  text-decoration: none;
+}
+
+.source:hover {
+  color: var(--clair-texte-defaut);
+}
+
+.deplie {
+  padding: var(--clair-espacement-3v) var(--clair-espacement-4v);
+  border-top: var(--clair-trait-defaut);
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--clair-espacement-3v);
+}
+
+.detail > div {
+  width: 100%;
+}
+
+/* L'actuel garde la place du parcours de la question quand elle n'en a pas. */
+.detail:not(:has(> .faits), :has(> .seance)) {
+  padding-bottom: var(--clair-espacement-3v);
+}
+
+.detail:not(:has(> .faits)) > .seance {
+  margin-top: var(--clair-espacement-3v);
+}
+
+.titreTexte {
+  margin: 0 0 var(--clair-espacement-1v);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  font-weight: 600;
+  color: var(--clair-texte-mention);
+}
+
+.texte {
+  padding: var(--clair-espacement-3v);
+  border-radius: var(--clair-rayon-lg);
+  background: color-mix(in srgb, var(--clair-fond-neutre) 30%, transparent);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: 1.625;
+  white-space: pre-line;
+}
+
+.mention,
+.note,
+.faits {
+  margin: 0;
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.faits {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-1v);
+  padding: 0;
+  list-style: none;
+}
+
+.seance {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--clair-espacement-1v);
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+}
+
+.lien,
+.seance {
+  color: var(--clair-texte-action);
+  text-decoration: none;
+}
+
+.lien:hover,
+.seance:hover {
+  text-decoration: underline;
+}
+
+.seance svg {
+  width: 14px;
+  height: 14px;
+}
+
+.note a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.note a:hover {
+  color: var(--clair-texte-defaut);
+}
+
+.attente {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-3v);
+  padding: var(--clair-espacement-4v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  animation: attente 2s ease-in-out infinite;
+}
+
+.attente span {
+  width: 50%;
+  height: 12px;
+  border-radius: var(--clair-rayon-sm);
+  background: var(--clair-fond-neutre);
+}
+
+.attente span:first-child {
+  width: 33%;
+}
+
+.attente span:nth-child(2) {
+  width: 75%;
+  height: 16px;
+}
+
+@keyframes attente {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.message {
+  margin: 0;
+  padding-block: var(--clair-espacement-8v);
+  text-align: center;
+  color: var(--clair-texte-mention);
+}
+
+.message p {
+  margin: 0;
+}
+
+.reessayer {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--clair-texte-action);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.total {
+  margin: 0;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.suite {
+  display: flex;
+  justify-content: center;
+  min-height: var(--clair-espacement-4v);
+  font-size: var(--clair-texte-sm-taille);
+  color: var(--clair-texte-mention);
+}
+
+.rotation {
+  width: 24px;
+  height: 24px;
+  animation: rotation 1s linear infinite;
+}
+
+@keyframes rotation {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (min-width: 768px) {
+  .sort {
+    width: 260px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .attente,
+  .rotation {
+    animation: none;
+  }
+}

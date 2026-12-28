@@ -1,0 +1,103 @@
+@media (min-width: 768px) {
+  .filtres {
+    margin-bottom: var(--clair-espacement-2v);
+  }
+
+  /* Le bouton garde sa largeur : les listes le suivent, au lieu d'être poussées à droite. */
+  .filtres.filtres div:has(> button[aria-pressed]) {
+    flex: 0 0 auto;
+  }
+
+  .liste {
+    min-width: 160px;
+  }
+}
+
+.liste select {
+  height: auto;
+  min-height: 0;
+  padding-block: var(--clair-espacement-2v);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  font-weight: 500;
+}
+
+.liste svg {
+  width: var(--clair-espacement-4v);
+  height: var(--clair-espacement-4v);
+}
+
+.liste select[data-ton="violet"] {
+  border-color: var(--clair-filtre-violet-bordure);
+  background: var(--clair-filtre-violet-fond);
+  color: var(--clair-filtre-violet);
+}
+
+.liste select[data-ton="orange"] {
+  border-color: var(--clair-filtre-orange-bordure);
+  background: var(--clair-filtre-orange-fond);
+  color: var(--clair-filtre-orange);
+}
+
+.epingle {
+  margin-bottom: var(--clair-espacement-2v);
+}
+
+.epingleEnTete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--clair-espacement-1v) var(--clair-espacement-3v);
+  margin-bottom: var(--clair-espacement-2v);
+}
+
+.epingleTitre {
+  margin: 0;
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  font-weight: 500;
+}
+
+.oublier {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--clair-texte-mention);
+  font: inherit;
+  font-size: var(--clair-texte-xs-taille);
+  line-height: var(--clair-texte-xs-interligne);
+  cursor: pointer;
+}
+
+.oublier:hover {
+  color: var(--clair-texte-defaut);
+  text-decoration: underline;
+}
+
+.introuvable {
+  margin: 0;
+  padding: var(--clair-espacement-4v);
+  border: var(--clair-trait-defaut);
+  border-radius: var(--clair-rayon-lg);
+  background: var(--clair-fond-surface);
+  font-size: var(--clair-texte-sm-taille);
+  line-height: var(--clair-texte-sm-interligne);
+  color: var(--clair-texte-mention);
+}
+
+.amendements {
+  display: flex;
+  flex-direction: column;
+  gap: var(--clair-espacement-4v);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vide {
+  margin: 0;
+  padding-block: var(--clair-espacement-8v);
+  text-align: center;
+  color: var(--clair-texte-mention);
+}

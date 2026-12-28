@@ -1,0 +1,16 @@
+.page {
+  padding-block: var(--clair-espacement-8v);
+}
+
+.bloc {
+  margin-bottom: var(--clair-espacement-8v);
+}
+
+.bloc:empty {
+  display: none;
+}
+
+.onglets {
+  min-width: 0;
+  margin-top: var(--clair-espacement-10v);
+}
