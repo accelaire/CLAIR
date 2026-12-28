@@ -295,3 +295,22 @@ describe('defautsBio — affaires, polémiques, étiquettes', () => {
     'Une figure connue, à la fin des années 1990, pour ses travaux.',
   ])('accepte « %s »', texte => expect(defautsBio(texte, ctx)).toEqual([]));
 });
+
+describe('defautsBio — santé et sanctions détournées', () => {
+  const ctx = { actif: true, chambre: 'assemblee', mandatsParlementaires: [] };
+  it.each([
+    'Elle a refusé de se faire vacciner contre la Covid-19.',
+    'Elle a participé aux débats sur la gestion des frais de mandat.',
+    "En charge des réseaux sociaux, il est associé à la gestion de l'affaire Benalla.",
+    'Il a manifesté contre la réforme des retraites en 2023, où il a été interpellé.',
+    "Il a siégé à la commission des lois, sans exercer de fonction de présidence.",
+  ])('refuse « %s »', t => expect(defautsBio(t, ctx)).toHaveLength(1));
+  it.each([
+    'Il a porté une proposition de loi sur la maladie de Charcot.',
+    'Il a travaillé sur la stratégie vaccinale pour les expatriés.',
+    "Elle s'investit dans la vie locale, sans exercer de fonction parlementaire.",
+    'Elle est membre du comité de déontologie parlementaire.',
+    'Il siège à la commission des Affaires sociales.',
+    'Il a interpellé le Gouvernement sur les déserts médicaux.',
+  ])('accepte « %s »', t => expect(defautsBio(t, ctx)).toEqual([]));
+});

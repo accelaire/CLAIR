@@ -967,7 +967,7 @@ export async function runIAQualityChecks(prisma: PrismaClient): Promise<IAQualit
   const fiches = await prisma.parlementaire.findMany({
     where: { resumeIA: { not: null } },
     select: {
-      id: true, slug: true, actif: true, chambre: true,
+      id: true, slug: true, actif: true, chambre: true, groupeId: true,
       mandatsParlementaires: { select: { chambre: true, legislature: true, mandature: true, dateDebut: true, dateFin: true } },
       resumeIA: true, parcoursIA: true, positionsClesIA: true, faitsNotablesIA: true,
     },
@@ -985,7 +985,7 @@ export async function runIAQualityChecks(prisma: PrismaClient): Promise<IAQualit
             postesMinisteriels: (horsChambre.get(f.id) ?? []).filter(p => p.gouvernement !== null),
             mandatsLocaux: mandatsLocaux.get(f.id) ?? [],
           },
-          commissions: { fonctions: commissions.parFiche.get(f.id) ?? [], presideesAujourdHui: commissions.presideesAujourdHui },
+          commissions: commissions.contexte(f),
         },
       ),
     }))

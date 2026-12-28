@@ -1,44 +1,152 @@
 // =============================================================================
-// Fonctions en commission permanente, pour les fiches IA et leur contrôle
+// Fonctions en commission et présidences de groupe, pour les fiches IA et leur contrôle
 // =============================================================================
 
 import type { PrismaClient } from '@prisma/client';
-import { domaines, estPresidence, type FonctionCommission, type FonctionsCommissionContexte } from '../llm/presidences-commission.js';
+import {
+  commissionHabituelle, domaines, estPresidence, regrouperFonctions,
+  type Appartenance, type Chambre, type FonctionCommission, type FonctionsCommissionContexte,
+} from '../llm/presidences-commission.js';
+
+const UN_AN = 365 * 86_400_000;
+const SUCCESSION = 60 * 86_400_000;
+const estFonction = (qualite: string) => /président|^rapporteure? générale?/i.test(qualite);
+
+export interface FonctionsParFiche {
+  /** Présidences, vice-présidences et rapports généraux, simples appartenances exclues. */
+  parFiche: Map<string, FonctionCommission[]>;
+  /** Commission où un député siège d'habitude ; `null` pour un sénateur ou un ancien. */
+  habituelle(id: string): string | null;
+  /**
+   * Année où commence la présidence de commission en cours d'un député, si celle
+   * d'une autre personne finit juste avant : sinon la date n'est que celle du
+   * dernier renouvellement d'octobre, et la réponse est `null`.
+   */
+  presideDepuis(id: string): number | null;
+  /** Préside aujourd'hui son groupe politique. */
+  presideGroupe(id: string): boolean;
+  contexte(parl: { id: string; groupeId: string | null }): FonctionsCommissionContexte;
+}
 
 /**
- * Présidences, vice-présidences et rapports généraux, par fiche. À l'Assemblée,
- * le nom vient de l'organe (`commissions`) : `institution` n'y dit que
- * « Commission permanente ». La commission des affaires européennes y est de type COMNL.
+ * À l'Assemblée, le nom de la commission vient de l'organe (`commissions`) :
+ * `institution` n'y dit que « Commission permanente ». La commission des affaires
+ * européennes y est de type COMNL. Les présidents de groupe et de commission y sont
+ * aussi ceux de la Conférence des présidents (CONFPT), dont les dates ne repartent
+ * pas à chaque renouvellement d'octobre.
  */
 export async function chargerFonctionsCommission(
-  prisma: Pick<PrismaClient, 'mandat'>,
-): Promise<{ parFiche: Map<string, FonctionCommission[]>; presideesAujourdHui: FonctionsCommissionContexte['presideesAujourdHui'] }> {
-  const lignes = await prisma.mandat.findMany({
-    where: {
-      typeOrgane: { in: ['COMPER', 'COMNL', 'COMMISSION'] },
-      OR: [
-        { qualite: { contains: 'président', mode: 'insensitive' } },
-        { qualite: { startsWith: 'rapporteur général', mode: 'insensitive' } },
-        { qualite: { startsWith: 'rapporteure générale', mode: 'insensitive' } },
-      ],
-    },
-    select: {
-      parlementaireId: true, typeOrgane: true, institution: true, qualite: true,
-      dateDebut: true, dateFin: true, commission: { select: { nom: true } },
-    },
-    orderBy: [{ parlementaireId: 'asc' }, { dateDebut: 'asc' }, { id: 'asc' }],
-  });
+  prisma: Pick<PrismaClient, 'mandat' | 'parlementaire'>,
+  aujourdHui: Date = new Date(),
+): Promise<FonctionsParFiche> {
+  const [lignes, presidentsDeGroupe] = await Promise.all([
+    prisma.mandat.findMany({
+      where: {
+        OR: [
+          {
+            typeOrgane: { in: ['COMPER', 'COMNL', 'COMMISSION'] },
+            OR: [
+              { qualite: { contains: 'président', mode: 'insensitive' } },
+              { qualite: { startsWith: 'rapporteur général', mode: 'insensitive' } },
+              { qualite: { startsWith: 'rapporteure générale', mode: 'insensitive' } },
+              // Où la personne siège, ces douze derniers mois.
+              { dateFin: null },
+              { dateFin: { gte: new Date(aujourdHui.getTime() - UN_AN) } },
+            ],
+          },
+          { typeOrgane: 'CONFPT', qualite: { contains: 'commission', mode: 'insensitive' } },
+        ],
+      },
+      select: {
+        parlementaireId: true, typeOrgane: true, institution: true, qualite: true,
+        dateDebut: true, dateFin: true, commission: { select: { nom: true } },
+        parlementaire: { select: { actif: true, chambre: true } },
+      },
+      orderBy: [{ parlementaireId: 'asc' }, { dateDebut: 'asc' }, { id: 'asc' }],
+    }),
+    prisma.parlementaire.findMany({
+      where: {
+        actif: true,
+        mandats: {
+          some: {
+            dateFin: null,
+            OR: [
+              { typeOrgane: 'GP', qualite: { startsWith: 'président', mode: 'insensitive' } },
+              { typeOrgane: 'CONFPT', qualite: { startsWith: 'présidents des groupes', mode: 'insensitive' } },
+            ],
+          },
+        },
+      },
+      select: { id: true, groupeId: true },
+    }),
+  ]);
+
   const parFiche = new Map<string, FonctionCommission[]>();
-  const presideesAujourdHui: FonctionsCommissionContexte['presideesAujourdHui'] = [];
+  const sieges = new Map<string, Appartenance[]>();
+  const siegeA = new Map<string, { chambre: Chambre; commission: string }[]>();
+  const conference = new Map<string, { dateDebut: Date; dateFin: Date | null }[]>();
+  const presideesAujourdHui: { chambre: Chambre; commission: string }[] = [];
+  const vicePresideesAujourdHui: { chambre: Chambre; commission: string }[] = [];
+  const ajouter = <T>(m: Map<string, T[]>, id: string, v: T) => m.set(id, [...(m.get(id) ?? []), v]);
+
   for (const l of lignes) {
+    if (l.typeOrgane === 'CONFPT') {
+      if (/^président/i.test(l.qualite ?? '')) ajouter(conference, l.parlementaireId, { dateDebut: l.dateDebut, dateFin: l.dateFin });
+      continue;
+    }
     const commission = l.commission?.nom ?? l.institution ?? '';
     if (!l.qualite || !/^commission/i.test(commission) || domaines(commission).length === 0) continue;
-    const f: FonctionCommission = {
-      chambre: l.typeOrgane === 'COMMISSION' ? 'senat' : 'assemblee',
-      commission, qualite: l.qualite, dateDebut: l.dateDebut, dateFin: l.dateFin,
-    };
-    parFiche.set(l.parlementaireId, [...(parFiche.get(l.parlementaireId) ?? []), f]);
-    if (estPresidence(f.qualite) && !f.dateFin) presideesAujourdHui.push({ chambre: f.chambre, commission });
+    const chambre: Chambre = l.typeOrgane === 'COMMISSION' ? 'senat' : 'assemblee';
+    if (l.parlementaire.actif && l.parlementaire.chambre === chambre) {
+      if (!l.dateFin) ajouter(siegeA, l.parlementaireId, { chambre, commission });
+      if (l.typeOrgane === 'COMPER') ajouter(sieges, l.parlementaireId, { commission, dateDebut: l.dateDebut, dateFin: l.dateFin });
+    }
+    if (!estFonction(l.qualite)) continue;
+    ajouter(parFiche, l.parlementaireId, { chambre, commission, qualite: l.qualite, dateDebut: l.dateDebut, dateFin: l.dateFin });
+    if (l.dateFin) continue;
+    if (estPresidence(l.qualite)) presideesAujourdHui.push({ chambre, commission });
+    else if (/^vice-président/i.test(l.qualite)) vicePresideesAujourdHui.push({ chambre, commission });
   }
-  return { parFiche, presideesAujourdHui };
+
+  const groupesPresides = new Set(presidentsDeGroupe.map(p => p.groupeId));
+  const idsPresidents = new Set(presidentsDeGroupe.map(p => p.id));
+  const presidenceEnCours = (id: string) => regrouperFonctions(parFiche.get(id) ?? [])
+    .find(f => f.chambre === 'assemblee' && estPresidence(f.qualite) && !f.dateFin);
+  const presideDepuis = (id: string) => {
+    const mienne = presidenceEnCours(id);
+    if (!mienne) return null;
+    const succede = [...parFiche].some(([autre, fonctions]) => autre !== id && fonctions.some(f => {
+      const ecart = f.dateFin ? mienne.dateDebut.getTime() - f.dateFin.getTime() : -1;
+      return f.commission === mienne.commission && estPresidence(f.qualite) && ecart >= 0 && ecart < SUCCESSION;
+    }));
+    return succede ? mienne.dateDebut.getUTCFullYear() : null;
+  };
+  const habituelle = (id: string) => commissionHabituelle(sieges.get(id) ?? [], aujourdHui);
+
+  return {
+    parFiche,
+    habituelle,
+    presideDepuis,
+    presideGroupe: id => idsPresidents.has(id),
+    contexte({ id, groupeId }) {
+      const fonctions = parFiche.get(id) ?? [];
+      const commission = habituelle(id);
+      const presidence = presidenceEnCours(id);
+      // La Conférence des présidents, quand elle rejoint cette présidence sans trou.
+      const debuts = presidence ? [presidence, ...(conference.get(id) ?? [])
+        .filter(c => !c.dateFin || c.dateFin >= presidence.dateDebut)].map(c => c.dateDebut.getUTCFullYear()) : [];
+      return {
+        fonctions,
+        presideesAujourdHui,
+        vicePresideesAujourdHui,
+        siegeA: [
+          ...(siegeA.get(id) ?? []),
+          ...(commission && !siegeA.get(id)?.some(s => s.commission === commission) ? [{ chambre: 'assemblee' as const, commission }] : []),
+        ],
+        presideAuPlusTardDepuis: debuts.length > 0 ? Math.min(...debuts) : null,
+        presideDepuis: presideDepuis(id),
+        groupePresideParUnAutre: groupeId !== null && groupesPresides.has(groupeId) && !idsPresidents.has(id),
+      };
+    },
+  };
 }

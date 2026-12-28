@@ -544,8 +544,26 @@ describe('buildParlementaireResumePrompt — ancien parlementaire', () => {
     const prompt = parl({ chambre: 'senat', fonctionsCommission: [vice], presidencesCompletes: true });
     expect(prompt).toContain('Vice-Président — Commission de la culture (Sénat) : 2021 → 2026, terminée : au passé');
     expect(prompt).toContain('ne confonds pas vice-présidence et présidence');
-    expect(parl({ chambre: 'senat', presidencesCompletes: true })).toContain("n'a été que membre");
-    expect(parl()).not.toContain('Fonctions en commission permanente');
+    expect(parl({ chambre: 'senat', presidencesCompletes: true })).toContain('ne lui prête aucune autre fonction');
+    expect(parl()).not.toContain('--- Commission permanente');
+  });
+
+  it("nomme la commission d'un député, et tait l'année où sa présidence commence dans nos tables", () => {
+    const prompt = parl({
+      actif: true, commissionHabituelle: 'Commission des affaires étrangères',
+      fonctionsCommission: [{ libelle: 'Président — Commission des affaires étrangères (Assemblée nationale)', anneeDebut: null, anneeFin: null }],
+    });
+    expect(prompt).toContain('Siège à la commission des affaires étrangères.');
+    expect(prompt).toContain('Président — Commission des affaires étrangères (Assemblée nationale) : en cours');
+    expect(prompt).toContain('Année de début non fournie');
+  });
+
+  it("demande le passé pour une fonction que l'article garde et que nos tables ne donnent plus, et n'en parle pas sinon", () => {
+    const article = (wikipediaBio: string) => parl({ actif: true, wikipediaBio });
+    expect(article('Il est élu vice-président de la commission des Affaires culturelles.')).toContain('Ni présidente ni vice-présidente');
+    expect(article('Il préside le groupe Agir ensemble.')).toContain('Ne préside pas de groupe politique');
+    expect(article('Il est élu député.')).not.toMatch(/Ni présidente|Ne préside pas/);
+    expect(parl({ actif: true, presideGroupe: true, wikipediaBio: 'Il préside le groupe.' })).toContain("Préside aujourd'hui son groupe politique");
   });
 
   it('ne date pas une appartenance que la source ne date pas', () => {

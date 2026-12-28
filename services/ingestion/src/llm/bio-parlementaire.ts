@@ -224,11 +224,23 @@ const DERNIERE_ANNEE_DE_CUMUL = 2017;
 // le 2026-12-24, malgré la consigne. Y compris pour dire qu'il n'y en a pas
 // (« aucune controverse majeure n'est associée à son nom »).
 const SUJET_ECARTE = new RegExp(
-  "(?<![\\p{L}])(?:mise?s? en (?:examen|cause)|garde à vue|ivresse|condamnée?s? (?:à|pour|par|en)(?![\\p{L}])"
+  "(?<![\\p{L}])(?:mise?s? en (?:examen|cause)|garde à vue|(?:été|est|fut) interpellée?|ivresse|condamnée?s? (?:à|pour|par|en)(?![\\p{L}])"
     + '|polémiques?(?![\\p{L}])|controvers|néo-?(?:fasci|nazi)|suspendue? (?:par|de) son (?:parti|groupe)'
-    + '|(?:extrême|ultra)[- ](?:droite|gauche)|(?:gauche|droite) radicale)',
+    + '|(?:extrême|ultra)[- ](?:droite|gauche)|(?:gauche|droite) radicale'
+    // Sanction pour ses propres frais, devenue « a participé aux débats sur la gestion
+    // des frais de mandat » (Christine Engrand, 2026-12-26).
+    + '|frais\\s+de\\s+mandat(?![\\p{L}]))',
   'iu',
 );
+
+// « l'affaire Benalla », y compris pour qui y a travaillé en commission d'enquête : la
+// majuscule la distingue des « affaires sociales ».
+const AFFAIRE_NOMMEE = /(?<![\p{L}])affaire\s+(?:(?:de|du|des)\s+(?:la\s+)?|d['’])?\p{Lu}/u;
+
+// Santé de la personne : « son refus de se faire vacciner contre la Covid-19 »
+// (Marie-Laure Phinéra-Horth, 2026-12-28). Les textes qu'elle porte sur le sujet restent permis.
+const SANTE =
+  /(?<![\p{L}])(?:se\s+(?:faire|fait|soit\s+fait)\s+vacciner|(?:est|était|n['’]est|n['’]était)\s+(?:pas\s+|non\s+)?vaccinée?|(?:atteinte?|souffr(?:e|ant)|opérée?)\s+(?:de|du|d['’])\s*[^.]{0,30}(?:cancer|maladie|dépression|leucémie|sclérose))(?![\p{L}])/iu;
 
 // « Conseiller municipal de Rouillac, une fonction qu'il occupe sans interruption
 // depuis » (François Bonneau) : tiré d'un article antérieur aux municipales de
@@ -238,9 +250,10 @@ const CONSEILLER_CONTINU =
 
 // Consigne ou lacune des données recopiée dans le texte : « un mandat qu'elle
 // exerce sans que la fin ne soit précisée » (Agnès Firmin-Le Bodo), « sans que les
-// circonstances exactes de son entrée ne soient précisées » (Sandra Paire).
+// circonstances exactes de son entrée ne soient précisées » (Sandra Paire), « sans
+// exercer de fonction de présidence » (Gilbert-Luc Devinaz).
 const LACUNE_RECOPIEE =
-  /(?<![\p{L}])(?:fin|date|année)s?(?![\p{L}])[^.]{0,40}(?<![\p{L}])(?:non|(?:n['’]est|ne\s+soit|ne\s+sont|n['’]étant|soit)\s+(?:pas\s+)?)\s*(?:précisée?s?|renseignée?s?|connue?s?|publiée?s?)(?![\p{L}])|(?<![\p{L}])sans\s+que\s[^.]{0,120}?(?<![\p{L}])(?:soit|soient)\s+(?:pas\s+)?(?:précisé|documenté|renseigné|indiqué|connu)e?s?(?![\p{L}])/iu;
+  /(?<![\p{L}])(?:fin|date|année)s?(?![\p{L}])[^.]{0,40}(?<![\p{L}])(?:non|(?:n['’]est|ne\s+soit|ne\s+sont|n['’]étant|soit)\s+(?:pas\s+)?)\s*(?:précisée?s?|renseignée?s?|connue?s?|publiée?s?)(?![\p{L}])|(?<![\p{L}])sans\s+que\s[^.]{0,120}?(?<![\p{L}])(?:soit|soient)\s+(?:pas\s+)?(?:précisé|documenté|renseigné|indiqué|connu)e?s?(?![\p{L}])|(?<![\p{L}])sans\s+(?:y\s+)?(?:exercer|occuper|avoir\s+exercé)\s+(?:de|aucune)\s+(?:fonctions?\s+(?:de\s+(?:vice-)?présidence|en\s+commission)|présidence|vice-présidence)(?![\p{L}])/iu;
 
 export interface DefautsBioContexte {
   actif: boolean;
@@ -248,7 +261,7 @@ export interface DefautsBioContexte {
   mandatsParlementaires: { dateFin: Date | null }[];
   /** Mandats et fonctions de nos tables, pour vérifier les dates du texte. */
   dates?: DatesMandatsContexte;
-  /** Fonctions en commission de nos tables, pour vérifier les présidences du texte. */
+  /** Commissions et présidences de nos tables, pour vérifier celles du texte. */
   commissions?: FonctionsCommissionContexte;
 }
 
@@ -277,6 +290,8 @@ export function defautsBio(texte: string, ctx: DefautsBioContexte): string[] {
   signaler(CONSEILLER_CONTINU, 'mandat dit continu, ce que les sources ne garantissent pas');
   signaler(LACUNE_RECOPIEE, 'lacune des données citée : tais-la');
   signaler(SUJET_ECARTE, 'affaire, polémique ou étiquette politique');
+  signaler(AFFAIRE_NOMMEE, 'affaire citée : retire-la');
+  signaler(SANTE, 'santé de la personne, qui relève de sa vie privée');
 
   const chambre = ctx.chambre === 'senat' ? 'senat' : 'assemblee';
   const autre = chambre === 'senat' ? 'assemblee' : 'senat';

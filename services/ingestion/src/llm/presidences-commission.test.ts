@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defautsPresidences, presidencesEnCours, regrouperFonctions, type FonctionCommission, type FonctionsCommissionContexte } from './presidences-commission';
+import { commissionHabituelle, defautsPresidences, presidencesEnCours, regrouperFonctions, type FonctionCommission, type FonctionsCommissionContexte } from './presidences-commission';
 
 const j = (s: string) => new Date(`${s}T00:00:00Z`);
 const CULTURE = "Commission de la culture, de l'éducation, de la communication et du sport";
@@ -34,6 +34,7 @@ describe('defautsPresidences — Sénat', () => {
   it('refuse au présent une présidence terminée, et une année hors de la présidence', () => {
     const morin = ctx(f('Présidente', CULTURE, '2014-10-09', '2017-10-04'), f('Présidente', CULTURE, '2017-10-05', '2020-10-05'));
     expect(defautsPresidences('Elle préside aujourd’hui la commission de la culture.', morin, ['senat'])[0]).toContain('au présent');
+    expect(defautsPresidences('Elle préside depuis 2014 la commission sénatoriale dédiée à la culture et à l’éducation.', morin, ['senat'])[0]).toContain('au présent');
     expect(defautsPresidences('Elle préside la commission de la culture de 2014 à 2020.', morin, ['senat'])).toEqual([]);
     expect(defautsPresidences('Elle a présidé la commission de la culture de 2011 à 2020.', morin, ['senat'])[0]).toContain('2011');
   });
@@ -65,5 +66,80 @@ describe('fonctions en commission', () => {
   it('ne met dans l’empreinte que les présidences en cours', () => {
     expect(presidencesEnCours(deux)).toEqual(['senat:culture']);
     expect(presidencesEnCours([deux[0]!, f('Vice-Président', CULTURE, '2017-10-05', null)])).toEqual([]);
+  });
+});
+
+describe('defautsPresidences — ce qui dure encore', () => {
+  const ECO = 'Commission des affaires économiques';
+  const depute = (plus: Partial<FonctionsCommissionContexte> = {}): FonctionsCommissionContexte => ({
+    ...ctx(), vicePresideesAujourdHui: [{ chambre: 'assemblee', commission: ECO }], siegeA: [{ chambre: 'assemblee', commission: ECO }], ...plus,
+  });
+  const lire = (t: string, c = depute()) => defautsPresidences(t, c, ['assemblee']);
+
+  it.each([
+    'Il occupe depuis juillet 2024 la fonction de vice-président de la commission des Affaires économiques.',
+    'Depuis juillet 2024, il est vice-président de la commission des Affaires économiques.',
+    'Vice-président de la commission des affaires économiques, il porte une attention particulière aux territoires.',
+  ])('refuse une vice-présidence terminée : « %s »', t => expect(lire(t)[0]).toContain('vice-présidence de commission au présent'));
+
+  it.each([
+    'Il a été vice-président de la commission des affaires économiques.',
+    'En 2024, il est élu vice-président de la commission des affaires économiques.',
+    'Il s’est investi sur ces questions en tant que vice-président de la commission des affaires économiques.',
+    'Il est l’ancien vice-président de la commission des affaires économiques.',
+    'Conseiller régional, il est vice-président de la commission des affaires économiques du conseil régional.',
+  ])('laisse le passé et les autres assemblées : « %s »', t => expect(lire(t)).toEqual([]));
+
+  it('laisse la vice-présidence en cours', () => {
+    const en = depute({ fonctions: [f('Vice-président', ECO, '2025-10-02', null, 'assemblee')] });
+    expect(lire('Il est vice-président de la commission des affaires économiques.', en)).toEqual([]);
+  });
+
+  it('refuse au présent une commission où la personne ne siège pas', () => {
+    expect(lire('Depuis son élection, il siège à la Commission du Développement durable.')[0]).toContain('ne siège pas');
+    expect(lire('Membre de la commission des finances, il suit le budget.')[0]).toContain('ne siège pas');
+    expect(lire('Il siège à la commission des affaires économiques.')).toEqual([]);
+    expect(lire('Il a siégé à la commission des finances.')).toEqual([]);
+    expect(lire('Il est membre de la commission du secret de la Défense nationale.')).toEqual([]);
+    expect(lire('Il siège à la commission des finances.', depute({ siegeA: [] }))).toEqual([]);
+  });
+
+  it('date une présidence de l’Assemblée au plus tard, jamais au plus tôt', () => {
+    const fuchs = depute({ fonctions: [f('Président', ECO, '2025-10-02', null, 'assemblee')], presideAuPlusTardDepuis: 2024 });
+    expect(lire('Depuis 2025, il préside la commission des affaires économiques.', fuchs)[0]).toContain('au plus tard en 2024');
+    expect(lire('Depuis 2022, il préside la commission des affaires économiques.', fuchs)).toEqual([]);
+    expect(lire('Depuis son élection, il préside la commission des affaires économiques.', fuchs)[0]).toContain("datée de l'élection");
+    expect(lire('Élu député, il préside depuis la commission des affaires économiques.', fuchs)[0]).toContain("datée de l'élection");
+    expect(lire('Il préside la commission des affaires économiques.', fuchs)).toEqual([]);
+  });
+
+  it('exige l’année quand une succession l’établit', () => {
+    const caure = depute({ fonctions: [f('Président', ECO, '2026-07-21', null, 'assemblee')], presideAuPlusTardDepuis: 2026, presideDepuis: 2026 });
+    expect(lire('Depuis 2024, il préside la commission des affaires économiques.', caure)[0]).toContain('commencée en 2026');
+    expect(lire('Depuis 2026, il préside la commission des affaires économiques.', caure)).toEqual([]);
+  });
+
+  it('refuse des présidences vagues à un sénateur qui n’en a eu aucune', () => {
+    expect(defautsPresidences('Il a présidé des commissions au Sénat.', ctx(), ['senat'])[0]).toContain('présidence de commission fausse');
+    expect(defautsPresidences("Il a présidé des commissions d'enquête.", ctx(), ['senat'])).toEqual([]);
+  });
+
+  it('refuse au présent la présidence d’un groupe qu’une autre personne préside', () => {
+    const autre = depute({ groupePresideParUnAutre: true });
+    expect(lire("Il préside le groupe Agir ensemble à l'Assemblée nationale depuis 2020.", autre)).toHaveLength(1);
+    expect(lire('Il préside désormais un groupe parlementaire.', autre)).toHaveLength(1);
+    expect(lire("Il préside le groupe MoDem jusqu'en 2018.", autre)).toEqual([]);
+    expect(lire('Il préside le groupe LFI au conseil régional.', autre)).toEqual([]);
+    expect(lire("Il préside le groupe d'amitié France-Japon.", autre)).toEqual([]);
+    expect(lire('Il préside le groupe LIOT.')).toEqual([]);
+  });
+});
+
+describe('commissionHabituelle', () => {
+  const a = (commission: string, debut: string, fin: string | null) => ({ commission, dateDebut: j(debut), dateFin: fin ? j(fin) : null });
+  it('retient celle qui a duré, pas le remplacement en cours', () => {
+    const sieges = [a('Défense', '2026-02-05', '2026-12-12'), a('Sociales', '2026-12-12', null), a('Finances', '2020-01-01', '2025-01-01')];
+    expect(commissionHabituelle(sieges, j('2026-12-28'))).toBe('Défense');
+    expect(commissionHabituelle([], j('2026-12-28'))).toBeNull();
   });
 });

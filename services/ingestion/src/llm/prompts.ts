@@ -861,7 +861,16 @@ export interface ParlementairePromptData {
   }[];
 
   /** Présidences, vice-présidences et rapports généraux de commission (table `mandats`). */
-  fonctionsCommission?: { libelle: string; anneeDebut: number; anneeFin: number | null }[];
+  fonctionsCommission?: {
+    libelle: string;
+    /** `null` à l'Assemblée, dont la date de début repart à chaque renouvellement. */
+    anneeDebut: number | null;
+    anneeFin: number | null;
+  }[];
+  /** Commission permanente où un député siège d'habitude, hors remplacements d'un jour. */
+  commissionHabituelle?: string | null;
+  /** Préside aujourd'hui son groupe politique. */
+  presideGroupe?: boolean;
   /** Vrai si nos tables portent toutes ses présidences de commission (Sénat seulement). */
   presidencesCompletes?: boolean;
 
@@ -996,16 +1005,42 @@ export function buildParlementaireResumePrompt(data: ParlementairePromptData): s
     }
   }
 
-  if (data.fonctionsCommission?.length || data.presidencesCompletes) {
-    parts.push('\n--- Fonctions en commission permanente (données CLAIR, font foi) ---');
+  // Une présidence que Wikipédia garde au présent après sa fin (Olivier Becht, Philippe
+  // Ballard) : la consigne n'est donnée que si l'article en parle, sinon le modèle la
+  // recopie (« sans exercer de fonction de présidence », Gilbert-Luc Devinaz).
+  const web = `${data.wikipediaBio ?? ''} ${data.wikidataFacts?.fonctions.map(f => f.label).join('. ') ?? ''}`;
+  const depute = data.chambre !== 'senat' && data.actif;
+  const enCours = data.fonctionsCommission?.some(f => f.anneeFin == null) ?? false;
+  const fonctionsWeb = depute && !enCours && /présid[^.]{0,60}commission/iu.test(web);
+  if (data.fonctionsCommission?.length || data.presidencesCompletes || data.commissionHabituelle || fonctionsWeb) {
+    parts.push('\n--- Commission permanente (données CLAIR, font foi) ---');
+    if (data.commissionHabituelle) {
+      parts.push(`Siège à la ${data.commissionHabituelle.replace(/^C/, 'c')}. Toute autre commission permanente donnée par une autre source s'écrit au passé. N'écris pas depuis quand elle y siège.`);
+    }
     for (const f of data.fonctionsCommission ?? []) {
-      parts.push(`${f.libelle} : ${f.anneeDebut} → ${f.anneeFin != null ? `${f.anneeFin}, terminée : au passé` : 'en cours'}`);
+      const debut = f.anneeDebut != null ? `${f.anneeDebut} → ` : '';
+      const fin = f.anneeFin != null ? `${debut ? '' : 'terminée en '}${f.anneeFin}${debut ? ', terminée' : ''} : au passé` : 'en cours';
+      parts.push(`${f.libelle} : ${debut}${fin}`);
+    }
+    if (enCours && data.fonctionsCommission?.some(f => f.anneeFin == null && f.anneeDebut == null)) {
+      parts.push("Année de début non fournie : n'en écris une que si une autre source la donne. Consacre-lui une phrase à part de son élection.");
+    }
+    if (!enCours && data.actif && data.fonctionsCommission?.length) {
+      parts.push("Toutes ces fonctions sont terminées, même si une autre source écrit « préside depuis » : dans chaque partie, résumé compris, écris « a présidé » ou « a été vice-président », avec les deux années.");
+    }
+    if (fonctionsWeb) {
+      parts.push("Ni présidente ni vice-présidente d'une commission permanente aujourd'hui : la fonction que donne une autre source s'écrit au passé, avec son année (« a été élu vice-président en 2024 »).");
     }
     if (data.presidencesCompletes) {
       parts.push(data.fonctionsCommission?.length
         ? "N'écris pas qu'elle a présidé une autre commission permanente du Sénat, et ne confonds pas vice-présidence et présidence."
-        : "Aucune : au Sénat, la personne n'a été que membre de ses commissions permanentes.");
+        : "Au Sénat, la personne a été membre de ses commissions permanentes : ne lui prête aucune autre fonction, sans le faire remarquer.");
     }
+  }
+  if (data.actif && data.presideGroupe) {
+    parts.push(`Préside aujourd'hui son groupe politique ${data.chambre === 'senat' ? 'au Sénat' : "à l'Assemblée nationale"}.`);
+  } else if (data.actif && /présid[^.]{0,40}groupe/iu.test(web)) {
+    parts.push("Ne préside pas de groupe politique au Parlement aujourd'hui : la présidence de groupe que donne une autre source s'écrit au passé, avec ses années.");
   }
 
   // Fonctions au gouvernement et présidences : datées par nos tables. Une
@@ -1072,7 +1107,7 @@ export function buildParlementaireResumePrompt(data: ParlementairePromptData): s
     parts.push(data.wikipediaBio);
     parts.push(
       "De cet article, reprends seulement, avec tes propres mots, les études, les métiers, les mandats, les fonctions, les candidatures et les partis, avec leurs années. "
-      + "N'en reprends ni origine familiale ou vie privée, ni procédure judiciaire, accusation ou polémique, ni parrainage ou soutien, ni opinion ou propos, ni étiquette ou jugement sur la personne ou son parti (« extrême droite », « gauche radicale »…). "
+      + "N'en reprends ni origine familiale ou vie privée, ni santé, ni procédure judiciaire, sanction, accusation ou polémique, même de façon détournée (« a participé aux débats sur les frais de mandat » pour une sanction), ni parrainage ou soutien, ni opinion ou propos, ni étiquette ou jugement sur la personne ou son parti (« extrême droite », « gauche radicale »…). "
       + "Ne dis rien du résultat d'une candidature que l'article ne donne pas, et ne rattache une liste à un parti que si l'article le dit de cette liste, pas d'une liste adverse. "
       + "L'article peut dater d'avant les dernières élections : un mandat local qu'il donne « depuis » une année s'écrit « à partir de » cette année, sans dire qu'il dure encore, sauf s'il figure dans les fonctions locales en cours ci-dessus.",
     );

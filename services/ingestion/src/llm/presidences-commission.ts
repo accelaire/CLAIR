@@ -1,5 +1,5 @@
 // =============================================================================
-// Présidences de commission d'une fiche IA, comparées à nos tables
+// Présidences, vice-présidences et commissions d'une fiche IA, comparées à nos tables
 // =============================================================================
 //
 // Le Sénat ne donne au modèle que des appartenances, sans fonction : il écrivait
@@ -10,7 +10,10 @@
 // Le Sénat publie toutes ses fonctions datées : une présidence absente de nos
 // tables y est fausse. L'Assemblée ne publie que les mandats récents d'un député
 // en exercice (Éric Coquerel, président depuis 2022, daté de 2025) : seul le
-// présent y est vérifiable, par le nom du président en cours.
+// présent y est vérifiable, par le nom du président en cours. Il en va de même
+// des vice-présidences (Philippe Ballard, simple membre depuis 2025), de la
+// commission où l'on siège (Édouard Bénard) et de la présidence d'un groupe
+// (Olivier Becht, « préside le groupe Agir ensemble », disparu en 2022).
 // =============================================================================
 
 export type Chambre = 'assemblee' | 'senat';
@@ -30,6 +33,37 @@ export interface FonctionsCommissionContexte {
   fonctions: FonctionCommission[];
   /** Commissions dont le président en cours est connu, tous parlementaires confondus. */
   presideesAujourdHui: { chambre: Chambre; commission: string }[];
+  /** Commissions dont les vice-présidents en cours sont connus. */
+  vicePresideesAujourdHui?: { chambre: Chambre; commission: string }[];
+  /** Commissions où elle siège : celle du jour et, à l'Assemblée, l'habituelle. Absent : inconnues. */
+  siegeA?: { chambre: Chambre; commission: string }[];
+  /** Plus ancienne année où nos tables la voient déjà présider sa commission (Assemblée). */
+  presideAuPlusTardDepuis?: number | null;
+  /** Année où sa présidence a commencé (Assemblée), quand celle d'une autre personne finit juste avant. */
+  presideDepuis?: number | null;
+  /** Vrai si une autre personne préside son groupe politique. */
+  groupePresideParUnAutre?: boolean;
+}
+
+export interface Appartenance {
+  commission: string;
+  dateDebut: Date;
+  dateFin: Date | null;
+}
+
+/**
+ * Commission où un député siège le plus, sur les douze derniers mois. Celle du jour
+ * ne suffit pas : les groupes déplacent leurs membres d'une commission à l'autre le
+ * temps d'un vote (Antoine Léaument, vingt-sept changements entre mai et novembre 2026).
+ */
+export function commissionHabituelle(appartenances: Appartenance[], aujourdHui: Date): string | null {
+  const depuis = aujourdHui.getTime() - 365 * 86_400_000;
+  const durees = new Map<string, number>();
+  for (const a of appartenances) {
+    const duree = Math.min(a.dateFin?.getTime() ?? Infinity, aujourdHui.getTime()) - Math.max(a.dateDebut.getTime(), depuis);
+    if (duree >= 0) durees.set(a.commission, (durees.get(a.commission) ?? 0) + duree);
+  }
+  return [...durees].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null;
 }
 
 const DOMAINES: [string, RegExp][] = [
@@ -78,10 +112,50 @@ const PERIODE_CLOSE = /jusqu['’]|(?<![\p{L}])(?:de|entre)\s+(?:\p{L}+\s+)?\d{4
 // Entre « préside » et « commission », rien qui désigne autre chose (« préside le
 // groupe socialiste et siège à la commission… »).
 const ENTRE = "(?:(?!commission|présid|groupe|sièg|siég|membre|particip|délégation|conseil|office|association|mission|assemblée|rapport)[^.;]){0,60}?";
+// « la commission des finances », « la commission sénatoriale dédiée à la culture ».
+const COMMISSION = "(?<![\\p{L}])commission\\s+(?:(?:permanente|sénatoriale|parlementaire)\\s+)?"
+  + "((?:des|de\\s+la|de\\s+l(?=['’])|du(?!\\s+secret)|dédiée|chargée|consacrée|en\\s+charge)(?![\\p{L}])[^.;]{0,90})";
 const PRESIDENCE = new RegExp(
-  `(?<![\\p{L}-])(?<!vice\\s)présid(?:e|a|é|ée|ent|ente|ence|er|ant)(?![\\p{L}])${ENTRE}(?<![\\p{L}])commission\\s+(?:permanente\\s+)?((?:des|de\\s+la|de\\s+l['’]|du)[^.;]{0,90})`,
+  `(?<![\\p{L}-])(?<!vice\\s)présid(?:e|a|é|ée|ent|ente|ence|er|ant)(?![\\p{L}])${ENTRE}${COMMISSION}`,
   'giu',
 );
+const VICE_PRESIDENCE = new RegExp(
+  `(?<![\\p{L}-])vice[-\\s]président(?:e|s|es)?(?![\\p{L}])${ENTRE}${COMMISSION}`,
+  'giu',
+);
+// « siège à la commission… », « est membre de la commission… », « Membre de la commission…, il… ».
+const APPARTENANCE = new RegExp(
+  '(?:(?<![\\p{L}])(?<!(?:son|leur|un)\\s)siège|(?<![\\p{L}])est\\s+(?:\\p{L}+\\s+)?membre|^Membre)(?![\\p{L}])'
+    + `${ENTRE}${COMMISSION}`,
+  'giu',
+);
+const PRESIDENCES_VAGUES = /(?<![\p{L}-])présid(?:e|a|é|er|ant|ente?)\s+(?:de\s+)?(?:des|plusieurs|nombreuses|diverses)\s+commissions(?!\s+(?:d['’]enquête|spéciales|mixtes|départementales|municipales))/iu;
+const PRESIDENCE_GROUPE = new RegExp(
+  '(?<![\\p{L}-])(?<!vice\\s)présid(?:e|ente?)(?![\\p{L}])\\s+(?:\\p{L}+\\s+)?(?:le|du|un|d[\'’]un)\\s+groupe(?![\\p{L}])'
+    + "(?!\\s+(?:d['’]|de\\s+travail|de\\s+suivi|français|interparlementaire|inter-?commission|sénatorial|national))",
+  'giu',
+);
+const DEPUIS_SON_ELECTION = /(?<![\p{L}])(?:depuis|dès)\s+(?:son|sa)\s+(?:élection|réélection|arrivée|entrée)(?![\p{L}])/iu;
+// « Élu député, il préside depuis la commission des lois » (Vincent Caure).
+const DEPUIS_LORS = /(?<![\p{L}])préside\s+depuis\s+(?:lors|la|cette\s+date)(?![\p{L}])/iu;
+
+/** Le nom d'une fonction (« président de… ») est-il au présent dans sa proposition ? */
+function auPresent(phrase: string, debut: number, fin: number): boolean {
+  if (PERIODE_CLOSE.test(phrase)) return false;
+  const avant = phrase.slice(0, debut);
+  const proposition = avant.slice(Math.max(avant.lastIndexOf(';'), avant.lastIndexOf(', puis')) + 1);
+  if (/(?<![\p{L}])(?:été|était|fut|devien\p{L}+|deven\p{L}+|élue?|nommée?|désignée?|ancien(?:ne)?|ex|occupé|exercé|après|avant|comme)(?![\p{L}])/iu.test(proposition.slice(-70))) return false;
+  // « s'est investi en tant que président » ne dit rien du présent (Claude Raynal).
+  return /(?<![\p{L}'’])(?:est|reste|demeure|occupe|exerce|assure|assume|actuel(?:le)?|actuellement|aujourd['’]hui|désormais|depuis)(?![\p{L}])/iu.test(proposition.slice(-90))
+    || (avant.trim() === '' && /^[^.;]*,\s+(?:il|elle)\s/iu.test(phrase.slice(fin - 90)));
+}
+
+/** Chambre dont parle la phrase ; `null` si rien ne permet de trancher. */
+function chambreDe(phrase: string, chambres: Chambre[]): Chambre | null {
+  if (/Assemblée/iu.test(phrase)) return /Sénat/iu.test(phrase) ? null : 'assemblee';
+  if (/Sénat/iu.test(phrase)) return 'senat';
+  return chambres.length === 1 ? chambres[0]! : null;
+}
 
 /**
  * La présidence est celle d'une autre assemblée : « au conseil départemental, où il
@@ -96,48 +170,129 @@ function presideeAilleurs(phrase: string, debut: number, fin: number): boolean {
   return AILLEURS.test(voisinage.replace(/affaires\s+européennes/giu, ''));
 }
 
+const estVicePresidence = (qualite: string) => /^vice-présidente?(?![\p{L}])/iu.test(qualite.trim());
+const resumer = (fonctions: FonctionCommission[]) => regrouperFonctions(fonctions)
+  .map(f => `${f.qualite} de ${annee(f.dateDebut)} à ${f.dateFin ? annee(f.dateFin) : "aujourd'hui"}`).join(', ');
+
+/** Années hors de la fonction : « de 2014 à 2020 », « depuis 2023 », juste après l'intitulé. */
+function anneeHors(suite: string, periodes: FonctionCommission[]): number | undefined {
+  const dates = /(?<![\p{L}])(?:(?:de|entre)\s+(?:\p{L}+\s+)?(\d{4})\s+(?:à|et)\s+(?:\p{L}+\s+)?(\d{4})|depuis\s+(?:\p{L}+\s+)?(\d{4}))/iu.exec(suite.slice(0, 160));
+  const citees = dates ? [dates[1], dates[2], dates[3]].filter(Boolean).map(Number) : [];
+  return citees.find(a => !periodes.some(f => a >= annee(f.dateDebut) && (!f.dateFin || a <= annee(f.dateFin))));
+}
+
 /** Présidences de commission que nos tables démentent, avec la bonne donnée. */
+function defautPresidence(phrase: string, ctx: FonctionsCommissionContexte, chambres: Chambre[]): string | null {
+  for (const m of phrase.matchAll(PRESIDENCE)) {
+    if (presideeAilleurs(phrase, m.index, m.index + m[0].length)) continue;
+    // L'intitulé suit le mot « commission » : au-delà, c'est la suite de la phrase.
+    const intitule = m[1]!.slice(0, 50);
+    if (domaines(intitule).length === 0) continue;
+    const chambre = chambreDe(phrase, chambres);
+    if (!chambre) continue;
+
+    const siennes = ctx.fonctions.filter(f => f.chambre === chambre && communs(f.commission, intitule));
+    const presidences = siennes.filter(f => estPresidence(f.qualite));
+    const mot = m[0].split(/\s/u)[0]!;
+    const present = /^préside$/iu.test(mot) ? !PERIODE_CLOSE.test(phrase)
+      : /^présidente?$/iu.test(mot) && auPresent(phrase, m.index, m.index + m[0].length);
+    const connue = ctx.presideesAujourdHui.some(c => c.chambre === chambre && communs(c.commission, intitule));
+    const enCours = presidences.some(f => !f.dateFin);
+    const nosDonnees = resumer(siennes) || (chambre === 'senat' ? 'aucune fonction dans cette commission, au plus membre' : "ne la préside pas aujourd'hui");
+
+    if (present && connue && !enCours) {
+      return `présidence de commission au présent, alors qu'une autre personne la préside ; écris au passé, ou retire-la : « …${m[0].trim()}… » (nos données : ${nosDonnees})`;
+    }
+    if (enCours && (DEPUIS_SON_ELECTION.test(phrase) || (chambre === 'assemblee' && DEPUIS_LORS.test(phrase)))) {
+      return `présidence de commission datée de l'élection, ce que rien n'établit ; écris ${ctx.presideDepuis ? `« depuis ${ctx.presideDepuis} »` : 'seulement « préside »'}, dans une phrase à part de l'élection : « …${phrase.trim().slice(0, 160)}… »`;
+    }
+    const suite = phrase.slice(m.index + m[0].length - m[1]!.length);
+    if (chambre !== 'senat') {
+      // Nos dates de l'Assemblée repartent à chaque renouvellement d'octobre : elles
+      // prouvent qu'une présidence a commencé avant l'année citée, jamais après.
+      const depuis = /(?<![\p{L}])depuis\s+(?:\p{L}+\s+)?(\d{4})/iu.exec(phrase);
+      const plusTard = ctx.presideAuPlusTardDepuis;
+      if (enCours && depuis && ctx.presideDepuis && Number(depuis[1]) !== ctx.presideDepuis) {
+        return `année de présidence fausse (${depuis[1]}), commencée en ${ctx.presideDepuis} : « …${phrase.trim().slice(0, 160)}… »`;
+      }
+      if (enCours && depuis && plusTard && Number(depuis[1]) > plusTard) {
+        return `année de présidence fausse (${depuis[1]}), commencée au plus tard en ${plusTard} : écris-la sans date, sauf si une source la donne : « …${phrase.trim().slice(0, 160)}… »`;
+      }
+      continue;
+    }
+    if (presidences.length === 0) {
+      return `présidence de commission fausse : « …${m[0].trim()}… » (nos données : ${nosDonnees})`;
+    }
+    const hors = anneeHors(suite, presidences);
+    if (hors) {
+      return `année de présidence fausse (${hors}) : « …${phrase.trim().slice(0, 200)}… » (nos données : ${nosDonnees})`;
+    }
+  }
+  return null;
+}
+
+/** Vice-présidences : fausses au Sénat, ou passées et écrites au présent. */
+function defautVicePresidence(phrase: string, ctx: FonctionsCommissionContexte, chambres: Chambre[]): string | null {
+  for (const m of phrase.matchAll(VICE_PRESIDENCE)) {
+    if (presideeAilleurs(phrase, m.index, m.index + m[0].length)) continue;
+    const intitule = m[1]!.slice(0, 50);
+    const chambre = chambreDe(phrase, chambres);
+    if (!chambre || domaines(intitule).length === 0) continue;
+    const siennes = ctx.fonctions.filter(f => f.chambre === chambre && communs(f.commission, intitule));
+    const enCours = siennes.some(f => estVicePresidence(f.qualite) && !f.dateFin);
+    const connue = ctx.vicePresideesAujourdHui?.some(c => c.chambre === chambre && communs(c.commission, intitule));
+    if (connue && !enCours && auPresent(phrase, m.index, m.index + m[0].length)) {
+      return `vice-présidence de commission au présent, alors qu'elle est terminée ; écris au passé, ou retire-la : « …${m[0].trim()}… » (nos données : ${resumer(siennes) || "aujourd'hui simple membre"})`;
+    }
+  }
+  return null;
+}
+
+/** Commission où la personne ne siège pas, donnée au présent. */
+function defautAppartenance(phrase: string, ctx: FonctionsCommissionContexte, chambres: Chambre[]): string | null {
+  if (!ctx.siegeA?.length || PERIODE_CLOSE.test(phrase)) return null;
+  for (const m of phrase.matchAll(APPARTENANCE)) {
+    if (presideeAilleurs(phrase, m.index, m.index + m[0].length)) continue;
+    const intitule = m[1]!.slice(0, 50);
+    const chambre = chambreDe(phrase, chambres);
+    if (!chambre || domaines(intitule).length === 0) continue;
+    const siennes = ctx.siegeA.filter(c => c.chambre === chambre);
+    if (siennes.length > 0 && !siennes.some(c => communs(c.commission, intitule))) {
+      return `commission où la personne ne siège pas aujourd'hui ; écris au passé, ou retire-la : « …${m[0].trim()}… » (nos données : ${siennes.map(c => c.commission).join(', ')})`;
+    }
+  }
+  return null;
+}
+
+function defautPresidenceGroupe(phrase: string, ctx: FonctionsCommissionContexte): string | null {
+  if (!ctx.groupePresideParUnAutre || PERIODE_CLOSE.test(phrase)) return null;
+  for (const m of phrase.matchAll(PRESIDENCE_GROUPE)) {
+    const fin = m.index + m[0].length;
+    if (AILLEURS.test(phrase) || /Île-de-France|municipal/iu.test(phrase)) continue;
+    if (/^préside(?![\p{L}])/iu.test(m[0]) || auPresent(phrase, m.index, fin)) {
+      return `présidence de groupe au présent, alors qu'une autre personne préside son groupe ; écris au passé, ou retire-la : « …${phrase.slice(m.index, fin + 50).trim()}… »`;
+    }
+  }
+  return null;
+}
+
+/** Fonctions en commission et présidences de groupe que nos tables démentent. */
 export function defautsPresidences(
   texte: string,
   ctx: FonctionsCommissionContexte,
   chambres: Chambre[],
 ): string[] {
+  // Un défaut par règle : le modèle les corrige ensemble au nouvel essai.
+  const defauts: (string | null)[] = [null, null, null, null, null];
+  const senatSeul = chambres.length === 1 && chambres[0] === 'senat';
+  const aPreside = ctx.fonctions.some(f => estPresidence(f.qualite));
   for (const phrase of texte.split(/(?<=[.!?])\s+|\n+/u)) {
-    for (const m of phrase.matchAll(PRESIDENCE)) {
-      if (presideeAilleurs(phrase, m.index, m.index + m[0].length)) continue;
-      // L'intitulé suit le mot « commission » : au-delà, c'est la suite de la phrase.
-      const intitule = m[1]!.slice(0, 50);
-      if (domaines(intitule).length === 0) continue;
-      const nommee: Chambre | null = /Assemblée/iu.test(phrase) ? (/Sénat/iu.test(phrase) ? null : 'assemblee')
-        : /Sénat/iu.test(phrase) ? 'senat' : null;
-      const chambre = nommee ?? (chambres.length === 1 ? chambres[0]! : null);
-      if (!chambre) continue;
-
-      const siennes = ctx.fonctions.filter(f => f.chambre === chambre && communs(f.commission, intitule));
-      const presidences = siennes.filter(f => estPresidence(f.qualite));
-      const present = /^préside$/iu.test(m[0].split(/\s/u)[0]!) && !PERIODE_CLOSE.test(phrase);
-      const connue = ctx.presideesAujourdHui.some(c => c.chambre === chambre && communs(c.commission, intitule));
-
-      const reelles = regrouperFonctions(siennes)
-        .map(f => `${f.qualite} de ${annee(f.dateDebut)} à ${f.dateFin ? annee(f.dateFin) : "aujourd'hui"}`).join(', ');
-      const nosDonnees = reelles || (chambre === 'senat' ? 'aucune fonction dans cette commission, au plus membre' : "ne la préside pas aujourd'hui");
-
-      if (present && connue && !presidences.some(f => !f.dateFin)) {
-        return [`présidence de commission au présent, alors qu'une autre personne la préside ; écris au passé, ou retire-la : « …${m[0].trim()}… » (nos données : ${nosDonnees})`];
-      }
-      if (chambre !== 'senat') continue;
-      if (presidences.length === 0) {
-        return [`présidence de commission fausse : « …${m[0].trim()}… » (nos données : ${nosDonnees})`];
-      }
-      // « de 2014 à 2020 », « depuis 2023 », juste après l'intitulé.
-      const suite = phrase.slice(m.index + m[0].length - m[1]!.length);
-      const dates = /(?<![\p{L}])(?:(?:de|entre)\s+(?:\p{L}+\s+)?(\d{4})\s+(?:à|et)\s+(?:\p{L}+\s+)?(\d{4})|depuis\s+(?:\p{L}+\s+)?(\d{4}))/iu.exec(suite.slice(0, 160));
-      const citees = dates ? [dates[1], dates[2], dates[3]].filter(Boolean).map(Number) : [];
-      const hors = citees.find(a => !presidences.some(f => a >= annee(f.dateDebut) && (!f.dateFin || a <= annee(f.dateFin))));
-      if (hors) {
-        return [`année de présidence fausse (${hors}) : « …${phrase.trim().slice(0, 200)}… » (nos données : ${nosDonnees})`];
-      }
-    }
+    defauts[0] ??= defautPresidence(phrase, ctx, chambres);
+    defauts[1] ??= defautVicePresidence(phrase, ctx, chambres);
+    defauts[2] ??= defautAppartenance(phrase, ctx, chambres);
+    defauts[3] ??= defautPresidenceGroupe(phrase, ctx);
+    const vague = senatSeul && !aPreside && !AILLEURS.test(phrase) ? PRESIDENCES_VAGUES.exec(phrase) : null;
+    if (vague) defauts[4] ??= `présidence de commission fausse : « …${vague[0]}… » (nos données : ${resumer(ctx.fonctions) || 'aucune présidence de commission au Sénat'})`;
   }
-  return [];
+  return defauts.filter((d): d is string => d !== null);
 }

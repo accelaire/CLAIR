@@ -14,7 +14,7 @@ import {
 } from '../llm/prompts.js';
 import { defautsBio, signatureEditoriale } from '../llm/bio-parlementaire.js';
 import { anneesDeReprise, auRenouvellement, mandatsContinus } from '../llm/dates-mandats.js';
-import { presidencesEnCours, regrouperFonctions } from '../llm/presidences-commission.js';
+import { estPresidence, presidencesEnCours, regrouperFonctions } from '../llm/presidences-commission.js';
 import { chargerFonctionsCommission } from './fonctions-commission.js';
 import { chargerFonctionsHorsChambre, jourCivil } from './fonctions-hors-chambre.js';
 import { chargerFonctionsLocalesEnVue, chargerMandatsLocauxEnCours } from './mandats-locaux.js';
@@ -277,6 +277,7 @@ export async function enrichParlementairesIA(
       select: {
         id: true,
         slug: true,
+        groupeId: true,
         prenom: true,
         nom: true,
         dateNaissance: true,
@@ -410,13 +411,20 @@ export async function enrichParlementairesIA(
             })),
             fonctionsCommission: regrouperFonctions(commissions.parFiche.get(parl.id) ?? []).map(f => ({
               libelle: `${f.qualite} — ${f.commission} (${f.chambre === 'senat' ? 'Sénat' : 'Assemblée nationale'})`,
-              anneeDebut: f.dateDebut.getUTCFullYear(),
+              // Celle de l'Assemblée repart à chaque renouvellement d'octobre : « depuis
+              // 2025 » pour une présidence prise en 2024 (Bruno Fuchs, 2026-12-26).
+              anneeDebut: f.chambre === 'senat' ? f.dateDebut.getUTCFullYear()
+                : estPresidence(f.qualite) && !f.dateFin ? commissions.presideDepuis(parl.id) : null,
               anneeFin: f.dateFin?.getUTCFullYear() ?? null,
             })),
+            commissionHabituelle: commissions.habituelle(parl.id),
+            presideGroupe: commissions.presideGroupe(parl.id),
             presidencesCompletes: parl.mandatsParlementaires.length > 0 && parl.mandatsParlementaires.every(m => m.chambre === 'senat'),
             // Les fonctions gouvernementales du `source_data` sont génériques ou
             // fausses : le prompt reçoit à la place `fonctionsHorsChambre`.
-            mandats: mandats.filter(m => !estFonctionGouvernementale(m)).map(m => ({
+            // Les commissions permanentes de l'Assemblée n'y ont pas de nom (« Commission
+            // permanente ») : le modèle le prenait à Wikipédia. Elles sont plus haut.
+            mandats: mandats.filter(m => !estFonctionGouvernementale(m) && m.typeOrgane !== 'COMPER').map(m => ({
               typeOrgane: m.typeOrgane,
               institution: m.institution,
               qualite: m.qualite,
@@ -476,7 +484,7 @@ export async function enrichParlementairesIA(
               postesMinisteriels: fonctions.filter(f => f.gouvernement !== null),
               mandatsLocaux: mandatsLocaux.get(parl.id) ?? [],
             },
-            commissions: { fonctions: commissions.parFiche.get(parl.id) ?? [], presideesAujourdHui: commissions.presideesAujourdHui },
+            commissions: commissions.contexte(parl),
           };
           let fiche = decouperFiche(await mistral.complete(
             SYSTEM_PROMPT_PARLEMENTAIRE,
@@ -692,6 +700,7 @@ function consigneDeNouvelEssai(defauts: string[]): string {
     'Réécris la fiche entière, avec les mêmes séparateurs, en respectant toutes les règles.',
     'Pour une durée ou un âge : ne le reformule pas autrement (« une décennie », « près de vingt ans ») ; écris les années de début et de fin tirées des données (« de 2004 à 2026 »), ou supprime la précision.',
     'Pour un chiffre d\'activité : supprime-le, sans le remplacer par un autre chiffre.',
+    'Pour une fonction en commission ou une présidence : corrige-la partout où elle apparaît, résumé compris.',
     'Pour un mandat terminé : écris-le au passé (« a été sénateur »).',
   ].join('\n');
 }
