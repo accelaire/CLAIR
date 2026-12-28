@@ -27,6 +27,18 @@ export interface DatesMandatsContexte {
 
 type Chambre = 'assemblee' | 'senat';
 
+/**
+ * Candidature au présent à une élection déjà tenue : « elle est candidate tête de liste
+ * pour les municipales de 2026 » (Danièle Obono, écrit en décembre 2026). Un scrutin
+ * s'ajoute ici une fois passé.
+ */
+const SCRUTIN_PASSE = /(?:municipales|sénatoriales)[^.;]{0,30}2026/iu;
+const CANDIDATURE_AU_PRESENT =
+  /(?<![\p{L}])(?:(?:est|sera)\s+(?:actuellement\s+|également\s+|aussi\s+)?(?:la\s+|le\s+)?(?:candidate?|tête\s+de\s+liste)|(?<!(?:(?<![\p{L}])a|ayant|avoir)\s+(?:\p{L}+\s+)?)conduit|conduira|mène|mènera|(?:se\s+)?prépar(?:e|ant)|brigue|envisage)(?![\p{L}])/iu;
+
+/** « depuis 2024 » suivi de l'une de ces formules date bien la législature ou un retour. */
+const NOUVEAU_MANDAT = /législature|(?:de|à)\s+nouveau|nouveau\s+mandat|réélue?|reconduit|fois(?![\p{L}])/iu;
+
 /** Première année que couvrent nos mandats : une date plus ancienne n'y est pas vérifiable. */
 const PREMIERE_ANNEE: Record<Chambre, number> = { assemblee: 2012, senat: 2004 };
 const JOUR = 86_400_000;
@@ -80,6 +92,16 @@ export function anneesDeReprise(mandatsParlementaires: MandatDate[], chambre: st
   const generales = new Set(mandats.filter(m => auRenouvellement(m)).map(m => annee(m.dateDebut)));
   return [...new Set(mandats.slice(1).filter(m => !auRenouvellement(m)).map(m => annee(m.dateDebut)))]
     .filter(a => !generales.has(a));
+}
+
+/** Année où a commencé la suite de mandats sans trou qui contient celui de l'année donnée. */
+function debutDeSuite(ctx: DatesMandatsContexte, chambre: Chambre, a: number): number {
+  const mandats = ctx.mandatsParlementaires.filter(m => m.chambre === chambre)
+    .sort((x, y) => x.dateDebut.getTime() - y.dateDebut.getTime());
+  let i = mandats.findIndex(m => annee(m.dateDebut) === a);
+  if (i < 0) return a;
+  while (i > 0 && mandats[i - 1]!.dateFin && mandats[i]!.dateDebut.getTime() - mandats[i - 1]!.dateFin!.getTime() <= ECART_MAX) i--;
+  return annee(mandats[i]!.dateDebut);
 }
 
 /** Dernière élection générale (ou renouvellement) gagnée après un premier mandat. */
@@ -150,6 +172,15 @@ export function defautsDatesMandats(texte: string, ctx: DatesMandatsContexte): s
       break;
     }
 
+    // « Depuis 2024, elle est députée » pour une élue de 2017 (Clémentine Autain) :
+    // l'année est celle d'une réélection, sans interruption avant elle.
+    const depuisElle = new RegExp(`(?<![\\p{L}])depuis\\s+(?:\\p{L}+\\s+)?(\\d{4}),?\\s+(?:il|elle)\\s+(?:(?:est|siège\\s+comme)\\s+(?:une?\\s+)?${MOT[chambre]}(?![\\p{L}])|siège\\s+${chambre === 'senat' ? 'au\\s+Sénat' : "à\\s+l['’]Assemblée"})`, 'iu');
+    const renouvele = phrases.map(p => (NOUVEAU_MANDAT.test(p) ? null : depuisElle.exec(p)
+      ?? new RegExp(depuis.source, 'iu').exec(p))).find(m => m && !LOCAL.test(m[0]) && debutDeSuite(ctx, chambre, Number(m[1])) < Number(m[1]));
+    if (renouvele) {
+      defauts.push(`mandat daté d'une réélection ; écris « depuis ${debutDeSuite(ctx, chambre, Number(renouvele[1]))} », ou cite la réélection : « …${renouvele[0]}… » (${tables})`);
+    }
+
     // « réélu à trois reprises » pour deux réélections. Seulement si la personne
     // n'a siégé que dans cette chambre, et depuis une année que nos mandats couvrent.
     // Au Sénat, `mandature` compte le retour du gouvernement pour une période de plus.
@@ -209,6 +240,11 @@ export function defautsDatesMandats(texte: string, ctx: DatesMandatsContexte): s
     if (derniere !== null && enumeration && !citees.has(derniere)) {
       defauts.push(`réélection de ${derniere} oubliée : « …${enumeration}… » (${tables})`);
     }
+  }
+
+  const candidature = phrases.find(p => SCRUTIN_PASSE.test(p) && CANDIDATURE_AU_PRESENT.test(p));
+  if (candidature) {
+    defauts.push(`candidature au présent à une élection déjà tenue ; écris au passé (« a conduit une liste »), ou retire-la : « …${candidature.trim().slice(0, 160)}… »`);
   }
 
   const sansInterruption = phrases.find(p =>

@@ -53,6 +53,39 @@ describe('defautsDatesMandats — années', () => {
   ])('accepte « %s »', t => expect(defautsDatesMandats(t, deputee)).toEqual([]));
 });
 
+describe('defautsDatesMandats — mandat renouvelé et élections passées', () => {
+  it.each([
+    'Depuis 2024, elle est députée de la 11e circonscription.',
+    'Elle est députée du Rhône depuis 2022.',
+    "Depuis 2024, elle siège à l'Assemblée nationale.",
+  ])('refuse « %s » pour une élue de 2017', t => {
+    expect(defautsDatesMandats(t, deputee)[0]).toContain('écris « depuis 2017 »');
+  });
+
+  it.each([
+    'Depuis 2024, elle est députée de la 17e législature.',
+    'Depuis 2024, elle est de nouveau députée.',
+    'Depuis 2017, elle est députée du Rhône.',
+  ])('accepte « %s »', t => expect(defautsDatesMandats(t, deputee)).toEqual([]));
+
+  it('accepte le retour après une interruption', () => {
+    const revenue = ctx({ mandatsParlementaires: [an(14, '2012-06-20', '2017-06-20'), an(17, '2024-07-08', null)] });
+    expect(defautsDatesMandats('Depuis 2024, elle est députée du Rhône.', revenue)).toEqual([]);
+  });
+
+  it.each([
+    'Elle est candidate tête de liste pour les élections municipales de 2026 à Paris.',
+    'Il siège aujourd’hui tout en préparant les élections municipales de 2026.',
+    'Il conduit la liste de son parti aux élections municipales de 2026.',
+  ])('refuse « %s »', t => expect(defautsDatesMandats(t, deputee)[0]).toContain('élection déjà tenue'));
+
+  it.each([
+    'Elle a conduit une liste aux élections municipales de 2026.',
+    'En 2022, elle est candidate aux élections législatives.',
+    'Il est sénateur de l’Aisne depuis les élections sénatoriales de 2026.',
+  ])('accepte « %s »', t => expect(defautsDatesMandats(t, ctx({}))).toEqual([]));
+});
+
 describe('defautsDatesMandats — sans interruption', () => {
   const texte = "Elle siège sans interruption à l'Assemblée nationale jusqu'en 2026.";
   it('refuse après un passage au gouvernement, ou un trou entre deux mandats', () => {

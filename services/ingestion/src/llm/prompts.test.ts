@@ -522,6 +522,17 @@ describe('buildParlementaireResumePrompt — ancien parlementaire', () => {
       ...over,
     });
 
+  it('donne les mandats de conseiller en cours, à écrire en faits datés, et les élections de 2026 passées', () => {
+    const prompt = parl({
+      actif: true,
+      autresMandatsLocaux: [{ libelle: 'Conseillère municipale de Lyon', anneeDebut: 2026 }],
+      wikipediaBio: 'Elle prépare sa candidature aux élections municipales de 2026 à Lyon.',
+    });
+    expect(prompt).toContain('Conseillère municipale de Lyon : élection ou réélection en 2026');
+    expect(prompt).toContain("s'écrit au passé (« a conduit une liste aux municipales de 2026 »)");
+    expect(parl()).not.toContain('municipales de mars 2026');
+  });
+
   it('énonce en toutes lettres que le mandat est terminé', () => {
     expect(parl()).toContain("Statut : mandat de député terminé — n'est plus député aujourd'hui.");
   });

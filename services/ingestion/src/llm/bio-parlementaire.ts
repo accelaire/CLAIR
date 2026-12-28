@@ -139,7 +139,8 @@ const AGE = new RegExp(
 // trois essais (Alain Milon, 2004-2026, le 2026-10-11) : les refuser laissait
 // en ligne une fiche bien plus fausse (« est un sénateur » pour un sortant).
 const DUREE_OUVERTE = new RegExp(
-  `(?<![\\p{L}])depuis\\s+(?:plus\\s+de\\s+|près\\s+de\\s+|presque\\s+|environ\\s+|bientôt\\s+)?${NOMBRE_D_ANS}`,
+  `(?<![\\p{L}])depuis\\s+(?:plus\\s+de\\s+|près\\s+de\\s+|presque\\s+|environ\\s+|bientôt\\s+)?${NOMBRE_D_ANS}`
+    + "|(?<![\\p{L}])depuis\\s+(?:(?:plus|près)\\s+d['’]|presque\\s+|environ\\s+)?une\\s+(?:décennie|(?:dizaine|quinzaine|vingtaine|trentaine)\\s+d['’]années)",
   'iu',
 );
 
@@ -181,6 +182,11 @@ const CHIFFRE_ACTIVITE = new RegExp(
     + '|\\bdont\\s+\\d+\\s+(?:ont\\s+été\\s+)?adoptés?\\b',
   'iu',
 );
+
+// « Son taux de présence reste modéré » (Florence Joubert, 2026-12-28) : un chiffre
+// d'activité sans le chiffre, périmé de la même façon, et un jugement sur l'assiduité.
+const TAUX_COMMENTE =
+  /(?<![\p{L}])(?:taux\s+de\s+(?:présence|participation|loyauté)|assidue?s?|assiduité|présence\s+(?:aux\s+scrutins\s+)?(?:modeste|modérée|limitée|faible|élevée))(?![\p{L}])/iu;
 
 // Ancien parlementaire devenu maire (#198), deux erreurs relevées en prod le
 // 2026-12-24 :
@@ -232,6 +238,9 @@ const SUJET_ECARTE = new RegExp(
     + '|(?:extrême|ultra)[- ](?:droite|gauche)|(?:gauche|droite) (?:\\p{L}+ )?radicale'
     // « Une approche radicale » (Sandrine Rousseau) juge ; « étiquette radicale » est un parti.
     + '|(?:approche|positions?|positionnement|écologie|écologiste|engagement|ligne) (?:(?!parti |mouvement )\\p{L}+ ){0,2}radicale?s?(?![\\p{L}])'
+    // « Des missions d'observation électorale, bien que ces engagements aient suscité des
+    // débats » (Julie Lechanteux) : la polémique, sans la dire.
+    + '|suscit(?:é|ée|és|ées|ant|e|ent) (?:des|de nombreux|de vifs|de nombreuses|de vives) (?:débats|critiques|réactions)'
     // Sanction pour ses propres frais, devenue « a participé aux débats sur la gestion
     // des frais de mandat » (Christine Engrand, 2026-12-26).
     + '|frais\\s+de\\s+mandat(?![\\p{L}]))',
@@ -246,6 +255,10 @@ const AFFAIRE_NOMMEE = /(?<![\p{L}])affaire\s+(?:(?:de|du|des)\s+(?:la\s+)?|d['�
 // (Marie-Laure Phinéra-Horth, 2026-12-28). Les textes qu'elle porte sur le sujet restent permis.
 const SANTE =
   /(?<![\p{L}])(?:se\s+(?:faire|fait|soit\s+fait)\s+vacciner|(?:est|était|n['’]est|n['’]était)\s+(?:pas\s+|non\s+)?vaccinée?|(?:atteinte?|souffr(?:e|ant)|opérée?)\s+(?:de|du|d['’])\s*[^.]{0,30}(?:cancer|maladie|dépression|leucémie|sclérose))(?![\p{L}])/iu;
+
+// Violences subies, même rendues publiques par la personne : un résumé automatique n'a pas
+// à les reprendre (2026-12-28). Les textes portés sur le sujet restent permis.
+const VIOLENCE_SUBIE = /(?<![\p{L}])(?:victime\s+(?:de|d['’]un)\s+(?:viol|violences?|agression)|(?:été|fut)\s+violée?)(?![\p{L}])/iu;
 
 // « Conseiller municipal de Rouillac, une fonction qu'il occupe sans interruption
 // depuis » (François Bonneau) : tiré d'un article antérieur aux municipales de
@@ -274,6 +287,23 @@ export function communesInconnues(texte: string, sources: string): string[] {
   const deSources = citees(sources).slice(0, 5).map(c => `« ${c} »`).join(', ');
   return citees(texte).filter(c => !connues.includes(sansAccents(c)))
     .map(c => `commune absente des sources : « ${c} » ; ${deSources ? `les sources écrivent ${deSources}, recopie ce nom lettre pour lettre` : 'retire-la'}`);
+}
+
+const CONSEILLER_DEPUIS = new RegExp(
+  "(?<![\\p{L}])(?:conseill(?:er|ère)|adjointe?)(?![\\p{L}])(?:(?!déput|sénat|présid|élue?|(?<![\\p{L}])maire(?![\\p{L}]))[^.;]){0,120}?(?<![\\p{L}])depuis\\s+(?:\\p{L}+\\s+)?(\\d{4}|la\\s+même\\s+année)"
+    + "|(?<![\\p{L}])depuis\\s+(?:\\p{L}+\\s+)?(\\d{4}),?\\s+(?:il|elle)\\s+(?:est|siège)\\s+(?:(?!déput|sénat|présid)[^.;]){0,40}?(?<![\\p{L}])(?:conseill|adjoint)",
+  'giu',
+);
+
+/**
+ * « Conseillère municipale depuis 2026 » pour une élue de 2020 réélue en 2026 (Sandrine
+ * Dogor-Such) : le répertoire ne date que le mandat du moment. Vérifié à l'écriture
+ * seulement : pour une première élection, la formule est juste.
+ */
+export function conseillerDateDuMandatEnCours(texte: string, mandatsLocaux: { role: string; dateDebut: Date | null }[]): string[] {
+  const annees = new Set(mandatsLocaux.map(m => m.dateDebut?.getUTCFullYear()));
+  const m = [...texte.matchAll(CONSEILLER_DEPUIS)].find(x => /même/iu.test(x[1] ?? '') || annees.has(Number(x[1] ?? x[2])));
+  return m ? [`mandat local daté de sa dernière élection, qui peut être une réélection ; écris « est conseiller… » sans date, ou « élu(e) en … », et non « depuis … » : « …${m[0].replace(/\s+/g, ' ')}… »`] : [];
 }
 
 export interface DefautsBioContexte {
@@ -308,11 +338,13 @@ export function defautsBio(texte: string, ctx: DefautsBioContexte): string[] {
   signaler(AGE, 'âge');
   signaler(DUREE_OUVERTE, 'durée qui court encore');
   signaler(CHIFFRE_ACTIVITE, "chiffre d'activité");
+  signaler(TAUX_COMMENTE, 'taux ou assiduité commentés : retire la phrase');
   signaler(CONSEILLER_CONTINU, 'mandat dit continu, ce que les sources ne garantissent pas');
   signaler(LACUNE_RECOPIEE, 'lacune des données citée : tais-la');
   signaler(SUJET_ECARTE, 'affaire, polémique ou étiquette politique');
   signaler(AFFAIRE_NOMMEE, 'affaire citée : retire-la');
   signaler(SANTE, 'santé de la personne, qui relève de sa vie privée');
+  signaler(VIOLENCE_SUBIE, 'violence subie, qui relève de la vie privée : retire-la');
 
   const chambre = ctx.chambre === 'senat' ? 'senat' : 'assemblee';
   const autre = chambre === 'senat' ? 'assemblee' : 'senat';

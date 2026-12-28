@@ -896,6 +896,8 @@ export interface ParlementairePromptData {
 
   /** Mairies et présidences locales en cours, sans date (Répertoire national des élus). */
   fonctionsLocales?: { libelle: string }[];
+  /** Mandats de conseiller ou d'adjoint en cours, avec l'année où le mandat du moment a commencé. */
+  autresMandatsLocaux?: { libelle: string; anneeDebut: number | null }[];
   /** Vrai si un passage au gouvernement ou un trou sépare deux de ses mandats. */
   mandatsDiscontinus?: boolean;
 
@@ -911,6 +913,9 @@ export interface ParlementairePromptData {
     fonctions: { label: string; debut?: string; fin?: string }[];
   } | null;
 }
+
+/** Élections de 2026 déjà tenues, que des articles antérieurs donnent encore à venir. */
+const ELECTIONS_LOCALES_PASSEES = /(?:municipales|sénatoriales)[^.]{0,40}2026/iu;
 
 /** Formatte une période Wikidata (début/fin par année) en suffixe lisible. */
 function periodeStr(f: { debut?: string; fin?: string }): string {
@@ -1075,6 +1080,20 @@ export function buildParlementaireResumePrompt(data: ParlementairePromptData): s
           + "Elle n'est plus parlementaire : n'écris ni qu'elle cumule ces fonctions avec un mandat ou un rôle national, ni qu'elle garde un rôle national. "
           + "N'écris pas non plus qu'elle les exerce « toujours » ou « sans discontinuer » : si une source donne un mandat antérieur au même poste, présente les deux périodes séparément, avec leurs années."),
     );
+  }
+
+  // Sans cette liste, le modèle écrivait « a été conseiller régional » d'un élu en
+  // place, ou « est candidate aux municipales de 2026 » d'une élue (Julien Odoul,
+  // Danièle Obono, 2026-12-28). Le jour où un mandat finit, « est conseiller » est relevé
+  // par `defautsDatesMandats` ; un fait daté reste vrai.
+  if (data.autresMandatsLocaux?.length) {
+    parts.push("\n--- Autres mandats locaux en cours (Répertoire national des élus, font foi) ---");
+    for (const m of data.autresMandatsLocaux) parts.push(`${m.libelle}${m.anneeDebut ? ` : élection ou réélection en ${m.anneeDebut}` : ''}`);
+    parts.push("Si tu les cites, écris-les au présent sans date (« est aussi conseillère municipale de Lyon ») ou en fait daté (« élue conseillère municipale en 2026 », « conseiller régional à partir de 2016, réélu en 2021 » si une source donne la première année). "
+      + "N'écris ni « a été conseiller », ni une année de fin, ni « jusqu'en », ni « depuis » cette année : ce peut être une réélection.");
+  }
+  if (ELECTIONS_LOCALES_PASSEES.test(web)) {
+    parts.push("Les élections municipales de mars 2026 et sénatoriales de septembre 2026 ont eu lieu. Une candidature à l'une d'elles s'écrit au passé (« a conduit une liste aux municipales de 2026 »), jamais au présent ni comme un projet.");
   }
 
   // Mandats et fonctions

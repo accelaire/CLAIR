@@ -12,7 +12,7 @@ import {
   buildParlementaireResumePrompt,
   type ParlementairePromptData,
 } from '../llm/prompts.js';
-import { communesInconnues, defautsBio, signatureEditoriale } from '../llm/bio-parlementaire.js';
+import { communesInconnues, conseillerDateDuMandatEnCours, defautsBio, signatureEditoriale } from '../llm/bio-parlementaire.js';
 import { anneesDeReprise, auRenouvellement, mandatsContinus } from '../llm/dates-mandats.js';
 import { estPresidence, presidencesEnCours, regrouperFonctions } from '../llm/presidences-commission.js';
 import { chargerFonctionsCommission } from './fonctions-commission.js';
@@ -441,6 +441,9 @@ export async function enrichParlementairesIA(
               dateFin: f.dateFin ? jourCivil(f.dateFin) : null,
             })),
             fonctionsLocales: fonctionsLocales.get(parl.id),
+            autresMandatsLocaux: (mandatsLocaux.get(parl.id) ?? [])
+              .filter(m => m.reserve === null && !fonctionsLocales.get(parl.id)?.some(f => f.libelle === m.libelle))
+              .map(m => ({ libelle: m.libelle, anneeDebut: m.dateDebut?.getUTCFullYear() ?? null })),
             mandatsDiscontinus: !mandatsContinus({
               mandatsParlementaires: parl.mandatsParlementaires,
               postesMinisteriels: fonctions.filter(f => f.gouvernement !== null),
@@ -490,7 +493,8 @@ export async function enrichParlementairesIA(
             commissions: commissions.contexte(parl),
           };
           const defautsDe = (f: ReturnType<typeof decouperFiche>) =>
-            [...defautsBio(texteDeLaFiche(f), ctxDefauts), ...communesInconnues(texteDeLaFiche(f), userPrompt)];
+            [...defautsBio(texteDeLaFiche(f), ctxDefauts), ...communesInconnues(texteDeLaFiche(f), userPrompt),
+              ...conseillerDateDuMandatEnCours(texteDeLaFiche(f), mandatsLocaux.get(parl.id) ?? [])];
           let fiche = decouperFiche(await mistral.complete(
             SYSTEM_PROMPT_PARLEMENTAIRE,
             userPrompt,

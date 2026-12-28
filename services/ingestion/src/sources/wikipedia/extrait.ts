@@ -23,11 +23,11 @@ const TITRE = /^(={2,6})\s*(.+?)\s*\1\s*$/;
 // Wikipédia. Une procédure résumée sans sa suite (appel, relaxe) serait fausse
 // et grave.
 const SECTIONS_ECARTEES =
-  /^(?:notes?|références?|voir aussi|liens? externes?|articles? connexes?|annexes?|bibliographie|publications?|ouvrages?|œuvres?|filmographie|décorations?|distinctions?|sources?)(?![\p{L}])|vie privée|famille|affaires? (?:judiciaire|fiscale|et)|judiciaire|condamnation|mise en examen|controverse|polémique|accusation|enquêtes? |jeunesse|origines|enfance|prises? de position|positionnement|positions |opinions|idées|thèmes|climato|critiques|image |réception|propos /iu;
+  /^(?:notes?|références?|voir aussi|liens? externes?|articles? connexes?|annexes?|bibliographie|publications?|ouvrages?|œuvres?|filmographie|décorations?|distinctions?|sources?)(?![\p{L}])|vie privée|famille|affaires? (?:judiciaire|fiscale|et)|judiciaire|condamnation|mise en examen|controverse|polémique|accusation|enquêtes? |violences|(?<![\p{L}])VSS(?![\p{L}])|signalement|proximité avec|jeunesse|origines|enfance|prises? de position|positionnement|positions |opinions|idées|thèmes|climato|critiques|image |réception|propos /iu;
 
 // Les mêmes sujets, phrase par phrase, dans les sections gardées.
 const PHRASE_ECARTEE =
-  /(?<![\p{L}])(?:condamn|mise? en examen|tribuna|prud['’]hom|plainte|polémi|controvers|scandal|accus|racis|antisémit|diffam|garde à vue|perquisition|détournement|harcèlement|ivresse|alcool|stupéfiant|néo-?(?:fasci|nazi)|complotis|islamophob|homophob|interpell|menott|mise? en cause|suspendue? (?:par|de) son (?:parti|groupe)|(?:extrême|ultra)[- ](?:droite|gauche)|(?:gauche|droite) radicale|(?<!commission d['’])enquête)/iu;
+  /(?<![\p{L}])(?:condamn|mise? en examen|tribuna|prud['’]hom|plainte|polémi|controvers|scandal|accus|racis|antisémit|diffam|garde à vue|perquisition|détournement|harcèlement|ivresse|alcool|stupéfiant|néo-?(?:fasci|nazi)|complotis|islamophob|homophob|interpell|menott|mise? en cause|suspendue? (?:par|de) son (?:parti|groupe)|(?:extrême|ultra)[- ](?:droite|gauche)|(?:gauche|droite) radicale|(?<!commission d['’])enquête|(?:fait|faire) l['’]objet d['’]un (?:rapport|signalement)|ingérence|propagande|tous frais payés|comportements? (?:problématiques?|inappropriés?|déplacés?)|(?:victime|plainte) (?:d['’]un |de |pour )viol|violée?s?(?![\p{L}]))/iu;
 
 // « Depuis 1983 : conseiller municipal de Rouillac » date de la dernière mise à
 // jour de l'article, souvent antérieure aux dernières élections locales. Seul le
@@ -46,11 +46,23 @@ function sansDepuisLocal(phrase: string): string {
     .join('');
 }
 
+// « Depuis octobre 2024, il est membre de la commission… » : nos tables ne confirment pas
+// ces dates à l'Assemblée, et le modèle les recopiait trois essais sur trois malgré la
+// consigne (Jean-Marie Fiévet, 2026-12-28). L'appartenance reste, sans sa date.
+const SIEGE_EN_COMMISSION = /(?<![\p{L}])(?:est\s+(?:\p{L}+\s+)?membre|siège)\s[^.;]{0,40}commission/iu;
+const DEPUIS_DATE = /,?\s*(?<![\p{L}])depuis\s+(?:le\s+\d{1,2}(?:er)?\s+)?(?:\p{L}+\s+)?\d{4}(?:,\s*)?/giu;
+
+function sansDateDeCommission(phrase: string): string {
+  if (!SIEGE_EN_COMMISSION.test(phrase) || /présid|déput|sénat(?:eur|rice)/iu.test(phrase)) return phrase;
+  const sans = phrase.replace(DEPUIS_DATE, ' ').replace(/\s+([.,;])/g, '$1').trim();
+  return sans.charAt(0).toUpperCase() + sans.slice(1);
+}
+
 function sansPhrasesEcartees(texte: string): string {
   return texte
     .split('\n')
     // Fin de phrase : ponctuation, espace, majuscule ou guillemet ouvrant.
-    .map(ligne => ligne.split(/(?<=[.!?]["»]?)\s+(?=[\p{Lu}«"])/u).filter(p => !PHRASE_ECARTEE.test(p)).map(sansDepuisLocal).join(' '))
+    .map(ligne => ligne.split(/(?<=[.!?]["»]?)\s+(?=[\p{Lu}«"])/u).filter(p => !PHRASE_ECARTEE.test(p)).map(sansDepuisLocal).map(sansDateDeCommission).join(' '))
     .filter(Boolean)
     .join('\n');
 }

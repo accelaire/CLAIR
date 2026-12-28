@@ -76,6 +76,24 @@ describe('phrases écartées dans une section gardée', () => {
     expect(extraitUtile(avant, 5000)).toBe(apres);
   });
 
+  it.each([
+    ["Depuis octobre 2024, il est membre de la commission du Développement durable.", 'Il est membre de la commission du Développement durable.'],
+    ['Il est membre de la commission des lois depuis 2022.', 'Il est membre de la commission des lois.'],
+    ['Depuis 2022, elle est députée et membre de la commission des lois.', 'Depuis 2022, elle est députée et membre de la commission des lois.'],
+    ['Il préside depuis 2022 la commission des finances.', 'Il préside depuis 2022 la commission des finances.'],
+  ])("tait la date d'entrée en commission : « %s »", (avant, apres) => {
+    expect(extraitUtile(avant, 5000)).toBe(apres);
+  });
+
+  it('écarte un signalement interne et une violence subie, pas le travail sur le sujet', () => {
+    const texte = extraitUtile([
+      'Il est élu en 2017.', '== Rapport du comité de suivi contre les VSS ==', 'Le comité a rendu un avis sur lui.',
+      '== Parcours ==', "Il a fait l'objet d'un signalement. Elle raconte avoir été violée. Elle a rapporté une loi sur les violences faites aux femmes.",
+    ].join('\n'), 5000);
+    expect(texte).not.toMatch(/comité|signalement|violée/);
+    expect(texte).toContain('violences faites aux femmes');
+  });
+
   it("garde une commission d'enquête", () => {
     expect(extraitUtile("Il préside la commission d'enquête sur les cabinets de conseil.", 5000)).toContain('enquête');
   });

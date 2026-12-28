@@ -361,6 +361,15 @@ export function estFonctionLocaleEnVue(m: { famille: string; role: string }): bo
     || (m.role === 'president' && ['departement', 'region', 'collectivite'].includes(m.famille));
 }
 
+export interface MandatLocalEnCours {
+  famille: string;
+  role: string;
+  libelle: string;
+  /** Début du mandat en cours. */
+  dateDebut: Date | null;
+  reserve: string | null;
+}
+
 /**
  * Tous les mandats locaux que le répertoire donne en cours, par fiche, pour
  * vérifier un « conseiller municipal depuis 2014 ». Ceux qu'une réserve retient
@@ -368,12 +377,13 @@ export function estFonctionLocaleEnVue(m: { famille: string; role: string }): bo
  */
 export async function chargerMandatsLocauxEnCours(
   prisma: Pick<PrismaClient, 'mandatLocal'>,
-): Promise<Map<string, { famille: string; role: string }[]>> {
+): Promise<Map<string, MandatLocalEnCours[]>> {
   const lignes = await prisma.mandatLocal.findMany({
     where: { disparuLe: null, OR: [{ reserve: null }, { reserve: { not: 'termine_senat' } }] },
-    select: { parlementaireId: true, famille: true, role: true },
+    select: { parlementaireId: true, famille: true, role: true, libelle: true, dateDebut: true, reserve: true },
+    orderBy: [{ parlementaireId: 'asc' }, { cle: 'asc' }],
   });
-  const parFiche = new Map<string, { famille: string; role: string }[]>();
+  const parFiche = new Map<string, MandatLocalEnCours[]>();
   for (const { parlementaireId, ...m } of lignes) {
     parFiche.set(parlementaireId, [...(parFiche.get(parlementaireId) ?? []), m]);
   }
@@ -382,8 +392,9 @@ export async function chargerMandatsLocauxEnCours(
 
 /**
  * Les fonctions locales publiées et en vue, par fiche : dans le prompt de la
- * fiche IA et dans son empreinte. Les autres mandats n'y sont pas : un texte
- * qui les citerait deviendrait faux sans que rien ne le régénère.
+ * fiche IA et dans son empreinte. Les autres mandats n'entrent pas dans
+ * l'empreinte : le prompt les demande au présent sans date, que `defautsDatesMandats`
+ * relève une fois le mandat fini, ou en faits datés (« élu en 2026 »), qui restent vrais.
  */
 export async function chargerFonctionsLocalesEnVue(
   prisma: Pick<PrismaClient, 'mandatLocal'>,

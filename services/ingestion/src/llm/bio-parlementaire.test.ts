@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { communesInconnues, defautsBio, signatureEditoriale, type SignatureEditorialeInput } from './bio-parlementaire';
+import { communesInconnues, conseillerDateDuMandatEnCours, defautsBio, signatureEditoriale, type SignatureEditorialeInput } from './bio-parlementaire';
 
 // =============================================================================
 // Défauts refusés avant publication
@@ -310,6 +310,11 @@ describe('defautsBio — santé et sanctions détournées', () => {
     "En charge des réseaux sociaux, il est associé à la gestion de l'affaire Benalla.",
     'Il a manifesté contre la réforme des retraites en 2023, où il a été interpellé.',
     "Il a siégé à la commission des lois, sans exercer de fonction de présidence.",
+    'Elle a témoigné de son expérience de victime de viol.',
+    'Elle a observé des élections, bien que ces engagements aient suscité des débats.',
+    "Elle siège à l’Assemblée depuis près d’une décennie.",
+    'Elle a pris part aux scrutins, bien que son taux de présence reste modéré.',
+    'Il se distingue par une présence assidue aux scrutins.',
   ])('refuse « %s »', t => expect(defautsBio(t, ctx)).toHaveLength(1));
   it.each([
     'Il a porté une proposition de loi sur la maladie de Charcot.',
@@ -318,7 +323,22 @@ describe('defautsBio — santé et sanctions détournées', () => {
     'Elle est membre du comité de déontologie parlementaire.',
     'Il siège à la commission des Affaires sociales.',
     'Il a interpellé le Gouvernement sur les déserts médicaux.',
+    'Elle a porté une mission sur la définition légale du viol et les violences faites aux femmes.',
+    'Il vote le plus souvent avec son groupe.',
   ])('accepte « %s »', t => expect(defautsBio(t, ctx)).toEqual([]));
+});
+
+describe('conseillerDateDuMandatEnCours', () => {
+  const mandats = [{ role: 'membre', dateDebut: new Date('2026-03-15T00:00:00Z') }];
+  it.each([
+    'Elle est également conseillère municipale de Perpignan depuis 2026.',
+    'Depuis 2026, il est conseiller municipal et communautaire à Villeneuve-d’Ascq.',
+  ])('refuse « %s »', t => expect(conseillerDateDuMandatEnCours(t, mandats)).toHaveLength(1));
+  it.each([
+    'Elle est élue conseillère municipale de Perpignan en 2026.',
+    'Il est conseiller municipal de Vitrolles et sénateur depuis 2026.',
+    'Conseiller régional à partir de 2016.',
+  ])('accepte « %s »', t => expect(conseillerDateDuMandatEnCours(t, mandats)).toEqual([]));
 });
 
 describe('communesInconnues', () => {
