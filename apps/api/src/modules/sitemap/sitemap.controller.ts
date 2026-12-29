@@ -60,12 +60,12 @@ export const sitemapRoutes: FastifyPluginAsync = async (fastify) => {
         // Tri par slug : un ordre stable d'une régénération à l'autre.
         fastify.prisma.parlementaire.findMany({
           where: { chambre: 'assemblee' },
-          select: { slug: true, chambre: true, actif: true, updatedAt: true, iaGeneratedAt: true },
+          select: { slug: true, chambre: true, actif: true, updatedAt: true, parcours: { select: { genereLe: true } } },
           orderBy: { slug: 'asc' },
         }),
         fastify.prisma.parlementaire.findMany({
           where: { chambre: 'senat' },
-          select: { slug: true, chambre: true, actif: true, updatedAt: true, iaGeneratedAt: true },
+          select: { slug: true, chambre: true, actif: true, updatedAt: true, parcours: { select: { genereLe: true } } },
           orderBy: { slug: 'asc' },
         }),
         fastify.prisma.scrutin.findMany({

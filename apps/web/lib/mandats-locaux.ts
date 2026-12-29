@@ -34,9 +34,8 @@ export interface MandatsLocaux {
 /**
  * Les fonctions à montrer sous le nom : maire d'une commune (pas d'arrondissement,
  * à ne pas confondre avec le maire de la ville), présidence d'un département, d'une
- * région ou d'une collectivité à statut particulier. Le reste est dans le bloc des
- * mandats. Même règle que `estFonctionLocaleEnVue` de l'ingestion, qui décide des
- * mandats donnés à la fiche IA.
+ * région ou d'une collectivité à statut particulier. Le reste est dans la frise du
+ * parcours.
  */
 export function fonctionsLocalesEnVue(mandats: readonly MandatLocal[] | undefined): MandatLocal[] {
   return (mandats ?? []).filter(

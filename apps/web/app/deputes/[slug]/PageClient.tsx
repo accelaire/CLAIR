@@ -27,8 +27,6 @@ import {
   Vote,
   ArrowLeft,
   Loader2,  AlertTriangle,
-  Sparkles,
-  Info,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { scrutinHref } from '@/lib/scrutin-url';
@@ -51,7 +49,10 @@ import { VotesParDossier, type PageGroupesVotes } from '@/components/parlementai
 import { AmendementsParDossier } from '@/components/parlementaire/amendements-par-dossier';
 import { FiltreRole, libelleRole, roleParDefaut, type RoleAmendement } from '@/components/parlementaire/filtre-role';
 import { BasculeVue, type VueFiche } from '@/components/parlementaire/bascule-vue';
-import { MandatsBlock } from '@/components/parlementaire/mandats-timeline';
+import { ParcoursBlock } from '@/components/parlementaire/mandats-timeline';
+import { EnClair } from '@/components/parlementaire/en-clair';
+import { TextesDeposesBlock } from '@/components/parlementaire/textes-deposes';
+import type { Parcours, TextesDeposes } from '@/lib/parcours';
 import { fonctionsEnVue, presideUneAssemblee } from '@/lib/fonctions-en-vue';
 import { fonctionEnCours, type FonctionGouvernementale } from '@/lib/gouvernements';
 import { TitresFiche } from '@/components/parlementaire/titres-fiche';
@@ -105,11 +106,8 @@ export interface DeputeDetail {
   /** Taille des listes de la fiche : une liste vide n'a pas d'onglet. */
   listes?: ListesFiche;
   // Enrichissement IA
-  resumeIA?: string | null;
-  parcoursIA?: string | null;
-  positionsClesIA?: string | null;
-  faitsNotablesIA?: string | null;
-  iaGeneratedAt?: string | null;
+  parcours?: Parcours | null;
+  textesDeposes?: TextesDeposes;
   // Mandats (organes / commissions)
   mandats?: Array<{
     id: string;
@@ -805,20 +803,24 @@ export default function PageClient({
       {questionsRecues && <QuestionsMembre reponse={questionsRecues} titre="Questions reçues au Gouvernement" />}
       {applicationLois && <ApplicationMembre reponse={applicationLois} enFonction={gouvernementEnCours !== null} />}
 
-      {/* Mandats et fonctions */}
+      <EnClair personne={{ ...depute, chambre: 'assemblee', mandatsLocaux: depute.mandatsLocaux?.mandats, parcours: depute.parcours?.faits }} />
+
+      {/* Mandats, fonctions et parcours */}
       {((depute.mandats?.length ?? 0) > 0 ||
         (depute.mandatsParlementaires?.length ?? 0) > 0 ||
         (depute.fonctionsGouvernementales?.length ?? 0) > 0 ||
-        (depute.mandatsLocaux?.mandats.length ?? 0) > 0) && (
+        (depute.mandatsLocaux?.mandats.length ?? 0) > 0 ||
+        !!depute.parcours) && (
         <div className="mb-8">
-          {/* Mandats : frise des législatures + fonctions en commission rattachées */}
-          <MandatsBlock
+          {/* Frise des législatures + fonctions en commission rattachées */}
+          <ParcoursBlock
             mandats={depute.mandatsParlementaires ?? []}
             sexe={depute.sexe}
             chambre="assemblee"
             fonctions={depute.mandats ?? []}
             fonctionsGouvernementales={depute.fonctionsGouvernementales ?? []}
             mandatsLocaux={depute.mandatsLocaux?.mandats}
+            parcours={depute.parcours}
           />
         </div>
       )}
@@ -830,58 +832,7 @@ export default function PageClient({
         ministre={fonctionsGouvernement.find((f) => f.type === 'poste_ministeriel' && f.membreSlug)?.membreSlug}
       />
 
-      {/* Fiche enrichie par IA */}
-      {depute.resumeIA && (
-        <div className="mb-8 space-y-4">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-amber-500" />
-            {/* Une personne passée par le Gouvernement n'est pas qu'un parlementaire :
-                sa fiche IA couvre aussi ses fonctions ministérielles. */}
-            <h2 className="text-xl font-semibold">
-              {(depute.fonctionsGouvernementales?.length ?? 0) > 0 ? 'Portrait' : 'Fiche parlementaire'}
-            </h2>
-            <span className="text-xs text-muted-foreground">
-              {depute.iaGeneratedAt && `Mise à jour le ${new Date(depute.iaGeneratedAt).toLocaleDateString('fr-FR')} - `}
-              <Link href="/methodologie#enrichissement-ia" className="inline-flex items-center gap-1 align-baseline hover:underline">
-                <Info className="h-3 w-3" />
-                Généré par IA
-              </Link>
-            </span>
-          </div>
-
-          <div className="grid gap-4 lg:grid-cols-2">
-            {/* Résumé */}
-            <div className="rounded-lg border bg-card p-5">
-              <h3 className="mb-2 text-sm font-semibold text-muted-foreground uppercase tracking-wide">En bref</h3>
-              <p className="text-sm leading-relaxed">{depute.resumeIA}</p>
-            </div>
-
-            {/* Parcours */}
-            {depute.parcoursIA && (
-              <div className="rounded-lg border bg-card p-5">
-                <h3 className="mb-2 text-sm font-semibold text-muted-foreground uppercase tracking-wide">Parcours</h3>
-                <p className="text-sm leading-relaxed">{depute.parcoursIA}</p>
-              </div>
-            )}
-
-            {/* Positions clés */}
-            {depute.positionsClesIA && (
-              <div className="rounded-lg border bg-card p-5">
-                <h3 className="mb-2 text-sm font-semibold text-muted-foreground uppercase tracking-wide">Positions clés</h3>
-                <p className="text-sm leading-relaxed">{depute.positionsClesIA}</p>
-              </div>
-            )}
-
-            {/* Faits notables */}
-            {depute.faitsNotablesIA && (
-              <div className="rounded-lg border bg-card p-5">
-                <h3 className="mb-2 text-sm font-semibold text-muted-foreground uppercase tracking-wide">Faits notables</h3>
-                <p className="text-sm leading-relaxed">{depute.faitsNotablesIA}</p>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      <TextesDeposesBlock textesDeposes={depute.textesDeposes} />
 
       {/* Placé avant les onglets, et non en pied de page : les listes de
           votes, d'interventions et d'amendements défilent à l'infini, donc

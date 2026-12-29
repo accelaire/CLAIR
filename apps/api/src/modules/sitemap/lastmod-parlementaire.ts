@@ -20,12 +20,12 @@
 //   son taux de présence est calculé sur l'ensemble des scrutins de la chambre.
 //   C'est `created_at` (l'ingestion) et non `date` (la séance) : la fiche change
 //   quand le scrutin arrive chez nous, pas quand il a eu lieu.
-// - la dernière génération de sa fiche IA, qui réécrit le texte de présentation.
+// - le dernier relevé de son parcours dans Wikipédia (`parcours_parlementaires`),
+//   refait seulement quand l'article a changé.
 //
-// Pour un ancien parlementaire, seule la fiche IA compte : sa présence et ses
+// Pour un ancien parlementaire, seul le parcours compte : sa présence et ses
 // votes sont calculés sur ses propres mandats, qu'un nouveau scrutin ne touche
-// plus. La fin de son mandat, elle, périme sa fiche IA, qui est régénérée la
-// nuit suivante (`signatureEditoriale`, ingestion) : sa date la couvre.
+// plus.
 //
 // Pendant les vacances parlementaires, aucune des deux ne bouge, et la date non
 // plus : c'est ce qui la rend crédible, là où `updatedAt` avançait chaque nuit.
@@ -39,7 +39,7 @@
 export interface ParlementaireLastmodInput {
   chambre: string;
   actif: boolean;
-  iaGeneratedAt: Date | null;
+  parcours: { genereLe: Date } | null;
 }
 
 /** Plus récente des dates connues, ou `null` si aucune ne l'est. */
@@ -49,7 +49,7 @@ export function lastmodParlementaire(
 ): Date | null {
   const candidates = [
     parlementaire.actif ? (dernierScrutinParChambre.get(parlementaire.chambre) ?? null) : null,
-    parlementaire.iaGeneratedAt,
+    parlementaire.parcours?.genereLe,
   ].filter((d): d is Date => d instanceof Date && !Number.isNaN(d.getTime()));
 
   if (candidates.length === 0) return null;

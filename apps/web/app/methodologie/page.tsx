@@ -326,8 +326,8 @@ export default function MethodologiePage() {
                 Mistral AI
               </a>
               , une entreprise française spécialisée dans l&apos;IA générative.
-              Le modèle <strong>Mistral Small</strong> est utilisé pour sa capacité
-              à traiter du texte en français avec précision et sobriété.
+              Le modèle <strong>Mistral Small</strong> rédige les résumés, et{' '}
+              <strong>Mistral Large</strong> relève le parcours des parlementaires.
               Le modèle <strong>mistral-embed</strong> calcule les vecteurs sémantiques
               utilisés pour le classement et le rattachement des dossiers aux sujets
               parlementaires.
@@ -337,9 +337,8 @@ export default function MethodologiePage() {
           <div className="rounded-lg border p-6">
             <h3 className="font-semibold">Sources complémentaires</h3>
             <p className="mt-4 text-sm text-muted-foreground">
-              Pour enrichir les fiches de parlementaires et le rattachement des sujets,
-              CLAIR s&apos;appuie sur des sources publiques complémentaires, toujours
-              signalées comme telles :
+              Pour le parcours des parlementaires, CLAIR s&apos;appuie sur une source
+              publique complémentaire, signalée comme telle :
             </p>
             <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
               <li>
@@ -351,24 +350,12 @@ export default function MethodologiePage() {
                 >
                   Wikipédia
                 </a>{' '}
-                : biographies des parlementaires (API publique, extrait textuel).
-              </li>
-              <li>
-                <a
-                  href="https://www.wikidata.org"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-primary hover:underline"
-                >
-                  Wikidata
-                </a>{' '}
-                : faits structurés et sourcés (appartenances politiques, fonctions,
-                dates) avec lien citable vers chaque entité.
+                : études, métiers, engagements et anciens mandats locaux des parlementaires.
               </li>
             </ul>
             <p className="mt-4 text-sm text-muted-foreground">
-              Ces sources ne remplacent jamais les données officielles : elles apportent
-              uniquement du contexte biographique ou thématique.
+              Elle ne remplace jamais les données officielles : les mandats, les votes et
+              les fonctions viennent des sources du Parlement et de l&apos;État.
             </p>
           </div>
 
@@ -389,11 +376,12 @@ export default function MethodologiePage() {
                 regroupant plusieurs dossiers bénéficient d&apos;une synthèse globale.
               </li>
               <li>
-                <strong>Fiches de parlementaires</strong> : Chaque député et sénateur dispose
-                d&apos;une fiche de synthèse (résumé, parcours, positions clés, faits notables)
-                rédigée à partir de ses données officielles (mandats, statistiques de votes et
-                d&apos;interventions, déclarations HATVP) complétées par des sources publiques
-                (Wikipédia, Wikidata).
+                <strong>Parcours des parlementaires</strong> : l&apos;IA n&apos;y rédige rien.
+                Elle relève des faits courts dans l&apos;article Wikipédia de la personne et
+                recopie la phrase qui prouve chacun ; un programme vérifie que cette phrase
+                est bien dans l&apos;article et retire les faits et les années qu&apos;elle ne
+                prouve pas. Dans la frise « Parcours », ces faits ont une pastille grise. Le
+                texte « En clair » est composé sans IA, à partir de nos données et de ces faits.
               </li>
               <li>
                 <strong>Positions des groupes par sujet</strong> : Sur un sujet donné, l&apos;action
@@ -409,9 +397,9 @@ export default function MethodologiePage() {
               <li>
                 <strong>Données factuelles en entrée</strong> : Pour les résumés de scrutins, dossiers
                 et sujets, l&apos;IA reçoit uniquement des données officielles (titres, résultats de
-                votes, positions des groupes) et non des opinions. Les fiches de parlementaires
-                s&apos;appuient en complément sur des sources publiques (Wikipédia, Wikidata),
-                toujours signalées comme générées par IA.
+                votes, positions des groupes) et non des opinions.
+                Le parcours des parlementaires, lui, vient de leur article Wikipédia, en lien
+                sur chaque fiche.
               </li>
               <li>
                 <strong>Positions calculées, pas générées</strong> : Les positions des groupes politiques

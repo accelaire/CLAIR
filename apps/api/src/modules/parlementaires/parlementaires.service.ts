@@ -30,6 +30,7 @@ import { perimetreAmendements, type RoleAmendement } from '../../utils/amendemen
 import { GouvernementsService } from '../gouvernements/gouvernements.service';
 import { QuestionsService } from '../questions/questions.service';
 import { DeclarationsHatvpService } from '../declarations-hatvp/declarations-hatvp.service';
+import { parcoursDuParlementaire, textesDeposesDuParlementaire } from './fiche';
 import { mandatsLocauxDuParlementaire } from './mandats-locaux';
 
 // =============================================================================
@@ -197,12 +198,6 @@ const PARLEMENTAIRE_LIST_SELECT = {
   statsCarriereClassable: true,
   statsScrutins: true,
   statsClassable: true,
-  resumeIA: true,
-  parcoursIA: true,
-  positionsClesIA: true,
-  faitsNotablesIA: true,
-  iaContentHash: true,
-  iaGeneratedAt: true,
   sourceId: true,
   createdAt: true,
   updatedAt: true,
@@ -680,7 +675,7 @@ export class ParlementairesService {
       stats = await this.getParlementaireStats(parlementaire.id, parlementaire.chambre as Chambre);
     }
 
-    const [fonctionsGouvernementales, presidencesAssemblee, listes, declarations, mandatsLocaux] = await Promise.all([
+    const [fonctionsGouvernementales, presidencesAssemblee, listes, declarations, mandatsLocaux, textesDeposes] = await Promise.all([
       new GouvernementsService(this.prisma, this.redis).getFonctionsGouvernementales(parlementaire.id),
       this.prisma.presidenceChambre.findMany({
         where: { parlementaireId: parlementaire.id, chambre: 'assemblee' },
@@ -690,7 +685,9 @@ export class ParlementairesService {
       // Déclarations HATVP (G4) : la liste, sans le contenu (`/:slug/declarations`)
       new DeclarationsHatvpService(this.prisma).resumeDuParlementaire(parlementaire.id),
       mandatsLocauxDuParlementaire(this.prisma, parlementaire.id),
+      textesDeposesDuParlementaire(this.prisma, parlementaire.id),
     ]);
+    const parcours = await parcoursDuParlementaire(this.prisma, parlementaire.id, mandatsLocaux.mandats);
 
     // Une présidence de l'Assemblée est une fonction exercée PENDANT le mandat :
     // elle se range sous lui, avec les commissions. Elle vient de
@@ -725,7 +722,7 @@ export class ParlementairesService {
             ),
           ].sort((a, b) => b.dateDebut.getTime() - a.dateDebut.getTime());
 
-    const result = { ...parlementaire, mandats, stats, fonctionsGouvernementales, listes, declarations, mandatsLocaux };
+    const result = { ...parlementaire, mandats, stats, fonctionsGouvernementales, listes, declarations, mandatsLocaux, parcours, textesDeposes };
 
     await this.redis.setex(cacheKey, this.CACHE_TTL, JSON.stringify(result));
 

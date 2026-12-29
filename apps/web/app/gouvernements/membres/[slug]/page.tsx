@@ -237,7 +237,7 @@ export default async function MembrePage({ params }: { params: { slug: string } 
       {questions && <QuestionsMembre reponse={questions} />}
       {applicationLois && <ApplicationMembre reponse={applicationLois} enFonction={enCours !== null} />}
 
-      {/* Parcours, titré et dessiné comme le bloc « Mandats » d'une fiche */}
+      {/* Parcours, titré et dessiné comme le bloc « Parcours » d'une fiche */}
       <section aria-labelledby="parcours">
         <div className="mb-4 flex items-center gap-2">
           <ScrollText className="h-5 w-5 text-blue-500" />

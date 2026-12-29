@@ -27,8 +27,6 @@ import {
   ArrowLeft,
   Facebook,
   Loader2,  AlertTriangle,
-  Sparkles,
-  Info,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { scrutinHref } from '@/lib/scrutin-url';
@@ -51,7 +49,10 @@ import { VotesParDossier, type PageGroupesVotes } from '@/components/parlementai
 import { AmendementsParDossier } from '@/components/parlementaire/amendements-par-dossier';
 import { FiltreRole, libelleRole, roleParDefaut, type RoleAmendement } from '@/components/parlementaire/filtre-role';
 import { BasculeVue, type VueFiche } from '@/components/parlementaire/bascule-vue';
-import { MandatsBlock } from '@/components/parlementaire/mandats-timeline';
+import { ParcoursBlock } from '@/components/parlementaire/mandats-timeline';
+import { EnClair } from '@/components/parlementaire/en-clair';
+import { TextesDeposesBlock } from '@/components/parlementaire/textes-deposes';
+import type { Parcours, TextesDeposes } from '@/lib/parcours';
 import { fonctionsEnVue, presideUneAssemblee } from '@/lib/fonctions-en-vue';
 import { fonctionEnCours, type FonctionGouvernementale } from '@/lib/gouvernements';
 import { TitresFiche } from '@/components/parlementaire/titres-fiche';
@@ -112,11 +113,8 @@ export interface SenateurDetail {
   /** Taille des listes de la fiche : une liste vide n'a pas d'onglet. */
   listes?: ListesFiche;
   // Enrichissement IA
-  resumeIA?: string | null;
-  parcoursIA?: string | null;
-  positionsClesIA?: string | null;
-  faitsNotablesIA?: string | null;
-  iaGeneratedAt?: string | null;
+  parcours?: Parcours | null;
+  textesDeposes?: TextesDeposes;
   // Mandats
   mandats?: Array<{
     id: string;
@@ -835,20 +833,24 @@ export default function PageClient({
       {questionsRecues && <QuestionsMembre reponse={questionsRecues} titre="Questions reçues au Gouvernement" />}
       {applicationLois && <ApplicationMembre reponse={applicationLois} enFonction={gouvernementEnCours !== null} />}
 
-      {/* Mandats et fonctions */}
+      <EnClair personne={{ ...senateur, chambre: 'senat', mandatsLocaux: senateur.mandatsLocaux?.mandats, parcours: senateur.parcours?.faits }} />
+
+      {/* Mandats, fonctions et parcours */}
       {((senateur.mandats?.length ?? 0) > 0 ||
         (senateur.mandatsParlementaires?.length ?? 0) > 0 ||
         (senateur.fonctionsGouvernementales?.length ?? 0) > 0 ||
-        (senateur.mandatsLocaux?.mandats.length ?? 0) > 0) && (
+        (senateur.mandatsLocaux?.mandats.length ?? 0) > 0 ||
+        !!senateur.parcours) && (
         <div className="mb-8">
-          {/* Mandats : frise des mandatures + fonctions en commission rattachées */}
-          <MandatsBlock
+          {/* Frise des mandatures + fonctions en commission rattachées */}
+          <ParcoursBlock
             mandats={senateur.mandatsParlementaires ?? []}
             sexe={senateur.sexe}
             chambre="senat"
             fonctions={senateur.mandats ?? []}
             fonctionsGouvernementales={senateur.fonctionsGouvernementales ?? []}
             mandatsLocaux={senateur.mandatsLocaux?.mandats}
+            parcours={senateur.parcours}
           />
         </div>
       )}
@@ -860,54 +862,7 @@ export default function PageClient({
         ministre={fonctionsGouvernement.find((f) => f.type === 'poste_ministeriel' && f.membreSlug)?.membreSlug}
       />
 
-      {/* Fiche enrichie par IA */}
-      {senateur.resumeIA && (
-        <div className="mb-8 space-y-4">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-amber-500" />
-            {/* Une personne passée par le Gouvernement n'est pas qu'un parlementaire :
-                sa fiche IA couvre aussi ses fonctions ministérielles. */}
-            <h2 className="text-xl font-semibold">
-              {(senateur.fonctionsGouvernementales?.length ?? 0) > 0 ? 'Portrait' : 'Fiche parlementaire'}
-            </h2>
-            <span className="text-xs text-muted-foreground">
-              {senateur.iaGeneratedAt && `Mise à jour le ${new Date(senateur.iaGeneratedAt).toLocaleDateString('fr-FR')} - `}
-              <Link href="/methodologie#enrichissement-ia" className="inline-flex items-center gap-1 align-baseline hover:underline">
-                <Info className="h-3 w-3" />
-                Généré par IA
-              </Link>
-            </span>
-          </div>
-
-          <div className="grid gap-4 lg:grid-cols-2">
-            <div className="rounded-lg border bg-card p-5">
-              <h3 className="mb-2 text-sm font-semibold text-muted-foreground uppercase tracking-wide">En bref</h3>
-              <p className="text-sm leading-relaxed">{senateur.resumeIA}</p>
-            </div>
-
-            {senateur.parcoursIA && (
-              <div className="rounded-lg border bg-card p-5">
-                <h3 className="mb-2 text-sm font-semibold text-muted-foreground uppercase tracking-wide">Parcours</h3>
-                <p className="text-sm leading-relaxed">{senateur.parcoursIA}</p>
-              </div>
-            )}
-
-            {senateur.positionsClesIA && (
-              <div className="rounded-lg border bg-card p-5">
-                <h3 className="mb-2 text-sm font-semibold text-muted-foreground uppercase tracking-wide">Positions clés</h3>
-                <p className="text-sm leading-relaxed">{senateur.positionsClesIA}</p>
-              </div>
-            )}
-
-            {senateur.faitsNotablesIA && (
-              <div className="rounded-lg border bg-card p-5">
-                <h3 className="mb-2 text-sm font-semibold text-muted-foreground uppercase tracking-wide">Faits notables</h3>
-                <p className="text-sm leading-relaxed">{senateur.faitsNotablesIA}</p>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      <TextesDeposesBlock textesDeposes={senateur.textesDeposes} />
 
       {/* Placé avant les onglets, et non en pied de page : les listes de
           votes, d'interventions et d'amendements défilent à l'infini, donc
