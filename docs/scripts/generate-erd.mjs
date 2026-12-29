@@ -96,6 +96,12 @@ const SECTIONS = [
     tables: ["hatvp_declarants", "hatvp_declarations"],
   },
   {
+    titre: "Parcours et textes déposés",
+    intro:
+      "Le parcours d'une personne (`parcours_parlementaires`, une ligne par fiche) vient de son article Wikipédia. `dossiers_auteurs` relie une proposition (`dossiers_legislatifs`) à son auteur (`parlementaires`).",
+    tables: ["parcours_parlementaires", "dossiers_auteurs"],
+  },
+  {
     titre: "Mandats locaux",
     intro:
       "Un mandat local pointe vers la fiche de la personne (`parlementaires`), en exercice ou ancienne. `cle` l'identifie d'une version du Répertoire national des élus à l'autre.",

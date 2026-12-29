@@ -171,6 +171,7 @@ Code : `services/ingestion/src/checks/data-quality.ts`. Le contrôle réussit si
 | Chambres sans question écrite publiée depuis plus de 21 jours |
 | Jours où plus de 1 000 questions de l'Assemblée sont closes « fin de mandat » (une fin de législature non déclarée dans `FIN_LEGISLATURE_AN`) |
 | Questions illisibles ou absentes de la source à la dernière synchronisation de chaque chambre |
+| Faits de parcours d'un parlementaire publiés sans phrase de preuve |
 
 **Le nom de l'orateur fait foi.** Le compte rendu de l'Assemblée donne pour chaque paragraphe le nom de l'orateur et un identifiant d'acteur, qui se trompe parfois : la réponse d'une ministre portait l'identifiant d'un député au nom proche, une audition de syndicalistes ceux des députés présents, « Un député du groupe LR » celui d'un député nommé. Une fiche n'est retenue que si le nom écrit concorde avec elle : même nom de famille, et même prénom quand le compte rendu en donne un (Maud Petit n'est pas Frédéric Petit). Sont tolérés un nom d'usage changé avec le même prénom et une fonction sans nom (« le rapporteur général »). Une prise ainsi écartée est rendue à la fiche que le même orateur, écrit à l'identique, porte ailleurs dans la séance, si cette fiche est unique et concorde avec son nom ; sinon elle reste sans fiche (ministres, intervenants extérieurs, collectifs). Les interventions déjà en base se corrigent avec `corriger-orateurs-an`. Le 21 novembre 2026, sur les 993 648 prises de séance rattachées à une fiche, 151 étaient sur la fiche de quelqu'un d'autre : 54 ont été rendues à leur orateur, les 97 autres détachées.
 
@@ -246,6 +247,8 @@ Code : `services/ingestion/src/checks/data-quality.ts`. Le contrôle réussit si
 | Questions de l'Assemblée de la 14e législature (2012-2017) | 105 000 |
 | % des questions de l'Assemblée de la 14e législature rattachées à un poste ministériel | 99 |
 | Questions du Sénat depuis 1978 | 290 000 |
+| Auteurs de propositions déposées à l'Assemblée | 8 000 |
+| Auteurs de propositions déposées au Sénat | 1 500 |
 
 **Une question caduque n'est pas une question sans réponse ordinaire.** L'Assemblée n'a pas de code « caduque » : les questions laissées sans réponse à la fin d'une législature y sont closes « fin de mandat » (`FM`) le dernier jour, plus de 10 000 d'un coup en 2022. Une question close `FM` à la date de fin de la législature ou après prend donc le statut `caduque`, comme au Sénat ; les autres restent `fin_mandat` (départ de leur auteur). Les dates de fin de législature sont figées dans le code (`FIN_LEGISLATURE_AN`), et l'invariant des « fin de mandat » en masse signale une législature qui s'achève sans y avoir été ajoutée. Le code brut reste dans `code_cloture`.
 
@@ -274,6 +277,8 @@ Le signal « groupe pesant dans les votes mais jamais mentionné » est calculé
 Le contrôle relève aussi, sans effet sur le résultat, les phrases des scrutins, des dossiers et des sujets qui prédisent le sort d'une mesure (« ne sera pas appliquée », « ne verra pas le jour », « n'entrera pas en vigueur ») au lieu de dire celui du texte. Une disposition censurée par le Conseil constitutionnel n'est pas relevée : qu'elle ne s'applique pas est un fait. Ce compte doit tendre vers zéro.
 
 Il liste aussi, sans effet sur le résultat, les références au droit des résumés que leur source ne cite pas (`resumes_renvois.ecartes`) : elles ne sont pas liées, et peuvent venir d'une erreur du modèle (un numéro d'article voisin, une loi reconnue à tort par son titre). À relire à la main.
+
+Les faits de parcours (`parcours_parlementaires`) repassent la règle de vérification de `llm/parcours.ts` sur leurs phrases de preuve, sans effet sur le résultat : un fait relevé avant une règle plus stricte est signalé, à relever de nouveau avec `sync-parcours --only <slug> --force`.
 
 Il vérifie enfin que la phrase de chaque rapprochement pétition → texte (`petitions_textes`, relation `designe`) se trouve toujours, mot pour mot, dans le titre ou le texte de la pétition : la fiche la présente comme une citation de la pétition. Un seul cas fait échouer le contrôle.
 

@@ -2,12 +2,12 @@
 title: "Modèle de Données Prisma"
 sidebar_label: "Modèle Prisma"
 sidebar_icon: "database"
-description: Les 79 modèles Prisma, leurs conventions, les points de modélisation à connaître, la volumétrie en production, ce que l'API n'expose pas, et les migrations.
+description: Les 81 modèles Prisma, leurs conventions, les points de modélisation à connaître, la volumétrie en production, ce que l'API n'expose pas, et les migrations.
 ---
 
 La base est une base **PostgreSQL 17** décrite par un seul fichier : [`apps/api/prisma/schema.prisma`](https://github.com/accelaire/CLAIR/blob/master/apps/api/prisma/schema.prisma). C'est la source de vérité ; cette page en donne une lecture d'ensemble. Les diagrammes sont sur la page [Schémas ERD](/donnees/schemas-erd).
 
-Le schéma compte **79 modèles**, soit 79 tables, plus 2 tables de jointure créées implicitement par Prisma. Il n'y a ni comptes utilisateurs, ni tables d'authentification. La base de production ne contient aucune autre table que celles-ci, hors la table `_prisma_migrations` de Prisma (vérifié le 13 novembre 2026 ; les six tables d'« À la une », ajoutées le 12 décembre 2026, y entrent avec leur migration).
+Le schéma compte **81 modèles**, soit 81 tables, plus 2 tables de jointure créées implicitement par Prisma. Il n'y a ni comptes utilisateurs, ni tables d'authentification. La base de production ne contient aucune autre table que celles-ci, hors la table `_prisma_migrations` de Prisma (vérifié le 13 novembre 2026 ; les six tables d'« À la une », ajoutées le 12 décembre 2026, y entrent avec leur migration).
 
 ---
 
@@ -108,6 +108,11 @@ Les mandats locaux en cours des parlementaires (toutes les fiches, en exercice e
 - `date_debut` porte le début du mandat en cours, pas une ancienneté (un maire réélu en mars 2026 porte cette date). `disparu_le` est la date du fichier où le mandat n'apparaît plus : le mandat est clos, pas effacé, et cette date n'est pas sa date de fin.
 - `reserve` explique pourquoi un mandat présumé fini n'est pas publié : `termine_senat`, `non_confirme_senat` (sénateur en exercice) ou `anterieur_au_siege` (fonction exécutive locale d'un député plus ancienne que son siège, que la loi l'oblige à quitter sous 30 jours, code électoral, art. LO 141-1 et LO 151). Ne sont servis que les mandats dont `disparu_le` et `reserve` sont nuls.
 
+### 6 septies. Parcours et textes déposés
+
+- `parcours_parlementaires` (modèle `ParcoursParlementaire`) : une ligne par personne, pour les élus en exercice et ceux qui ont siégé depuis le début de la législature. `faits` est une liste JSON (`type`, `texte`, `debut`, `fin`, `termine`, `preuves`) relevée dans l'article Wikipédia ; chaque fait garde les phrases de l'article qui le prouvent. `verifie_le` avance à chaque lecture de l'article, `genere_le` seulement quand le modèle l'a relu. Règles : [Enrichissement IA](/donnees/enrichissement-ia).
+- `dossiers_auteurs` (modèle `DossierAuteur`) : l'auteur d'une proposition de loi ou de résolution, unique par dossier et personne, avec la `nature` et la date de dépôt. Le Gouvernement n'y est pas : les projets de loi et leurs signataires sont dans `projets_loi`.
+
 ### 7. Statistiques pré-calculées
 
 Elles sont calculées par le batch nocturne, jamais par l'API. La position majoritaire d'un groupe sur un scrutin n'existe que si une seule position est en tête : en cas d'égalité, le scrutin ne compte ni pour la loyauté (il sort du dénominateur), ni pour les alliances, ni pour les thématiques.
@@ -183,7 +188,8 @@ Volumétrie mesurée en production le **21 octobre 2026**.
 
 | Modèle | Table | Lignes | Contenu |
 | :--- | :--- | ---: | :--- |
-| `Parlementaire` | `parlementaires` | 2 194 | Personnes, rangées par la chambre de leur fiche : 1 164 à l'Assemblée (dont 574 en exercice), 1 030 au Sénat (dont 348 en exercice). Identité, stats pré-calculées, fiche IA |
+| `Parlementaire` | `parlementaires` | 2 194 | Personnes, rangées par la chambre de leur fiche : 1 164 à l'Assemblée (dont 574 en exercice), 1 030 au Sénat (dont 348 en exercice). Identité, stats pré-calculées |
+| `ParcoursParlementaire` | `parcours_parlementaires` | 0 | Études, métiers, engagements et anciens mandats locaux relevés dans Wikipédia, avec leurs preuves (table nouvelle) |
 | `ParlementaireIdentifiant` | `parlementaires_identifiants` | 25 | Identifiant conservé dans la chambre quittée : 17 identifiants de l'Assemblée (députés devenus sénateurs), 8 matricules (sénateurs devenus députés) |
 | `MandatParlementaire` | `mandats_parlementaires` | 3 563 | Sièges : AN 15e (659), 16e (618), 17e (612) ; Sénat, mandatures 1998 à 2026 (178 sièges pour 2026) |
 | `GroupePolitique` | `groupes_politiques` | 47 | Groupes de l'Assemblée, une ligne par législature (13 en 15e, 11 en 16e, 12 en 17e), et du Sénat (11) |
@@ -257,6 +263,7 @@ Volumétrie du répertoire du 20 novembre 2026 (base locale).
 | Modèle | Table | Lignes | Contenu |
 | :--- | :--- | ---: | :--- |
 | `DossierLegislatif` | `dossiers_legislatifs` | 21 508 | Dossiers : AN 15e (4 982), 16e (2 794), 17e (3 149), législatures 8 à 14 (44), Sénat (10 539) |
+| `DossierAuteur` | `dossiers_auteurs` | 0 | Auteurs des propositions de loi et de résolution (environ 13 000 attendus après `sync-auteurs-textes`) |
 | `Scrutin` | `scrutins` | 22 215 | Scrutins publics, voir la couverture ci-dessous |
 | `Vote` | `votes` | 3 929 249 | Vote nominatif d'un parlementaire à un scrutin |
 | `Amendement` | `amendements` | 683 722 | Amendements : AN 15e (311 934), 16e (163 789), 17e (140 865), Sénat (67 134) |
@@ -427,6 +434,7 @@ L'API renvoie l'essentiel de la base, souvent la ligne entière sur les routes d
 | `ecritures_acteurs`, `ecritures_en_attente` | toutes | Dictionnaire de l'ingestion, et noms à relire avant d'y entrer |
 | `mandats_locaux` | `cle`, `confiance`, `code_collectivite` hors commune, et les mandats clos (`disparu_le`) ou sous réserve (`reserve`) | Seuls les mandats dont `disparu_le` et `reserve` sont nuls sont servis (`codeInsee` pour une commune) |
 | `questions_attributions` | `ministere_ref` | Identifiant de ministère propre à chaque chambre (organe de l'Assemblée, ministère du Sénat) ; l'API donne le libellé et le poste |
+| `parcours_parlementaires` | `modele`, `article_hash`, `genere_le`, et `preuves` dans `faits` | L'API sert les faits, l'adresse de l'article et la date de dernière lecture ; `genere_le` ne sert qu'au sitemap |
 
 Méthode : liste relevée le 1er octobre 2026 en interrogeant toutes les routes GET documentées avec des paramètres réels (plus de 500 appels), puis revue dans le code le 21 octobre 2026, après l'ajout des métadonnées de séance des amendements. Les colonnes renvoyées sous un autre nom (par exemple `groupes_thematiques.position_moyenne` en `position`) comptent comme exposées.
 
