@@ -293,6 +293,22 @@ export const SOURCES: Record<string, SourceConfig> = {
     url: 'https://www.assemblee-nationale.fr/dyn/17/dossiers',
     alwaysSync: true,
   },
+  'clair:auteurs_textes': {
+    source: 'clair',
+    dataType: 'auteurs_textes',
+    // Auteurs des propositions : `initiateur` des dossiers AN en base et premier
+    // signataire du texte de dépôt dans le dump DOSLEG, écrits par différence.
+    url: 'https://data.senat.fr/data/dosleg/dosleg.zip',
+    alwaysSync: true,
+  },
+  'clair:parcours': {
+    source: 'clair',
+    dataType: 'parcours',
+    // Cinquante articles de Wikipédia par nuit, les plus anciennement vérifiés
+    // d'abord ; Mistral n'est appelé que pour un article qui a changé.
+    url: 'https://fr.wikipedia.org/w/api.php',
+    alwaysSync: true,
+  },
   'clair:textes_repris': {
     source: 'clair',
     dataType: 'textes_repris',

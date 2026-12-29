@@ -97,15 +97,6 @@ model Parlementaire {
   statsClassable         Boolean @default(false) @map("stats_classable")
   statsCarriereClassable Boolean @default(false) @map("stats_carriere_classable")
 
-  // Enrichissement IA (fiches parlementaires enrichies)
-  resumeIA        String?   @map("resume_ia")
-  parcoursIA      String?   @map("parcours_ia")
-  positionsClesIA String?   @map("positions_cles_ia")
-  faitsNotablesIA String?   @map("faits_notables_ia")
-  iaContentHash   String?   @map("ia_content_hash")
-  iaGeneratedAt   DateTime? @map("ia_generated_at")
-  iaSources       Json?     @map("ia_sources") // provenance des sources web {wikipedia, wikidata: {url, fetchedAt}}
-
   // Relations
   votes                 Vote[]
   interventions         Intervention[]
@@ -122,6 +113,8 @@ model Parlementaire {
   presidencesChambre    PresidenceChambre[]
   questions             Question[]
   mandatsLocaux         MandatLocal[]
+  textesDeposes         DossierAuteur[]
+  parcours              ParcoursParlementaire?
 
   // Métadonnées source
   sourceId   String? @map("source_id") // PA123456 (AN) ou 14133K (Sénat)
@@ -1442,6 +1435,7 @@ model DossierLegislatif {
   articles             TexteArticle[]
   reprises             DossierReprise[]           @relation("DossierReprend")
   reprisPar            DossierReprise[]           @relation("DossierRepris")
+  auteurs              DossierAuteur[]
   interventions        Intervention[]
   projetLoi            ProjetLoi?                 @relation("ProjetLoi")
   engagement           EngagementResponsabilite?  @relation("EngagementResponsabilite")
@@ -2107,6 +2101,56 @@ model LegiArticle {
 
   @@index([cid, num])
   @@map("legi_articles")
+}
+
+// Qui a déposé une proposition de loi ou de résolution, pour la fiche de son
+// auteur. Écrit par différence chaque nuit (`sync-auteurs-textes`), sans IA :
+// l'`initiateur` du dossier à l'Assemblée, le premier signataire du texte de
+// dépôt au Sénat (DOSLEG). Un texte du Sénat transmis à l'Assemblée n'a qu'une
+// ligne, sur son dossier du Sénat.
+model DossierAuteur {
+  id              String            @id @default(uuid())
+  dossierId       String            @map("dossier_id")
+  dossier         DossierLegislatif @relation(fields: [dossierId], references: [id], onDelete: Cascade)
+  parlementaireId String            @map("parlementaire_id")
+  parlementaire   Parlementaire     @relation(fields: [parlementaireId], references: [id], onDelete: Cascade)
+
+  /// 'proposition_loi' | 'proposition_resolution'
+  nature    String
+  /// Jour du dépôt. `dossiers_legislatifs.date_depot` est vide pour le Sénat.
+  dateDepot DateTime @map("date_depot") @db.Date
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@unique([dossierId, parlementaireId])
+  @@index([parlementaireId, dateDepot])
+  @@map("dossiers_auteurs")
+}
+
+// Études, métiers, engagements et anciens mandats locaux d'un parlementaire,
+// relevés dans son article Wikipédia. Le modèle ne rédige pas : chaque fait
+// porte la phrase de l'article qui le prouve, vérifiée par le code
+// (`llm/parcours.ts`). Un fait non prouvé n'est pas écrit.
+model ParcoursParlementaire {
+  parlementaireId String        @id @map("parlementaire_id")
+  parlementaire   Parlementaire @relation(fields: [parlementaireId], references: [id], onDelete: Cascade)
+
+  /// `[{ type, texte, debut, fin, termine, preuves }]`, voir `FaitParcours`
+  faits       Json
+  articleUrl  String   @map("article_url")
+  /// Empreinte de l'article, du modèle et de la consigne : inchangée, rien n'est redemandé au modèle
+  articleHash String   @map("article_hash")
+  modele      String
+  genereLe    DateTime @map("genere_le")
+  /// Dernière lecture de l'article, modifié ou non
+  verifieLe   DateTime @map("verifie_le")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@index([verifieLe])
+  @@map("parcours_parlementaires")
 }
 
 // Les textes du Sénat tels que la base AMELI les décrit (table `txt_ameli`),

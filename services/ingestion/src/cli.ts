@@ -61,7 +61,9 @@ import { syncSenateursHistoriques } from './workers/senat-histo.js';
 import { completerPhotosSenateurs, type ResultatPhotosSenat } from './workers/photos-senat.js';
 import { corrigerOrateursAN } from './workers/orateurs-an.js';
 import { syncSenatFonctions } from './workers/senat-fonctions.js';
+import { syncAuteursTextes } from './workers/auteurs-textes.js';
 import { syncBilanGouvernement, syncProjetsLoiHistoriques } from './workers/bilan-gouvernement.js';
+import { syncParcoursParlementaires } from './workers/parcours-parlementaires.js';
 import { syncCensureHistorique } from './workers/censure-historique.js';
 import { syncGouvernements } from './workers/gouvernements.js';
 import { libererArchivesAMO30 } from './sources/assemblee-nationale/amo30-archive.js';
@@ -1058,6 +1060,41 @@ program
   });
 
 program
+  .command('sync-auteurs-textes')
+  .description('Auteurs des propositions de loi et de résolution (dossiers AN + DOSLEG), pour les fiches des parlementaires')
+  .option('--archive-dosleg <chemin>', 'Lire un dosleg.zip déjà téléchargé plutôt que la version du jour')
+  .option('--dry-run', 'Mesurer ce qui changerait sans rien écrire')
+  .action(async (options) => {
+    try {
+      const r = await syncAuteursTextes({ archive: options.archiveDosleg, dryRun: options.dryRun });
+      console.log(`\n📊 Auteurs des propositions : ${r.crees} créés, ${r.modifies} modifiés, ${r.supprimes} supprimés, ${r.inchanges} inchangés`);
+      console.log(`   Sénat : ${r.senat.propositions} propositions, ${r.senat.sansDossier} sans dossier, ${r.senat.sansFiche} dont l'auteur n'a pas de fiche`);
+      process.exit(0);
+    } catch (error) {
+      logger.error({ error: errorMessage(error) }, 'sync-auteurs-textes failed');
+      process.exit(1);
+    }
+  });
+
+program
+  .command('sync-parcours')
+  .description('Parcours des parlementaires : faits relevés dans Wikipédia par le modèle, chacun avec sa phrase de preuve')
+  .option('--only <slugs...>', 'Seulement ces fiches')
+  .option('--limit <n>', 'Nombre de fiches lues, les plus anciennement vérifiées d\'abord', '50')
+  .option('--force', "Redemander au modèle même si l'article n'a pas changé")
+  .option('--preview', 'Afficher les faits et les rejets sans rien écrire (appelle quand même le modèle)')
+  .action(async (options) => {
+    try {
+      const r = await syncParcoursParlementaires({ only: options.only, limit: Number(options.limit), force: options.force, preview: options.preview });
+      console.log(`\n📊 Parcours : ${r.lus} articles lus, ${r.generes} relevés (${r.faits} faits, ${r.rejets} écartés), ${r.inchanges} inchangés, ${r.sansArticle} sans article, ${r.erreurs} erreurs`);
+      process.exit(r.erreurs > 0 && r.generes + r.inchanges === 0 ? 1 : 0);
+    } catch (error) {
+      logger.error({ error: errorMessage(error) }, 'sync-parcours failed');
+      process.exit(1);
+    }
+  });
+
+program
   .command('sync-projets-loi-historique')
   .description(
     'Projets de loi déposés du 01/10/1977 au 20/06/2017 (G6, étapes 3 et 4), lus une fois dans DOSLEG et dans les dossiers AN de la 14e législature : ' +
@@ -1873,21 +1910,17 @@ program
 // =============================================================================
 program
   .command('enrich-ia')
-  .description('Enrichir les entités parlementaires via IA (Mistral) — résumés accessibles')
+  .description('Résumés IA (Mistral) des scrutins, dossiers et sujets. Parcours des parlementaires : sync-parcours')
   .option('--scrutins', 'Enrichir uniquement les scrutins')
   .option('--dossiers', 'Enrichir uniquement les dossiers')
   .option('--sujets', 'Enrichir uniquement les sujets')
-  .option('--parlementaires', 'Enrichir uniquement les fiches parlementaires (Wikipedia + Tavily + Mistral)')
   .option('--groupe-amendements', 'Enrichir les descriptions d\'amendements par groupe pour les sujets')
-  .option('--random <number>', 'Parlementaires uniquement : régénérer un échantillon aléatoire de N fiches actives (rafraîchit aussi la date)', parseInt)
-  .option('--perimees <number>', "Parlementaires uniquement : régénérer au plus N fiches dont l'empreinte ne correspond plus aux données (mandat terminé, groupe, commission, chambre, version du prompt), les plus anciennes d'abord", parseInt)
-  .option('--skip-recent-days <number>', 'Avec --random : exclure les fiches déjà rafraîchies dans les N derniers jours (défaut 3, 0 pour désactiver)', parseInt)
   .option('-l, --limit <number>', 'Nombre max d\'entités à traiter', parseInt)
   .option('--dry-run', 'Mode simulation (calcule mais n\'écrit pas)')
   .option('--force', 'Ignorer le hash, regénérer tout')
-  .option('--only <ids...>', 'Restreindre à des entités précises (id de scrutin, uid de dossier, slug de sujet ou de parlementaire). Corrige une fiche fautive sans relancer tout le corpus')
+  .option('--only <ids...>', 'Restreindre à des entités précises (id de scrutin, uid de dossier, slug de sujet). Corrige un résumé fautif sans relancer tout le corpus')
   .option('--rehash', 'Recalculer et stocker le hash de contenu SANS appeler le LLM ni modifier les textes. À utiliser après un changement de formule de hash sur un corpus déjà correct')
-  .option('--preview', 'Scrutins, dossiers, sujets et parlementaires : générer et AFFICHER les textes sans rien écrire, pour valider un prompt (avec --only et --force)')
+  .option('--preview', 'Scrutins, dossiers et sujets : générer et AFFICHER les textes sans rien écrire, pour valider un prompt (avec --only et --force)')
   .option('-c, --concurrency <number>', 'Nombre d\'appels LLM en parallèle (défaut: 3)', parseInt)
   .action(async (options) => {
     try {
@@ -1898,17 +1931,13 @@ program
         dryRun: options.dryRun,
         force: options.force,
         concurrency: options.concurrency,
-        randomSample: options.random,
-        perimees: options.perimees,
-        skipRecentDays: options.skipRecentDays,
         only: options.only,
         rehashOnly: options.rehash,
         preview: options.preview,
       };
 
-      // --random et --perimees ciblent exclusivement les parlementaires (pas de cascade complète)
-      // Sans flag spécifique → cascade complète : scrutins → dossiers → sujets → parlementaires
-      const enrichAll = !options.scrutins && !options.dossiers && !options.sujets && !options.parlementaires && !options.groupeAmendements && options.random == null && options.perimees == null;
+      // Sans flag spécifique → cascade complète : scrutins → dossiers → sujets
+      const enrichAll = !options.scrutins && !options.dossiers && !options.sujets && !options.groupeAmendements;
 
       if (options.scrutins || enrichAll) {
         const { enrichScrutinsIA } = await import('./workers/ia-enrichment.js');
@@ -1944,16 +1973,6 @@ program
         const { enrichSujetGroupeAmendements } = await import('./workers/ia-enrichment.js');
         const result = await enrichSujetGroupeAmendements(enrichOptions);
         console.log(`\n📊 Enrichissement descriptions amendements par groupe${options.dryRun ? ' (DRY RUN)' : ''}:`);
-        console.log(`   Enrichis: ${result.enriched}`);
-        console.log(`   Inchangés (skip): ${result.skipped}`);
-        console.log(`   Erreurs: ${result.errors}`);
-        console.log(`   Tokens IN: ${result.totalTokensIn} | OUT: ${result.totalTokensOut}`);
-      }
-
-      if (options.parlementaires || options.random != null || options.perimees != null || enrichAll) {
-        const { enrichParlementairesIA } = await import('./workers/parlementaire-enrichment.js');
-        const result = await enrichParlementairesIA(enrichOptions);
-        console.log(`\n📊 Enrichissement IA des parlementaires${options.dryRun ? ' (DRY RUN)' : ''}:`);
         console.log(`   Enrichis: ${result.enriched}`);
         console.log(`   Inchangés (skip): ${result.skipped}`);
         console.log(`   Erreurs: ${result.errors}`);

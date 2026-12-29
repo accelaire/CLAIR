@@ -38,7 +38,7 @@ describe('fetchWikipediaBio', () => {
       .mockResolvedValueOnce(json(['Jeanne Dupont', ['Jeanne Dupont']]))
       .mockResolvedValueOnce(article('Jeanne Dupont', 'Jeanne Dupont est une députée.\n== Carrière ==\nMaire de Bron en 2008.'));
     vi.stubGlobal('fetch', fetch);
-    expect((await fetchWikipediaBio('Jeanne', 'Dupont'))?.extract).toContain('Maire de Bron en 2008.');
+    expect((await fetchWikipediaBio('Jeanne', 'Dupont'))?.article).toContain('Maire de Bron en 2008.');
     expect(String(fetch.mock.calls[1]![0])).not.toMatch(/exintro|exchars/);
   });
 

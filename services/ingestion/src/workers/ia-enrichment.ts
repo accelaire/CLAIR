@@ -231,10 +231,6 @@ export interface EnrichmentOptions {
   dryRun?: boolean;
   concurrency?: number;
   force?: boolean;
-  /** Parlementaires only: regenerate a random sample of N active fiches (ORDER BY random()). */
-  randomSample?: number;
-  /** Parlementaires + randomSample only: exclude fiches enrichies dans les N derniers jours (défaut 3). */
-  skipRecentDays?: number;
   /**
    * Restreint le balayage à des entités précises (uid de dossier, slug de sujet).
    * Permet de corriger une fiche fautive sans relancer tout le corpus — un
@@ -255,19 +251,11 @@ export interface EnrichmentOptions {
    */
   rehashOnly?: boolean;
   /**
-   * Scrutins, dossiers, sujets et parlementaires : appelle le LLM et AFFICHE le texte produit, sans rien
+   * Scrutins, dossiers et sujets : appelle le LLM et AFFICHE le texte produit, sans rien
    * écrire. Sert à valider un changement de prompt sur des fiches réelles
    * (`--only … --force --preview`) avant que le cron ne régénère le corpus.
    */
   preview?: boolean;
-  /**
-   * Parlementaires : régénère au plus N fiches dont l'empreinte éditoriale ne
-   * correspond plus aux données (mandat terminé, changement de groupe, de
-   * commission ou de chambre, nouvelle version du prompt), les plus anciennes
-   * d'abord. C'est ce qui empêche une fiche de rester fausse. Cf.
-   * `llm/bio-parlementaire.ts`.
-   */
-  perimees?: number;
 }
 
 // =============================================================================

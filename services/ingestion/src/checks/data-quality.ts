@@ -1771,6 +1771,32 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
       WHERE (d.date_depot AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Paris')::date < (a.date_depot AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Paris')::date OR r.dossier_id = r.dossier_repris_id`,
   },
 
+  // ---- Fiches des parlementaires : textes déposés et parcours ----
+  textes_auteurs_an: {
+    type: 'threshold',
+    // Recalculés chaque nuit en entier : une chute veut dire un `initiateur` qui
+    // a changé de forme dans les dossiers AN, ou une table jamais remplie
+    // (`sync-auteurs-textes`).
+    label: 'Auteurs de propositions déposées à l’Assemblée',
+    // 8 960 et 4 093 le 29/12/2026, en local.
+    min: 8000,
+    query: `SELECT COUNT(*)::int AS value FROM dossiers_auteurs a JOIN dossiers_legislatifs d ON d.id = a.dossier_id WHERE d.uid NOT LIKE 'SENAT-%'`,
+  },
+  textes_auteurs_senat: {
+    type: 'threshold',
+    label: 'Auteurs de propositions déposées au Sénat',
+    min: 1500,
+    query: `SELECT COUNT(*)::int AS value FROM dossiers_auteurs a JOIN dossiers_legislatifs d ON d.id = a.dossier_id WHERE d.uid LIKE 'SENAT-%'`,
+  },
+  parcours_sans_preuve: {
+    type: 'invariant',
+    label: 'Faits de parcours publiés sans phrase de preuve',
+    min: 0,
+    max: 0,
+    query: `SELECT COUNT(*)::int AS value FROM parcours_parlementaires p, jsonb_array_elements(p.faits) f
+      WHERE COALESCE(jsonb_array_length(f -> 'preuves'), 0) = 0`,
+  },
+
   // ---- Pétitions citoyennes (#84) ----
   petitions_an_count: {
     type: 'threshold',
