@@ -184,9 +184,9 @@ function indicatifQualite({ multiAmendment: m, sujetLiens }: QualityReport): str
   ];
 }
 
-function indicatifResumes({ fichesParlementaires: f, predictionsMesure, referencesNonConfirmees, referencesLues }: IAQualityReport): string[] {
+function indicatifResumes({ parcours, predictionsMesure, referencesNonConfirmees, referencesLues }: IAQualityReport): string[] {
   return [
-    ...(f.avecDefauts.length > 0 ? [`Fiches d'élus à reprendre : ${f.avecDefauts.length} sur ${f.total}`] : []),
+    ...(parcours.refuses.length > 0 ? [`Parcours d'élus, faits à relever de nouveau : ${parcours.refuses.length} sur ${parcours.faits}`] : []),
     ...(predictionsMesure.length > 0 ? [`Phrases qui prédisent le sort d'une mesure : ${predictionsMesure.length}`] : []),
     ...(referencesNonConfirmees.length > 0 ? [`Références au droit absentes de la source : ${referencesNonConfirmees.length} sur ${referencesLues}`] : []),
   ];

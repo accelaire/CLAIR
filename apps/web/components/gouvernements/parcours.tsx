@@ -74,13 +74,13 @@ export function LigneResumeBilan({ bilan, morceaux }: { bilan: BilanPoste; morce
   );
 }
 
-/** Un lien vers un gouvernement, du style du lien du groupe dans le bloc Mandats d'une fiche. */
+/** Un lien vers un gouvernement, du style du lien du groupe dans le bloc Parcours d'une fiche. */
 const LIEN_GOUVERNEMENT = 'hover:text-foreground hover:underline';
 
 /**
  * « Gouvernement Castex », ou « Gouvernements Borne, Attal, Barnier et Bayrou »,
  * chacun lié à sa page : le mandat d'un ministre (Parcours d'un membre, bloc
- * Mandats d'une fiche) mène au gouvernement où il a siégé.
+ * Parcours d'une fiche) mène au gouvernement où il a siégé.
  */
 export function ListeGouvernements({ gouvernements }: { gouvernements: EntreeGouvernementale['gouvernements'] }) {
   if (gouvernements.length === 1) {

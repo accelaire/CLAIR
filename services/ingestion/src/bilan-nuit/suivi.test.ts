@@ -62,7 +62,7 @@ const ligne = (cle: string, statut: string, debut: Date, x: Partial<Ligne> = {})
 const message = (appel = 0) => (envoyerDiscord.mock.calls as unknown[][])[appel]![1] as { alerte: boolean; embeds: Array<{ title: string }> };
 
 const RAPPORT = { multiAmendment: { total: 50, correct: 50, incorrect: 0 }, sujetLiens: { deadLinks: { sampled: 40, checked: 38, dead: 0 } }, photos: null, orateursContredits: [] };
-const RAPPORT_IA = { fichesParlementaires: { total: 1_027, avecDefauts: [] }, predictionsMesure: [], referencesNonConfirmees: [], referencesLues: 2_305 };
+const RAPPORT_IA = { parcours: { fiches: 1_085, faits: 9_000, refuses: [] }, predictionsMesure: [], referencesNonConfirmees: [], referencesLues: 2_305 };
 
 beforeEach(() => {
   envoyerDiscord.mockClear().mockResolvedValue(true);

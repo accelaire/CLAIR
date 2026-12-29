@@ -4,12 +4,10 @@
 // =============================================================================
 
 import { logger } from '../../utils/logger.js';
-import { anneeDeNaissance, extraitUtile, introduction } from './extrait.js';
+import { anneeDeNaissance, introduction } from './extrait.js';
 import { getWikimedia, WikimediaIndisponible } from '../wikimedia-http.js';
 
 const WIKIPEDIA_API_URL = 'https://fr.wikipedia.org/w/api.php';
-/** Taille de l'extrait transmis au modèle, environ 1 700 jetons. */
-export const MAX_EXTRACT_CHARS = 6000;
 /** Articles lus au plus par recherche avant d'abandonner (homonymes écartés). */
 const CANDIDATS_MAX = 4;
 /** Nouvelles tentatives après un 429, un 5xx ou une coupure réseau */
@@ -27,13 +25,13 @@ async function lireWikipedia<T>(params: Record<string, string>): Promise<T> {
 
 export interface WikipediaResult {
   title: string;
-  extract: string;
+  /** L'article entier, en texte brut */
+  article: string;
   pageUrl: string;
-  found: boolean;
 }
 
 /**
- * Article Wikipédia FR d'un parlementaire, réduit à ce qui sert à sa fiche.
+ * Article Wikipédia FR d'un parlementaire.
  * Une page d'homonymie est écartée, comme l'article de quelqu'un né une autre
  * année : le 2026-12-24, 23 fiches au moins lisaient une page d'homonymie, et
  * celle de Sébastien Humbert, né en 1990, l'article d'un homonyme né en 1750.
@@ -150,8 +148,7 @@ async function lireArticle(titre: string, dateNaissance: Date | null): Promise<W
 
   return {
     title: page.title,
-    extract: extraitUtile(page.extract, MAX_EXTRACT_CHARS),
+    article: page.extract,
     pageUrl: `https://fr.wikipedia.org/wiki/${encodeURIComponent(page.title.replace(/ /g, '_'))}`,
-    found: true,
   };
 }

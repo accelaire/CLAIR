@@ -28,7 +28,7 @@ Le passage **intraday** ne rafraîchit que ce qui change dans la journée : l'ag
   title="Déroulé du batch nocturne"
   chart={`flowchart TD
     A[Cron Railway] --> B[Événements institutionnels<br/>liste curée dans le code]
-    B --> C{Pour chacune des 41 sources,<br/>dans l'ordre}
+    B --> C{Pour chacune des 43 sources,<br/>dans l'ordre}
     C -->|ETag / Last-Modified inchangés| D[Ignorée<br/>sync_logs : skipped]
     C -->|changée, ou source « toujours »| E[Synchronisée<br/>sync_logs : started puis completed / failed]
     D --> C
@@ -74,28 +74,30 @@ L'ordre suit les dépendances : les commissions avant les députés (dont les ma
 21. `hatvp:lobbyistes`
 22. `hatvp:declarations`
 23. `interieur:mandats_locaux`
-24. `assemblee_nationale:reunions`
-25. `assemblee_nationale:seances_odj`
-26. `senat:agenda`
-27. `senat:reunions`
-28. `senat:dossier_commissions`
-29. `clair:auditions_gouvernement`
-30. `datagouv:petitions_an`
-31. `datagouv:petitions_senat`
-32. `clair:petitions_parcours`
-33. `clair:petitions_textes`
-34. `clair:textes_repris`
-35. `clair:citations`
-36. `clair:garde_fou_citations`
-37. `clair:preuves_lobbying`
-38. `clair:concordances`
-39. `senat:videos`
-40. `assemblee_nationale:videos`
-41. `interieur:candidatures`
+24. `clair:auteurs_textes`
+25. `clair:parcours`
+26. `assemblee_nationale:reunions`
+27. `assemblee_nationale:seances_odj`
+28. `senat:agenda`
+29. `senat:reunions`
+30. `senat:dossier_commissions`
+31. `clair:auditions_gouvernement`
+32. `datagouv:petitions_an`
+33. `datagouv:petitions_senat`
+34. `clair:petitions_parcours`
+35. `clair:petitions_textes`
+36. `clair:textes_repris`
+37. `clair:citations`
+38. `clair:garde_fou_citations`
+39. `clair:preuves_lobbying`
+40. `clair:concordances`
+41. `senat:videos`
+42. `assemblee_nationale:videos`
+43. `interieur:candidatures`
 
 Le détail de chaque source est sur la page [Sources de données](/donnees/sources-de-donnees). Les résultats des élections et les mandats locaux des candidats ne sont dans aucun des deux batchs : ils se lancent à la main (voir [Commandes CLI](/donnees/commandes-cli)).
 
-**Fraîcheur.** Avant de télécharger, le batch compare l'`ETag` et le `Last-Modified` de la ressource à ceux enregistrés dans `source_states`. S'ils sont identiques, la source est ignorée (sauf avec `--force`). Les sources sans en-tête exploitable sont marquées « toujours » et relues à chaque passage, sauf `clair:garde_fou_citations` (tous les trois jours, et seulement avec `MISTRAL_API_KEY` et sans `--skip-ia`) et `clair:concordances` (une fois par semaine).
+**Fraîcheur.** Avant de télécharger, le batch compare l'`ETag` et le `Last-Modified` de la ressource à ceux enregistrés dans `source_states`. S'ils sont identiques, la source est ignorée (sauf avec `--force`). Les sources sans en-tête exploitable sont marquées « toujours » et relues à chaque passage, sauf `clair:garde_fou_citations` (tous les trois jours, et seulement avec `MISTRAL_API_KEY` et sans `--skip-ia`) et `clair:concordances` (une fois par semaine). `clair:parcours` demande aussi `MISTRAL_API_KEY` et l'absence de `--skip-ia`.
 
 **Archives de l'Assemblée.** Les débats, les questions et les listes d'acteurs servent à plusieurs étapes. Pendant un passage, chaque archive n'est téléchargée qu'une fois par version : avant de la réutiliser, le batch vérifie à l'origine que sa version est encore celle qui est publiée. Un téléchargement coupé reprend là où il s'est arrêté, même d'une étape à l'autre. Les archives les plus lentes (débats et questions écrites), si elles ont changé, se téléchargent en fond dès le début du passage (`utils/archives-an.ts`).
 
@@ -129,7 +131,7 @@ Avec `--all`, les événements institutionnels et les sources « toujours » com
 3. **Compteurs dénormalisés** des sujets (`dossier_count`, `scrutin_count`, `date_dernier_vote`).
 4. **`VACUUM ANALYZE`** sur `scrutins`, `amendements`, `_AmendementCosignataires`, `dossiers_legislatifs`, `parlementaires`, `votes`, `interventions`, `questions`.
 5. **Statut des sujets**, recalculé à partir de l'état de leurs dossiers.
-6. **Enrichissement IA** (sauf `--skip-ia`), en cascade : scrutins, dossiers, sujets, descriptions d'amendements par groupe, puis les fiches parlementaires en deux temps : les fiches encore absentes des parlementaires en exercice, puis jusqu'à 200 fiches devenues périmées (un fait qu'elles affirment a changé, ou le prompt a changé de version). Voir [Enrichissement IA](/donnees/enrichissement-ia).
+6. **Enrichissement IA** (sauf `--skip-ia`), en cascade : scrutins, dossiers, sujets, descriptions d'amendements par groupe. Le parcours des parlementaires n'en fait pas partie : c'est la source `clair:parcours`. Voir [Enrichissement IA](/donnees/enrichissement-ia).
 7. **Renvois au droit dans les résumés IA** (`resumes_renvois`, avec `--all`) : les résumés de scrutins, de dossiers et de sujets écrits ou réécrits, et ceux dont la source bouge encore (vote de moins de 45 jours). Juste après l'enrichissement : un résumé réécrit la nuit est lié dès le matin. Une référence n'est liée que si la source du résumé la cite aussi. Un échec est journalisé sans bloquer la suite ; `check-quality` le signale.
 
 ### 5. À la une
@@ -177,7 +179,9 @@ Les adresses de base, les webhooks et les clés sont retirés des messages d'err
 | `liens-amendements-discordants.ts` | Correction des liens scrutin ↔ amendement dont l'article contredit le libellé du scrutin |
 | `parents-amendements.ts`, `metadonnees-amendements-senat.ts`, `article-vise-senat.ts` | Sous-amendements, discussions et article visé des amendements |
 | `sujet-generator.ts`, `sujet-links-generator.ts` | Sujets et leurs liens sortants |
-| `ia-enrichment.ts`, `parlementaire-enrichment.ts` | Enrichissement IA |
+| `ia-enrichment.ts` | Résumés IA des scrutins, des dossiers et des sujets |
+| `parcours-parlementaires.ts` | Parcours des parlementaires, relevés dans Wikipédia et vérifiés (`llm/parcours.ts`) |
+| `auteurs-textes.ts` | Auteurs des propositions de loi et de résolution des deux chambres |
 | `amendements-des-prompts.ts` | Choix des amendements cités dans les résumés de dossiers et de sujets, en une seule lecture de la table |
 | `registre-lobbying.ts` | Répertoire des représentants d'intérêts (HATVP) : organisations, exercices, activités, clients et secteurs, écrits par différence ; ce que la HATVP retire est daté, jamais effacé (lecture du fichier dans `sources/hatvp/repertoire.ts`) |
 | `declarations-hatvp.ts` | Déclarations HATVP des parlementaires et des membres du Gouvernement (liste et contenu des déclarations d'intérêts), écrites par différence en miroir de la HATVP ; rattachement à la fiche et au membre du Gouvernement |

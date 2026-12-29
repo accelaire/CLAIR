@@ -84,7 +84,7 @@ export class CLAIRMistralClient {
   /**
    * Send a completion request with retry + exponential backoff on 429.
    */
-  async complete(system: string, user: string, options?: { maxTokens?: number }): Promise<string> {
+  async complete(system: string, user: string, options?: OptionsAppel): Promise<string> {
     return (await this.completeDetaille(system, user, options)).texte;
   }
 

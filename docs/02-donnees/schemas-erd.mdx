@@ -46,7 +46,7 @@ Diagrammes entité-relation de la base, générés depuis [`apps/api/prisma/sche
 
 ## 🗺️ Vue d'ensemble des relations
 
-Les 106 relations entre tables, sans les colonnes. Les 13 tables sans clé étrangère (`evenements_institutionnels`, `candidats_mandats_locaux`, `legi_textes`, `legi_articles`, `textes_senat`, `resumes_renvois`, `ecritures_en_attente`, `sync_logs`, `source_states`, `feedbacks`, `une_passages`, `embeddings`, `llm_appels`) n'y figurent pas ; elles sont détaillées plus bas.
+Les 109 relations entre tables, sans les colonnes. Les 13 tables sans clé étrangère (`evenements_institutionnels`, `candidats_mandats_locaux`, `legi_textes`, `legi_articles`, `textes_senat`, `resumes_renvois`, `ecritures_en_attente`, `sync_logs`, `source_states`, `feedbacks`, `une_passages`, `embeddings`, `llm_appels`) n'y figurent pas ; elles sont détaillées plus bas.
 
 <Mermaid
   title="Toutes les relations"
@@ -116,6 +116,9 @@ Les 106 relations entre tables, sans les colonnes. Les 13 tables sans clé étra
     reunions ||--o{ avis_commission : "reunion_id"
     amendements |o--o{ avis_commission : "amendement_id"
     dossiers_legislatifs |o--o{ textes_articles : "dossier_id"
+    dossiers_legislatifs ||--o{ dossiers_auteurs : "dossier_id"
+    parlementaires ||--o{ dossiers_auteurs : "parlementaire_id"
+    parlementaires ||--o{ parcours_parlementaires : "parlementaire_id"
     amendements ||--o{ amendements_renvois : "amendement_id"
     scrutins ||--o{ scrutins_renvois : "scrutin_id"
     lobbyistes ||--o{ exercices_lobby : "lobbyiste_id"
@@ -204,13 +207,6 @@ Les 106 relations entre tables, sans les colonnes. Les 13 tables sans clé étra
         int stats_carriere_scrutins  "nullable"
         bool stats_classable
         bool stats_carriere_classable
-        text resume_ia  "nullable"
-        text parcours_ia  "nullable"
-        text positions_cles_ia  "nullable"
-        text faits_notables_ia  "nullable"
-        text ia_content_hash  "nullable"
-        timestamp ia_generated_at  "nullable"
-        jsonb ia_sources  "nullable"
         text source_id  "nullable"
         jsonb source_data  "nullable"
         timestamp created_at
@@ -1023,6 +1019,39 @@ Une personne listée par la HATVP pointe vers sa fiche (`parlementaires`) et ver
     parlementaires |o--o{ hatvp_declarants : "parlementaire_id"
     membres_gouvernement |o--o{ hatvp_declarants : "membre_gouvernement_id"
     hatvp_declarants ||--o{ hatvp_declarations : "declarant_id"
+`}
+/>
+
+## Parcours et textes déposés
+
+Le parcours d'une personne (`parcours_parlementaires`, une ligne par fiche) vient de son article Wikipédia. `dossiers_auteurs` relie une proposition (`dossiers_legislatifs`) à son auteur (`parlementaires`).
+
+<Mermaid
+  title="Parcours et textes déposés"
+  chart={`erDiagram
+    parcours_parlementaires {
+        text parlementaire_id PK, FK
+        jsonb faits
+        text article_url
+        text article_hash
+        text modele
+        timestamp genere_le
+        timestamp verifie_le
+        timestamp created_at
+        timestamp updated_at
+    }
+    dossiers_auteurs {
+        text id PK
+        text dossier_id FK
+        text parlementaire_id FK
+        text nature
+        timestamp date_depot
+        timestamp created_at
+        timestamp updated_at
+    }
+    dossiers_legislatifs ||--o{ dossiers_auteurs : "dossier_id"
+    parlementaires ||--o{ dossiers_auteurs : "parlementaire_id"
+    parlementaires ||--o{ parcours_parlementaires : "parlementaire_id"
 `}
 />
 

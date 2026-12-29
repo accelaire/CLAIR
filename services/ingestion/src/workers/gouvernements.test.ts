@@ -3,7 +3,6 @@ import path from 'path';
 import { describe, expect, it } from 'vitest';
 import { construireDonnees, type MembreSource } from '../sources/assemblee-nationale/gouvernements-client';
 import { lienParPA, lierFiches, numerosGouvernements, slugGouvernement, slugLibre, type FicheCandidate } from './gouvernements';
-import { estFonctionGouvernementale } from './parlementaire-enrichment';
 
 const fixture = JSON.parse(
   readFileSync(path.join(__dirname, '../sources/assemblee-nationale/__fixtures__/amo30-gouvernements.json'), 'utf-8'),
@@ -101,15 +100,5 @@ describe('lierFiches', () => {
 
   it('refuse un PA porté par deux fiches', () => {
     expect(lienParPA('PA1', [fiche({ id: 'a', sourceId: 'PA1' }), fiche({ id: 'b', sourceId: 'PA1' })], new Map())).toEqual({ ambigu: 2 });
-  });
-});
-
-describe('estFonctionGouvernementale', () => {
-  it('écarte de mandats les fonctions gouvernementales, pas les missions de parlementaires', () => {
-    expect(estFonctionGouvernementale({ typeOrgane: 'GOUVERNEMENT', qualite: 'membre' })).toBe(true);
-    expect(estFonctionGouvernementale({ typeOrgane: 'PRESREP', qualite: 'Président de la République' })).toBe(true);
-    expect(estFonctionGouvernementale({ typeOrgane: 'MINISTERE', qualite: 'Ministre' })).toBe(true);
-    expect(estFonctionGouvernementale({ typeOrgane: 'MINISTERE', qualite: 'en mission' })).toBe(false);
-    expect(estFonctionGouvernementale({ typeOrgane: 'COMPER', qualite: 'Membre' })).toBe(false);
   });
 });

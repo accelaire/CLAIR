@@ -80,7 +80,7 @@ C'est la commande du batch nocturne. Son déroulé complet est sur la page [Orch
 pnpm ingestion:smart-sync -a                 # tout, dans l'ordre de production
 pnpm ingestion:smart-sync -a --force         # sans tenir compte des ETag / Last-Modified
 pnpm ingestion:smart-sync -a --skip-stats    # sans recalcul des statistiques
-pnpm ingestion:smart-sync -a --skip-ia       # sans appel à Mistral ni à Tavily (enrichissement IA, liens « contexte »)
+pnpm ingestion:smart-sync -a --skip-ia       # sans appel à Mistral ni à Tavily (résumés IA, parcours, liens « contexte »)
 pnpm ingestion:smart-sync -a -l 100          # limite appliquée à chaque type de données
 pnpm ingestion:smart-sync --sources senat:agenda,senat:videos   # clés de sources explicites
 ```
@@ -205,7 +205,7 @@ Voir [Enrichissement IA](/donnees/enrichissement-ia).
 ```bash
 pnpm --filter @clair/ingestion exec tsx src/cli.ts enrich-ia                 # tout, en cascade
 pnpm --filter @clair/ingestion exec tsx src/cli.ts enrich-ia --scrutins      # ou --dossiers, --sujets,
-                                                                             # --groupe-amendements, --parlementaires
+                                                                             # --groupe-amendements
 ```
 
 | Option | Effet |
@@ -214,12 +214,18 @@ pnpm --filter @clair/ingestion exec tsx src/cli.ts enrich-ia --scrutins      # o
 | `--dry-run` | Calcule sans écrire |
 | `--preview` | Génère et affiche les textes sans rien écrire, pour valider un prompt (avec `--only` et `--force`) |
 | `--force` | Ignore l'empreinte et régénère |
-| `--only <ids...>` | Cible des entités précises : id de scrutin, uid de dossier, slug de sujet ou de parlementaire |
+| `--only <ids...>` | Cible des entités précises : id de scrutin, uid de dossier, slug de sujet |
 | `--rehash` | Recalcule et stocke l'empreinte sans appeler le LLM (après un changement de formule d'empreinte) |
-| `--random <n>` | Parlementaires : régénère un échantillon aléatoire de N fiches |
-| `--skip-recent-days <n>` | Avec `--random` : exclut les fiches rafraîchies depuis moins de N jours (défaut 3) |
-| `--perimees <n>` | Parlementaires : régénère au plus N fiches devenues périmées, les plus anciennes d'abord |
 | `-c, --concurrency <n>` | Appels LLM en parallèle (défaut 3) |
+
+Le parcours des parlementaires a sa commande :
+
+```bash
+pnpm --filter @clair/ingestion exec tsx src/cli.ts sync-parcours                            # 50 fiches, les plus anciennement vérifiées
+pnpm --filter @clair/ingestion exec tsx src/cli.ts sync-parcours --only <slug...> --preview  # affiche faits, preuves et rejets, sans écrire
+```
+
+`--limit <n>` change le nombre de fiches lues, `--force` redemande un article inchangé au modèle.
 
 ---
 
@@ -283,6 +289,7 @@ Détail des contrôles : [Qualité des données](/donnees/qualite-des-donnees).
 | `preparer-relecture-concordances <dossier>` | Écrit un lot à relire (`lot.json`, `consigne.md`) et sa clé (`cle.json`, à ne pas montrer au relecteur). Au moins un élément sur dix est un leurre. `--max <n>` : nombre de couples (100 par défaut) |
 | `importer-relecture-concordances <dossier>` | Pose les verdicts de `verdicts.json`. Le lot est refusé s'il est incomplet ou si plus de 10 % des leurres sont acceptés. `--dry-run` contrôle sans écrire |
 | `sync-declarations-hatvp` | Déclarations HATVP des parlementaires et des membres du Gouvernement : la liste et le contenu des déclarations d'intérêts, écrits par différence en miroir de la HATVP, et le rattachement de chaque personne. Écrit aussi la date du fichier lu (`source_states`). Options : `--dossier <chemin>` (dossier qui contient `liste.csv` et `declarations.xml` déjà téléchargés ; la date du fichier n'est alors pas écrite), `--dry-run` (tout calculer et compter, sans rien écrire) |
+| `sync-auteurs-textes` | Auteurs des propositions de loi et de résolution (`dossiers_auteurs`) : `initiateur` des dossiers de l'Assemblée, premier signataire du texte de dépôt au Sénat (dump DOSLEG), écrits par différence. Rien n'est écrit si DOSLEG rend moins de 1 500 propositions. Options : `--archive-dosleg <zip>` (dump déjà téléchargé), `--dry-run` |
 | `sync-mandats-locaux-parlementaires` | Mandats locaux des parlementaires (toutes les fiches, en exercice et anciennes) depuis le Répertoire national des élus et `ODSEN_MANDAT_LOCAL.csv` du Sénat, écrits par différence. Distincte de `sync-mandats-locaux` (candidats aux sénatoriales 2026). Rien n'est écrit si une colonne d'identité manque ou si plus de la moitié des mandats disparaissent d'un coup ; un fichier du Sénat de moins de 3 000 lignes fait échouer la passe. Options : `--dossier <chemin>`, `--dry-run`, `--autoriser-disparitions` (après un renouvellement général) |
 | `lier-application-lois` | Recalcule le dossier de l'Assemblée, le dossier du Sénat et le gouvernement de chaque loi du baromètre ; affiche les lois dont deux clés désignent deux dossiers d'une même chambre (`--dry-run`) |
 | `clore-mandats-an` | Clôt les mandats de député des sortants (élus sénateurs compris) et les mandats d'organe AN qui survivent au mandat de député (`--dry-run`) |
@@ -334,7 +341,8 @@ Détail des contrôles : [Qualité des données](/donnees/qualite-des-donnees).
 | `reslug-sujets` | Recalcule leur slug. **Change les URLs publiques** : purger ensuite le cache Redis (`sujets:*`, `sitemap:*`) |
 | `generate-sujet-links` | Liens « construction » des sujets (`--no-validate`, `--dry-run`) |
 | `generate-sujet-context` | Liens « contexte » des sujets (`--incremental`, `-l`, `-c`, `--dry-run`) |
-| `enrich-ia` | Enrichissement IA |
+| `enrich-ia` | Résumés IA des scrutins, des dossiers et des sujets |
+| `sync-parcours` | Parcours des parlementaires, relevés dans Wikipédia |
 | `check-quality` | Contrôles de qualité de la base |
 | `check-ia-quality` | Contrôles des résumés IA |
 | `bilan-nuit` | Recompose le bilan de la dernière synchronisation de nuit (`sync_logs`), relance les contrôles de qualité et affiche le message, sans les erreurs journalisées, que seul le passage connaît. `--envoyer` : l'envoie aussi dans le salon Discord (`CLAIR_NUIT_DISCORD_WEBHOOK_URL`), depuis n'importe quel environnement |

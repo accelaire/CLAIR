@@ -24,7 +24,8 @@ Certaines colonnes décrivent notre traitement et non la donnée : la date d'un 
 
 | Table | Colonnes ignorées |
 |---|---|
-| `parlementaires` | `stats_calculated_at`, `ia_content_hash`, `ia_generated_at` |
+| `parlementaires` | `stats_calculated_at` |
+| `parcours_parlementaires` | `verifie_le` (dernière lecture de l'article, qu'il ait changé ou non) |
 | `mandats_parlementaires` | `stats_calculated_at` |
 | `groupes_politiques` | `stats_calculated_at` |
 | `groupes_alliances` | `calculated_at` |
@@ -36,7 +37,7 @@ Certaines colonnes décrivent notre traitement et non la donnée : la date d'un 
 | `activites_lobby` | `empreinte` |
 | `dossiers_legislatifs` | `ia_content_hash`, `ia_generated_at` |
 
-Toutes les autres colonnes comptent. Les statistiques (`stats_*`, alliances, thématiques) et les textes produits par l'IA (résumés, fiches) sont du contenu : quand leur valeur change, `updated_at` bouge. En session, les statistiques d'un parlementaire changent chaque fois qu'il y a de nouveaux scrutins.
+Toutes les autres colonnes comptent. Les statistiques (`stats_*`, alliances, thématiques) et ce que produit l'IA (résumés, faits de parcours) sont du contenu : quand leur valeur change, `updated_at` bouge. En session, les statistiques d'un parlementaire changent chaque fois qu'il y a de nouveaux scrutins.
 
 Les statistiques ne changent que si les votes changent. La position majoritaire d'un groupe sur un scrutin n'existe que si une seule position est en tête : en cas d'égalité, le groupe n'a pas de majorité sur ce scrutin, qui ne compte ni pour la loyauté, ni pour les alliances, ni pour les thématiques. Avant octobre 2026, une égalité était tranchée au hasard et faisait varier ces chiffres d'une nuit à l'autre.
 
@@ -72,6 +73,7 @@ Une ligne garde son `id` tant qu'elle existe à la source. L'ingestion compare c
 | `amendements_jumeaux` | les deux amendements |
 | `concordances` | fiche d'activité et amendement |
 | `reunion_participants` | réunion et parlementaire |
+| `dossiers_auteurs` | dossier et parlementaire |
 | `textes_articles` | `texte_ref` et `numero` |
 | `avis_commission` | `reunion_id` et `numero` |
 | `candidats_mandats_locaux` | scrutin, nom, prénom et date de naissance |

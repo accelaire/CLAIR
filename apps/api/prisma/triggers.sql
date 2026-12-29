@@ -113,11 +113,10 @@ END $$;
 -- Un trigger par table. Les arguments sont les colonnes ignorées.
 -- -----------------------------------------------------------------------------
 
--- Parlementaires et mandats : les stats et les fiches sont du contenu ; leur
--- date de calcul, l'empreinte des entrées de la fiche et sa date de génération
--- n'en sont pas (une fiche régénérée à l'identique n'a pas changé).
+-- Parlementaires et mandats : les stats sont du contenu, leur date de calcul
+-- n'en est pas.
 CREATE OR REPLACE TRIGGER parlementaires_updated_at BEFORE INSERT OR UPDATE ON parlementaires
-  FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at('stats_calculated_at', 'ia_content_hash', 'ia_generated_at');
+  FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at('stats_calculated_at');
 CREATE OR REPLACE TRIGGER parlementaires_identifiants_updated_at BEFORE INSERT OR UPDATE ON parlementaires_identifiants
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
 CREATE OR REPLACE TRIGGER mandats_parlementaires_updated_at BEFORE INSERT OR UPDATE ON mandats_parlementaires
@@ -193,6 +192,11 @@ CREATE OR REPLACE TRIGGER candidats_mandats_locaux_updated_at BEFORE INSERT OR U
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
 CREATE OR REPLACE TRIGGER mandats_locaux_updated_at BEFORE INSERT OR UPDATE ON mandats_locaux
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
+CREATE OR REPLACE TRIGGER dossiers_auteurs_updated_at BEFORE INSERT OR UPDATE ON dossiers_auteurs
+  FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at();
+-- Relire un article inchangé n'est pas une modification du parcours.
+CREATE OR REPLACE TRIGGER parcours_parlementaires_updated_at BEFORE INSERT OR UPDATE ON parcours_parlementaires
+  FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at('verifie_le');
 CREATE OR REPLACE TRIGGER resultats_tours_updated_at BEFORE INSERT OR UPDATE ON resultats_tours
   FOR EACH ROW EXECUTE FUNCTION clair_set_updated_at('verifie_a');
 CREATE OR REPLACE TRIGGER resultats_listes_updated_at BEFORE INSERT OR UPDATE ON resultats_listes

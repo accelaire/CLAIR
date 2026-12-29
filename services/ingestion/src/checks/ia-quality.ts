@@ -6,10 +6,7 @@
 import { PrismaClient } from '@prisma/client';
 import { groupeDuVote } from '../utils/groupe-epoque.js';
 import { voteSurLEnsemble } from '../utils/vote-ensemble.js';
-import { defautsBio } from '../llm/bio-parlementaire.js';
-import { chargerFonctionsHorsChambre } from '../workers/fonctions-hors-chambre.js';
-import { chargerFonctionsCommission } from '../workers/fonctions-commission.js';
-import { chargerMandatsLocauxEnCours } from '../workers/mandats-locaux.js';
+import { reverifierFait, type FaitParcours } from '../llm/parcours.js';
 import { predictionsSurLaMesure } from '../llm/sort-du-texte.js';
 import { citationRetrouvee } from '../workers/petitions-textes-regles.js';
 import { composerFaits, controlerRedaction, lexiqueGroupes, lireFaits } from '../workers/a-la-une/redaction.js';
@@ -70,13 +67,11 @@ export interface IAQualityReport {
   inversions: IAInversion[];
   grounding: IAGroundingIssue[];
   /**
-   * Fiches parlementaires en ligne qui portent un défaut que le worker refuse
-   * désormais à l'écriture (âge, chiffre d'activité, mandat terminé au présent).
-   * Informatif : le corpus écrit avant ce garde-fou en est plein, et se
-   * régénère au rythme du plafond nocturne des fiches périmées. Doit tendre
-   * vers 0 en quelques nuits.
+   * Faits des parcours (`parcours_parlementaires`) que leurs propres preuves ne
+   * portent plus selon la règle d'aujourd'hui (`llm/parcours.ts`) : écrits avant
+   * une règle plus stricte. Informatif : `sync-parcours --only … --force`.
    */
-  fichesParlementaires: { total: number; avecDefauts: { slug: string; defauts: string[] }[] };
+  parcours: { fiches: number; faits: number; refuses: { slug: string; texte: string; motif: string }[] };
   /**
    * Résumés qui prédisent le sort d'une mesure (« ne sera pas appliquée ») au
    * lieu de dire celui du texte, cf. `llm/sort-du-texte.ts`. Informatif : le
@@ -958,38 +953,19 @@ export async function runIAQualityChecks(prisma: PrismaClient): Promise<IAQualit
     }
   }
 
-  // 3. Fiches parlementaires : mêmes défauts que ceux refusés à l'écriture.
-  const [horsChambre, mandatsLocaux, commissions] = await Promise.all([
-    chargerFonctionsHorsChambre(prisma),
-    chargerMandatsLocauxEnCours(prisma),
-    chargerFonctionsCommission(prisma),
-  ]);
-  const fiches = await prisma.parlementaire.findMany({
-    where: { resumeIA: { not: null } },
-    select: {
-      id: true, slug: true, actif: true, chambre: true, groupeId: true,
-      mandatsParlementaires: { select: { chambre: true, legislature: true, mandature: true, dateDebut: true, dateFin: true, circonscriptionId: true } },
-      resumeIA: true, parcoursIA: true, positionsClesIA: true, faitsNotablesIA: true,
-    },
-    orderBy: { slug: 'asc' },
+  // 3. Parcours des parlementaires : la règle d'écriture, sur les preuves gardées.
+  const lignesParcours = await prisma.parcoursParlementaire.findMany({
+    select: { faits: true, parlementaire: { select: { slug: true, prenom: true, nom: true } } },
+    orderBy: { parlementaireId: 'asc' },
   });
-  const fichesAvecDefauts = fiches
-    .map(f => ({
-      slug: f.slug,
-      defauts: defautsBio(
-        [f.resumeIA, f.parcoursIA, f.positionsClesIA, f.faitsNotablesIA].filter(Boolean).join('\n\n'),
-        {
-          ...f,
-          dates: {
-            mandatsParlementaires: f.mandatsParlementaires,
-            postesMinisteriels: (horsChambre.get(f.id) ?? []).filter(p => p.gouvernement !== null),
-            mandatsLocaux: mandatsLocaux.get(f.id) ?? [],
-          },
-          commissions: commissions.contexte(f),
-        },
-      ),
-    }))
-    .filter(f => f.defauts.length > 0);
+  const parcours: IAQualityReport['parcours'] = { fiches: lignesParcours.length, faits: 0, refuses: [] };
+  for (const { faits, parlementaire: p } of lignesParcours) {
+    for (const f of faits as unknown as FaitParcours[]) {
+      parcours.faits++;
+      const motif = reverifierFait(f, `${p.prenom} ${p.nom}`);
+      if (motif) parcours.refuses.push({ slug: p.slug, texte: f.texte, motif });
+    }
+  }
 
   // 4. Prédictions sur le sort d'une mesure. Préfiltre SQL large, verdict en JS.
   const indice = 'pas appliqu|appliquer(a|ont|ait|aient) pas|pas le jour|pas en vigueur|lettre morte|pas mis(e|es)? en|pas instaur|pas généralis|pas étendu|bénéficier(a|ont|ait|aient) pas';
@@ -1065,7 +1041,7 @@ export async function runIAQualityChecks(prisma: PrismaClient): Promise<IAQualit
     dossiersWithEnsemble: dossierMap.size,
     inversions,
     grounding,
-    fichesParlementaires: { total: fiches.length, avecDefauts: fichesAvecDefauts },
+    parcours,
     predictionsMesure,
     petitionsPhraseIntrouvable,
     referencesNonConfirmees,
@@ -1119,13 +1095,9 @@ export function printIAQualityReport(report: IAQualityReport): void {
     if (highConfidence.length > 15) console.log(`      ... et ${highConfidence.length - 15} autres`);
   }
 
-  const { total, avecDefauts } = report.fichesParlementaires;
-  const parType = (prefixe: string) => avecDefauts.filter(f => f.defauts.some(d => d.startsWith(prefixe))).length;
-  console.log(`\n   ℹ️  Fiches parlementaires avec un défaut refusé à l'écriture: ${avecDefauts.length} sur ${total} (informatif, doit tendre vers 0)`);
-  console.log(`      âge: ${parType('âge')} · durée qui court encore: ${parType('durée')} · chiffres d'activité: ${parType('chiffre')} · mandat terminé au présent: ${parType('mandat terminé')} · autre chambre au présent: ${parType('présenté')}`);
-  for (const f of avecDefauts.filter(f => f.defauts.some(d => !d.startsWith('chiffre'))).slice(0, 15)) {
-    console.log(`      ${f.slug} — ${f.defauts.filter(d => !d.startsWith('chiffre')).join(' | ')}`);
-  }
+  const { fiches, faits, refuses } = report.parcours;
+  console.log(`\n   ℹ️  Parcours d'élus, faits que leurs preuves ne portent plus: ${refuses.length} sur ${faits} (${fiches} fiches ; informatif, à relever de nouveau)`);
+  for (const f of refuses.slice(0, 15)) console.log(`      ${f.slug} — « ${f.texte} » : ${f.motif}`);
 
   const pm = report.predictionsMesure;
   const entites = (e: string) => new Set(pm.filter((p) => p.entite === e).map((p) => p.id)).size;

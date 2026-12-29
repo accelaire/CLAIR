@@ -41,6 +41,7 @@ import { choisirFiche, slugLibre } from '../utils/rapprochement-fiche';
 import { errorMessage, errorProp, httpStatus } from '../utils/errors';
 import { typeSelonOrateur } from '../utils/interventions';
 import { dateFinMandatAN } from '../utils/date-fin-mandat-an';
+import { estFonctionGouvernementale, libelleOrganeSansCommission, ORGANES_SANS_COMMISSION } from '../utils/organes-an';
 import { asArray, isRecord, readString } from '../utils/json';
 import { extractCommissionSaisines } from '../utils/dossier-commissions';
 import { cleMotion, dossierMotionSansReferences } from '../utils/motions-censure';
@@ -130,6 +131,9 @@ const COMMISSION_CODE_TYPES = [
   'ASSEMBLEE', 'SENAT',
   'COMNL', 'BUREAU', 'CONFPT',
 ] as const;
+
+/** Les mandats d'organe tenus à jour chez un député en exercice. */
+const ORGANES_D_UN_DEPUTE: string[] = [...COMMISSION_CODE_TYPES, ...ORGANES_SANS_COMMISSION];
 
 /**
  * Un amendement peut être déposé par le Gouvernement ou une commission, qui ne
@@ -548,7 +552,8 @@ export async function syncGroupes(): Promise<{ created: number; updated: number 
 // =============================================================================
 
 /**
- * Extract commission-type mandats from AN acteur sourceData and upsert them.
+ * Extract commission-type mandats, extra-parliamentary bodies and government
+ * missions from AN acteur sourceData and upsert them.
  * Also sets commissionId if the organeRef is already in organeRefToCommissionId.
  */
 async function syncMandatsFromSourceData(
@@ -568,7 +573,7 @@ async function syncMandatsFromSourceData(
 
   for (const m of mandats) {
     if (!m?.uid || !m?.typeOrgane) continue;
-    if (!COMMISSION_CODE_TYPES.includes(m.typeOrgane as (typeof COMMISSION_CODE_TYPES)[number])) continue;
+    if (!ORGANES_D_UN_DEPUTE.includes(m.typeOrgane)) continue;
 
     const organeRefRaw = m.organes?.organeRef;
     const organeRef: string | undefined = Array.isArray(organeRefRaw)
@@ -579,12 +584,15 @@ async function syncMandatsFromSourceData(
       : undefined;
     const newDateDebut = m.dateDebut ? new Date(m.dateDebut) : new Date();
     const qualite: string | null = m.infosQualite?.libQualite || null;
+    if (estFonctionGouvernementale({ typeOrgane: m.typeOrgane, qualite })) continue;
+    const institution = commissionId ? undefined : libelleOrganeSansCommission(m.typeOrgane) ?? undefined;
     const dateFin = dateFinMandatAN({ typeOrgane: m.typeOrgane, qualite, dateDebut: m.dateDebut || null, dateFin: m.dateFin || null });
 
     await prisma.mandat.upsert({
       where: { sourceUid: m.uid },
       update: {
         typeOrgane: m.typeOrgane,
+        institution,
         qualite,
         dateDebut: newDateDebut,
         dateFin: dateFin ? new Date(dateFin) : null,
@@ -595,6 +603,7 @@ async function syncMandatsFromSourceData(
         id: randomUUID(),
         parlementaireId,
         typeOrgane: m.typeOrgane,
+        institution,
         qualite,
         dateDebut: newDateDebut,
         dateFin: dateFin ? new Date(dateFin) : null,
@@ -613,7 +622,7 @@ async function syncMandatsFromSourceData(
     await prisma.mandat.updateMany({
       where: {
         parlementaireId,
-        typeOrgane: { in: Array.from(COMMISSION_CODE_TYPES) },
+        typeOrgane: { in: ORGANES_D_UN_DEPUTE },
         sourceUid: { notIn: activeSourceUids, startsWith: 'PM' },
         dateFin: null,
       },
@@ -3857,6 +3866,12 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
       //     Sénat, #198) : après les fiches des deux chambres (1), dont le
       //     statut décide si le Sénat doit confirmer un mandat.
       'interieur:mandats_locaux',
+      // 7c. Auteurs des propositions de loi et de résolution : après les fiches
+      //     (1) et les dossiers (5) des deux chambres.
+      'clair:auteurs_textes',
+      // 7d. Parcours des parlementaires, relevés par Mistral dans les articles
+      //     Wikipédia qui ont changé. Sans clé, les parcours restent en l'état.
+      ...(process.env.MISTRAL_API_KEY && !options.skipIAEnrichment ? ['clair:parcours'] : []),
       // 8. Réunions / Agenda (nécessite commissions + parlementaires)
       'assemblee_nationale:reunions',
       // 9. Séances publiques ODJ (enrichissement CSV — doit venir après reunions)
@@ -4447,6 +4462,28 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
             await prisma.syncLog.update({
               where: { id: syncLog.id },
               data: { metadata: textes as unknown as Prisma.InputJsonValue },
+            });
+            break;
+          }
+
+          case 'clair:auteurs_textes': {
+            const { syncAuteursTextes } = await import('./auteurs-textes.js');
+            const auteurs = await syncAuteursTextes();
+            syncResult = { created: auteurs.crees, updated: auteurs.modifies + auteurs.supprimes };
+            await prisma.syncLog.update({
+              where: { id: syncLog.id },
+              data: { metadata: auteurs as unknown as Prisma.InputJsonValue },
+            });
+            break;
+          }
+
+          case 'clair:parcours': {
+            const { syncParcoursParlementaires } = await import('./parcours-parlementaires.js');
+            const parcours = await syncParcoursParlementaires();
+            syncResult = { created: parcours.crees, updated: parcours.generes - parcours.crees };
+            await prisma.syncLog.update({
+              where: { id: syncLog.id },
+              data: { metadata: parcours as unknown as Prisma.InputJsonValue },
             });
             break;
           }
@@ -5216,7 +5253,7 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
     }
   }
 
-  // IA Enrichment (cascade : scrutins → dossiers → sujets → parlementaires)
+  // IA Enrichment (cascade : scrutins → dossiers → sujets)
   if (results.sourcesChanged.length > 0 && !options.skipIAEnrichment) {
     try {
       const { enrichScrutinsIA, enrichDossiersIA, enrichSujetsIA, enrichSujetGroupeAmendements } = await import('./ia-enrichment.js');
@@ -5244,32 +5281,6 @@ export async function smartSync(options: SmartSyncOptions = {}): Promise<SmartSy
         enriched: iaGroupeAmendements.enriched, skipped: iaGroupeAmendements.skipped, errors: iaGroupeAmendements.errors,
         tokensIn: iaGroupeAmendements.totalTokensIn, tokensOut: iaGroupeAmendements.totalTokensOut,
       }, 'Groupe amendement descriptions enrichment completed');
-
-      // Fiches parlementaires enrichies (Wikipedia + Wikidata + Mistral)
-      const { enrichParlementairesIA } = await import('./parlementaire-enrichment.js');
-
-      // 1) Backfill : fiches jamais enrichies (resumeIA null), typiquement les nouveaux élus.
-      //    Sans limite : traite TOUTES les fiches non enrichies en un passage.
-      const iaParl = await enrichParlementairesIA({ concurrency: 2 });
-      logger.info({
-        enriched: iaParl.enriched, skipped: iaParl.skipped, errors: iaParl.errors,
-        tokensIn: iaParl.totalTokensIn, tokensOut: iaParl.totalTokensOut,
-      }, 'Parlementaires IA enrichment completed');
-
-      // 2) Fiches périmées : celles dont un fait affirmé a changé (mandat terminé,
-      //    groupe, commission, chambre) ou écrites avec une version antérieure du
-      //    prompt. Plafond par nuit pour ne pas rallonger le batch : après un
-      //    changement de prompt, le parc entier se régénère en quelques nuits, puis
-      //    il ne reste que quelques fiches par semaine. Cf. llm/bio-parlementaire.ts.
-      const iaParlPerimees = await enrichParlementairesIA({ concurrency: 2, perimees: 200 });
-      logger.info({
-        enriched: iaParlPerimees.enriched, errors: iaParlPerimees.errors,
-        tokensIn: iaParlPerimees.totalTokensIn, tokensOut: iaParlPerimees.totalTokensOut,
-      }, 'Parlementaires IA : fiches périmées régénérées');
-
-      // Pas de rotation au hasard (suspendue le 2026-12-28) : à la relecture, une
-      // fiche réécrite sur deux environ était à reprendre. `enrich-ia --parlementaires
-      // --random N` la fait encore à la main.
     } catch (error) {
       logger.error({ error: errorMessage(error) }, 'IA enrichment failed (non-blocking)');
     }
