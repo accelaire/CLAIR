@@ -18,7 +18,11 @@ import { LEGISLATURE_AN_COURANTE, LEGISLATURE_DEBUT } from './mandats';
 import { errorMessage } from '../utils/errors';
 import { logger } from '../utils/logger';
 
-/** Le petit modèle recopie mal ses preuves : 72 faits rejetés contre 17 sur les 25 mêmes articles (2026-12-28). */
+/**
+ * Mistral Small, essayé sur les mêmes 108 articles (2026-12-29), prend une réélection
+ * pour une fin de mandat : une douzaine de fiches avec une date fausse, que la preuve
+ * ne trahit pas (l'année y est), et 14 mairies ou présidences oubliées.
+ */
 const MODELE = 'mistral-large-4-0';
 /** Il raisonne avant de répondre : à 8 000, une réponse sur six était coupée. */
 const JETONS_MAX = 12_000;
