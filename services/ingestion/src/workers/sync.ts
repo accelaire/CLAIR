@@ -24,6 +24,7 @@ import { SenatDossiersClient } from '../sources/senat/dossiers-client';
 import { syncSenateursHistoriques } from './senat-histo';
 import { completerPhotosSenateurs, verifierPhoto } from './photos-senat';
 import { syncPhotosGouvernement, type RapportPhotosGouvernement } from './photos-gouvernement';
+import { indexerCommissions, lienDuMandat } from './commission-d-un-mandat';
 import { syncSenatFonctions } from './senat-fonctions';
 import { calculerParcoursPetitions, syncPetitions } from './petitions';
 import { rapprocherPetitionsTextes } from './petitions-textes';
@@ -266,19 +267,8 @@ export async function syncCommissions(): Promise<{ created: number; updated: num
   // Link existing Mandats to Commissions
   // Step 1: Build PM→PO mapping from AMO10 to get organeRef for existing mandats
   let mandatsLinked = 0;
-  const commissions = await prisma.commission.findMany({
-    select: { id: true, uid: true, nom: true, nomCourt: true },
-  });
-  const commissionByUid = new Map<string, string>(commissions.map((c) => [c.uid, c.id]));
-
-  // Also build name-based lookup as fallback
-  const normalize = (s: string) =>
-    s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
-  const commissionByName = new Map<string, string>();
-  for (const c of commissions) {
-    commissionByName.set(normalize(c.nom), c.id);
-    if (c.nomCourt) commissionByName.set(normalize(c.nomCourt), c.id);
-  }
+  const commissions = await prisma.commission.findMany({ select: { id: true, uid: true, nom: true } });
+  const index = indexerCommissions(commissions);
 
   // Step 2: Find mandats that need linking (no commissionId yet) or organeRef backfill
   // (pmToPo already built from the single AMO10 download above)
@@ -291,53 +281,22 @@ export async function syncCommissions(): Promise<{ created: number; updated: num
         { organeRef: null, typeOrgane: { in: Array.from(COMMISSION_CODE_TYPES) } },
       ],
     },
-    select: { id: true, sourceUid: true, institution: true, organeRef: true },
+    select: { id: true, sourceUid: true, institution: true, organeRef: true, commissionId: true },
   });
 
+  let mandatsUnlinked = 0;
   for (const mandat of mandatsToProcess) {
-    let commissionId: string | null = null;
-    let organeRef: string | null = null;
-
-    // Use already stored organeRef directly if available (most reliable path)
-    if (mandat.organeRef) {
-      organeRef = mandat.organeRef;
-      commissionId = commissionByUid.get(organeRef) || null;
-    }
-
-    // Fallback: PM→PO mapping from AMO10 (covers mandats created without organeRef)
-    if (!commissionId && mandat.sourceUid && pmToPo.has(mandat.sourceUid)) {
-      organeRef = pmToPo.get(mandat.sourceUid)!;
-      commissionId = commissionByUid.get(organeRef) || null;
-    }
-
-    // Fallback: name-based matching (for CNPE/CNPS which have specific institution names)
-    if (!commissionId && mandat.institution) {
-      const normalized = normalize(mandat.institution);
-      commissionId = commissionByName.get(normalized) || null;
-      if (!commissionId) {
-        for (const [name, id] of commissionByName) {
-          if (normalized.includes(name) || name.includes(normalized)) {
-            commissionId = id;
-            break;
-          }
-        }
-      }
-    }
-
-    const updateData: { commissionId?: string; organeRef?: string } = {};
-    if (commissionId) updateData.commissionId = commissionId;
-    if (organeRef) updateData.organeRef = organeRef;
-
-    if (Object.keys(updateData).length > 0) {
-      await prisma.mandat.update({ where: { id: mandat.id }, data: updateData });
-      if (commissionId) mandatsLinked++;
-    }
+    const lien = lienDuMandat(mandat, index, pmToPo);
+    if (!lien) continue;
+    await prisma.mandat.update({ where: { id: mandat.id }, data: lien });
+    if (lien.commissionId) mandatsLinked++;
+    else if (mandat.commissionId) mandatsUnlinked++;
   }
 
   // Re-backfill all AN députés' mandats with fresh commission map.
   // Critical for cases where syncDeputes() updated sourceData but crashed before backfill ran.
-  const backfilled = await backfillCommissionMandats(commissionByUid);
-  logger.info({ created, updated, mandatsLinked, backfilled }, 'Commissions sync completed');
+  const backfilled = await backfillCommissionMandats(index.parUid);
+  logger.info({ created, updated, mandatsLinked, mandatsUnlinked, backfilled }, 'Commissions sync completed');
   return { created, updated, mandatsLinked };
 }
 
