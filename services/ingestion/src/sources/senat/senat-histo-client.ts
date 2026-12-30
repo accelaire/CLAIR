@@ -23,6 +23,8 @@
 import axios from 'axios';
 import { parse } from 'csv-parse/sync';
 import { logger } from '../../utils/logger';
+import { isRetryable } from '../../utils/download';
+import { errorMessage } from '../../utils/errors';
 import { decoderWindows1252 } from '../../utils/encodage';
 
 const BASE_URL = 'https://data.senat.fr/data/senateurs';
@@ -70,6 +72,31 @@ export interface OdsenData {
 // =============================================================================
 
 /**
+ * Attentes avant chaque nouvel essai. Le 30 décembre 2026 à 4 h 07 UTC,
+ * data.senat.fr n'a pas répondu en 60 s : sans second essai, l'historique des
+ * sénateurs a manqué sa nuit.
+ */
+const ATTENTES_NOUVEL_ESSAI_MS = [30_000, 60_000];
+
+async function telechargerCsv(url: string): Promise<ArrayBuffer> {
+  for (let essai = 0; ; essai++) {
+    try {
+      const response = await axios.get<ArrayBuffer>(url, {
+        responseType: 'arraybuffer',
+        timeout: 60000,
+        headers: { 'User-Agent': 'CLAIR-Bot/1.0 (https://github.com/clair)' },
+      });
+      return response.data;
+    } catch (error) {
+      const attente = ATTENTES_NOUVEL_ESSAI_MS[essai];
+      if (attente === undefined || !isRetryable(error)) throw error;
+      logger.warn({ url, essai: essai + 1, attenteMs: attente, error: errorMessage(error) }, 'CSV du Sénat : nouvel essai');
+      await new Promise((r) => setTimeout(r, attente));
+    }
+  }
+}
+
+/**
  * Télécharge un CSV ODSEN, le décode (latin1, lu en windows-1252 : cf.
  * utils/encodage.ts) et retire les lignes de commentaire `%`.
  */
@@ -77,14 +104,10 @@ export async function fetchCsvRows(fichier: string): Promise<Record<string, stri
   const url = `${BASE_URL}/${fichier}`;
   logger.info({ url }, 'Fetching ODSEN CSV...');
 
-  const response = await axios.get(url, {
-    responseType: 'arraybuffer',
-    timeout: 60000,
-    headers: { 'User-Agent': 'CLAIR-Bot/1.0 (https://github.com/clair)' },
-  });
+  const contenu = await telechargerCsv(url);
 
   // Latin1 + CRLF ; on retire les lignes de commentaire `%` (requête SQL en tête).
-  const raw = decoderWindows1252(response.data as ArrayBuffer);
+  const raw = decoderWindows1252(contenu);
   const sansCommentaires = raw
     .split(/\r?\n/)
     .filter((line) => !line.startsWith('%'))

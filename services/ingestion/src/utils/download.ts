@@ -151,7 +151,7 @@ async function tailleDe(p: string): Promise<number> {
  * pas : les réessayer ne ferait que perdre du temps. 429 et 408 font exception,
  * ce sont précisément des invitations à réessayer plus tard.
  */
-function isRetryable(error: unknown): boolean {
+export function isRetryable(error: unknown): boolean {
   const status = httpStatus(error);
   if (status === undefined) return true; // erreur réseau / socket coupée
   if (status === 429 || status === 408) return true;
