@@ -2,7 +2,7 @@
 // Ce que coûte un appel à un modèle, au tarif public
 // =============================================================================
 //
-// Sert à estimer `llm_appels.cout_estime` (D10 de SPEC-A-LA-UNE) : une
+// Sert à estimer `llm_appels.cout_estime` : une
 // estimation, pas une facture. Les prix sont ceux de la grille publique du
 // fournisseur, en dollars US par million de jetons, relevés à la date
 // indiquée : un modèle ajouté ici porte sa date de relevé. Un modèle absent du

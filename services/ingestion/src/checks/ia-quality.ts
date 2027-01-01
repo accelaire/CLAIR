@@ -9,7 +9,6 @@ import { voteSurLEnsemble } from '../utils/vote-ensemble.js';
 import { reverifierFait, type FaitParcours } from '../llm/parcours.js';
 import { predictionsSurLaMesure } from '../llm/sort-du-texte.js';
 import { citationRetrouvee } from '../workers/petitions-textes-regles.js';
-import { composerFaits, controlerRedaction, lexiqueGroupes, lireFaits } from '../workers/a-la-une/redaction.js';
 
 // =============================================================================
 // Types
@@ -93,14 +92,6 @@ export interface IAQualityReport {
   referencesNonConfirmees: { entite: string; id: string; champ: string; passage: string; contexte: string }[];
   /** Références au droit des résumés lus, liées ou non : le dénominateur. */
   referencesLues: number;
-  /**
-   * Titres et chapôs d'« À la une » (`une_sujets`) repassés au contrôle
-   * d'écriture (`workers/a-la-une/redaction.ts`). Quand les faits de la date de
-   * rédaction se reconstruisent à l'identique (même hash), le contrôle est
-   * complet (nombres et groupes compris) ; sinon, seulement la forme et le
-   * vocabulaire. Bloquant dès le premier cas : un texte refusé ne s'écrit pas.
-   */
-  aLaUne: { total: number; complets: number; refuses: { cle: string; motifs: string[] }[] };
   /** Les règles qui décident de `passed` */
   seuils: SeuilIA[];
   passed: boolean;
@@ -1006,24 +997,6 @@ export async function runIAQualityChecks(prisma: PrismaClient): Promise<IAQualit
   const [compteLues] = await prisma.$queryRaw<{ lues: number }[]>`
     SELECT COALESCE(SUM(jsonb_array_length(renvois) + jsonb_array_length(ecartes)), 0)::int AS lues FROM resumes_renvois`;
 
-  // 7. « À la une » : chaque titre et chapô gardé repasse le contrôle d'écriture,
-  // sur les faits reconstruits à la date de sa rédaction.
-  const unes = await prisma.uneSujet.findMany({
-    where: { titreIA: { not: null }, chapoIA: { not: null }, iaGeneratedAt: { not: null } },
-    select: { id: true, cle: true, intitule: true, titreIA: true, chapoIA: true, iaContentHash: true, iaGeneratedAt: true },
-    orderBy: { cle: 'asc' },
-  });
-  const groupesUne = await prisma.groupePolitique.findMany({ select: { nom: true, nomCourt: true, nomComplet: true } });
-  const lexique = lexiqueGroupes(groupesUne.map((g) => ({ sigle: g.nomCourt ?? g.nom, nom: g.nomComplet })));
-  const aLaUne: IAQualityReport['aLaUne'] = { total: unes.length, complets: 0, refuses: [] };
-  for (const u of unes) {
-    const faits = composerFaits(await lireFaits(prisma, u, u.iaGeneratedAt!));
-    const complet = faits.hash === u.iaContentHash;
-    if (complet) aLaUne.complets++;
-    const motifs = controlerRedaction({ titre: u.titreIA!, chapo: u.chapoIA! }, complet ? faits.texte : null, lexique);
-    if (motifs.length > 0) aLaUne.refuses.push({ cle: u.cle, motifs });
-  }
-
   const duration = `${((Date.now() - start) / 1000).toFixed(1)}s`;
   const count = (k: IAGroundingKind) => grounding.filter(g => g.kind === k).length;
   const seuils: SeuilIA[] = [
@@ -1031,7 +1004,6 @@ export async function runIAQualityChecks(prisma: PrismaClient): Promise<IAQualit
     { label: 'Abstentions décrites comme un vote', nombre: count('abstention_described_as_vote'), maximum: IA_QUALITY_THRESHOLDS.maxAbstentionDescribedAsVote },
     { label: "Positions prêtées à un groupe qui n'a pas voté", nombre: count('group_not_in_data'), maximum: IA_QUALITY_THRESHOLDS.maxGroupNotInData },
     { label: "Pétitions rapprochées par une phrase qu'elles n'ont pas", nombre: petitionsPhraseIntrouvable.length, maximum: 0 },
-    { label: '« À la une » : titres et chapôs refusés', nombre: aLaUne.refuses.length, maximum: 0 },
   ];
 
   return {
@@ -1046,7 +1018,6 @@ export async function runIAQualityChecks(prisma: PrismaClient): Promise<IAQualit
     petitionsPhraseIntrouvable,
     referencesNonConfirmees,
     referencesLues: compteLues?.lues ?? 0,
-    aLaUne,
     // `group_missing_from_text` est informatif : un résumé n'a pas à citer les
     // douze groupes. Les deux autres familles sont des affirmations fausses.
     seuils,
@@ -1117,10 +1088,6 @@ export function printIAQualityReport(report: IAQualityReport): void {
     console.log(`      ${x.entite}:${x.id}${x.champ === 'enjeux' ? ' (enjeux)' : ''} — « ${x.passage} » : …${x.contexte.replace(/\s+/g, ' ').trim()}…`);
   }
   if (rn.length > 15) console.log(`      ... et ${rn.length - 15} autres`);
-
-  const u = report.aLaUne;
-  console.log(`\n   ${u.refuses.length > 0 ? '🔴' : '✅'} « À la une » : titres et chapôs refusés au contrôle d'écriture: ${u.refuses.length} sur ${u.total} (seuil 0 ; ${u.complets} contrôlés sur leurs faits, les autres sur la forme seule)`);
-  for (const x of u.refuses.slice(0, 10)) console.log(`      ${x.cle} — ${x.motifs.join(' | ')}`);
 
   console.log(`\n   ${report.passed ? '✅ PASSED' : '❌ FAILED'} — durée: ${report.duration}`);
 }

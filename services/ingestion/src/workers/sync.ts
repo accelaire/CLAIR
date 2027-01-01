@@ -2763,7 +2763,7 @@ export interface ResultatIntraday {
 /**
  * Une étape du passage intraday, isolée des autres : son échec est journalisé
  * et la suite tourne. Le 17/12/2026 à 16h UTC, une requête des vidéos de
- * l'Assemblée a expiré et le passage entier s'est arrêté, À la une comprise.
+ * l'Assemblée a expiré et le passage entier s'est arrêté.
  */
 export async function etapeIntraday<T>(nom: string, etape: () => Promise<T>): Promise<T | null> {
   try {

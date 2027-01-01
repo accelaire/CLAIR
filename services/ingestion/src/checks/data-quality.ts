@@ -2857,55 +2857,6 @@ export const THRESHOLDS: Record<string, ThresholdConfig> = {
     min: 10,
     query: `SELECT COUNT(*)::int AS value FROM presidences_chambre WHERE chambre = 'senat'`,
   },
-  // À la une (U2, #172). Les places sont comptées par le calcul (`regles.ts`) :
-  // plus de trois sujets à chaud (hors épinglés) ou plus d'un sujet de fond
-  // dirait que deux passages se sont croisés ou que la règle a dérivé.
-  a_la_une_places: {
-    type: 'invariant',
-    label: 'À la une : sujets au-delà des places (3 à chaud hors épinglés, 1 de fond)',
-    min: 0,
-    max: 0,
-    query: `SELECT (GREATEST(COUNT(*) FILTER (WHERE piste = 'chaud' AND NOT epingle) - 3, 0)
-                  + GREATEST(COUNT(*) FILTER (WHERE piste = 'fond') - 1, 0))::int AS value
-            FROM une_sujets WHERE etat = 'a_la_une'`,
-  },
-  // Un sujet à la une est ancré dans le Parlement (D4) : il pointe au moins un
-  // dossier, un sujet ou un scrutin de CLAIR, et il n'est pas masqué.
-  a_la_une_sans_ancrage: {
-    type: 'invariant',
-    label: 'À la une : sujets sans entité de CLAIR, masqués, ou sans piste',
-    min: 0,
-    max: 0,
-    query: `SELECT COUNT(*)::int AS value FROM une_sujets u
-            WHERE u.etat = 'a_la_une'
-              AND (u.masque OR u.piste IS NULL
-                   OR NOT EXISTS (SELECT 1 FROM une_entites e WHERE e.une_sujet_id = u.id))`,
-  },
-  // Le mode de rattachement d'un signal dit s'il a un sujet : « aucun » (refusé
-  // par le juge) n'en a pas, un rattachement par identifiant, par le juge ou
-  // par similarité en a un. Un écart : verdict mal écrit ou sujet supprimé.
-  a_la_une_signaux_rattachement: {
-    type: 'invariant',
-    label: 'À la une : signaux dont le mode de rattachement contredit le sujet',
-    min: 0,
-    max: 0,
-    query: `SELECT COUNT(*)::int AS value FROM une_signaux
-            WHERE (rattachement = 'aucun' AND une_sujet_id IS NOT NULL)
-               OR (rattachement IN ('identifiant', 'juge', 'embedding') AND une_sujet_id IS NULL)
-               OR (rattachement IS NOT NULL AND rattachement NOT IN ('identifiant', 'juge', 'aucun', 'embedding'))`,
-  },
-  // Titre et chapô s'écrivent ensemble, avec le modèle, le hash des faits et la
-  // date (`workers/a-la-une/redaction.ts`) ; un texte refusé ne laisse ni l'un
-  // ni l'autre, mais garde le reste.
-  a_la_une_redaction_coherente: {
-    type: 'invariant',
-    label: 'À la une : titre sans chapô (ou l’inverse), ou texte sans modèle, hash ni date',
-    min: 0,
-    max: 0,
-    query: `SELECT COUNT(*)::int AS value FROM une_sujets
-            WHERE (titre_ia IS NULL) <> (chapo_ia IS NULL)
-               OR (titre_ia IS NOT NULL AND (ia_modele IS NULL OR ia_content_hash IS NULL OR ia_generated_at IS NULL))`,
-  },
 };
 
 // =============================================================================

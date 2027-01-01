@@ -146,13 +146,12 @@ const libelleLisible = (label: string) => label !== label.toLowerCase() || /[à-
 // -----------------------------------------------------------------------------
 
 /**
- * Les textes : dossiers regroupés par sujet ou par signet Sénat. Sert aussi à
- * la une (`workers/a-la-une`), qui y rattache ses signaux.
+ * Les textes : dossiers regroupés par sujet ou par signet Sénat.
  *
  * @param avecAuteurs lire les noms des auteurs (archive AMO30), utiles au seul
  * jugement de Mistral. Sans eux, `source_data` n'est pas lu du tout.
  */
-export async function lireTextes(avecAuteurs: boolean): Promise<{ textes: TexteCandidat[]; parDossier: Map<string, string> }> {
+async function lireTextes(avecAuteurs: boolean): Promise<{ textes: TexteCandidat[]; parDossier: Map<string, string> }> {
   const dossiers = await db().$queryRawUnsafe<DossierLu[]>(`
     SELECT d.id, d.uid, d.legislature, d.titre, d.procedure_libelle, d.url_an, d.url_senat, d.etat,
            d.date_depot, d.date_adoption, d.loi_numero, d.loi_titre, d.sujet_id,
@@ -347,7 +346,7 @@ function produitScalaire(a: Float32Array, b: Float32Array): number {
   return s;
 }
 
-export function texteAEmbarquer(t: TexteCandidat): string {
+function texteAEmbarquer(t: TexteCandidat): string {
   return [t.intitule, ...t.titresOfficiels, t.resume ?? ''].join('\n').slice(0, 1500);
 }
 

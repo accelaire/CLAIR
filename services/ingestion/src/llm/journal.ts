@@ -1,6 +1,5 @@
 // =============================================================================
-// Journal des appels aux modèles d'un passage (`llm_appels`, D10 de
-// SPEC-A-LA-UNE) : embeddings et juge de rattachement
+// Journal des appels aux modèles d'un passage (`llm_appels`)
 // =============================================================================
 
 import type { PrismaClient } from '@prisma/client';

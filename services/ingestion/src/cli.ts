@@ -522,12 +522,6 @@ program
 
       console.log(`\n⏱️  Durée: ${result.duration}`);
 
-      // À la une (U2), avec les votes de la nuit. Ne fait jamais
-      // échouer le batch.
-      const { lancerALaUneSansEchec } = await import('./workers/a-la-une/index.js');
-      const une = await lancerALaUneSansEchec('nightly');
-      if (une) console.log(`\n📰 À la une : ${une.aLaUne.map((s) => s.intitule).join(' · ') || 'aucun sujet'}`);
-
       // Recharger le cache homepage via l'URL publique de l'API
       // Cooldown 120s pour laisser Postgres souffler après le sync
       // Étape 1 : invalider le cache (POST /warm)
@@ -582,7 +576,7 @@ program
       }
 
       // En dernier : le site a déjà ses données du jour pendant le contrôle qualité.
-      if (nuit) await conclureLaNuit(prisma, nuit, { fin: finDeSynchro, aLaUne: une?.aLaUne.map((s) => s.intitule) ?? null });
+      if (nuit) await conclureLaNuit(prisma, nuit, finDeSynchro);
 
       // Code de sortie : non nul UNIQUEMENT si tout a échoué.
       //
@@ -2057,7 +2051,7 @@ program
       if (!passage) throw new Error('Aucun passage enregistré dans sync_logs');
       const qualite = await controlerLaQualite(prisma);
       const resumes = await controlerLesResumes(prisma);
-      const message = messageDuBilan(await composerBilan(prisma, { ...passage, interrompu: null, erreurs: [], qualite, resumes, aLaUne: null }));
+      const message = messageDuBilan(await composerBilan(prisma, { ...passage, interrompu: null, erreurs: [], qualite, resumes }));
       console.log(JSON.stringify(message, null, 2));
       if (options.envoyer) {
         const webhook = process.env.CLAIR_NUIT_DISCORD_WEBHOOK_URL;
@@ -2352,14 +2346,12 @@ program
   .command('sync-intraday')
   .description("Rafraîchir ce qui bouge dans la journée : agendas du jour et vidéos (AN + Sénat)")
   .action(async () => {
-    // Chaque étape journalise son propre échec et laisse tourner la suite ;
-    // À la une passe même si le rafraîchissement a échoué en entier.
-    let code = 0;
     // D'abord : une panne plus loin ne doit pas taire celle de la nuit.
     const { PrismaClient } = await import('@prisma/client');
     const { surveillerLaNuit } = await import('./bilan-nuit/suivi.js');
     await surveillerLaNuit(new PrismaClient());
     try {
+      // Chaque étape journalise son propre échec et laisse tourner la suite.
       const { syncIntraday } = await import('./workers/sync.js');
       const r = await syncIntraday();
       const n = (x: number | null) => x ?? 'échec';
@@ -2369,15 +2361,11 @@ program
       console.log(`Vidéos Sénat (commission): ${n(r.videosSenatCommission)}`);
       console.log(`Vidéos AN                : ${n(r.videosAn)}`);
       console.log(`Auditions du Gouvernement: ${n(r.auditionsGouvernement)}`);
+      process.exit(0);
     } catch (error) {
       logger.error({ error: errorMessage(error) }, 'sync-intraday failed');
-      code = 1;
+      process.exit(1);
     }
-    // À la une (U2) : ne fait jamais échouer le passage.
-    const { lancerALaUneSansEchec } = await import('./workers/a-la-une/index.js');
-    const une = await lancerALaUneSansEchec('intraday');
-    if (une) console.log(`À la une                 : ${une.aLaUne.map((s) => s.intitule).join(' · ') || 'aucun sujet'}`);
-    process.exit(code);
   });
 
 program
@@ -3595,169 +3583,6 @@ program
       process.exit(0);
     } catch (error) {
       logger.error({ error: errorMessage(error) }, 'rapprocher-petitions-textes failed');
-      process.exit(1);
-    }
-  });
-
-program
-  .command('a-la-une')
-  .description("À la une au Parlement (U2) : signaux, rattachements, chaleur, état des sujets, titres et chapôs (servis par GET /a-la-une)")
-  .option('--dry-run', "N'écrire aucune table de la une (les vecteurs calculés restent en cache et l'appel est journalisé)")
-  .option('--sans-presse', 'Passage sans Google Actualités')
-  .option('--sans-juge', 'Rattacher au seul plus proche voisin par embedding, sans modèle juge (comme au lot 0)')
-  .option('--modele-juge <modele>', 'Modèle Mistral du juge de rattachement (banc d’essai) ; défaut : mistral-large-4-0')
-  .option('--sans-redaction', 'Ne pas écrire de titre ni de chapô')
-  .option('--modele-redaction <modele>', 'Modèle Mistral de la rédaction (banc d’essai) ; défaut : mistral-large-4-0')
-  .option('--rediger <cles>', 'Rédiger ces sujets (clés séparées par des virgules), même à faits inchangés ou dans un passage rejoué')
-  .option('--maintenant <date>', 'Rejouer le calcul à cette date (ISO 8601) ; implique --dry-run et --sans-presse au-delà de 6 h d’écart')
-  .option('--sortie <chemin>', 'Écrire le bilan complet du passage dans ce fichier JSON')
-  .action(async (options: {
-    dryRun?: boolean; sansPresse?: boolean; sansJuge?: boolean; modeleJuge?: string; sansRedaction?: boolean; modeleRedaction?: string;
-    rediger?: string; maintenant?: string; sortie?: string;
-  }) => {
-    try {
-      const { calculerALaUne, fermerALaUne } = await import('./workers/a-la-une/index.js');
-      const maintenant = options.maintenant ? new Date(options.maintenant) : undefined;
-      if (maintenant && Number.isNaN(maintenant.getTime())) throw new Error(`Date illisible : ${options.maintenant}`);
-      const b = await calculerALaUne({
-        declencheur: 'manuel', maintenant, dryRun: options.dryRun, sansPresse: options.sansPresse,
-        sansJuge: options.sansJuge, modeleJuge: options.modeleJuge,
-        sansRedaction: options.sansRedaction, modeleRedaction: options.modeleRedaction,
-        rediger: options.rediger?.split(',').map((c) => c.trim()).filter(Boolean),
-      });
-      await fermerALaUne();
-
-      const f = (x: number) => x.toFixed(2).padStart(6);
-      const detail = (d: Record<string, number | undefined>) =>
-        Object.entries(d).filter(([k]) => k !== 'medias').map(([k, v]) => `${k} ${v}`).join(', ') + (d.medias ? ` (${d.medias} médias)` : '');
-      console.log(`\nPassage du ${b.maintenant}${b.ecrit ? '' : ' (rien écrit)'} ; presse : ${b.presse}`);
-      console.log(`Textes actifs : ${b.textesActifs} ; signaux : ${Object.entries(b.signaux).map(([k, v]) => `${k} ${v}`).join(', ')} (${b.nouveaux} nouveaux)`);
-      const ecartes = Object.entries(b.presseEcartee).map(([k, v]) => `${k} ${v}`).join(', ');
-      if (ecartes) console.log(`Presse écartée : ${ecartes}`);
-      console.log(
-        `Rattachés : ${b.rattaches.identifiant} par identifiant, ${b.rattaches.juge} par le juge (${b.rattaches.aucun} « aucun »), ` +
-          `${b.rattaches.embedding} par similarité seule, ${b.rattaches.nonRattaches} non rattachés (dont ${b.rattaches.isolesNonJuges} articles isolés hors du juge) ; ${b.histoires} histoires de presse`,
-      );
-      if (b.juge) {
-        console.log(`Juge ${b.juge.modele} : ${b.juge.appels} appels (${b.juge.echecs} en échec), ${b.juge.rattaches} rattachés, ${b.juge.aucun} « aucun », ${b.juge.reportes} reportés`);
-      }
-      if (b.redaction) {
-        const r = b.redaction;
-        console.log(`Rédaction ${r.modele} : ${r.appels} appels (${r.echecs} en échec), ${r.ecrits} écrits, ${r.refuses} refusés, ${r.inchanges} inchangés, ${r.reportes} reportés`);
-      }
-      console.log(`Modèles : ${b.appelsLlm} appels, ${b.jetons} jetons, ${b.coutEstime.toFixed(4)} $`);
-      console.log('\nÀ LA UNE');
-      for (const s of b.aLaUne) console.log(`  [${s.piste}] ${f(s.chaleur)}  ${s.intitule}  — ${detail(s.detail)}`);
-      if (b.aLaUne.length === 0) console.log('  (aucun sujet)');
-      if (b.textes.length > 0) {
-        console.log('\nTITRES ET CHAPÔS ÉCRITS PAR CE PASSAGE');
-        for (const x of b.textes) {
-          console.log(`  ${x.cle}`);
-          if (x.titre) console.log(`    ${x.titre}\n    ${x.chapo}`);
-          else console.log(`    refusé : ${x.motifs.join(' ; ')}`);
-        }
-      }
-      console.log('\nCANDIDATS');
-      for (const s of b.candidats) console.log(`  ${f(s.chaleur)}  ${s.intitule}  — ${detail(s.detail)}`);
-      if (b.transitions.length > 0) {
-        console.log('\nTRANSITIONS');
-        for (const x of b.transitions) console.log(`  ${x.de} → ${x.vers}  ${x.intitule}`);
-      }
-      console.log('\nHISTOIRES DE PRESSE (les plus reprises)');
-      for (const h of b.rapprochements.presse.slice(0, 15)) {
-        const v = h.candidats[0];
-        console.log(`  ${String(h.medias).padStart(2)} médias  ${h.libelle.slice(0, 90)}`);
-        console.log(
-          `           → ${h.intitule ? `${h.intitule.slice(0, 80)} (${h.mode}, ${h.rattaches}/${h.articles} articles)` : `non rattachée (${h.mode ?? 'non jugée'} ; plus proche : ${v ? `${v.intitule.slice(0, 60)} ${v.similarite}` : 'aucun'})`}`,
-        );
-      }
-      if (b.erreurs.length > 0) console.log(`\n⚠️  ${b.erreurs.join('\n⚠️  ')}`);
-      if (options.sortie) {
-        const fs = await import('fs');
-        fs.writeFileSync(options.sortie, JSON.stringify(b, null, 2));
-        console.log(`\nBilan complet : ${options.sortie}`);
-      }
-      process.exit(0);
-    } catch (error) {
-      logger.error({ error: errorMessage(error) }, 'a-la-une failed');
-      process.exit(1);
-    }
-  });
-
-/**
- * Contrôle humain de la une (D12) : il n'y a pas d'interface d'administration.
- * Épingler met un sujet à la une au passage suivant, quelle que soit sa
- * chaleur ; l'accueil le signale. Retirer le masque tout de suite : l'API ne
- * sert plus un sujet masqué (après les 5 min de son cache).
- */
-async function marquerSujetALaUne(slug: string, champ: 'epingle' | 'masque', valeur: boolean): Promise<void> {
-  const { PrismaClient } = await import('@prisma/client');
-  const prisma = new PrismaClient();
-  try {
-    const s = await prisma.uneSujet.findUnique({ where: { slug }, select: { id: true, intitule: true, etat: true, epingle: true, masque: true } });
-    if (!s) throw new Error(`Aucun sujet « ${slug} » (voir a-la-une-liste)`);
-    if (s[champ] === valeur) {
-      console.log(`Rien à faire : « ${s.intitule} » est déjà ${champ === 'epingle' ? (valeur ? 'épinglé' : 'non épinglé') : valeur ? 'retiré' : 'affichable'}.`);
-      return;
-    }
-    await prisma.uneSujet.update({ where: { id: s.id }, data: { [champ]: valeur } });
-    console.log(`« ${s.intitule} » (${s.etat}) : ${champ} = ${valeur}. Pris en compte au prochain passage (ou lancer a-la-une).`);
-  } finally {
-    await prisma.$disconnect();
-  }
-}
-
-program
-  .command('a-la-une-liste')
-  .description('À la une : les sujets à la une et les candidats les plus chauds, avec leur slug')
-  .option('--limite <n>', 'Nombre de sujets', '15')
-  .action(async (options: { limite: string }) => {
-    const { PrismaClient } = await import('@prisma/client');
-    const prisma = new PrismaClient();
-    try {
-      const sujets = await prisma.uneSujet.findMany({
-        where: { etat: { in: ['a_la_une', 'candidat', 'en_retrait'] } },
-        orderBy: [{ etat: 'asc' }, { chaleur: 'desc' }, { cle: 'asc' }],
-        take: Number(options.limite) || 15,
-        select: { slug: true, intitule: true, etat: true, piste: true, chaleur: true, epingle: true, masque: true, titreIA: true },
-      });
-      for (const s of sujets) {
-        const marques = [s.epingle ? 'épinglé' : null, s.masque ? 'retiré' : null, s.titreIA ? 'rédigé' : null].filter(Boolean).join(', ');
-        console.log(`${s.etat.padEnd(10)} ${(s.piste ?? '-').padEnd(5)} ${s.chaleur.toFixed(2).padStart(6)}  ${s.slug}  ${s.intitule}${marques ? `  [${marques}]` : ''}`);
-      }
-      process.exit(0);
-    } catch (error) {
-      logger.error({ error: errorMessage(error) }, 'a-la-une-liste failed');
-      process.exit(1);
-    } finally {
-      await prisma.$disconnect();
-    }
-  });
-
-program
-  .command('a-la-une-epingler <slug>')
-  .description('À la une : mettre ce sujet à la une à la main, quelle que soit sa chaleur (signalé sur le site)')
-  .option('--annuler', "Le désépingler : il suit de nouveau le score")
-  .action(async (slug: string, options: { annuler?: boolean }) => {
-    try {
-      await marquerSujetALaUne(slug, 'epingle', !options.annuler);
-      process.exit(0);
-    } catch (error) {
-      logger.error({ error: errorMessage(error) }, 'a-la-une-epingler failed');
-      process.exit(1);
-    }
-  });
-
-program
-  .command('a-la-une-retirer <slug>')
-  .description("À la une : retirer ce sujet (rattachement faux, sujet sensible) ; l'API cesse de le servir")
-  .option('--annuler', 'Le rendre de nouveau affichable')
-  .action(async (slug: string, options: { annuler?: boolean }) => {
-    try {
-      await marquerSujetALaUne(slug, 'masque', !options.annuler);
-      process.exit(0);
-    } catch (error) {
-      logger.error({ error: errorMessage(error) }, 'a-la-une-retirer failed');
       process.exit(1);
     }
   });
