@@ -106,7 +106,7 @@ async function lireLobbying(prisma: PrismaClient, citations: Prisma.JsonValue | 
 /** Ce que sync_logs dit d'un passage, complété des erreurs et du contrôle qualité. */
 export async function composerBilan(
   prisma: PrismaClient,
-  passage: { debut: Date; fin: Date; interrompu: Date | null; erreurs: ErreurJournalisee[]; qualite: BilanQualite; resumes: BilanResumes; aLaUne: string[] | null },
+  passage: { debut: Date; fin: Date; interrompu: Date | null; erreurs: ErreurJournalisee[]; qualite: BilanQualite; resumes: BilanResumes },
 ): Promise<DonneesBilan> {
   const journal = (
     await prisma.syncLog.findMany({
@@ -143,7 +143,6 @@ export async function composerBilan(
     lobbying: await lireLobbying(prisma, reussie('citations')?.metadata, reussie('garde_fou_citations')?.metadata),
     qualite: passage.qualite,
     resumes: passage.resumes,
-    aLaUne: passage.aLaUne,
     interrompu: passage.interrompu,
   };
 }
@@ -221,7 +220,7 @@ export async function controlerLesResumes(prisma: PrismaClient, maxMs = RESUMES_
  * salon, les contrôles tournent quand même et leurs rapports restent dans les logs.
  * `fin` : la fin de la synchronisation elle-même.
  */
-export async function conclureLaNuit(prisma: PrismaClient, nuit: Nuit, { fin, aLaUne }: { fin: Date; aLaUne: string[] | null }): Promise<void> {
+export async function conclureLaNuit(prisma: PrismaClient, nuit: Nuit, fin: Date): Promise<void> {
   try {
     const webhook = webhookDuBilan();
     let metadata: Prisma.InputJsonObject = { envoye: false };
@@ -229,7 +228,7 @@ export async function conclureLaNuit(prisma: PrismaClient, nuit: Nuit, { fin, aL
       // L'un après l'autre : tous deux lisent la base entière.
       const qualite = await controlerLaQualite(prisma);
       const resumes = await controlerLesResumes(prisma);
-      const bilan = await composerBilan(prisma, { ...nuit, fin, qualite, resumes, aLaUne, erreurs: erreursJournalisees() });
+      const bilan = await composerBilan(prisma, { ...nuit, fin, qualite, resumes, erreurs: erreursJournalisees() });
       const envoye = webhook ? await envoyerDiscord(webhook, messageDuBilan(bilan)) : false;
       metadata = { envoye, qualite: qualite as unknown as Prisma.InputJsonObject, resumes: resumes as unknown as Prisma.InputJsonObject };
     }

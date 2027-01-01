@@ -122,7 +122,7 @@ describe('composerBilan', () => {
       ligne('clair:citations', 'completed', t('04:50'), { metadata: { sources: { crees: 12, retires: 3, misesEnAttente: 5 } } }),
       ligne('clair:garde_fou_citations', 'completed', t('04:51'), { metadata: { publiees: 4, misesDeCote: 1, reportees: 0, detail: [] } }),
     ]);
-    const b = await composerBilan(prisma, { debut: t('04:00'), fin: t('05:30'), interrompu: null, erreurs: [], qualite: { erreur: '-' }, resumes: { erreur: '-' }, aLaUne: null });
+    const b = await composerBilan(prisma, { debut: t('04:00'), fin: t('05:30'), interrompu: null, erreurs: [], qualite: { erreur: '-' }, resumes: { erreur: '-' } });
     expect(b.sources).toEqual({ synchronisees: 3, inchangees: 1, enEchec: [{ source: 'senat:fonctions', erreur: 'Table vide', nuits: 2 }] });
     expect(b.lobbying).toEqual({
       ajoutees: 7, retirees: 3, publiees: 100, aVerifier: 5, aRelire: 2, aRelireDepuis: new Date('2026-12-24T04:00:00Z'),
@@ -135,7 +135,7 @@ describe('composerBilan', () => {
 describe('conclureLaNuit', () => {
   it('envoie le bilan puis clôt la ligne', async () => {
     const { prisma, lignes } = fausseBase([ligne('clair:bilan_nuit', 'started', t('04:00'), { id: 'n' }), ligne('senat:senateurs', 'completed', t('04:01'))]);
-    await conclureLaNuit(prisma, { id: 'n', debut: t('04:00'), interrompu: null }, { fin: t('05:30'), aLaUne: ['PLF 2027'] });
+    await conclureLaNuit(prisma, { id: 'n', debut: t('04:00'), interrompu: null }, t('05:30'));
     expect(message().embeds[0]!.title).toContain('27 décembre');
     expect(lignes[0]).toMatchObject({ statut: 'completed', metadata: { envoye: true, qualite: { total: 1, rates: [] }, resumes: { regles: [{ nombre: 3 }] } } });
   });
@@ -143,7 +143,7 @@ describe('conclureLaNuit', () => {
   it('hors production, clôt la ligne sans contrôle ni message', async () => {
     vi.stubEnv('NODE_ENV', 'development');
     const { prisma, lignes } = fausseBase([ligne('clair:bilan_nuit', 'started', t('04:00'), { id: 'n' })]);
-    await conclureLaNuit(prisma, { id: 'n', debut: t('04:00'), interrompu: null }, { fin: t('05:30'), aLaUne: ['PLF 2027'] });
+    await conclureLaNuit(prisma, { id: 'n', debut: t('04:00'), interrompu: null }, t('05:30'));
     expect(lignes[0]!.statut).toBe('completed');
     expect(runDataQualityChecks).not.toHaveBeenCalled();
     expect(envoyerDiscord).not.toHaveBeenCalled();
@@ -152,7 +152,7 @@ describe('conclureLaNuit', () => {
   it('en production sans adresse de salon, contrôle quand même et n’envoie rien', async () => {
     vi.stubEnv('CLAIR_NUIT_DISCORD_WEBHOOK_URL', '');
     const { prisma, lignes } = fausseBase([ligne('clair:bilan_nuit', 'started', t('04:00'), { id: 'n' })]);
-    await conclureLaNuit(prisma, { id: 'n', debut: t('04:00'), interrompu: null }, { fin: t('05:30'), aLaUne: null });
+    await conclureLaNuit(prisma, { id: 'n', debut: t('04:00'), interrompu: null }, t('05:30'));
     expect(runDataQualityChecks).toHaveBeenCalled();
     expect(envoyerDiscord).not.toHaveBeenCalled();
     expect(lignes[0]).toMatchObject({ statut: 'completed', metadata: { envoye: false, qualite: { total: 1 } } });

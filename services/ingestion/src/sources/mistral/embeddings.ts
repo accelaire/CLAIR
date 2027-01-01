@@ -21,21 +21,16 @@ export function isEmbeddingAvailable(): boolean {
  */
 export async function embedTexts(
   inputs: string[],
-  opts: {
-    timeoutMs?: number;
-    /** Appelé après chaque réponse de l'API, réussie ou non, pour journaliser l'appel */
-    onUsage?: (u: { modele: string; jetons: number; latenceMs: number; succes: boolean }) => void;
-  } = {},
+  opts: { timeoutMs?: number } = {},
 ): Promise<number[][] | null> {
   const apiKey = process.env.MISTRAL_API_KEY;
   if (!apiKey || inputs.length === 0) return null;
 
-  const { timeoutMs = 15000, onUsage } = opts;
+  const { timeoutMs = 15000 } = opts;
 
   for (let attempt = 0; attempt < 3; attempt++) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
-    const debut = Date.now();
     try {
       const res = await fetch(MISTRAL_EMBEDDINGS_API, {
         method: 'POST',
@@ -48,24 +43,17 @@ export async function embedTexts(
       });
 
       if (res.status === 429) {
-        onUsage?.({ modele: EMBED_MODEL, jetons: 0, latenceMs: Date.now() - debut, succes: false });
         await new Promise((r) => setTimeout(r, 1200 * (attempt + 1)));
         continue;
       }
       if (!res.ok) {
-        onUsage?.({ modele: EMBED_MODEL, jetons: 0, latenceMs: Date.now() - debut, succes: false });
         logger.warn({ status: res.status }, 'Mistral embeddings non-OK');
         return null;
       }
 
-      const json = (await res.json()) as {
-        data?: Array<{ embedding: number[] }>;
-        usage?: { prompt_tokens?: number };
-      };
+      const json = (await res.json()) as { data?: Array<{ embedding: number[] }> };
       const out = json.data?.map((d) => d.embedding);
-      const ok = !!out && out.length === inputs.length;
-      onUsage?.({ modele: EMBED_MODEL, jetons: json.usage?.prompt_tokens ?? 0, latenceMs: Date.now() - debut, succes: ok });
-      return ok ? out : null;
+      return out && out.length === inputs.length ? out : null;
     } catch {
       // timeout / réseau → réessai ou abandon
     } finally {

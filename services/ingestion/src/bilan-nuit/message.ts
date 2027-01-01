@@ -62,8 +62,6 @@ export interface DonneesBilan {
   apresSourcesMs: number | null;
   erreurs: ErreurJournalisee[];
   lobbying: BilanLobbying | null;
-  /** Intitulés des sujets à la une ; `null` si le passage n'a pas eu lieu. */
-  aLaUne: string[] | null;
   qualite: BilanQualite;
   resumes: BilanResumes;
   /** Début d'un passage précédent de la même nuit, interrompu sans prévenir. */
@@ -212,7 +210,6 @@ export function messageDuBilan(d: DonneesBilan): MessageDiscord {
       value: lignes(erreurs.map((e) => `${detail(e.message)}${e.detail ? ` : ${detail(e.detail)}` : ''}${e.fois > 1 ? ` (${nombre(e.fois)} fois)` : ''}`)),
     });
   }
-  if (d.aLaUne) champs.push({ name: 'À la une', value: d.aLaUne.length > 0 ? lignes(d.aLaUne.map((t) => `• ${detail(t)}`)) : 'Aucun sujet' });
   const longues = [...d.etapes].sort((a, b) => b.ms - a.ms).slice(0, ETAPES_AFFICHEES).filter((e) => e.ms >= 60_000);
   const temps = longues.map((e) => `\`${e.nom}\` ${duree(e.ms)}`);
   if (d.apresSourcesMs !== null && d.apresSourcesMs >= 60_000) temps.push(`Rattachements, statistiques et IA ${duree(d.apresSourcesMs)}`);

@@ -17,7 +17,7 @@ import { errorMessage } from '../utils/errors';
 import { logger } from '../utils/logger';
 import { suiteDeMots } from '../utils/passage';
 import { tranches } from '../utils/synchro-differentielle';
-import { Journal } from './a-la-une/journal';
+import { Journal } from '../llm/journal';
 import { lireOrganisations } from './citations-amendements';
 import {
   CONSIGNE_DEPARTAGE,

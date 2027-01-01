@@ -14,7 +14,6 @@ const bilan = (x: Partial<DonneesBilan> = {}): DonneesBilan => ({
   erreurs: [],
   lobbying: LOBBYING,
   qualite: { total: 228, rates: [], dureeMs: 300_000, indicatif: [] },
-  aLaUne: null,
   resumes: { regles: [{ label: 'Votes inversés', nombre: 0, maximum: 35 }], indicatif: [] },
   interrompu: null,
   ...x,
@@ -77,7 +76,7 @@ describe('messageDuBilan', () => {
       { label: 'Votes inversés', nombre: 22, maximum: 35 },
       { label: 'Abstentions', nombre: 50, maximum: 45 },
       { label: 'Pétitions', nombre: 1, maximum: 0 },
-      { label: 'À la une', nombre: 0, maximum: 0 },
+      { label: 'Positions', nombre: 0, maximum: 0 },
     ];
     const d = bilan({ resumes: { regles, indicatif: [] } });
     expect(messageDuBilan(d).embeds[0]!.title).toBe('🟠 Nuit du 27 décembre : résumés IA à vérifier');
@@ -122,12 +121,6 @@ describe('messageDuBilan', () => {
     expect(niveauDuBilan(bilan({ resumes: { regles: [], indicatif: ['x'] } }))).toBe('vert');
   });
 
-  it('liste les sujets à la une', () => {
-    expect(champ(bilan(), 'À la une')).toBeUndefined();
-    expect(champ(bilan({ aLaUne: [] }), 'À la une')).toBe('Aucun sujet');
-    expect(champ(bilan({ aLaUne: ['PLF 2027', 'PLFSS 2027'] }), 'À la une')).toBe('• PLF 2027\n• PLFSS 2027');
-  });
-
   it('ne laisse sortir aucun secret', () => {
     const d = bilan({ erreurs: [{ message: 'Base', detail: 'postgresql://u:mdp@hote/db', fois: 3 }] });
     expect(champ(d, 'Erreurs journalisées')).toBe('Base : postgresql://\\*\\*\\* (3 fois)');
@@ -145,7 +138,6 @@ describe('messageDuBilan', () => {
       sources: { synchronisees: 0, inchangees: 0, enEchec: Array.from({ length: 40 }, (_, i) => ({ source: `source:${i}`, erreur: long, nuits: 9 })) },
       resumes: { regles: Array.from({ length: 40 }, () => ({ label: long, nombre: 9, maximum: 0 })), indicatif: [long] },
       lobbying: { ...LOBBYING, gardeFou: { publiees: 0, misesDeCote: 9, reportees: 0, detail: Array.from({ length: 9 }, () => ({ organisation: long, raison: long })) } },
-      aLaUne: Array.from({ length: 30 }, () => long),
       erreurs: Array.from({ length: 200 }, (_, i) => ({ message: `${i} ${long}`, detail: long, fois: 2 })),
       qualite: { total: 228, rates: Array.from({ length: 228 }, () => ({ label: long, actual: 1, expected: '= 0' })), dureeMs: 1, indicatif: [] },
     });
