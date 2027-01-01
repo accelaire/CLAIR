@@ -25,8 +25,8 @@
 
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
-import { Gavel, Users } from 'lucide-react';
+import { Photo } from '@/components/ui/photo';
+import { Gavel } from 'lucide-react';
 import { ExpandableText } from '@/components/ui/expandable-text';
 import { couleurDeTexteSur } from '@/lib/colors';
 
@@ -259,11 +259,14 @@ function Portrait({
   taille: 'normale' | 'petite';
 }) {
   const dimensions = taille === 'normale' ? 'h-10 w-10' : 'h-6 w-6';
-  const icone = taille === 'normale' ? 'h-5 w-5' : 'h-3.5 w-3.5';
-  const contenu = photoUrl ? (
-    <Image src={photoUrl} alt="" fill sizes="40px" className="object-cover" unoptimized />
-  ) : (
-    <Users className={`absolute inset-0 m-auto ${icone} text-muted-foreground`} />
+  const contenu = (
+    <Photo
+      src={photoUrl}
+      alt=""
+      sizes="40px"
+      className="object-cover"
+      unoptimized
+    />
   );
   const classes = `relative ${dimensions} shrink-0 overflow-hidden rounded-full bg-muted`;
 

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import { Photo } from '@/components/ui/photo';
 import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
@@ -495,17 +495,9 @@ function Participants({ participants }: { participants: ReunionDetail['participa
             href={p.chambre === 'senat' ? `/senateurs/${p.slug}` : `/deputes/${p.slug}`}
             className="inline-flex items-center gap-2 rounded-full border bg-card py-1 pl-1 pr-3 text-sm transition-colors hover:bg-accent"
           >
-            {p.photoUrl ? (
-              <Image
-                src={p.photoUrl}
-                alt=""
-                width={24}
-                height={24}
-                className="h-6 w-6 rounded-full object-cover"
-              />
-            ) : (
-              <span className="h-6 w-6 rounded-full bg-muted" />
-            )}
+            <span className="relative h-6 w-6 overflow-hidden rounded-full bg-muted">
+              <Photo src={p.photoUrl} alt="" sizes="24px" className="object-cover" />
+            </span>
             <span className="whitespace-nowrap">
               {p.prenom} {p.nom}
             </span>

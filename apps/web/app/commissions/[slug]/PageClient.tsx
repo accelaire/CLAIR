@@ -4,7 +4,7 @@ import { useState, Suspense } from 'react';
 import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import Image from 'next/image';
+import { Photo } from '@/components/ui/photo';
 import {
   ArrowLeft,
   Users,
@@ -354,17 +354,12 @@ function MembreRow({
       className={`group flex items-center gap-4 rounded-lg border bg-card p-3 transition-all hover:border-primary hover:shadow-sm ${isPast ? 'opacity-70' : ''}`}
     >
       <div className='relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-full bg-muted'>
-        {parlementaire.photoUrl ? (
-          <Image
-            src={parlementaire.photoUrl}
-            alt={`${parlementaire.prenom} ${parlementaire.nom}`}
-            fill
-            className='object-cover'
-            unoptimized
-          />
-        ) : (
-          <Users className='absolute inset-0 m-auto h-6 w-6 text-muted-foreground' />
-        )}
+        <Photo
+          src={parlementaire.photoUrl}
+          alt={`${parlementaire.prenom} ${parlementaire.nom}`}
+          className='object-cover'
+          unoptimized
+        />
       </div>
       <div className='flex-1 min-w-0'>
         <div className='flex items-center gap-2 flex-wrap'>
