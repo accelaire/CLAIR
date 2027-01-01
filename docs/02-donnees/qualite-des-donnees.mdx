@@ -90,10 +90,6 @@ Code : `services/ingestion/src/checks/data-quality.ts`. Le contrôle réussit si
 | Membres du gouvernement sans poste |
 | Membres du gouvernement rattachés à une fiche qui ne leur correspond plus (identifiant AN ou état civil) |
 | Fonctions gouvernementales encore dans `mandats` (elles viennent de `postes_ministeriels` et `presidences`) |
-| À la une : sujets au-delà des places (3 à chaud hors épinglés, 1 de fond) |
-| À la une : sujets sans entité de CLAIR, masqués, ou sans piste |
-| À la une : signaux dont le mode de rattachement contredit le sujet |
-| À la une : titre sans chapô ou l'inverse, ou texte sans modèle, empreinte ni date |
 | Réponses de membres du Gouvernement typées « question » (elles entreraient dans le compteur de questions posées de leur fiche) |
 | Votes exprimés pendant un poste ministériel (un membre du Gouvernement ne vote pas : un tel vote trahit une fiche mal liée ou des dates de poste fausses) |
 | Présidences qui se chevauchent au-delà du jour de passation |
@@ -282,8 +278,6 @@ Les faits de parcours (`parcours_parlementaires`) repassent la règle de vérifi
 
 Il vérifie enfin que la phrase de chaque rapprochement pétition → texte (`petitions_textes`, relation `designe`) se trouve toujours, mot pour mot, dans le titre ou le texte de la pétition : la fiche la présente comme une citation de la pétition. Un seul cas fait échouer le contrôle.
 
-Pour « À la une », chaque titre et chapô gardé repasse le contrôle d'écriture, sur les faits reconstruits à la date de sa rédaction. Si les faits se reconstruisent à l'identique (même empreinte), le contrôle est complet, nombres et groupes compris ; sinon, il porte sur la forme et le vocabulaire. Un seul cas fait échouer le contrôle.
-
 Les votes sont comptés sous le groupe du **mandat** à la date du scrutin, comme dans les prompts : à l'Assemblée, le mandat de la législature du scrutin ; au Sénat, le mandat en cours à sa date. Le générateur et le contrôle partagent le même fragment SQL (`services/ingestion/src/utils/groupe-epoque.ts`) : un résumé de 2018 qui cite LAREM ou LR est jugé sur les groupes de 2018, pas sur ceux d'aujourd'hui.
 
 Les sigles successifs d'une même famille politique (FI, LFI-NUPES et LFI-NFP ; LR, UMP et DR…) sont rapprochés par leurs alias communs. LREM, le groupe du Sénat devenu RDPI, est rattaché à LAREM, car le modèle écrit « LREM » pour le groupe de l'Assemblée.
@@ -303,4 +297,4 @@ La détection des inversions repose sur des expressions régulières appliquées
 
 Les tests de l'ingestion (`*.test.ts` à côté des fichiers testés) couvrent notamment les parsers de sources (syceron, comptes rendus de commission, avis de commission, agenda et vidéos du Sénat, candidatures), les rattachements (débats ↔ scrutins, amendement ↔ scrutin, article ↔ scrutin), la nature des scrutins, les prompts IA et la configuration des contrôles de qualité. L'API a ses propres tests Vitest dans `apps/api/src`. Le frontend n'en a qu'un, celui du proxy `/api/v1` (`app/api/v1/[...path]/route.test.ts`) : chemins relayés vers l'API, chemins refusés.
 
-La CI (GitHub Actions) lance le lint, les tests et le build à chaque push et pull request sur `master`. Elle ne lance ni `check-quality` ni `check-ia-quality`, qui ont besoin d'une base remplie : en production, le batch de nuit les lance à la fin de chaque synchronisation et envoie leur résultat dans son [bilan](/donnees/orchestrateur-ingestion#7-bilan-de-nuit).
+La CI (GitHub Actions) lance le lint, les tests et le build à chaque push et pull request sur `master`. Elle ne lance ni `check-quality` ni `check-ia-quality`, qui ont besoin d'une base remplie : en production, le batch de nuit les lance à la fin de chaque synchronisation et envoie leur résultat dans son [bilan](/donnees/orchestrateur-ingestion#6-bilan-de-nuit).

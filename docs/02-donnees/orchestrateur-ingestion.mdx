@@ -18,7 +18,7 @@ L'ingestion est une CLI Node.js (`services/ingestion/src/cli.ts`, bâtie sur com
 
 Railway exprime ses crons en UTC, sans changement d'heure : à Paris, ajouter une heure en hiver et deux en été. Les deux services sont construits depuis `services/ingestion/Dockerfile`, seul à installer `pdftotext`.
 
-Le passage **intraday** ne rafraîchit que ce qui change dans la journée : l'agenda du Sénat (de J-2 à J+2), les vidéos du Sénat (séances et commissions) et celles de l'Assemblée. Il recalcule aussi les membres du Gouvernement entendus en commission (`auditions_gouvernement`), quelques secondes, pour les réunions du Sénat ajoutées dans la journée. Chaque étape est isolée : un échec est journalisé et les suivantes tournent quand même. Il ne touche ni aux scrutins, ni aux amendements, ni aux dossiers, ni aux statistiques. Il se termine par un passage d'[« À la une »](/donnees/a-la-une) (presse, agenda, chaleur des sujets ; mode fantôme), qui tourne même si le rafraîchissement a échoué et ne fait jamais échouer le passage. Avant tout, le passage intraday vérifie dans `sync_logs` que la synchronisation de nuit est partie (à partir de 6 h UTC) et qu'elle est finie (au bout de 5 h) : sinon il prévient une seule fois sur Discord. Il prévient aussi si la base ne répond pas.
+Le passage **intraday** ne rafraîchit que ce qui change dans la journée : l'agenda du Sénat (de J-2 à J+2), les vidéos du Sénat (séances et commissions) et celles de l'Assemblée. Il recalcule aussi les membres du Gouvernement entendus en commission (`auditions_gouvernement`), quelques secondes, pour les réunions du Sénat ajoutées dans la journée. Chaque étape est isolée : un échec est journalisé et les suivantes tournent quand même. Il ne touche ni aux scrutins, ni aux amendements, ni aux dossiers, ni aux statistiques. Avant tout, le passage intraday vérifie dans `sync_logs` que la synchronisation de nuit est partie (à partir de 6 h UTC) et qu'elle est finie (au bout de 5 h) : sinon il prévient une seule fois sur Discord. Il prévient aussi si la base ne répond pas.
 
 ---
 
@@ -134,17 +134,13 @@ Avec `--all`, les événements institutionnels et les sources « toujours » com
 6. **Enrichissement IA** (sauf `--skip-ia`), en cascade : scrutins, dossiers, sujets, descriptions d'amendements par groupe. Le parcours des parlementaires n'en fait pas partie : c'est la source `clair:parcours`. Voir [Enrichissement IA](/donnees/enrichissement-ia).
 7. **Renvois au droit dans les résumés IA** (`resumes_renvois`, avec `--all`) : les résumés de scrutins, de dossiers et de sujets écrits ou réécrits, et ceux dont la source bouge encore (vote de moins de 45 jours). Juste après l'enrichissement : un résumé réécrit la nuit est lié dès le matin. Une référence n'est liée que si la source du résumé la cite aussi. Un échec est journalisé sans bloquer la suite ; `check-quality` le signale.
 
-### 5. À la une
-
-Un passage d'[« À la une »](/donnees/a-la-une) (mode fantôme), avec les votes de la nuit. Un échec est journalisé sans faire échouer le batch ; `A_LA_UNE_DESACTIVEE=1` le coupe.
-
-### 6. Cache de la page d'accueil
+### 5. Cache de la page d'accueil
 
 En fin de batch, la CLI attend 120 s, puis appelle `POST /api/v1/homepage/warm` (invalidation) et `GET /api/v1/homepage` (reconstruction), authentifiée par `CLAIR_INTERNAL_SECRET` ; chaque appel est borné à 120 s. Sans ce secret, l'étape est sautée. Les autres entrées du cache Redis de l'API ne sont pas invalidées : elles expirent selon leur durée de vie (voir [Limites & Cache](/guide/api-reference/authentification-et-limites)).
 
-### 7. Bilan de nuit
+### 6. Bilan de nuit
 
-Avec `--all` seulement, et en dernier : le site sert déjà les données du jour pendant le contrôle qualité. En production (`NODE_ENV=production`), le batch lance `check-quality` (liens et photos testés en HTTP compris, 45 minutes au plus), puis `check-ia-quality` (20 minutes au plus). Leurs rapports complets vont dans les logs. Si `CLAIR_NUIT_DISCORD_WEBHOOK_URL` est définie, il envoie un bilan dans un salon Discord : durée, sources synchronisées et inchangées, sources en échec avec la raison et le nombre de nuits d'affilée, contrôles ratés (avec les premiers cas et la commande qui les corrige, quand elle existe), chiffres indicatifs, soupçons sur les résumés IA avec leur seuil, citations du lobbying ajoutées, retirées, confirmées ou mises de côté par Mistral et en attente de relecture, erreurs journalisées par les étapes suivantes, sujets à la une, étapes les plus longues.
+Avec `--all` seulement, et en dernier : le site sert déjà les données du jour pendant le contrôle qualité. En production (`NODE_ENV=production`), le batch lance `check-quality` (liens et photos testés en HTTP compris, 45 minutes au plus), puis `check-ia-quality` (20 minutes au plus). Leurs rapports complets vont dans les logs. Si `CLAIR_NUIT_DISCORD_WEBHOOK_URL` est définie, il envoie un bilan dans un salon Discord : durée, sources synchronisées et inchangées, sources en échec avec la raison et le nombre de nuits d'affilée, contrôles ratés (avec les premiers cas et la commande qui les corrige, quand elle existe), chiffres indicatifs, soupçons sur les résumés IA avec leur seuil, citations du lobbying ajoutées, retirées, confirmées ou mises de côté par Mistral et en attente de relecture, erreurs journalisées par les étapes suivantes, étapes les plus longues.
 
 | Niveau | Quand | Notification |
 | :--- | :--- | :--- |
@@ -202,7 +198,6 @@ Les adresses de base, les webhooks et les clés sont retirés des messages d'err
 | `concordances-candidates.ts`, `concordances-regle.ts` | Passages communs à une déclaration HATVP et à un amendement : recherche hebdomadaire, rangée dans une file de relecture, jamais publiée seule. La règle est à part, sans base ni réseau |
 | `relecture-concordances.ts` | Relecture de cette file par lots avec leurres : préparation du lot, contrôle et pose des verdicts |
 | `index-legi.ts` | Index de la base LEGI de la DILA (textes et articles de loi, pour les liens vers Légifrance) |
-| `a-la-une/` | « À la une au Parlement » : règles du score et du cycle de vie (`regles.ts`), collecte des signaux (`signaux.ts`), sources de presse écartées (`sources.ts`), vecteurs (`vecteurs.ts`), juge de rattachement (`juge.ts`), titre et chapô (`redaction.ts`), journal des appels (`journal.ts`), un passage (`index.ts`) |
 | `renvois-legi.ts` | Renvois au droit en vigueur dans le dispositif et l'exposé des amendements, et dans le titre des scrutins, rattachés à l'index LEGI (grammaire de `@tricoteuses/tisseuse`) |
 | `evenements.ts` | Liste curée des événements institutionnels |
 | `petitions.ts` | Pétitions citoyennes : ingestion des jeux data.gouv.fr par différence, relevés de signatures, parcours (agenda des commissions, dossiers « Pétitions », pages officielles), rattrapage des relevés depuis les archives |
