@@ -1,8 +1,8 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import Image from 'next/image';
-import { X, GitCompareArrows, Trash2, Users } from 'lucide-react';
+import { Photo } from '@/components/ui/photo';
+import { X, GitCompareArrows, Trash2 } from 'lucide-react';
 import { LISTES_COMPARABLES, type ListeComparable, type SelectedParlementaire } from './useComparisonSelection';
 
 interface ComparisonSelectionBarProps {
@@ -53,17 +53,12 @@ export function ComparisonSelectionBar({
                   >
                     {/* Avatar */}
                     <div className="relative h-7 w-7 overflow-hidden rounded-full bg-muted-foreground/20">
-                      {p.photoUrl ? (
-                        <Image
-                          src={p.photoUrl}
-                          alt={[p.prenom, p.nom].filter(Boolean).join(' ')}
-                          fill
-                          className="object-cover"
-                          unoptimized
-                        />
-                      ) : (
-                        <Users className="absolute inset-0 m-auto h-4 w-4 text-muted-foreground" />
-                      )}
+                      <Photo
+                        src={p.photoUrl}
+                        alt={[p.prenom, p.nom].filter(Boolean).join(' ')}
+                        className="object-cover"
+                        unoptimized
+                      />
                     </div>
 
                     {/* Nom */}

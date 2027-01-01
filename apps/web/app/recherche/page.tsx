@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import Image from 'next/image';
+import { Photo } from '@/components/ui/photo';
 import { useSearchParams, useRouter } from 'next/navigation';
 import type { LucideIcon } from 'lucide-react';
 import {
@@ -444,7 +444,12 @@ function CarteResultat({
       <div className="flex items-start gap-4">
         {c.photo ? (
           <div className="relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-full bg-muted" title={c.credit}>
-            <Image src={c.photo} alt={c.titre} fill className="object-cover object-[50%_20%]" unoptimized />
+            <Photo
+              src={c.photo}
+              alt={c.titre}
+              className="object-cover object-[50%_20%]"
+              unoptimized
+            />
           </div>
         ) : (
           <div className={`flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-lg ${c.teinte}`}>

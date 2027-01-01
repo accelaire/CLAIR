@@ -4,7 +4,7 @@ import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import Image from 'next/image';
+import { Photo } from '@/components/ui/photo';
 import {
   ArrowLeft,
   Users,
@@ -291,20 +291,18 @@ function MembreCard({ membre, chambre }: { membre: Membre; chambre: string }) {
     >
       {/* Photo */}
       <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-muted">
-        {membre.photoUrl ? (
-          <Image
-            src={membre.photoUrl}
-            alt={`${membre.prenom} ${membre.nom}`}
-            fill
-            className="object-cover"
-            unoptimized
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center text-lg font-semibold text-muted-foreground">
-            {membre.prenom[0]}
-            {membre.nom[0]}
-          </div>
-        )}
+        <Photo
+          src={membre.photoUrl}
+          alt={`${membre.prenom} ${membre.nom}`}
+          className="object-cover"
+          unoptimized
+          repli={
+            <div className="flex h-full w-full items-center justify-center text-lg font-semibold text-muted-foreground">
+              {membre.prenom[0]}
+              {membre.nom[0]}
+            </div>
+          }
+        />
       </div>
 
       {/* Infos */}

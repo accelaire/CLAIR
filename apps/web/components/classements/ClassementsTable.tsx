@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
-import { ArrowUp, ArrowDown, Users } from 'lucide-react';
+import { Photo } from '@/components/ui/photo';
+import { ArrowUp, ArrowDown } from 'lucide-react';
 import { getGroupColor } from '@/lib/colors';
 import { ShareButton } from '@/components/ShareButton';
 import { presenceDe } from '@/lib/presence';
@@ -244,11 +244,12 @@ export function ClassementsTable({ data, sort, order, onSort, page, limit, chamb
                   <td className="px-3 py-3">
                     <Link href={`/${route}/${row.slug}`} className="flex items-center gap-3 hover:text-primary transition-colors">
                       <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full bg-muted">
-                        {row.photoUrl ? (
-                          <Image src={row.photoUrl} alt={`${row.prenom} ${row.nom}`} fill className="object-cover" unoptimized />
-                        ) : (
-                          <Users className="absolute inset-0 m-auto h-4 w-4 text-muted-foreground" />
-                        )}
+                        <Photo
+                          src={row.photoUrl}
+                          alt={`${row.prenom} ${row.nom}`}
+                          className="object-cover"
+                          unoptimized
+                        />
                       </div>
                       <span className="font-medium">{row.prenom} {row.nom}</span>
                     </Link>
@@ -327,11 +328,12 @@ export function ClassementsTable({ data, sort, order, onSort, page, limit, chamb
 
               {/* Photo */}
               <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full bg-muted">
-                {row.photoUrl ? (
-                  <Image src={row.photoUrl} alt={`${row.prenom} ${row.nom}`} fill className="object-cover" unoptimized />
-                ) : (
-                  <Users className="absolute inset-0 m-auto h-5 w-5 text-muted-foreground" />
-                )}
+                <Photo
+                  src={row.photoUrl}
+                  alt={`${row.prenom} ${row.nom}`}
+                  className="object-cover"
+                  unoptimized
+                />
               </div>
 
               {/* Info */}

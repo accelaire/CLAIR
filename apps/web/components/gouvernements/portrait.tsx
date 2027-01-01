@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import { Photo } from '@/components/ui/photo';
 import { creditPhoto, initiales, nomComplet, photoDe, type PersonneGouvernement } from '@/lib/gouvernements';
 
 const TAILLES = { xs: 'h-6 w-6 text-[10px]', sm: 'h-9 w-9 text-xs', md: 'h-12 w-12 text-sm', carte: 'h-16 w-16 text-lg', lg: 'h-20 w-20 text-xl', xl: 'h-48 w-48 text-5xl' } as const;
@@ -35,15 +35,19 @@ export function PortraitImage({
       className={`relative shrink-0 overflow-hidden rounded-full bg-muted font-semibold text-muted-foreground ${TAILLES[taille]}`}
       title={credit}
     >
-      {photo ? (
-        // Les portraits de Commons sont plus hauts que larges (127 sur 149) :
-        // un recadrage centré coupe la tête. On cadre sur le haut de l'image.
-        <Image src={photo} alt={nomComplet(personne)} fill className="object-cover object-[50%_20%]" unoptimized />
-      ) : (
-        <span className="absolute inset-0 flex items-center justify-center" aria-hidden>
-          {initiales(personne)}
-        </span>
-      )}
+      {/* Les portraits de Commons sont plus hauts que larges (127 sur 149) :
+          un recadrage centré coupe la tête. On cadre sur le haut de l'image. */}
+      <Photo
+        src={photo}
+        alt={nomComplet(personne)}
+        className="object-cover object-[50%_20%]"
+        unoptimized
+        repli={
+          <span className="absolute inset-0 flex items-center justify-center" aria-hidden>
+            {initiales(personne)}
+          </span>
+        }
+      />
     </div>
   );
 }

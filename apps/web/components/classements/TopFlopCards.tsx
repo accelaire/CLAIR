@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import Image from 'next/image';
-import { Trophy, TrendingDown, Users } from 'lucide-react';
+import { Photo } from '@/components/ui/photo';
+import { Trophy, TrendingDown } from 'lucide-react';
 import { getGroupColor } from '@/lib/colors';
 import { ShareButton } from '@/components/ShareButton';
 
@@ -74,17 +74,12 @@ function MiniCard({
 
       {/* Photo */}
       <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full bg-muted">
-        {item.photoUrl ? (
-          <Image
-            src={item.photoUrl}
-            alt={`${item.prenom} ${item.nom}`}
-            fill
-            className="object-cover"
-            unoptimized
-          />
-        ) : (
-          <Users className="absolute inset-0 m-auto h-5 w-5 text-muted-foreground" />
-        )}
+        <Photo
+          src={item.photoUrl}
+          alt={`${item.prenom} ${item.nom}`}
+          className="object-cover"
+          unoptimized
+        />
       </div>
 
       {/* Info */}

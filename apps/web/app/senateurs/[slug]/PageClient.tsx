@@ -10,13 +10,12 @@ import { StatsParlementaire } from '@/components/parlementaire/stats-parlementai
 import { SoutenirCallout } from '@/components/donations/SoutenirCallout';
 import { aucunFiltre } from '@/lib/liste-ssr';
 import { useParams, useRouter } from 'next/navigation';
-import Image from 'next/image';
+import { Photo } from '@/components/ui/photo';
 import Link from 'next/link';
 import { LigneSources, SOURCE_AN, SOURCE_SENAT, sourceLexImpact } from '@/components/ui/ligne-sources';
 import { useOngletAncre } from '@/lib/use-onglet-ancre';
 import { BarreOngletsFiche, ongletsVisibles, type ListesFiche } from '@/components/parlementaire/onglets-fiche';
 import {
-  Users,
   MapPin,
   Calendar,
   Briefcase,
@@ -667,18 +666,13 @@ export default function PageClient({
       <div className="mb-8 flex flex-col gap-8 md:flex-row">
         {/* Photo */}
         <div className="relative h-48 w-48 flex-shrink-0 overflow-hidden rounded-full bg-muted mx-auto md:mx-0">
-          {senateur.photoUrl ? (
-            <Image
-              src={senateur.photoUrl}
-              alt={`${senateur.prenom} ${senateur.nom}`}
-              fill
-              className="object-cover"
-              priority
-              unoptimized
-            />
-          ) : (
-            <Users className="absolute inset-0 m-auto h-16 w-16 text-muted-foreground" />
-          )}
+          <Photo
+            src={senateur.photoUrl}
+            alt={`${senateur.prenom} ${senateur.nom}`}
+            className="object-cover"
+            priority
+            unoptimized
+          />
         </div>
 
         {/* Infos */}

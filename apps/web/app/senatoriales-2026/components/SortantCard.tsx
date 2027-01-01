@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import { Photo } from '@/components/ui/photo';
 import Link from 'next/link';
 import { nomGroupe, type Sortant } from '../PageClient';
 
@@ -75,19 +75,15 @@ export function SortantCard({
       }`}
     >
       <div className="flex items-start gap-3">
-        {sortant.personne.photoUrl ? (
-          <Image
+        <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-muted text-sm font-medium text-muted-foreground">
+          <Photo
             src={sortant.personne.photoUrl}
             alt={`${sortant.personne.prenom} ${sortant.personne.nom}`}
-            width={48}
-            height={48}
-            className="h-12 w-12 shrink-0 rounded-full object-cover"
+            sizes="48px"
+            className="object-cover"
+            repli={<span className="absolute inset-0 flex items-center justify-center">{initials}</span>}
           />
-        ) : (
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-muted-foreground">
-            {initials}
-          </div>
-        )}
+        </div>
         <div className="min-w-0 flex-1">
           <p className="font-semibold leading-snug group-hover:text-primary">
             {sortant.personne.prenom} {sortant.personne.nom}

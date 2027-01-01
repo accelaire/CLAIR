@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
-import { ArrowRight, ChevronDown, Landmark, MessageSquare, Users } from 'lucide-react';
+import { Photo } from '@/components/ui/photo';
+import { ArrowRight, ChevronDown, Landmark, MessageSquare } from 'lucide-react';
 import { ExpandableText } from '@/components/ui/expandable-text';
 import { DiscussionsEtSousAmendements, SousAmendementDe } from '@/components/AmendementSeance';
 import { amendementHref, libelleAlinea, type MetadonneesAmendement } from '@/lib/amendements';
@@ -193,11 +193,12 @@ function DefenseEnSeance({
       </p>
       <div className="flex items-start gap-3">
         <div className="relative h-9 w-9 flex-shrink-0 overflow-hidden rounded-full bg-muted">
-          {p?.photoUrl ? (
-            <Image src={p.photoUrl} alt="" fill className="object-cover" unoptimized />
-          ) : (
-            <Users className="absolute inset-0 m-auto h-4 w-4 text-muted-foreground" />
-          )}
+          <Photo
+            src={p?.photoUrl}
+            alt=""
+            className="object-cover"
+            unoptimized
+          />
         </div>
         <div className="min-w-0 flex-1">
           <div className="mb-1 flex flex-wrap items-center gap-2">

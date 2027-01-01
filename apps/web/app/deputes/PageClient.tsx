@@ -4,8 +4,8 @@ import { useState, useEffect, Suspense, useMemo } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import Image from 'next/image';
-import { Search, ChevronDown, Users, Loader2, Check, GitCompareArrows, X } from 'lucide-react';
+import { Photo } from '@/components/ui/photo';
+import { Search, ChevronDown, Loader2, Check, GitCompareArrows, X } from 'lucide-react';
 import { useDebouncedCallback } from 'use-debounce';
 import { api } from '@/lib/api';
 import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
@@ -406,17 +406,12 @@ function DeputesPageContent({ initialDeputes, initialPage = 1 }: PageClientProps
                   <div className="flex items-center gap-4">
                     {/* Photo */}
                     <div className="relative h-16 w-16 flex-shrink-0 overflow-hidden rounded-full bg-muted">
-                      {depute.photoUrl ? (
-                        <Image
-                          src={depute.photoUrl}
-                          alt={`${depute.prenom} ${depute.nom}`}
-                          fill
-                          className="object-cover"
-                          unoptimized
-                        />
-                      ) : (
-                        <Users className="absolute inset-0 m-auto h-8 w-8 text-muted-foreground" />
-                      )}
+                      <Photo
+                        src={depute.photoUrl}
+                        alt={`${depute.prenom} ${depute.nom}`}
+                        className="object-cover"
+                        unoptimized
+                      />
                     </div>
 
                     {/* Infos */}

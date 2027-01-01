@@ -5,8 +5,8 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { signalStrongAction } from '@/components/feedback/FeedbackWidget';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import Image from 'next/image';
-import { ArrowLeft, Users, X, Plus, Loader2, AlertCircle } from 'lucide-react';
+import { Photo } from '@/components/ui/photo';
+import { ArrowLeft, X, Plus, Loader2, AlertCircle } from 'lucide-react';
 import { api } from '@/lib/api';
 import {
   ComparisonStatsGrid,
@@ -159,17 +159,12 @@ function ComparerPageContent() {
                   <div className="flex flex-col items-center text-center">
                     {/* Photo */}
                     <div className="relative h-20 w-20 overflow-hidden rounded-full bg-muted">
-                      {p.photoUrl ? (
-                        <Image
-                          src={p.photoUrl}
-                          alt={`${p.prenom} ${p.nom}`}
-                          fill
-                          className="object-cover"
-                          unoptimized
-                        />
-                      ) : (
-                        <Users className="absolute inset-0 m-auto h-10 w-10 text-muted-foreground" />
-                      )}
+                      <Photo
+                        src={p.photoUrl}
+                        alt={`${p.prenom} ${p.nom}`}
+                        className="object-cover"
+                        unoptimized
+                      />
                     </div>
 
                     {/* Nom */}

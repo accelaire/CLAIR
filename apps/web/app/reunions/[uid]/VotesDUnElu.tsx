@@ -24,7 +24,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import { Photo } from '@/components/ui/photo';
 import { useQuery } from '@tanstack/react-query';
 import { useDebounce } from 'use-debounce';
 import { ArrowRight, Search } from 'lucide-react';
@@ -289,7 +289,7 @@ export function VotesDUnElu({
                           onClick={() => choisir(candidat)}
                           className="flex w-full items-center gap-3 rounded px-1 py-2 text-left transition-colors hover:bg-muted/60"
                         >
-                          <Photo elu={candidat} />
+                          <PhotoElu elu={candidat} />
                           <span className="min-w-0">
                             <span className="block text-sm font-medium">
                               {candidat.prenom} {candidat.nom}
@@ -312,7 +312,7 @@ export function VotesDUnElu({
       ) : (
         <div className="rounded-lg border bg-card">
           <div className="flex items-center gap-3 border-b px-4 py-3">
-            <Photo elu={elu} />
+            <PhotoElu elu={elu} />
             <div className="min-w-0 flex-1">
               <Link href={ficheHref(elu.slug)} className="text-sm font-semibold hover:underline">
                 {elu.prenom} {elu.nom}
@@ -574,17 +574,11 @@ function depuisRecherche(personne: PersonneTrouvee): EluSuivi {
   };
 }
 
-function Photo({ elu }: { elu: EluSuivi }) {
-  return elu.photoUrl ? (
-    <Image
-      src={elu.photoUrl}
-      alt=""
-      width={32}
-      height={32}
-      className="h-8 w-8 shrink-0 rounded-full object-cover"
-    />
-  ) : (
-    <span className="h-8 w-8 shrink-0 rounded-full bg-muted" aria-hidden />
+function PhotoElu({ elu }: { elu: EluSuivi }) {
+  return (
+    <span className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full bg-muted">
+      <Photo src={elu.photoUrl} alt="" sizes="32px" className="object-cover" />
+    </span>
   );
 }
 

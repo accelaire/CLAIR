@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import { Photo } from '@/components/ui/photo';
 import { CheckCircle, XCircle, MinusCircle, Users, Search, Info } from 'lucide-react';
 import { votantsChambreScrutin } from '@/lib/chambre-scrutin';
 import {
@@ -416,17 +416,12 @@ export function ScrutinVotesTab({
                         }`}
                       >
                         <div className="relative h-8 w-8 flex-shrink-0 overflow-hidden rounded-full bg-muted">
-                          {vote.parlementaire.photoUrl ? (
-                            <Image
-                              src={vote.parlementaire.photoUrl}
-                              alt=""
-                              fill
-                              className="object-cover"
-                              unoptimized
-                            />
-                          ) : (
-                            <Users className="absolute inset-0 m-auto h-4 w-4 text-muted-foreground" />
-                          )}
+                          <Photo
+                            src={vote.parlementaire.photoUrl}
+                            alt=""
+                            className="object-cover"
+                            unoptimized
+                          />
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-medium truncate group-hover:text-primary">
